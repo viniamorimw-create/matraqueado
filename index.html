@@ -1283,8 +1283,11 @@ body.surv #slots .slot.b4.hab{border-image-source:url(assets/ui/body_surv_slots_
 #inicio #ini-comecar{min-height:46px!important;height:46px!important}
 #inicio #ini-comecar .ini-txt{font-size:22px!important}
 #inicio #ini-tuto,#inicio #ini-cfg{min-height:40px!important;height:40px!important}
-#inicio .ini-dupla{--gapb:10px}
-#ini-sair{display:block;width:60%;margin:2px auto 0;padding:5px 0;font-size:16px;letter-spacing:2px;color:#e8d3a8;background:rgba(20,6,8,.78);border:2px solid #7a5a2e;border-radius:4px;cursor:pointer}
+#inicio:not(.cfg):not(.so-menu) .col{gap:12px!important}
+#inicio .sep{display:none!important}
+#inicio .ini-dupla{gap:12px!important;--gapb:12px}
+#inicio .ini-dupla #ini-comecar{width:100%!important}
+#ini-sair{display:block;width:100%;margin:0;padding:5px 0;font-size:16px;letter-spacing:2px;color:#e8d3a8;background:rgba(20,6,8,.78);border:2px solid #7a5a2e;border-radius:4px;cursor:pointer}
 #ini-sair:active{transform:translateY(2px)}
 .inicio.cfg #ini-sair,.inicio.so-menu #ini-sair{display:none}
 /* slots */
