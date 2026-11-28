@@ -216,8 +216,8 @@ var R=[
  {ms:5600,txt:"",f:function(){quadro("c6",1);foca(faixa(P6,1),1.3)}},
  {ms:5200,txt:"",f:function(){quadro("c6",2);foca(faixa(P6,2),1.3)}},
  {ms:4200,txt:"",f:function(){cena("c7");foca(TODA,1,10);quadro("c7",0);setTimeout(function(){foca(faixa(P7,0),1.15)},60)}},
- {ms:5600,txt:"",f:function(){quadro("c7",1);foca(faixa(P7,1),1.15)}},
- {ms:0,txt:"",f:function(){if(!$("c7").classList.contains("on")){cena("c7");quadro("c7",1);foca(faixa(P7,1),1.15,10)}$("fim").classList.add("on")}}
+ {ms:5600,txt:"",f:function(){window.T7=Date.now();quadro("c7",1);foca(faixa(P7,1),1.15)}},
+ {ms:0,txt:"",f:function(){if(!$("c7").classList.contains("on")||!window.T7){cena("c7");quadro("c7",1);foca(faixa(P7,1),1.15,10);window.T7=Date.now()}var w=Math.max(0,2800-(Date.now()-window.T7));clearTimeout(window.TF);window.TF=setTimeout(function(){if(passo===R.length-1)$("fim").classList.add("on")},w)}}
 ];
 
 /* ---------- legenda com máquina de escrever ---------- */
