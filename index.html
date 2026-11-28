@@ -3247,7 +3247,7 @@ $("ps-balcao").addEventListener("click",function(){$("balcao").classList.remove(
 function abreBalcao(){$("bc-colar").hidden=true;$("bc-msg").textContent="";pintaBalcao();$("balcao").hidden=false;$("balcao").scrollTop=0}
 function pintaBalcao(ok){
   var d=lerSave();$("bc-fichas").innerHTML=fichasTxt(d.fichas);
-  $("bc-lista").innerHTML=UPG.map(function(u){
+  $("bc-lista").innerHTML=UPG.slice().sort(function(a,b){var pa=a.preco[d.nv[a.id]|0],pb=b.preco[d.nv[b.id]|0];return (pa==null?1e9:pa)-(pb==null?1e9:pb)}).map(function(u){
     var n=d.nv[u.id]|0,max=u.preco.length,pr=u.preco[n],pips="";
     for(var k=0;k<max;k++)pips+='<b'+(k<n?' class="on"':'')+'></b>';
     return '<div class="bc-item'+(n>=max?' max':'')+(ok===u.id?' comprou':'')+'"><i class="bc-ic" style="background-image:var(--vt-'+u.id+')"></i><div class="bc-nome px">'+u.nome+'</div><div class="bc-desc">'+u.desc(n)+'</div><div class="bc-nv">'+pips+'</div>'+
