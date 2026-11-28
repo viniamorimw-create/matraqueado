@@ -2017,7 +2017,7 @@ function pintaTotal(){
   var v=Math.round(vis.v),e=$("tot-b");
   if(e){e.textContent=v;e.className=vis.t?"sobe":""}
   if(!R)return;
-  e=$("fase-b");if(e)e.textContent=v+"/"+R.alvo;
+  e=$("fase-b");if(e){var mv=metaVis(v);e.textContent=v+"/"+mv.a;var lb=e.previousElementSibling;if(lb&&lb.tagName==="SPAN")lb.textContent=mv.t}
   e=$("fase-bat");if(e){e.innerHTML=blocosMaq(v);e=$("fase-br");if(e)e.innerHTML=rotMaq(v)}else{e=$("fase-bar");if(e){e.style.width=Math.max(0,Math.min(100,100*v/R.alvo))+"%";e.className=v>=R.alvo?"ok":v>=.8*R.alvo?"perto":""}}
 }
 function passoTotal(){
@@ -2228,7 +2228,7 @@ function desenhaMesa(){
   var resta=maxJog()-S.jogadas,b=$("btn-rolar"),p="";
   if(R){                                        // survival: uma placa com fase, meta e pontos
     var pf=pontosFase();
-    p+='<div class="placa fase px'+(pf>=R.alvo?' vez':'')+(R.alvo?' trilhada':'')+'" aria-label="Pontos '+pf+', meta '+R.alvo+'"><span>'+"Meta da mesa"+'</span><b id="fase-b">'+pf+'/'+R.alvo+'</b>'+(R.alvo?trilhoMaq(pf):'<i class="barra"><i id="fase-bar"></i></i>')+'</div>';
+    p+='<div class="placa fase px'+(pf>=R.alvo?' vez':'')+(R.alvo?' trilhada':'')+'" aria-label="Pontos '+pf+', meta '+R.alvo+'"><span>'+metaVis(pf).t+'</span><b id="fase-b">'+pf+'/'+metaVis(pf).a+'</b>'+(R.alvo?trilhoMaq(pf):'<i class="barra"><i id="fase-bar"></i></i>')+'</div>';
     p+='<div class="placa rodada px" aria-label="Mesa '+etapa(R.fase).mesa+', rodada '+Math.min((S.rod||0)+1,10)+' de 10 da cartela"><span class="selo">MESA '+etapa(R.fase).mesa+'</span><b>'+Math.min((S.rod||0)+1,10)+'/10</b>'+cartMaq()+'</div>';
     if(R.mald&&MALD[R.mald])p+='<button type="button" class="placa mald px" id="btn-mald" aria-label="Maldição: '+MALD[R.mald].nome+'"><span>Maldição</span><b>'+MALD[R.mald].curto+'</b></button>';
   }else{
@@ -2369,6 +2369,7 @@ var MAQ_NOME=["BRONZE","PRATA","OURO"],MAQ_PRATA=1.2,MAQ_OURO=1.4;
 // prata e ouro contam os pontos feitos NESTA fase (a folga que veio da fase anterior e os pontos da caça-níquel não valem)
 function precisa(){return Math.max(1,R.alvo-(R.alvoAnt||0))}
 function faroPurim(){return temPerso("purim")?.25+.1*nivHab("purim"):0}
+function metaVis(v){try{if(R&&!R.duelo&&R.alvo){if(v<R.alvo)return {a:R.alvo,t:"Meta da mesa"};var p=alvoPrata();if(v<p)return {a:p,t:"Meta prata"};return {a:alvoOuro(),t:"Meta ouro"}}}catch(e){}return {a:R?R.alvo:0,t:"Meta da mesa"}}
 function alvoPrata(){return Math.max(R.alvo+1,(R.inicio||0)+Math.ceil(precisa()*(1+(MAQ_PRATA-1)*(1-faroPurim()))*(1-.05*nivel("fregues"))))}
 function alvoOuro(){return Math.max(alvoPrata()+1,(R.inicio||0)+Math.ceil(precisa()*(1+(MAQ_OURO-1)*(1-faroPurim()))*(1-.05*nivel("fregues"))))}
 function nivelMaq(pts){return !R||!R.alvo||pts<R.alvo?-1:pts>=alvoOuro()?2:pts>=alvoPrata()?1:0}
