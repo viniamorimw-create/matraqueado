@@ -2523,7 +2523,7 @@ function recalcMods(){
   M=m;
 }
 function maxJog(){var n=MAX_JOGADAS;if(R){if(M&&M.lance)n++;if(R.chefe)n--}return n+((S&&S.extra)||0)}
-function poder(){var t=0,k=R.k-1;R.relics.concat(R.itens).forEach(function(id){if(PRECO[id])t+=PRECO[id][k]});return t}
+function poder(){var t=0,k=R.k-1,ini=(R.ini||[]).slice();R.relics.concat(R.itens).forEach(function(id){var j=ini.indexOf(id);if(j>=0){ini.splice(j,1);return}if(PRECO[id])t+=PRECO[id][k]});return t}
 // ajuste fino da meta por fase, vindo do teste de balanceamento: o começo era fácil demais e o chefe final era mais fácil que a fase 9
 var AJ_META=[1,1,1,1,1,1,1],META_MESA=[.73,.75,.84];   // fração do esperado de um jogador perfeito, por mesa (simrun7)   // nov/2026: início de bloco mais leve (3-4 rodadas de cartela vazia), fim de bloco mais duro
 function kAnt(){return INI_BLOCO[R.fase]?0:RODADAS[R.fase-2]}   // rodadas do bloco já jogadas antes desta fase
@@ -2583,7 +2583,8 @@ function novaRunCom(perso){try{if(arguments[0])localStorage.setItem("matraq-pers
   if(R.perso==="onca"){var raras=BONUS.filter(function(b){return b.t==="rel"&&b.r==="r"});R.relics.push(raras[Math.floor(Math.random()*raras.length)].id);if(nivHab("onca")>=1){var ii=BONUS.filter(function(b){return b.t==="item"&&b.r==="i"});if(ii.length)R.itens.push(ii[Math.floor(Math.random()*ii.length)].id)}}   // onça: começa com uma bênção rara
   recalcMods();comecaFase(true);
 }
-function comecaFase(mostra){
+function marcaIni(){if(R&&!R.ini&&R.fase===1)R.ini=R.relics.concat(R.itens)}
+function comecaFase(mostra){marcaIni();
   R.chefe=!!CHEFES[R.fase];R.k=RODADAS[R.fase-1];R.duelo=DUELOS[R.fase]?{res:null}:null;
   var novo=!S||R.duelo||INI_BLOCO[R.fase];
   if(novo)S=novoEstado(1,[]);
