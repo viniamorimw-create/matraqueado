@@ -1427,7 +1427,7 @@ body.surv #slots .slot.b4.hab{border-image-source:url(assets/ui/body_surv_slots_
       <button class="opc px" id="ini-tuto" type="button"><i class="ini-ico" aria-hidden="true"></i><span>Regras</span></button>
       <button class="opc px" id="ini-cfg" type="button"><i class="ini-ico" aria-hidden="true"></i><span>Opções</span></button>
     </div>
-    <button class="px" id="ini-sair" type="button">SAIR</button>
+    <button class="px" id="ini-sair" type="button">NOVO JOGO</button>
   </div>
 </div>
 
@@ -5027,7 +5027,7 @@ if(hot&&hot.ready)hot.ready(start);else start((hot&&hot.data)||{});
     var sl=o.s[k],at=k===o.ativo;
     if(modo&&modo.k===k&&modo.t==="novo")return '<div class="sl-card"><span class="sl-num">SLOT '+(k+1)+'</span><form class="sl-form" data-f="novo"><div class="sl-msg">Nome do jogador</div><input maxlength="12" autocomplete="off" placeholder="Seu nome" required><div class="sl-bts"><button type="button" class="nao" data-a="cancela">VOLTAR</button><button type="submit">CRIAR</button></div></form></div>';
     if(modo&&modo.k===k&&modo.t==="del")return '<div class="sl-card"><span class="sl-num">SLOT '+(k+1)+'</span><div class="sl-form"><div class="sl-msg">Apagar <b>'+esc(sl.nome)+'</b>? Todo o progresso deste slot some.</div><div class="sl-bts"><button type="button" class="nao" data-a="cancela">VOLTAR</button><button type="button" data-a="apaga" data-k="'+k+'">APAGAR</button></div></div></div>';
-    if(!sl)return '<button type="button" class="sl-card" data-a="novo" data-k="'+k+'"><span class="sl-num">SLOT '+(k+1)+'</span><span class="sl-vazio">— NOVO JOGO —</span></button>';
+    if(!sl)return '<button type="button" class="sl-card" data-a="novo" data-k="'+k+'"><span class="sl-num">SLOT '+(k+1)+'</span><span class="sl-vazio">— NOVO SAVE —</span></button>';
     var d=dados(o,k),sv=lj(d["matraq-save-v1"])||{},st=sv.st||{},pl=lj(d["matraq-perso-v1"])||{},lib=1+PER.filter(function(p){return pl[p]}).length,
         ult=d["matraq-perso-ult"]||"purim",rec=parseInt(d["matraq-recorde-v1"],10)||0,run=lj(d["general5-run-v2"]);
     return '<div role="button" tabindex="0" class="sl-card'+(at?' ativo':'')+'" data-a="usa" data-k="'+k+'"><span class="sl-num">SLOT '+(k+1)+'</span>'+
