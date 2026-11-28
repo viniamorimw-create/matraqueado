@@ -62,6 +62,9 @@ html,body{height:100%;background:#0b0507;color:#f3e3c3;font-family:"Jersey 15",s
 .q,.full,#ins-img,#run{image-rendering:pixelated}
 #c6 .bal,#c7 .bal{transition-delay:1.4s,1.4s}
 #c6 .q.apaga .bal,#c7 .q.apaga .bal{transition-delay:0s}
+#bt-pular{position:fixed;right:12px;bottom:max(14px,env(safe-area-inset-bottom));z-index:9;font:inherit;font-size:20px;letter-spacing:1px;color:#2a1208;background:#e3b341;border:3px solid #1a0c08;box-shadow:0 3px 0 #000;padding:6px 14px;cursor:pointer;transition:opacity .3s}
+#bt-pular:active{transform:translateY(2px)}
+#bt-pular.some{opacity:0;pointer-events:none}
 </style>
 </head>
 <body>
@@ -86,7 +89,7 @@ html,body{height:100%;background:#0b0507;color:#f3e3c3;font-family:"Jersey 15",s
   </div>
   <div id="leg" hidden><span id="lt"></span></div>
 </div>
-<div id="topo"><button id="bt-rec" type="button" title="Recomeçar">↺</button><button id="bt-pular" type="button">Pular ▸</button></div>
+<div id="topo"><button id="bt-rec" type="button" title="Recomeçar">↺</button></div><button id="bt-pular" type="button">PULAR ▸▸</button>
 <div id="carrega">carregando…</div>
 
 <script>
@@ -227,7 +230,7 @@ function escreve(h){return;clearInterval(tw);cheio=h;var p=h.replace(/<[^>]+>/g,
 
 var passo=-1,auto=0;
 function vai(i){
-  clearTimeout(auto);if(i>=R.length)return;passo=i;var s=R[i];
+  clearTimeout(auto);if(i>=R.length)return;passo=i;var s=R[i];$("bt-pular").classList.toggle("some",i>=R.length-1);
   if(i<R.length-1)$("fim").classList.remove("on");
   s.f();escreve(s.txt);respira(s.ms||6000);
   if(s.ms)auto=setTimeout(function(){vai(i+1)},s.ms);
