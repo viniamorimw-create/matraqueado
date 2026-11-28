@@ -4110,7 +4110,7 @@ function introCena(dt){
 /* ---------- poderes dos adversários ---------- */
 var PODERES={
   1:{nome:"Previsão",desc:"Em algumas rodadas a coruja prevê uma mão ruim, e o seu primeiro lance da rodada cai exatamente nela. Use os outros lances para escapar."},
-  2:{nome:"Mão leve",desc:"Em algumas rodadas o guaxinim fica de olho: no primeiro lance com dados guardados, ele rouba o melhor dado guardado e ele volta a rolar."},
+  2:{nome:"Mão leve",desc:"Em algumas rodadas o guaxinim fica de olho: no primeiro lance com 2 ou mais dados guardados, ele rouba um deles ao acaso e o dado volta a rolar."},
   4:{nome:"Dono da casa",desc:"O Black Cat usa a previsão da coruja e a mão leve do guaxinim, alternando nas rodadas, e uma vez por duelo fecha a conta: tranca uma casa da sua cartela naquela rodada."}
 };
 // o que o Black Cat faz em cada rodada (10 rodadas): previsão, mão leve, fecha a conta, previsão, mão leve; nunca na 1ª nem na última
@@ -4142,8 +4142,9 @@ function poderInicioRodada(){   // chamado quando volta a vez do jogador
 }
 function poderRouba(){   // antes de rolar: rouba o melhor dado guardado
   if(!J.olho||J.lances===0)return;
-  var melhor=-1;for(var i=0;i<5;i++)if(J.guard[i]&&(melhor<0||J.dados[i]>J.dados[melhor]))melhor=i;
-  if(melhor<0)return;
+  var gs=[];for(var i=0;i<5;i++)if(J.guard[i])gs.push(i);
+  if(gs.length<2)return;   // isca de 1 dado não gasta o poder: ele espera
+  var melhor=gs[Math.floor(Math.random()*gs.length)];
   J.olho=false;J.guard[melhor]=false;
   balao(CFG.look===4?"Quero de volta!":"Esse aqui é meu!",null,2.2);aviso("MÃO LEVE! ROUBOU SEU "+J.dados[melhor],"p");ruido(.08,.2);bip(700,.05,.05,"square");bip(1050,.07,.05,"square",.06);treme("tapa");
 }
