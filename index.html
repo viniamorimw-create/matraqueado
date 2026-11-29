@@ -5076,7 +5076,7 @@ if(hot&&hot.ready)hot.ready(start);else start((hot&&hot.data)||{});
       cbFim=cb||null;modo=null;pinta();$("mqperfis").hidden=false}};
   var d=document.createElement("div");d.id="mqperfis";d.hidden=true;d.className="px";document.body.appendChild(d);
   d.addEventListener("click",acao);d.addEventListener("submit",cria);
-  function abertura(){var dep=function(){var t=null;try{t=localStorage.getItem("matraqueado-tutorial-v1")}catch(e){}if(!t&&window.MQ)MQ.abrirTuto()};if(window.MQAbertura)MQAbertura(dep);else dep()}
+  function abertura(){var dep=function(){if(window.MQ)MQ.abrirTuto()};if(window.MQAbertura)MQAbertura(dep);else dep()}
   function titulo(on){var i=$("inicio");if(i)i.classList.toggle("titulo",!!on)}
   var sair=$("ini-sair");if(sair)sair.addEventListener("click",function(){titulo(true)});
   var veio=false;
