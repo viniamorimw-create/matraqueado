@@ -1352,6 +1352,31 @@ body.sf-lento .pagina{animation:sfLento 1.7s ease-in-out}
 .sf-faixa.noite b{position:absolute;left:62%;top:42%;transform:translate(-50%,-50%);font-size:clamp(22px,8vw,34px);filter:drop-shadow(0 0 4px #ff4a8a)}
 .sf-faixa.vida{aspect-ratio:400/91;background-image:url(assets/semfim/faixa_vida.png?fe2c48f2)}
 #painel .pn button.sf-porta>span{font-size:19px;letter-spacing:1px;line-height:1.05;min-width:0}
+
+/* Noitada sem fim: HUD nas cores de aquário da verdadeira KAT4 House (artes *_sf.png, vermelho trocado por verde-azulado) */
+body.sf{--placa:url(assets/ui/placa_sf.png?b13b9ecf)}
+body.surv.sf #btn-sair,body.surv.sf #btn-novo{border-image:url(assets/ui/bt_menu_sf.png?a7a6edf3) 13 fill/10px stretch!important}
+body.surv.sf #dica{border-image:url(assets/ui/barra_dica_sf.png?41390f35) 12 fill/9px stretch!important}
+body.surv.sf #placas{border-image:url(assets/ui/painel_sf.png?0d6bfd7c) 23 fill/17px stretch!important}
+body.surv.sf #placas .placa>span{border-image:url(assets/ui/painel_2_sf.png?cb068528) 0 23 fill/0 15px stretch!important}
+body.surv.sf #placas .placa>span::before{background:url(assets/ui/painel_icone_sf.png?028a13c5) center/contain no-repeat!important}
+body.surv.sf #placas .placa.rodada>span::before{background-image:url(assets/ui/painel_icone_2_sf.png?4f1596b8)!important}
+body.surv.sf #btn-rolar{border-image:url(assets/ui/bt_rolar_sf.png?49bd8143) 26 fill/18px 20px stretch!important}
+body.surv.sf #btn-rolar:active{border-image-source:url(assets/ui/bt_rolar_apertado_sf.png?52adaff8)!important}
+body.surv.sf .acao .tent{border-image:url(assets/ui/caixa_tentativas_sf.png?25894e13) 14 fill/11px stretch!important}
+body.surv.sf #bonus .chip,body.surv.sf #bonus [data-ling]{border-image:url(assets/ui/bt_menu_sf.png?a7a6edf3) 13 fill/10px stretch!important}
+body.surv.sf #placas .placa.fase>span::after{background:url(assets/ui/painel_icone_sf.png?028a13c5) center/contain no-repeat!important}
+body.surv.sf .cartela{border-image:url(assets/ui/cartela_sf.png?303c3b77) 32 fill/16px 18px stretch!important}
+body.surv.sf .cartela .total{border-image:url(assets/ui/cartela_2_sf.png?d308b535) 15 fill/12px stretch!important}
+body.sf #placar{border-image:url(assets/ui/cartela_sf.png?303c3b77) 32 fill/14px 16px stretch!important}
+body.sf #tuto .tuto-card{border-image:url(assets/ui/cartela_sf.png?303c3b77) 32 fill/16px 18px stretch!important}
+body.surv.sf #slots .slot.b4.hab{border-image-source:url(assets/ui/body_surv_slots_slot_b4_hab_sf.png?8f4f58a4)!important}
+body.sf .pt-noite{border-image-source:url(assets/ui/quadro_noite_sf.png?1962c0da)!important}
+.sf-agua{position:absolute;z-index:2;pointer-events:none;mix-blend-mode:color;opacity:.3;background:radial-gradient(ellipse at 20% 30%,#3fe0e8,transparent 50%),radial-gradient(ellipse at 80% 35%,#36c8dc,transparent 50%),linear-gradient(180deg,#178fa0,#0b5566)}
+.sf-agua::after{content:"";position:absolute;inset:0;opacity:.8;mix-blend-mode:normal;background:repeating-radial-gradient(circle at 30% 20%,rgba(140,255,255,.0) 0 14px,rgba(140,255,255,.35) 15px,rgba(140,255,255,0) 18px 30px),repeating-radial-gradient(circle at 75% 60%,rgba(140,255,255,0) 0 18px,rgba(140,255,255,.3) 19px,rgba(140,255,255,0) 22px 36px);animation:sfOnda 6s ease-in-out infinite alternate}
+.sf-agua[hidden]{display:none!important}
+@keyframes sfOnda{0%{transform:translate(0,0) scale(1)}100%{transform:translate(-6px,4px) scale(1.04)}}
+body.sf .pt-bonus{filter:hue-rotate(170deg) saturate(.8)}
 </style>
 <script>
 /* abertura em HQ (cutscene.html num quadro por cima do jogo) */
@@ -1974,9 +1999,11 @@ function cancelaCena(){
 
 
 /* ---------- pixel art ---------- */
-function pintaPano(){
+var panoTema=null;
+function pintaPano(tema){   // tema "sf": tons de aquário da verdadeira KAT4 House (Noitada sem fim)
+  tema=tema||"";if(panoTema===tema)return;panoTema=tema;
   var c=$("pano"),g=c.getContext("2d"),W=c.width,H=c.height;
-  var cores=["#3b1320","#4a141f","#5d161d","#6e181e","#7d1b20","#8a1f23"];
+  var cores=tema==="sf"?["#06161d","#082029","#0b2c35","#0f3a42","#134950","#18575d"]:["#3b1320","#4a141f","#5d161d","#6e181e","#7d1b20","#8a1f23"];
   for(var y=0;y<H;y++)for(var x=0;x<W;x++){
     var u=x/W,v=y/H*1.8;
     var a=Math.sin(u*6+2*Math.sin(v*5+1))+Math.sin(v*7+2.5*Math.sin(u*4-.5))+.6*Math.sin((u+v)*9+Math.sin(u*8));
@@ -1988,7 +2015,7 @@ function pintaPano(){
   try{
     var m=document.createElement("canvas");m.width=96;m.height=60;
     m.getContext("2d").drawImage(c,0,40,96,60,0,0,96,60);
-    var mg=m.getContext("2d");mg.fillStyle="rgba(120,16,20,.45)";mg.fillRect(0,0,96,60);
+    var mg=m.getContext("2d");mg.fillStyle=tema==="sf"?"rgba(10,70,80,.45)":"rgba(120,16,20,.45)";mg.fillRect(0,0,96,60);
     $("mesa").style.backgroundImage="url("+m.toDataURL()+")";
     var u="url("+c.toDataURL()+")";$("inicio").style.backgroundImage=u;$("regras").style.backgroundImage=u;$("painel").style.backgroundImage=u;$("slot").style.backgroundImage=u;
   }catch(e){}
@@ -2392,7 +2419,7 @@ function textoFim(){
   return "Fim de jogo: "+venc[0]+" venceu com "+max+" pontos.";
 }
 function desenha(){
-  document.body.classList.toggle("surv",true);document.body.classList.toggle("classico",!R);cenaNoite();
+  document.body.classList.toggle("surv",true);document.body.classList.toggle("classico",!R);var sfT=!!(R&&R.semfim);document.body.classList.toggle("sf",sfT);pintaPano(sfT?"sf":"");cenaNoite();
   document.body.classList.toggle("mald",!!(R&&R.mald));
   document.querySelector(".cartela").classList.toggle("neb",!!(R&&R.mald==="neblina"&&!S.fim));
   desenhaMesa();desenhaTabela();desenhaBonus();
@@ -3404,8 +3431,13 @@ function sfLento(){   // General: a tela desacelera, aproxima e treme
   setTimeout(function(){tremer(3)},500);setTimeout(function(){tremer(3);clarao("#fff6dc")},1100);setTimeout(function(){b.classList.remove("sf-lento")},1700);
 }
 /* medidor no canto da cena da mesa */
+function sfAgua(c,pai){   // luz de aquário por cima da cena do bar
+  var a=pai.querySelector(":scope>.sf-agua");if(!a){a=document.createElement("div");a.className="sf-agua";a.setAttribute("aria-hidden","true");pai.insertBefore(a,c.nextSibling)}
+  var on=R&&R.semfim&&c.offsetParent!==null&&!c.hidden;a.hidden=!on;if(!on)return;
+  var cr=c.getBoundingClientRect(),pr=pai.getBoundingClientRect();a.style.top=(cr.top-pr.top)+"px";a.style.left=(cr.left-pr.left)+"px";a.style.width=cr.width+"px";a.style.height=cr.height+"px";
+}
 function sfHud(){
-  var c=$("cena-n");if(!c)return;var pai=c.parentNode,el=pai.querySelector(":scope>.sf-mat");
+  var c=$("cena-n");if(!c)return;var pai=c.parentNode,el=pai.querySelector(":scope>.sf-mat");sfAgua(c,pai);
   if(!R||!R.semfim||R.duelo||c.offsetParent===null||c.hidden){if(el)el.hidden=true;return}
   if(!el){el=document.createElement("div");el.className="sf-mat";el.innerHTML='<i><b></b></i><em></em>';pai.appendChild(el)}
   var cr=c.getBoundingClientRect(),pr=pai.getBoundingClientRect(),w=Math.min(cr.width,cr.height*2.075),dir=cr.left+(cr.width+w)/2;
@@ -3621,7 +3653,7 @@ function pintaPerfilInicio(){var d=lerSave(),l1=document.getElementById("nt-l1")
   if(!d.st.noitadas){l1.textContent="2 mesas e 3 duelos";l2.textContent="até o Black Cat";return}
   var rc=recorde();l1.textContent=(d.nome||"Jogador")+" • "+d.fichas+" Fichas";
   l2.textContent=""}
-function abrirInicio(cont,soMenu){pintaPerfilInicio();   // soMenu: só Som, Efeitos, Regras e Voltar ao jogo (botão Menu); sem ele, a tela inicial completa (botão Sair)
+function abrirInicio(cont,soMenu){pintaPerfilInicio();if(!soMenu){document.body.classList.remove("sf");pintaPano("")}   // soMenu: só Som, Efeitos, Regras e Voltar ao jogo (botão Menu); sem ele, a tela inicial completa (botão Sair)
   nIni=1;$("inicio").classList.toggle("so-menu",!!soMenu);$("inicio").classList.remove("cfg");$("ini-voltar").textContent=soMenu?"VOLTAR AO JOGO":"VOLTAR";
   var nm=(S&&S.nomes&&S.nomes.length)?S.nomes:lerNomes();
   $("ini-nome1").value=nm[0]||"";$("ini-nome2").value=nm[1]||"";podeFechar=!!cont;pintaInicio();pintaCont();
