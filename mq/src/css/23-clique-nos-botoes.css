@@ -1,0 +1,6 @@
+/* ---------- clique nos botões ---------- */
+button.bt-aperta:not(.dado):not(:disabled){transform:translateY(2px) scale(.96)!important;filter:brightness(.9)!important;transition:transform .05s,filter .05s}
+button.bt-solta:not(.dado){animation:bt-pop .2s ease-out!important}
+@keyframes bt-pop{0%{transform:translateY(2px) scale(.96)}55%{transform:translateY(-1px) scale(1.04)}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){button.bt-aperta,button.bt-solta{animation:none!important;transform:none!important}}
+

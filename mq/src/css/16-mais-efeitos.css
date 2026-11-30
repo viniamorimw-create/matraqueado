@@ -1,0 +1,9 @@
+/* ---------- mais efeitos ---------- */
+.bate{animation:bate .3s steps(4) 1}
+@keyframes bate{0%{transform:scale(1.14)}100%{transform:none}}
+.cartela.soco{animation:soco .22s steps(3) 1}
+@keyframes soco{0%{transform:scale(1.025)}100%{transform:none}}
+.placa .barra i.perto{animation:perto .5s steps(1) infinite}
+@keyframes perto{0%{background:var(--borda)}50%{background:#fff6dc}}
+@media (prefers-reduced-motion:reduce){.placa .barra i.perto{animation:none}}
+

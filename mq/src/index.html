@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<!--
+© 2026 Vinicius Amorim e Ariel Tucci
+MATRAQUEADO (antes "General Bozó"): código-fonte completo (versão legível, para continuar o desenvolvimento)
+
+O jogo inteiro está neste arquivo: HTML, CSS e JavaScript, sem dependências além das fontes do Google Fonts.
+
+REGRAS IMPLEMENTADAS
+- 1 jogador na tela. O código já suporta 2 jogadores na mesma tela (alternando a vez), mas o seletor "Jogadores" está
+  escondido na tela inicial (atributo hidden). 10 rodadas, até 3 lances por rodada; tocar no dado marca "fica".
+- Casas: Ás, Duque, Terno, Quadra, Quina, Sena = soma dos dados daquele número.
+- Full 15 (20 de boca), Seguida 20 (25), Quadrada 25 (30), General 50 (100 de boca).
+- "De boca": a jogada saiu num lance em que os 5 dados foram rolados juntos (sem nenhum "fica"), em qualquer lance da rodada.
+- Riscar: casa em que os dados não pontuam pode ser riscada (vale 0 e fica eliminada).
+- MODO NOITADA (nov/2026): 15 fases. Blocos de metas 1-4, 6-9 e 11-13: a mesma cartela atravessa o bloco (RODADAS acumuladas)
+  e a meta é o total do bloco no fim da fase; errou = fim da noitada. Duelos com bomba nas fases 5 e 10 (rivais), 14 e 15 (chefes).
+  Jogo da velha: linha de 3 casas com o valor máximo vale +10 (também nos duelos).
+  Caça-níquel nas fases 2, 4, 7, 9, 12 e 13 e depois de cada duelo vencido: bronze (bateu), prata (+20% na fase), ouro (+40%);
+  duelo: vitória = bronze, bomba no rival = prata. Fases sem máquina dão gorjeta (+3/+5/+10). Bênçãos e itens valem nos duelos.
+- 666: exatamente três seis lado a lado (dados 1-2-3, 2-3-4 ou 3-4-5) ficam vermelhos e soltam um diabinho (vale nos dois modos).
+- Maldições (survival): da fase 3 em diante cada fase sorteia 1 maldição (MALD): Imposto, Mão curta, Casa trancada, Pedágio,
+  Boca seca ou Neblina. A meta cai 60% do custo estimado da maldição (COMP) e vencer a fase dá 1 opção a mais na caça-níquel.
+- Efeitos de tela: números saltando, tremor, clarão, partículas, faixas e contagem do total. Desligam no menu (Efeitos)
+  e respeitam "reduzir movimento" do aparelho.
+- Mesa: no início de cada rodada o campo de dados fica vazio. JOGAR/ROLAR: os dados da mesa (menos os "fica")
+  voltam ao copo, uma mão pega o copo, chacoalha e tomba, e os dados saem em cascata até a casa deles.
+  Ao anotar na cartela, os dados voltam ao copo.
+
+DUELOS DO MODO NOITADA
+- Os duelos com bomba (fases 5, 10, 14 e 15) abrem numa tela própria: bloco "MODO X1" no script principal (X1UI.abrir(cfg))
+  e o objeto X1 (pontuação e cérebro do adversário) no script anterior. Cada adversário é desenhado em rivalPinta().
+- Último tapa: se a bomba não estourar, no fim ela vai para quem terminou atrás (empate: o jogador perde).
+
+VISUAL (KAT4 House)
+- Bar noturno em pixel art: faixa do KAT4 House no topo, fundo manchado em tons de vinho, botão com a patinha, cartela creme.
+- "Sair" abre a tela inicial (a partida fica guardada); "Menu" abre só Som, Efeitos, Regras e Voltar ao jogo.
+- Tela inicial: só os modos, Continuar partida e "Configurações" (Nome, Som, Efeitos e Regras ficam lá; classe .cfg em #inicio).
+- pintaPano(), pintaGatos(), pintaFeltro(): cenário e mascote desenhados por código. Dados, copo e patinha vêm da arte em
+  DADOS_ARTE (folha de faces 6 cores x 6 valores em var(--dados); pintaCopo() e pintaPata() usam essa arte).
+- Faixa animada: bloco "faixa animada". De vez em quando o gato pisca ou mexe a cabeça, o neon falha e um mosquito ronda a lâmpada.
+  Para mudar a frequência, altere "cada" em FA_EV (segundos, [mín, máx]).
+
+ONDE ESTÁ CADA COISA (no <script>)
+- CATS / ORDEM: lista das casas e a ordem delas na cartela.
+- pontos(): cálculo da pontuação de cada casa.
+- novoEstado() / S: estado da partida (dados, guardados, lances, pontos, nomes).
+- rolar(), guardar(), anotar(): ações do jogador.
+- MODO NOITADA (antes Survival): bloco "modo survival" (constantes FASES, TAXA, MARGEM_TURBO, BONUS, DUELOS...). R = a noitada (null no clássico),
+  as fases em DUELOS abrem o duelo com bomba (abrirDuelo -> X1UI.abrir -> fimDuelo); as outras são metas, como no Survival.
+  M = efeitos das bênçãos (no código: relics) lidos por pontos() e maxJog(). comecaFase() / fimDeFase() / encerraRun() conduzem a run;
+  abrirSlot() / giraSlot() são a caça-níquel; salvaRun() guarda a run no localStorage; diabo() é o 666.
+- ANIMAÇÃO DA JOGADA (copo, mão e dados): T = tempos; planoRolagem() e planoRetorno() montam a linha do
+  tempo; poseAtor() e estadoDado() dizem onde cada coisa está em cada instante t; rodaCena() toca;
+  pintaMao() e giraQuadro() desenham a mão e giram o copo em pixel art. Abra com ?lento=3 para ver em câmera lenta.
+- desenhaMesa(), desenhaDados(), desenhaTabela(): desenho da tela.
+- pintaPano(), pintaCopo(), mapa(): pixel art gerada por código em <canvas>.
+- audio(), clac(), nota(), som...(): efeitos sonoros gerados com Web Audio.
+- EFEITOS DE TELA: bloco "efeitos de tela": particulas(), chuva(), tremer(), clarao(), pop(), faixa(); efeitoAnotar() e
+  efeitoRolagem() decidem o que tocar; sincTotal() faz o total contar até o valor novo.
+- MALDIÇÕES: MALD (lista, texto e custo por nº de rodadas), sorteiaMald(); R.mald é a maldição da fase.
+- abrirInicio(), pintaInicio(): tela inicial (Modo clássico, Modo noitada, Continuar partida, Tutorial, Configurações).
+  "Continuar partida" mostra só a última partida em aberto, de qualquer modo: ultima() decide, salvaClassico() e salvaRun()
+  gravam cada modo no localStorage e marca() anota qual foi o último.
+- window.claude.hot: só existe dentro do Claude; fora dele é ignorado.
+
+FONTES
+- "Jersey 10" (títulos e números) e "Pixelify Sans" (texto), do Google Fonts.
+- "Cinco" e "Digitos": fontes embutidas em base64 no <style> (um 5 redesenhado e os algarismos do Jersey 10).
+-->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Matraqueado</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Pixelify+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>@@inclui:css/00-inicio.css@@@@inclui:css/01-titulo.css@@@@inclui:css/02-mesa-fixa-ao-rolar-a-pagina.css@@@@inclui:css/03-cartela.css@@@@inclui:css/04-tela-inicial-e-regras.css@@@@inclui:css/05-uma-tela-so.css@@@@inclui:css/06-animacao-da-jogada.css@@@@inclui:css/07-modo-survival.css@@@@inclui:css/08-666-dados-modificados-avancar.css@@@@inclui:css/09-kat4-house.css@@@@inclui:css/10-kat4-house-versao-proxima-da-arte-de-ref.css@@@@inclui:css/11-maldicoes-e-efeitos-de-tela.css@@@@inclui:css/12-menu-inicial-modos-e-continuar.css@@@@inclui:css/13-kat4-house-survival-ajustes.css@@@@inclui:css/14-tela-inicial-enxuta-nome-som-efeitos-e-r.css@@@@inclui:css/15-dados-coloridos.css@@@@inclui:css/16-mais-efeitos.css@@@@inclui:css/17-caca-niquel-redesenhada-kat4.css@@@@inclui:css/18-faixa-da-tela-inicial-inteira-sem-barras.css@@@@inclui:css/19-tutorial-primeiro-acesso-e-botao-tutoria.css@@@@inclui:css/20-modo-noitada-o-topo-e-a-cena-do-bar-a-me.css@@@@inclui:css/21-dados-em-pixel-art-folha-de-faces-linhas.css@@@@inclui:css/22-tela-inicial-nova-arte-do-chatgpt.css@@@@inclui:css/23-clique-nos-botoes.css@@@@inclui:css/24-escolha-de-personagem-noitada.css@@@@inclui:css/25-perfil-e-balcao-do-black-cat.css@@@@inclui:css/26-plaquinha-de-madeira-matraqueado-recorte.css@@@@inclui:css/27-menu-principal-molduras-da-mesa.css@@@@inclui:css/28-tela-da-mesa-molduras-novas.css@@@@inclui:css/29-tutorial-classico-no-visual-da-mesa.css@@</style>
+<script>@@inclui:js/pos-estilo.js@@</script><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1a0508"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Matraqueado"></head>
+<body>
+<div id="placar" role="dialog" aria-label="Resultado"></div>
+<canvas id="pano" width="96" height="170" aria-hidden="true"></canvas>
+<div class="cenario" aria-hidden="true"></div>
+<div class="pagina">
+  <img id="banner-src" alt="" hidden src="assets/ui/banner-src.png?5ad7e59b">
+  <header class="topo px">
+    <button class="mini-btn px" id="btn-sair" type="button">Sair</button>
+    <h1 class="tit">MATRAQUEADO</h1>
+    <button class="mini-btn px" id="btn-novo" type="button">Menu</button>
+  </header>
+  <canvas class="banner" width="841" height="250" role="img" aria-label="KAT4 House"></canvas>
+  <canvas class="cena-n" id="cena-n" width="390" height="184" aria-hidden="true" hidden></canvas>
+  <p class="dica px fora" id="dica" aria-live="polite"><span id="dica-t"></span></p>
+
+  <section class="mesa" id="mesa" aria-label="Mesa de dados">
+    <div class="placas" id="placas"></div>
+    <div>
+      <div class="dados" id="dados"></div>
+      <div class="etiquetas" id="etiquetas" aria-hidden="true"></div>
+    </div>
+    <div class="acao">
+      <button type="button" class="copo-btn" id="btn-copo" aria-label="Chacoalhar o copo"><canvas id="copo" width="104" height="112" aria-hidden="true"></canvas></button>
+      <button class="rolar px" id="btn-rolar" type="button"></button>
+      <div class="tent px"><span>Tentativas</span><b id="tent">3</b></div>
+    </div>
+    <div class="bonus" id="bonus" hidden><button type="button" class="chip px" id="btn-bonus">Bônus 0</button><div class="slots" id="slots"></div></div>
+    <div class="cena" id="cena" aria-hidden="true"><canvas id="ator" width="288" height="288"></canvas></div>
+    <canvas id="diabo" width="14" height="16" aria-hidden="true"></canvas>
+  </section>
+
+  <section class="cartela px" aria-label="Cartela de pontos">
+    <div id="tabela"></div>
+  </section>
+  <aside id="lado-pc" class="vazio" aria-label="Sua noitada"></aside>
+  <div class="pata" aria-hidden="true"></div>
+</div>
+
+<canvas id="fx" aria-hidden="true"></canvas>
+<div id="flash" aria-hidden="true"></div>
+
+<div class="inicio" id="inicio" hidden>
+  <div class="col">
+    <div class="capa px"><canvas class="banner" width="841" height="250" role="img" aria-label="KAT4 House"></canvas><div class="tit">MATRAQUEADO</div></div>
+    <div id="ini-logo" role="img" aria-label="KAT4 House — Matraqueado"></div>
+    <div id="ini-titulo"><button class="rolar px" id="tt-novo" type="button">NOVO JOGO</button><button class="px tt-bt" id="tt-opc" type="button">OPÇÕES</button><button class="px tt-bt" id="tt-sair" type="button">SAIR</button></div>
+    
+    <button class="rolar px modo sv" id="ini-survival" type="button"><i class="ini-ico" aria-hidden="true"></i><span class="ini-txt"><span class="nt-tit"><i></i>NOITADA<i></i></span><small id="nt-l1">3 mesas e 4 duelos</small><small id="nt-l2">até o Black Cat</small></span></button>
+    <button class="opc px cont" id="ini-cont" type="button" hidden><i class="ini-ico" aria-hidden="true"></i><span class="ini-txt"><span>Continuar noitada</span><small id="ini-cont-d"></small></span><i class="ini-seta" aria-hidden="true"></i></button>
+    <div class="sep" aria-hidden="true"></div>
+    <div class="opc px" hidden><span id="ini-rot">Jogadores</span>
+      <span class="passo" role="group" aria-labelledby="ini-rot">
+        <button type="button" id="ini-menos" aria-label="Menos jogadores">-</button>
+        <b id="ini-n" aria-live="polite">1</b>
+        <button type="button" id="ini-mais" aria-label="Mais jogadores">+</button>
+      </span>
+    </div>
+    <h2 class="cfg-tit">Opções</h2>
+    <label class="opc px cf" for="ini-nome1"><span id="ini-rot1">Nome</span><input id="ini-nome1" type="text" maxlength="12" autocomplete="off" placeholder="Você"></label>
+    <label class="opc px cf" id="ini-linha2" for="ini-nome2" hidden><span>Nome 2</span><input id="ini-nome2" type="text" maxlength="12" autocomplete="off" placeholder="Jogador 2"></label>
+    <button class="opc px cf" id="ini-som" type="button"><span>Som</span><b id="ini-som-v">ligado</b></button>
+    <button class="opc px cf" id="ini-mus" type="button"><span>Música</span><b id="ini-mus-v">ligada</b></button>
+    <button class="opc px cf" id="ini-amb" type="button"><span>Ambiente</span><b id="ini-amb-v">ligado</b></button>
+    <button class="opc px cf" id="ini-fx" type="button"><span>Efeitos</span><b id="ini-fx-v">ligados</b></button>
+    <button class="opc px cf" id="ini-regras" type="button"><span>Regras</span><b>?</b></button>
+    <button class="opc px cf" id="ini-abertura" type="button"><span>Ver abertura</span><b>▶</b></button>
+    <button class="opc px cf" id="ini-tuto2" type="button"><span>Tutorial</span><b>▶</b></button>
+    <button class="opc px cf" id="ini-tuton" type="button"><span>Tutorial da Noitada</span><b>▶</b></button>
+    <button class="opc px cf" id="ini-senha" type="button"><span>Password</span><b>#</b></button>
+    <button class="rolar px" id="ini-voltar" type="button">VOLTAR</button>
+    <div class="ini-dupla"><button class="rolar px modo" id="ini-comecar" type="button"><i class="ini-ico" aria-hidden="true"></i><span class="ini-txt">MODO CLÁSSICO</span></button>
+      <button class="opc px" id="ini-tuto" type="button"><i class="ini-ico" aria-hidden="true"></i><span>Regras</span></button>
+      <button class="opc px" id="ini-cfg" type="button"><i class="ini-ico" aria-hidden="true"></i><span>Opções</span></button>
+    </div>
+    <button class="px" id="ini-sair" type="button">VOLTAR</button>
+  </div>
+</div>
+
+<div class="festa" id="festa" hidden aria-hidden="true"><span>GENERAL!</span></div>
+
+<div class="inicio tuto" id="tuto" hidden role="dialog" aria-modal="true" aria-labelledby="tuto-tit">
+  <div class="col">
+    <div class="regras tuto-card px">
+      <div class="tuto-topo"><span id="tuto-n" aria-live="polite"></span><button type="button" class="tuto-pular" id="tuto-pular">Pular</button></div>
+      <h2 id="tuto-tit"></h2>
+      <div class="tuto-corpo" id="tuto-corpo"></div>
+      <div class="tuto-pontos" id="tuto-pontos" aria-hidden="true"></div>
+      <div class="tuto-nav">
+        <button class="opc px" id="tuto-volta" type="button">Voltar</button>
+        <button class="rolar px" id="tuto-prox" type="button">PRÓXIMO</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="inicio" id="regras" hidden>
+  <div class="col">
+    <div class="regras px">
+      <h2>Como jogar</h2>
+      <p>O objetivo é somar o máximo de pontos em 10 rodadas, uma para cada casa da cartela.</p>
+      <h3>A rodada</h3>
+      <ol>
+        <li>Toque em JOGAR para lançar os 5 dados.</li>
+        <li>Toque nos dados que quer manter (aparece "fica") e role os outros. São até 3 lances por rodada.</li>
+        <li>Toque numa casa livre da cartela para anotar os pontos. Cada casa só pode ser usada uma vez.</li>
+        <li>Se nada servir, risque uma casa. Ela vale zero e fica eliminada até o fim.</li>
+      </ol>
+      <h3>As casas</h3>
+      <dl>
+        <dt>Ás, Duque, Terno, Quadra, Quina, Sena</dt><dd>Soma dos dados 1, 2, 3, 4, 5 ou 6. Três dados 5 na Quina valem 15.</dd>
+        <dt>Full</dt><dd>3 iguais + 2 iguais. 15 pontos, 20 de boca.</dd>
+        <dt>Seguida</dt><dd>1-2-3-4-5 ou 2-3-4-5-6. 20 pontos, 25 de boca.</dd>
+        <dt>Quadrada</dt><dd>4 iguais. 25 pontos, 30 de boca.</dd>
+        <dt>General</dt><dd>5 iguais. 50 pontos, 100 de boca.</dd>
+      </dl>
+      <h3>De boca</h3>
+      <p>Full, Seguida e Quadrada valem 5 pontos a mais, e o General dobra para 100, quando a jogada sai num lance em que os 5 dados foram rolados juntos, sem guardar nenhum. Vale em qualquer lance da rodada: no primeiro, ou no segundo e no terceiro se você rolar os 5 de novo.</p>
+      <h3>Dicas</h3>
+      <ul>
+        <li>Sena, Quina e Quadra são as casas de número que mais rendem. Guarde os dados 6, 5 e 4.</li>
+        <li>Na hora de riscar, o Ás é o que menos dói: vale no máximo 5.</li>
+        <li>O General é o mais difícil de sair. Se a partida está no fim e ele não veio, risque sem dó.</li>
+        <li>Saiu um par e uma trinca de boca? Anote o Full na hora, são 20 garantidos.</li>
+        <li>Com quatro dados em sequência, role só o que sobra para tentar a Seguida.</li>
+      </ul>
+      <h3>Modo Noitada</h3>
+      <ul>
+        <li>Uma noite no KAT4 House em 7 etapas: <b>Mesa 1</b>, duelo com o Rival 1, <b>Mesa 2</b>, duelo com o Rival 2, <b>Mesa 3</b>, o Chefe e o <b>Black Cat</b>.</li><li><b>Mesas:</b> uma cartela inteira, do Ás ao General, com uma meta. Bateu a meta, vem a caça-níquel; ficou abaixo, a noitada acaba.</li><li><b>Caça-níquel:</b> depois de cada mesa e de cada duelo vencido. Bateu a meta: máquina de <b>bronze</b>. Passou 20%: <b>prata</b>. Passou 40%: <b>ouro</b>. No duelo, vitória dá bronze e a garrafa estourando no rival dá prata.</li><li><b>Jogo da velha:</b> três casas em linha na grade (de pé, deitada ou diagonal) com o valor máximo valem +10. Máximo: casa de número com os 5 dados iguais (Ás 5, Sena 30); Full, Seguida e Quadrada valem se pontuarem; a coluna do meio só fecha com o General também. Vale também nos duelos, para você e para o adversário.</li>
+        <li><b>Duelo:</b> cada um com a sua cartela. Depois que os dois jogam a rodada, a garrafa confere a diferença de pontos: passou do limite, estoura em quem está atrás. Se não estourar antes, no fim vem o último tapa: a garrafa estoura em quem terminou atrás. Perder encerra a noitada; vencer dá a caça-níquel, turbinada se a garrafa estourar do outro lado.</li>
+        <li>As suas bênçãos valem nos duelos. Os adversários do Rival 2 em diante jogam com um bônus nos pontos.</li>
+        <li><b>Dados coloridos:</b> o verde duplica a face dele, o vermelho, quando cai 1, vale 1 ou 6 (o que render mais) e o azul completa a Seguida. <b>Combo de cores:</b> dois ou mais dados coloridos com a mesma face, numa anotação que pontua, rendem +5 por dado.</li>
+        <li><b>Maldições:</b> as mesas 2 e 3 trazem uma maldição cada (toque na placa vermelha para ler). A meta fica um pouco menor e vencer dá uma opção a mais na caça-níquel.</li>
+      </ul>
+      <button class="rolar px" id="regras-voltar" type="button">VOLTAR</button>
+    </div>
+  </div>
+</div>
+
+<div class="inicio" id="painel" hidden><div class="col" id="painel-col"></div></div>
+<div class="inicio" id="treino" hidden><div class="col">
+<div class="bc-banner tr-banner" role="img" aria-label="Jasper, o barman, na mesa de treino"></div>
+<div class="bc-topo"><h2 class="bc-tit px">MESA DE TREINO<small>Puxa uma cadeira. O Jasper vai te mostrar uns macetes.</small></h2><span class="bc-fichas px" id="tr-fichas"><i></i>0</span></div>
+<div class="bc-lista" id="tr-lista"></div>
+<button type="button" id="tr-voltar" class="rolar px">VOLTAR</button></div></div>
+<div class="inicio" id="balcao" hidden><div class="col"><div class="bc-banner" role="img" aria-label="Black Cat no balcão"></div><div class="bc-topo"><h2 class="bc-tit px">BALCÃO DO BLACK CAT<small>Vantagens fixas, para todas as noitadas.</small></h2><span class="bc-fichas px" id="bc-fichas"></span></div><div class="bc-lista" id="bc-lista"></div><div class="bc-caixa"><h3 class="px" id="bc-nome"></h3><div class="bc-stats" id="bc-stats"></div></div><div class="bc-caixa"><h3 class="px">Levar para outro aparelho</h3>O progresso fica salvo neste navegador. Copie o código e cole no outro aparelho.<div class="bc-bk"><button class="rolar px opc" id="bc-copia" type="button">COPIAR CÓDIGO</button><button class="rolar px opc" id="bc-cola" type="button">COLAR CÓDIGO</button></div><div id="bc-colar" hidden><textarea id="bc-cod" placeholder="Cole aqui o código"></textarea><div class="bc-bk"><button class="rolar px" id="bc-importa" type="button">CARREGAR</button></div></div><div id="bc-msg"></div></div><button class="rolar px" id="bc-voltar" type="button">VOLTAR</button></div></div>
+<div class="inicio" id="perso" hidden><div class="col"><h2 class="ps-tit px">ESCOLHA SEU PERSONAGEM</h2><div class="ps-perfil"><label class="px" for="ps-nomej">Jogador</label><input id="ps-nomej" maxlength="14" autocomplete="off" placeholder="Seu nome"><span class="ps-fichas px" id="ps-fichas"></span></div><div class="ps-palco"><div class="ps-corpo" id="ps-corpo"></div><div class="ps-info"><div class="ps-nome px" id="ps-nome"></div><div class="ps-poder px" id="ps-poder"></div><div class="ps-desc" id="ps-desc"></div><div class="ps-tranca px" id="ps-tranca"></div></div></div><div class="ps-fila" id="ps-fila"></div><div class="ps-grandes"><button class="rolar px opc" id="ps-treino" type="button">MESA DE TREINO</button><button class="rolar px opc" id="ps-balcao" type="button">BALCÃO</button></div><div class="ps-extras"><button class="px" id="ps-stats" type="button">Suas noitadas</button></div><div class="ps-bts"><button class="rolar px opc" id="ps-voltar" type="button">VOLTAR</button><button class="rolar px" id="ps-ok" type="button">COMEÇAR</button></div></div></div>
+
+<div class="inicio" id="slot" hidden>
+  <button type="button" id="sl-seta" hidden aria-label="Ver mais opções abaixo">▼</button>
+  <div class="col">
+    <div class="regras px rl">
+      <h2 id="sl-tit">Caça-níquel</h2>
+      <p id="sl-sub"></p>
+      <canvas id="sl-cv" width="161" height="175" aria-label="Caça-níquel de bônus"></canvas>
+      <div id="sl-res" hidden></div>
+      <button class="rolar px" id="sl-girar" type="button">GIRAR</button>
+      <button class="rolar px" id="sl-ok" type="button" hidden>CONTINUAR</button>
+    </div>
+  </div>
+</div>
+
+<div id="x1" hidden></div>
+
+<script>@@inclui:js/x1-nucleo.js@@</script>
+<script>@@inclui:js/jogo/00-inicio.js@@@@inclui:js/jogo/01-animacao-da-jogada-copo-mao-e-dados.js@@@@inclui:js/jogo/02-pixel-art.js@@@@inclui:js/jogo/03-som.js@@@@inclui:js/jogo/04-efeitos-de-tela.js@@@@inclui:js/jogo/05-faixa-animada-kat4-house.js@@@@inclui:js/jogo/06-regras.js@@@@inclui:js/jogo/07-desenho.js@@@@inclui:js/jogo/08-modo-survival.js@@@@inclui:js/jogo/09-modo-de-teste-teste-no-endereco.js@@@@inclui:js/jogo/10-modo-teste-opcoes-extras.js@@@@inclui:js/jogo/11-tutorial-da-noitada.js@@@@inclui:js/jogo/12-save-da-noitada-perfil-fichas-e-balcao-d.js@@@@inclui:js/jogo/13-noitada-em-mesas-nomes-das-etapas.js@@@@inclui:js/jogo/14-versao-de-pc-painel-da-noitada-e-atalhos.js@@@@inclui:js/jogo/15-quadro-fixo-pontos-acumulados-da-noitada.js@@@@inclui:js/jogo/16-musica-ambiente-jazz-8-bit-original-gera.js@@@@inclui:js/jogo/17-acoes.js@@@@inclui:js/jogo/18-tutorial.js@@@@inclui:js/jogo/19-modo-x1-duelo-com-bomba.js@@@@inclui:js/jogo/20-som-usa-o-audio-do-jogo-entao-respeita-o.js@@@@inclui:js/jogo/21-abertura-do-chefe-final.js@@@@inclui:js/jogo/22-poderes-dos-adversarios.js@@@@inclui:js/jogo/23-estado.js@@@@inclui:js/jogo/24-desenho-da-interface.js@@@@inclui:js/jogo/25-a-cena-pixel-art-195-x-92.js@@@@inclui:js/jogo/26-garrafa-no-lugar-da-bomba.js@@@@inclui:js/jogo/27-adversarios-um-personagem-desenhado-inte.js@@@@inclui:js/jogo/28-cena-do-bar-em-pecas-o-duelo-e-as-fases-.js@@@@inclui:js/jogo/29-turno-do-jogador.js@@@@inclui:js/jogo/30-turno-do-adversario.js@@@@inclui:js/jogo/31-quem-comeca-dado-mais-alto.js@@@@inclui:js/jogo/32-a-conta-da-bomba.js@@@@inclui:js/jogo/33-itens-da-noitada.js@@@@inclui:js/jogo/34-eventos.js@@@@inclui:js/jogo/35-versao-de-pc.js@@</script>
+<script>@@inclui:js/fila-extra.js@@</script><script>@@inclui:js/url-tutorial.js@@</script><script>@@inclui:js/perfis-password.js@@</script><script>@@inclui:js/voltar.js@@</script><script>@@inclui:js/precarga.js@@</script><script>@@inclui:js/sw-registro.js@@</script></body>
+</html>

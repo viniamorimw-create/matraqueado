@@ -1,0 +1,50 @@
+/* ---------- tutorial (primeiro acesso e botão "Tutorial" da tela inicial) ---------- */
+.ini-dupla{display:flex;gap:12px}
+.ini-dupla .opc{flex:1;justify-content:center;padding:8px 6px}
+.inicio.cfg .ini-dupla{display:none}
+.inicio.tuto{z-index:45;background:rgba(5,5,7,.86)}
+.tuto-card{gap:10px;padding:14px 14px 16px}
+.tuto-topo{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:700;color:var(--vinho);letter-spacing:1px;text-transform:uppercase}
+.tuto-pular{background:none;border:0;color:var(--vinho);font:inherit;font-size:14px;text-decoration:underline;padding:6px 0 6px 12px;cursor:pointer}
+.tuto-card h2{font-size:34px}
+.tuto-corpo{display:flex;flex-direction:column;gap:10px;min-height:250px}
+.tuto-corpo p{margin:0;line-height:1.35}
+.tuto-mesa{background:var(--marinho);border:3px solid var(--tinta);padding:14px 10px 6px}
+.tuto-mesa .dados{padding:0;gap:8px}
+.tuto-mesa .dado{cursor:default}
+.tuto-mesa.pode .dado{cursor:pointer}
+.tuto-mesa .etiquetas{margin-top:6px;gap:8px}
+.tuto-acao{display:flex;gap:10px;align-items:stretch}
+.tuto-acao .rolar{font-size:26px;padding:8px 6px 9px}
+.tuto-lances{flex:none;background:var(--marinho);border:3px solid var(--borda);color:var(--osso);padding:4px 10px;text-align:center;font-size:11px;text-transform:uppercase}
+.tuto-lances b{display:block;font-family:var(--f-display);font-weight:400;font-size:26px;line-height:.9;color:var(--ouro)}
+.tuto-msg{margin:0;min-height:40px;font-size:14px;font-weight:700;color:var(--vinho)}
+.tuto-lista{display:flex;flex-direction:column;gap:6px}
+.tuto-linha{display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;border-bottom:2px solid var(--pergaminho-sombra);padding-bottom:5px}
+.tuto-linha:last-child{border-bottom:0}
+.tuto-mini{display:flex;gap:3px;background:var(--marinho);padding:4px;border:2px solid var(--tinta)}
+.tuto-mini .dado{width:24px;height:24px;flex:none;border-width:2px;padding:2px;gap:0;box-shadow:inset -2px -2px 0 #cbb994;transform:none}
+.tuto-mini .dado i{width:4px;height:4px;aspect-ratio:auto}
+.tuto-linha strong{font-size:14px;line-height:1.15}
+.tuto-linha small{display:block;font-size:12px;font-weight:400}
+.tuto-linha em{font-style:normal;font-family:var(--f-display);font-size:28px;line-height:1;color:var(--vinho)}
+.tuto-cartela{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.tuto-cartela span{background:#fff3d6;border:2px solid var(--tinta);text-align:center;padding:4px 2px 3px;font-size:11px;line-height:1.2}
+.tuto-cartela span b{display:block;font-family:var(--f-display);font-weight:400;font-size:22px;line-height:1}
+.tuto-cartela span.risc{background:var(--pergaminho-sombra);color:#5b4630}
+.tuto-cartela span.risc b{color:var(--vinho)}
+.tuto-cartela span.livre b{color:#b3956a}
+.tuto-boca{display:flex;align-items:center;gap:10px}
+.tuto-selo{flex:none;background:var(--vinho);color:var(--osso);padding:6px 8px;font-size:12px;font-weight:700;text-transform:uppercase;text-align:center;line-height:1.2}
+.tuto-modos{display:flex;flex-direction:column;gap:8px}
+.tuto-modo{background:var(--marinho);color:var(--osso);border:3px solid var(--borda);padding:8px 10px;font-size:13px;line-height:1.3}
+.tuto-modo b{display:block;font-family:var(--f-display);font-weight:400;font-size:24px;line-height:1;color:var(--ouro);letter-spacing:1px}
+.tuto-pontos{display:flex;justify-content:center;gap:6px}
+.tuto-pontos i{width:10px;height:10px;background:var(--pergaminho-sombra)}
+.tuto-pontos i.on{background:var(--vinho)}
+.tuto-nav{display:flex;gap:10px}
+.tuto-nav .opc{flex:0 0 34%;justify-content:center;min-height:54px;font-size:16px}
+.tuto-nav .rolar{flex:1;font-size:28px}
+.tuto-nav .opc[hidden]{display:none}
+@media (max-height:640px){.tuto-card h2{font-size:28px}.tuto-corpo{min-height:0;gap:8px}.tuto-card{gap:8px}.inicio.tuto{padding:12px 12px}}
+

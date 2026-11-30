@@ -1,0 +1,21 @@
+/* ---------- faixa da tela inicial inteira (sem barras laterais) ---------- */
+.capa .banner{height:auto!important;aspect-ratio:841/250;object-fit:cover!important;background:none}
+@media (max-height:650px){.pagina>.banner{object-fit:cover}}
+/* telas baixas (por exemplo, o jogo aberto dentro de outro aplicativo): aperta o topo para a cartela caber inteira */
+@media (max-height:620px){
+  .pagina>.banner,.surv .pagina>.banner{height:30px}
+  .pagina{gap:4px}
+  .topo{padding:1px 5px}
+  .tit{font-size:26px}
+  .mini-btn{min-height:30px}
+  .mesa,.surv .mesa{gap:4px;padding-top:0;padding-bottom:2px}
+  .placa b{font-size:22px}
+  .etiquetas{margin-top:2px}
+  .casa{min-height:34px;padding-bottom:7px}
+  .casa.general{min-height:32px}
+  .casa strong{font-size:17px}
+  .casa b{font-size:20px;min-height:16px}
+  .casa.pode b.x{font-size:12px}
+  .total span{font-size:20px}.total b{font-size:24px}
+}
+

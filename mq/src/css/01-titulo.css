@@ -1,0 +1,13 @@
+/* ---------- título ---------- */
+.titulo{
+  margin:0 16px;padding:8px 12px 10px;
+  background:var(--pergaminho);color:var(--vinho);
+  border:4px solid var(--vinho);
+  display:flex;align-items:center;justify-content:center;gap:14px;
+}
+.titulo canvas{width:36px;height:36px;flex:none}
+.titulo .nome{display:flex;flex-direction:column;align-items:center}
+.titulo .coroa{width:36px;height:16px}
+.logo{font-family:var(--f-display);font-weight:400;font-size:44px;line-height:.8;margin:2px 0 0;text-align:center;letter-spacing:1px}
+.logo small{display:block;font-size:26px;letter-spacing:4px;line-height:1}
+

@@ -1,0 +1,37 @@
+/* ---------- cartela ---------- */
+.cartela{
+  margin:0 16px;
+  background:var(--pergaminho);color:var(--tinta);
+  border:4px solid var(--vinho);
+}
+.fim{padding:14px;background:var(--marinho);color:var(--osso);display:flex;flex-direction:column;gap:8px;border-bottom:4px solid var(--vinho)}
+.fim h2{font-family:var(--f-display);font-weight:400;font-size:32px;line-height:.95;margin:0;color:var(--ouro);text-wrap:balance}
+.fim p{margin:0;font-size:15px}
+.fim button{align-self:flex-start;background:var(--pergaminho);color:var(--tinta);border:3px solid var(--tinta);font-weight:700;padding:8px 14px}
+.cab{padding:6px 12px;font-size:14px;font-weight:700;border-bottom:3px solid var(--tinta)}
+.velha{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
+.velha line{stroke:rgba(168,23,32,.8);stroke-width:9;stroke-linecap:round}
+.casa.cheia{box-shadow:inset 0 0 0 3px rgba(168,23,32,.55)}
+.bozo{position:relative;display:grid;grid-template-columns:1fr 1.15fr 1fr;padding:10px 10px 0}
+.casa{min-height:80px;padding:6px 4px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:2px;text-align:center;background:none;border:0 solid var(--tinta);color:var(--tinta);font-family:var(--f-corpo)}
+.casa strong{font-size:17px;font-weight:700}
+.casa small{font-size:12px;font-weight:700;line-height:1;color:var(--vinho);text-transform:uppercase}
+.casa b{font-family:var(--f-display);font-weight:400;font-size:38px;line-height:1;min-height:38px;font-variant-numeric:tabular-nums}
+.casa.linha{border-bottom-width:3px}
+.casa.meio{border-left-width:3px;border-right-width:3px}
+.casa.fundo{border-bottom-width:3px}
+.casa.general{grid-column:1/-1;min-height:76px}
+.casa.pode b{color:#a08a66;text-decoration:underline dotted 2px;text-underline-offset:4px}
+.casa.pode.bom b{color:#1f6a3c}
+.casa.pode b.x{text-decoration:none;color:#b9a07a}
+.casa small.r{color:#8a7350}
+.casa.riscada strong{text-decoration:line-through 3px var(--vinho);color:#8a7350}
+.casa.riscada b{color:var(--vinho)}
+button.casa:active{background:var(--ouro)}
+.total{display:flex;justify-content:space-between;align-items:center;background:var(--vinho);color:var(--osso);padding:2px 16px;margin-top:8px}
+.total span{font-family:var(--f-display);font-size:30px}
+.total b{font-family:var(--f-display);font-weight:400;font-size:42px;line-height:1.1}
+.placa.vendo{box-shadow:inset 0 -4px 0 var(--ouro)}
+.rodape{margin:0 16px;font-size:13px;background:var(--marinho);border:3px solid var(--marinho-claro);padding:8px 10px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.link{background:none;border:0;padding:6px 0;font-weight:700;font-size:14px;color:var(--ouro);text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+

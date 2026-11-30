@@ -1,0 +1,32 @@
+/* ---------- tela inicial nova (arte do ChatGPT) ---------- */
+#inicio:not(.cfg):not(.so-menu){background:url(assets/home/fundo_icone.png?7f4b48c5) center top/min(100%,520px) auto no-repeat,url(assets/home/fundo_icone_2.png?edc953e2) center bottom/min(100%,520px) auto no-repeat,
+  radial-gradient(ellipse at 50% 35%,rgba(0,0,0,0) 35%,rgba(0,0,0,.6) 100%),url(assets/home/fundo_icone_3.png?376ba793) center calc(min(100vw,520px) * -0.0195)/min(100vw,520px) auto repeat!important;background-color:#0e040a!important;padding:0 14px}
+#inicio:not(.cfg):not(.so-menu) .col{margin:0 auto;padding:calc(min(100vw,520px)*.535) 0 calc(min(100vw,520px)*.2);gap:12px;max-width:390px}
+#inicio:not(.cfg):not(.so-menu) .capa,#inicio:not(.cfg):not(.so-menu) .sep{display:none!important}
+#ini-comecar,#ini-survival,#ini-cont,#ini-tuto,#ini-cfg{position:relative;display:flex!important;align-items:center;gap:0;margin:0;min-height:0;
+  border-width:12px!important;border-style:solid!important;border-color:transparent!important;border-image:url(assets/home/bt_config.png?21e2251f) 16 fill / 12px stretch!important;background:none!important;box-shadow:none!important;
+  image-rendering:pixelated;text-align:left;text-shadow:none;letter-spacing:1px;filter:drop-shadow(0 3px 0 rgba(0,0,0,.55))}
+#ini-survival{border-image-source:url(assets/home/bt_noitada.png?19066349)!important}
+#ini-cont{border-image-source:url(assets/home/bt_continuar.png?652f7781)!important}
+#ini-tuto,#ini-cfg{border-image-source:url(assets/home/bt_config_2.png?ef0f7f20)!important;justify-content:center;gap:6px;padding:2px 4px;min-width:0;flex:1 1 0!important}
+#ini-cont{flex-direction:row!important;justify-content:flex-start!important;padding:2px 4px!important}
+#ini-comecar:active,#ini-survival:active,#ini-cont:active,#ini-tuto:active,#ini-cfg:active{transform:translateY(2px);filter:none}
+#inicio .ini-ico{flex:none;display:block;background:center/contain no-repeat;image-rendering:auto}
+#ini-comecar .ini-ico,#ini-survival .ini-ico,#ini-cont .ini-ico{width:74px;height:46px;margin:2px 12px 2px 4px;padding-right:12px;box-sizing:content-box;border-right:2px solid rgba(80,30,20,.55);background-origin:content-box;background-clip:content-box}
+#ini-survival .ini-ico{border-right-color:rgba(255,200,120,.45)}
+#ini-cont .ini-ico{border-right-color:rgba(227,179,65,.4)}
+#ini-comecar .ini-ico{background-image:url(assets/home/bt_classico_icone.png?2364234e)}
+#ini-survival .ini-ico{background-image:url(assets/home/bt_noitada_icone.png?535cc581);height:50px}
+#ini-cont .ini-ico{background-image:url(assets/home/bt_continuar_icone.png?ebc131d4)}
+#ini-tuto .ini-ico{width:34px;height:26px;background-image:url(assets/home/bt_tutorial_icone.png?c0125752)}
+#ini-cfg .ini-ico{width:26px;height:26px;background-image:url(assets/home/bt_config_icone.png?c5812abd)}
+#inicio .ini-txt{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1;font-family:var(--f-display);font-size:30px;line-height:1}
+#inicio .ini-txt small{display:block;margin:0;font-family:var(--f-corpo);font-size:13px;font-weight:700;letter-spacing:0;line-height:1.2}
+#ini-comecar .ini-txt{color:#1a0a0e}#ini-comecar .ini-txt small{color:#5e1a14}
+#ini-survival .ini-txt{color:#fff2d6}#ini-survival .ini-txt small{color:#ffd79a}
+#ini-cont .ini-txt{font-size:24px;color:#fff2d6}#ini-cont .ini-txt>span{font:inherit}#ini-cont .ini-txt small{color:#ff7b7b}
+#ini-cont .ini-seta{flex:none;width:16px;height:22px;margin:0 4px 0 8px;background:url(assets/home/bt_continuar_2.png?c68c4b2c) center/contain no-repeat}
+#ini-tuto span,#ini-cfg span{font-size:15px;color:#fff2d6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#ini-comecar::after,#ini-survival::after{display:none!important}
+@media (max-width:370px){#inicio .ini-txt{font-size:26px}#ini-comecar .ini-ico,#ini-survival .ini-ico,#ini-cont .ini-ico{width:60px;margin-right:10px;padding-right:10px}#ini-tuto span,#ini-cfg span{font-size:15px}}
+

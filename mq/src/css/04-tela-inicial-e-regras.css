@@ -1,0 +1,21 @@
+/* ---------- tela inicial e regras ---------- */
+.inicio{position:fixed;inset:0;z-index:30;overflow-y:auto;background-color:var(--marinho);background-size:cover;background-position:center;image-rendering:pixelated;padding:24px 16px;display:flex}
+.inicio[hidden]{display:none}
+.inicio .col{margin:auto;width:100%;max-width:380px;display:flex;flex-direction:column;gap:12px}
+.inicio .rolar{flex:none;font-size:32px;padding:12px 8px 14px}
+.opc{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;min-height:60px;background:var(--marinho);border:3px solid var(--borda);color:var(--osso);padding:8px 14px;font-size:18px;font-weight:700;text-align:left}
+.opc b{font-family:var(--f-display);font-weight:400;font-size:30px;line-height:1;color:var(--ouro)}
+button.opc:active{background:var(--marinho-claro)}
+.passo{display:flex;align-items:center;gap:14px}
+.passo b{min-width:18px;text-align:center}
+.passo button{width:44px;height:44px;padding:0 0 4px;background:var(--pergaminho);color:var(--tinta);border:3px solid var(--tinta);font-family:var(--f-display);font-size:34px;line-height:1}
+.passo button:disabled{opacity:.35;cursor:default}
+.regras{background:var(--pergaminho);color:var(--tinta);border:4px solid var(--vinho);padding:16px;display:flex;flex-direction:column;gap:8px;font-size:15px}
+.regras h2{font-family:var(--f-display);font-weight:400;font-size:38px;line-height:1;margin:0;color:var(--vinho)}
+.regras h3{font-size:15px;font-weight:700;text-transform:uppercase;letter-spacing:1px;margin:8px 0 0;color:var(--vinho);border-bottom:2px solid var(--pergaminho-sombra);padding-bottom:2px}
+.regras p,.regras ol,.regras ul,.regras dl{margin:0}
+.regras ol,.regras ul{padding-left:22px;display:flex;flex-direction:column;gap:4px}
+.regras dt{font-weight:700;margin-top:4px}
+.regras dd{margin:0}
+.regras .rolar{margin-top:8px}
+

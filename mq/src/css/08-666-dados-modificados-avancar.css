@@ -1,0 +1,14 @@
+/* ---------- 666, dados modificados, avançar ---------- */
+.dica{display:flex;align-items:center;gap:8px}
+#dica-t{flex:1;min-width:0}
+.surv #dica-t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#diabo{position:absolute;left:0;top:0;z-index:25;pointer-events:none;display:none;image-rendering:pixelated}
+.dado.m-gem{background:#c6f0d6;border-color:#14502c;box-shadow:inset -5px -5px 0 #7cc79a}
+.dado.carta-par{background:#e2d4f7;border-color:#3b1f6b;box-shadow:inset -5px -5px 0 #a98ad8}
+.dado.carta-alto{background:#cfe3f8;border-color:#1f3f6b;box-shadow:inset -5px -5px 0 #8ab4d8}
+.dado.carta-ouro{background:#f7e3a1;border-color:#6b4a0f;box-shadow:inset -5px -5px 0 #d8b24a}
+.dado.v666{background:#e8685a;border-color:#4a0c0c;box-shadow:inset -5px -5px 0 #b02a22}
+.dado.v666 i.on{background:#2a0606}
+.dado.guardado.m-gem,.dado.guardado.carta-par,.dado.guardado.carta-alto,.dado.guardado.carta-ouro,.dado.guardado.v666{border-color:var(--ouro)}
+.dado.dup::after{content:"×2";position:absolute;right:1px;top:-1px;font-family:var(--f-display);font-size:16px;line-height:1;color:#14502c;background:#fff6dc;padding:0 3px}
+

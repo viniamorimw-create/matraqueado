@@ -1,0 +1,1 @@
+addEventListener("load",function(){if(/[?&#]tutorial\b/.test(location.search+location.hash)){setTimeout(function(){var b=document.getElementById("ini-tuto");if(b)b.click()},300)}});

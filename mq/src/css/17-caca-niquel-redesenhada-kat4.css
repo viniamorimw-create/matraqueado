@@ -1,0 +1,20 @@
+/* ---------- caça-níquel redesenhada (KAT4) ---------- */
+#slot .regras.rl{background:#0c0c12;border-color:var(--neon);color:var(--osso);gap:10px}
+#slot .rl h2{color:var(--neon);text-shadow:0 0 8px rgba(255,37,45,.85),0 0 16px rgba(255,37,45,.4);letter-spacing:2px;margin-bottom:0}
+#slot .rl p{color:var(--osso);margin:0}
+#slot .rl p b{color:var(--ouro)}
+#sl-cv{width:300px;height:auto;aspect-ratio:161/175;max-width:100%;translate:5.9% 0}
+.res{position:relative;border:0;border-left:10px solid var(--rc);background:#151d2e;color:var(--osso);text-align:left;padding:8px 10px 9px 12px;box-shadow:inset 0 0 0 2px #26324a;animation:resEntra .3s steps(5) both}
+button.res{padding:8px 10px 9px 12px;color:var(--osso)}
+button.res:active{background:#1e2942}
+.res small{font-family:var(--f-corpo);font-size:11px;letter-spacing:1px;color:#b9ad92;display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center}
+.res small b{color:var(--rc)}
+.res strong{font-size:28px;color:#fff6dc}
+.res span{font-size:13px;color:#d9ccac}
+.res .selo{font-style:normal;font-weight:700;font-size:10px;padding:1px 5px;background:var(--ouro);color:var(--preto)}
+.res .selo.m{background:var(--neon);color:#fff}
+.res.sel{background:#1e2942;box-shadow:inset 0 0 0 2px var(--rc)}
+.res.out{opacity:.35}
+@keyframes resEntra{0%{transform:translateX(-28px);opacity:0}100%{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.res{animation:none}}
+

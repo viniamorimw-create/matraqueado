@@ -1,0 +1,30 @@
+/* ---------- modo survival ---------- */
+.bonus{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none}
+.bonus[hidden]{display:none}
+.chip{background:var(--marinho);border:3px solid var(--borda);color:var(--osso);font-weight:700;font-size:13px;padding:4px 10px;min-height:34px}
+.slots{display:flex;gap:6px}
+.slot{width:58px;min-height:34px;display:flex;align-items:center;justify-content:center;padding:0;background:var(--marinho);border:3px solid var(--borda);color:var(--osso);font-family:var(--f-display);font-size:20px;line-height:1}
+.slot.vazio{opacity:.4;border-style:dashed}
+.slot.ativo{background:var(--ouro);color:var(--tinta)}
+.pn{text-align:center}
+.pn .bts{display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.pn .grade{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}
+.pn .grade .rolar{font-size:34px;padding:6px 4px 8px}
+.pn .opc{justify-content:center}
+.rl{align-items:center;text-align:center}
+#sl-cv{width:300px;height:252px;max-width:100%;align-self:center}
+#sl-res{width:100%;display:flex;flex-direction:column;gap:6px}
+.res{border:4px solid var(--tinta);background:var(--osso);padding:8px 10px;display:flex;flex-direction:column;gap:2px;text-align:center}
+.res small{font-family:var(--f-display);font-size:18px;letter-spacing:1px}
+.res strong{font-family:var(--f-display);font-weight:400;font-size:26px;line-height:1}
+.res span{font-size:13px}
+button.res{width:100%;font-family:inherit;color:inherit;cursor:pointer;padding:8px 10px}
+.res.out{opacity:.45}
+.res.sel{background:#fff6dc;box-shadow:0 0 0 3px var(--ouro)}
+/* survival: a linha de bônus ocupa altura; compacta o resto para a cartela continuar cabendo em telas baixas */
+.surv .mesa{gap:6px;padding-top:6px;padding-bottom:8px}
+.surv .bonus{min-height:30px}
+.surv .chip,.surv .slot{min-height:30px}
+.surv .slot{width:54px;font-size:16px}
+.surv .dica{font-size:12px;padding:3px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+

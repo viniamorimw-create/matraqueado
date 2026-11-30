@@ -1,0 +1,9 @@
+/* ---------- menu inicial: modos e continuar ---------- */
+.inicio .rolar.modo{padding:10px 8px 10px}
+.rolar.modo small{display:block;margin-top:4px;font-family:var(--f-corpo);font-size:13px;font-weight:700;letter-spacing:0;line-height:1.2;color:var(--vinho)}
+.rolar.modo.sv{background:var(--vinho);color:#fff6dc;border-color:#10182c;box-shadow:inset 0 0 0 3px var(--ouro)}
+.rolar.modo.sv small{color:var(--ouro)}
+.opc.cont{flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;border-color:var(--ouro);margin-top:10px}
+.opc.cont small{font-size:14px;font-weight:400;color:var(--ouro)}
+.sep{height:2px;background:var(--marinho-claro);margin:6px 0}
+

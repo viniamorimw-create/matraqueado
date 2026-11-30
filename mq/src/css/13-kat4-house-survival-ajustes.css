@@ -1,0 +1,19 @@
+/* ---------- KAT4 House + survival: ajustes ---------- */
+.pn .grade .rolar::after,.rolar.modo::after{display:none}
+#ini-voltar{display:none}
+.inicio.so-menu #ini-voltar{display:block}
+.inicio.so-menu .modo,.inicio.so-menu #ini-cont,.inicio.so-menu .sep{display:none}
+.rolar.modo{animation:none}
+.rolar.modo.sv{background:var(--vermelho);color:var(--osso);border-color:var(--preto);box-shadow:inset 0 0 0 3px #d3303a;text-shadow:2px 2px 0 var(--vinho)}
+.rolar.modo.sv small{color:#ffd9a0;text-shadow:none}
+.opc.cont{border-color:var(--neon)}
+.opc.cont small{color:#ff8a8f}
+.chip,.slot{border-color:var(--ouro)}
+.placa.mald{border-color:var(--neon)}
+.faixa{background:var(--preto);border-color:var(--neon);text-shadow:3px 3px 0 var(--vermelho),0 0 18px var(--neon)}
+.faixa small{color:#ff8a8f;text-shadow:none}
+.faixa.o{background:var(--pergaminho);color:var(--vermelho);border-color:var(--preto);text-shadow:none}
+.faixa.o small{color:var(--tinta)}
+.surv .banner{height:64px}
+@media (max-height:700px){.surv .banner{height:44px;object-fit:cover}}
+
