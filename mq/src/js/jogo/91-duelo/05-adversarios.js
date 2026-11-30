@@ -4,7 +4,7 @@
    rivalPinta(look, est): look 0..4; est = {abre (0..1, piscada), humor ("normal"|"bravo"|"calmo"|"tenso"), ox (para onde olha), morto, t}.
    Os nomes são provisórios (genéricos); o visual também é um ponto de partida para o Ariel redesenhar. */
 var RIVAIS=[
-  {nome:"Rival 1",pele:"#b5805a",sombra:"#7c5138"},        // fase 4: boné virado, bigode, regata
+  {nome:"Caco",pele:"#b5805a",sombra:"#7c5138"},        // fase 4: boné virado, bigode, regata
   {nome:"Madame Oracular",pele:"#c99272",sombra:"#8a5e46"},        // fase 5: lenço, brincos de argola, xale
   {nome:"Rival 2",pele:"#a8775a",sombra:"#6e4b38"},        // fase 8: gorro, máscara, camisa listrada
   {nome:"Rival 3",pele:"#c97c5e",sombra:"#8a4f3a"},        // fase 9: careca, nariz vermelho, camisa florida
