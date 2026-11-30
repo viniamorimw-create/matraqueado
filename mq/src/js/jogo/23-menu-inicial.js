@@ -56,7 +56,7 @@ $("ini-cfg").addEventListener("click",function(){$("inicio").classList.add("cfg"
 $("dados").addEventListener("click",function(e){var b=e.target.closest("[data-i]");if(!b)return;if(modoLing&&R&&!rolando){linguaDado(+b.getAttribute("data-i"));return}if(modoItem>=0&&R&&!rolando){escolheDado(+b.getAttribute("data-i"));return}guardar(+b.getAttribute("data-i"))});
 $("tabela").addEventListener("click",function(e){var b=e.target.closest("[data-cat]");if(b)anotar(b.getAttribute("data-cat"))});
 $("ini-semfim").addEventListener("click",function(){
-  if(semFimLiberado())abrePainel("Noitada sem fim",["Noites de 12 salas, um chefe a cada 4. Depois de cada sala, você escolhe a próxima mesa. Quanto mais mesas sem duelo, maior a chance de um rival sentar na sua.","Seus pontos são multiplicados pelo <b>Mult</b>, que cresce com as bênçãos. Você tem <b>3 vidas</b>: perder gasta uma e repete a sala.","<small>Versão de teste: os números ainda vão ser ajustados.</small>"],[{txt:"JOGAR",cb:function(){iniciaNoitada(true)}},{txt:"VOLTAR",cls:"opc"}]);
+  if(semFimLiberado())abrePainel("Noitada sem fim",["A verdadeira KAT4 House nunca fecha.","Cada noite é diferente. Até onde você aguenta?"],[{txt:"JOGAR",cb:function(){iniciaNoitada(true)}},{txt:"VOLTAR",cls:"opc"}]);
   else abrePainel("Noitada sem fim",["Vença a <b>Noitada</b> com o <b>Purim</b> para liberar a Noitada sem fim e os outros personagens."],[{txt:"OK"}]);
 });
 // Noitada só abre depois de uma partida no Clássico (vem antes do aviso do tutorial da Noitada)
