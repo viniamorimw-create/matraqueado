@@ -70,17 +70,29 @@ function sfPerdeVida(){
   abrePainel("Perdeu uma vida",['<b class="sf-vid">'+sfVidas()+'</b>',(R.duelo?"O duelo":"A mesa")+" recomeça do zero."],[{txt:"TENTAR DE NOVO",cb:function(){if(R)comecaFase(true)}}]);
 }
 
-/* Balcão do Jasper: loja da run */
-function sfBalcao(){
+/* Balcão do Jasper: loja da run (mesmo visual da Mesa de treino) */
+function sfBalcao(ok){
   if(!R.loja||R.loja.f!==R.fase){var esc=[];for(var i=0;i<4;i++)esc.push(pegaBonus(sorteiaRar(MAQ_PESOS[1]),esc));R.loja={f:R.fase,ids:esc.map(function(b){return b.id}),feito:[],vida:false};salvaRun()}
-  var L=R.loja,cx=R.caixa||0,bts=[];
-  L.ids.forEach(function(id,k){if(L.feito.indexOf(k)>=0)return;var b=bonusPor(id),p=SF_PRECO[b.r],cheio=b.t==="item"&&R.itens.length>=MAX_ITENS;
-    bts.push({txt:b.nome+" · "+p+"<small>"+b.desc+"</small>",cls:"rolar sf-item",dis:cx<p||cheio,cb:function(){R.caixa-=p;aplicaBonus(b);L.feito.push(k);salvaRun();somAnota(1);sfBalcao()}})});
-  if(!L.vida)bts.push({txt:"Uma vida · "+SF_VIDA_PRECO+"<small>Recupera 1 vida.</small>",cls:"rolar sf-item",dis:cx<SF_VIDA_PRECO,cb:function(){R.caixa-=SF_VIDA_PRECO;R.vidas++;L.vida=true;salvaRun();somAnota(1);sfBalcao()}});
-  bts.push({txt:"SAIR",cls:"opc",cb:sfSegue});
-  PAINEL_TEMA="sf-loja";
-  abrePainel("Balcão do Jasper",["O que vai ser hoje, meu chapa?",sfLinha()],bts);
+  var L=R.loja,cx=R.caixa||0,h="";
+  L.ids.forEach(function(id,k){var b=bonusPor(id),p=SF_PRECO[b.r],feito=L.feito.indexOf(k)>=0,cheio=b.t==="item"&&R.itens.length>=MAX_ITENS,
+      tipo=b.t==="mult"?"Multiplicador":b.t==="rel"?"Bênção":b.t==="item"?"Item":"Pontos";
+    h+='<div class="bc-item lj-item'+(feito?' feito':'')+(ok===k?' comprou':'')+'"><i class="lj-ic" style="--k:'+simbolo(b)+';--rc:'+RAR_COR[b.r]+'"></i>'+
+      '<div class="bc-nome px">'+b.nome+'</div><div class="bc-desc">'+b.desc+' <span class="lj-rar" style="color:'+RAR_COR[b.r]+'">'+RAR_NOME[b.r]+' · '+tipo+'</span></div><div class="bc-nv"></div>'+
+      (feito?'<button type="button" class="rolar px" disabled>LEVOU</button>':'<button type="button" class="rolar px" data-lj="'+k+'"'+(cx<p||cheio?' disabled':'')+'>'+(cheio?'BOLSO CHEIO':'<i style="font-style:normal">'+p+'</i> caixa')+'</button>')+'</div>'});
+  h+='<div class="bc-item lj-item'+(L.vida?' feito':'')+(ok==="v"?' comprou':'')+'"><i class="lj-ic vida">♥</i><div class="bc-nome px">Uma vida</div><div class="bc-desc">Recupera 1 vida.</div><div class="bc-nv"></div>'+
+    (L.vida?'<button type="button" class="rolar px" disabled>LEVOU</button>':'<button type="button" class="rolar px" data-lj="v"'+(cx<SF_VIDA_PRECO?' disabled':'')+'><i style="font-style:normal">'+SF_VIDA_PRECO+'</i> caixa</button>')+'</div>';
+  $("lj-lista").innerHTML=h;$("lj-caixa").innerHTML='<i></i>'+cx;
+  $("lj-info").innerHTML='Noite <b>'+R.noite+'</b> · Sala <b>'+R.sala+'</b>/'+SF_SALAS+' · <b class="sf-vid">'+sfVidas()+'</b> · Mult <b>×'+multAtual()+'</b>';
+  var lj=$("loja");if(lj.hidden){lj.hidden=false;lj.scrollTop=0}
 }
+$("lj-lista").addEventListener("click",function(e){
+  var bt=e.target.closest("[data-lj]");if(!bt||bt.disabled||!R||!R.loja)return;
+  var L=R.loja,k=bt.getAttribute("data-lj"),o=centro(bt);
+  if(k==="v"){if(L.vida||R.caixa<SF_VIDA_PRECO)return;R.caixa-=SF_VIDA_PRECO;R.vidas++;L.vida=true}
+  else{k=+k;var b=bonusPor(L.ids[k]),p=SF_PRECO[b.r];if(L.feito.indexOf(k)>=0||R.caixa<p)return;R.caixa-=p;aplicaBonus(b);L.feito.push(k)}
+  salvaRun();somAnota(1);particulas(o.x,o.y,22,["#e3b341","#fff6dc"],{v:220});sfBalcao(k);
+});
+$("lj-sair").addEventListener("click",function(){$("loja").hidden=true;if(R&&R.semfim)sfSegue()});
 
 /* evento do bar: uma escolha com risco */
 var SF_EVENTOS=[
