@@ -1287,6 +1287,7 @@ html body #inicio #ini-survival#ini-survival.trava{filter:grayscale(.85) brightn
 #loja .rolar[data-lj]{border-image-source:var(--ui-bto)!important;color:#2a1208!important}
 #loja .rolar[data-lj]:active{border-image-source:var(--ui-bto2)!important}
 #loja .bc-item.feito{opacity:.55}
+.bc-ver{grid-column:1/-1;text-align:center;color:#ffcf4a;font-size:15px;line-height:1.3;padding:8px 10px;border:2px dashed #c9952e;border-radius:4px;background:rgba(0,0,0,.25)}
 </style>
 <script>
 /* abertura em HQ (cutscene.html num quadro por cima do jogo) */
@@ -3167,7 +3168,7 @@ var SF_RIVAL_CH=[0,.2,.45,.8,1];   // chance de um rival sentar na mesa: 0 logo 
 var SF_PRECO={c:4,i:6,r:9,l:14},SF_VIDA_PRECO=8;
 var SF_NOMES={0:["Caco","Toco","Bolinha","Rex","Tico","Pipoca"],2:["Lalau","Ligeiro","Dedé","Gatuno"]};
 var SF_CHEFES={4:{look:1,nome:"Madame Oracular",curto:"Sra.Oracular",pod:"Previsão · Neblina"},8:{look:2,nome:"Lalau, o Ligeiro",curto:"Lalau",pod:"Mão leve"},12:{look:4,nome:"Black Cat",pod:"Previsão · Mão leve · Tranca"}};
-var SF_PORTA={mesa:{t:"MESA",d:""},duelo:{t:"DUELO",d:""},balcao:{t:"BALCÃO DO JASPER",d:"gastar o caixa"},blackcat:{t:"BALCÃO DO BLACK CAT",d:"melhorias fixas com fichas"},slot:{t:"CAÇA-NÍQUEL",d:""},evento:{t:"EVENTO DO BAR",d:"escolha com risco"},chefe:{t:"CHEFE",d:""}};
+var SF_PORTA={mesa:{t:"MESA",d:""},duelo:{t:"DUELO",d:""},balcao:{t:"BALCÃO DO JASPER",d:"gastar o caixa"},blackcat:{t:"BALCÃO DO BLACK CAT",d:"melhorias fixas com fichas"},slot:{t:"CAÇA-NÍQUEL",d:""},treino:{t:"MESA DE TREINO",d:"o Jasper ensina macetes (fichas)"},evento:{t:"EVENTO DO BAR",d:"escolha com risco"},chefe:{t:"CHEFE",d:""}};
 
 function multAtual(){return R&&R.semfim?Math.round((1+(R.multAdd||0))*(R.multX||1)*10)/10:1}
 function sfG(){return (R.noite-1)*SF_SALAS+Math.max(1,R.sala)}               // salas jogadas desde o começo da run
@@ -3204,7 +3205,7 @@ function sfPortas(){
   }
   var ops;
   if(ns%4===0)ops=["chefe"];
-  else{var ant=R.salas[R.fase-1],pool=["mesa","slot","balcao","evento","blackcat"].filter(function(t){return !ant||ant.tipo!==t||t==="mesa"||t==="duelo"});mistura(pool);ops=pool.slice(0,3);
+  else{var ant=R.salas[R.fase-1],pool=["mesa","slot","balcao","evento","blackcat","treino"].filter(function(t){return !ant||ant.tipo!==t||t==="mesa"||t==="duelo"});mistura(pool);ops=pool.slice(0,3);
     if(ops.indexOf("mesa")<0)ops[0]="mesa"}
   R.estado="portas";salvaRun();
   PAINEL_TEMA="sf-portas";
@@ -3223,7 +3224,8 @@ function sfEntra(tipo){
   if(tipo==="balcao"){R.estado="balcao";salvaRun();sfBalcao();return}
   if(tipo==="evento"){R.estado="evento";salvaRun();sfEvento();return}
   if(tipo==="slot"){R.duelo=null;R.mald=null;R.slotPorta=1;abrirSlot(false);return}
-  if(tipo==="blackcat"){R.estado="blackcat";salvaRun();$("bc-voltar").textContent="SAIR";abreBalcao();return}
+  if(tipo==="treino"){R.estado="treino";salvaRun();SO_VER=false;$("tr-voltar").textContent="SAIR";abreTreino();return}
+  if(tipo==="blackcat"){R.estado="blackcat";salvaRun();SO_VER=false;$("bc-voltar").textContent="SAIR";abreBalcao();return}
   comecaFase(true);
   if(emboscada)setTimeout(function(){faixa("UM RIVAL SENTOU NA MESA!",s.rival.nome,"m");tremer(2);somDiabo()},250);
 }
@@ -3287,7 +3289,8 @@ function sfRetoma(){   // continuar uma run salva no meio de portas, balcão ou 
   if(!s){sfPortas();return true}
   if(s.tipo==="balcao"){sfBalcao();return true}
   if(s.tipo==="evento"){sfEvento();return true}
-  if(s.tipo==="blackcat"){$("bc-voltar").textContent="SAIR";abreBalcao();return true}
+  if(s.tipo==="treino"){SO_VER=false;$("tr-voltar").textContent="SAIR";abreTreino();return true}
+  if(s.tipo==="blackcat"){SO_VER=false;$("bc-voltar").textContent="SAIR";abreBalcao();return true}
   return false;
 }
 
@@ -3328,7 +3331,9 @@ function ganhaFichas(n,motivo){   // credita na hora (sair no meio da noitada n�
 function contaSt(k,n){var d=lerSave();d.st[k]=(d.st[k]|0)+(n||1);gravaSave(d)}
 function fichasTxt(n){return '<i></i>'+n}
 $("ps-nomej").addEventListener("change",function(){var d=lerSave();d.nome=this.value.trim().slice(0,14);gravaSave(d)});
-$("ps-balcao").addEventListener("click",abreBalcao);
+var SO_VER=false;   // seleção de personagem: Balcão e Mesa de treino só mostram; comprar, só nas portas da Noitada sem fim
+function avisoVer(){return SO_VER?'<div class="bc-ver px">Só dá para comprar durante a Noitada sem fim, quando aparecer a mesa dele.</div>':""}
+$("ps-balcao").addEventListener("click",function(){SO_VER=true;abreBalcao()});
 function abreBalcao(){pintaBalcao();$("balcao").hidden=false;$("balcao").scrollTop=0}
 function pintaBalcao(ok){
   var d=lerSave();$("bc-fichas").innerHTML=fichasTxt(d.fichas);
@@ -3336,17 +3341,18 @@ function pintaBalcao(ok){
     var n=d.nv[u.id]|0,max=u.preco.length,pr=u.preco[n],pips="";
     for(var k=0;k<max;k++)pips+='<b'+(k<n?' class="on"':'')+'></b>';
     return '<div class="bc-item'+(n>=max?' max':'')+(ok===u.id?' comprou':'')+'"><i class="bc-ic" style="background-image:var(--vt-'+u.id+')"></i><div class="bc-nome px">'+u.nome+'</div><div class="bc-desc">'+u.desc(n)+'</div><div class="bc-nv">'+pips+'</div>'+
-      (n>=max?'<button type="button" class="rolar px opc" disabled>MÁX.</button>':'<button type="button" class="rolar px" data-upg="'+u.id+'"'+(d.fichas<pr?' disabled':'')+'><i style="font-style:normal">'+pr+'</i> fichas</button>')+'</div>';
+      (n>=max?'<button type="button" class="rolar px opc" disabled>MÁX.</button>':'<button type="button" class="rolar px" data-upg="'+u.id+'"'+(d.fichas<pr||SO_VER?' disabled':'')+'><i style="font-style:normal">'+pr+'</i> fichas</button>')+'</div>';
   }).join("");
+  $("bc-lista").insertAdjacentHTML("afterbegin",avisoVer());
 }
 $("bc-lista").addEventListener("click",function(e){
-  var b=e.target.closest("[data-upg]");if(!b||b.disabled)return;
+  var b=e.target.closest("[data-upg]");if(!b||b.disabled||SO_VER)return;
   var id=b.getAttribute("data-upg"),u=UPG.filter(function(x){return x.id===id})[0],d=lerSave(),n=d.nv[id]|0,pr=u.preco[n];
   if(pr==null||d.fichas<pr)return;
   d.fichas-=pr;d.nv[id]=n+1;gravaSave(d);somAnota(1);
   var o=centro(b);particulas(o.x,o.y,22,["#e3b341","#fff6dc"],{v:220});pintaBalcao(id);psPerfil();
 });
-$("bc-voltar").addEventListener("click",function(){$("balcao").hidden=true;psPerfil();this.textContent="VOLTAR";
+$("bc-voltar").addEventListener("click",function(){$("balcao").hidden=true;SO_VER=false;psPerfil();this.textContent="VOLTAR";
   if(R&&R.semfim&&R.estado==="blackcat"&&R.salas[R.fase]&&R.salas[R.fase].tipo==="blackcat"){recalcMods();sfSegue()}});   // porta do Black Cat na Noitada sem fim
 
 /* mesa de treino */
@@ -3369,21 +3375,23 @@ function pintaTreino(ok){
     for(var k=0;k<max;k++)pips+='<b class="'+(k<n?"on":"")+'"></b>';
     var bt=!lib?'<button type="button" class="rolar px" disabled>🔒</button>':
       n>=max?'<button type="button" class="rolar px" disabled>MÁX</button>':
-      '<button type="button" class="rolar px" data-tr="'+p.id+'"'+(d.fichas<pr?" disabled":"")+'><i style="font-style:normal">'+pr+'</i> fichas</button>';
+      '<button type="button" class="rolar px" data-tr="'+p.id+'"'+(d.fichas<pr||SO_VER?" disabled":"")+'><i style="font-style:normal">'+pr+'</i> fichas</button>';
     return '<div class="bc-item tr-item'+(lib?"":" trava")+(ok===p.id?" ok":"")+'"><i class="tr-ic" data-p="'+p.id+'"></i>'+
       '<div class="bc-nome px">'+(lib?p.nome+" · "+p.poder:"Bloqueado")+'</div>'+
       '<div class="bc-desc">'+(lib?T.efeito(n)+(n<max?' <span class="tr-prox">→ '+T.efeito(n+1)+'</span>':""):"Libere o personagem para treinar.")+'</div>'+
       '<div class="bc-nv">'+pips+'</div>'+bt+'</div>'}).join("");
+  $("tr-lista").insertAdjacentHTML("afterbegin",avisoVer());
   [].forEach.call($("tr-lista").querySelectorAll(".tr-ic"),function(el){var a=PERSO_ARTE&&PERSO_ARTE[el.dataset.p];if(a&&a.b){el.style.backgroundImage="url("+a.b.src+")";el.style.backgroundSize="400% 100%"}});
 }
 $("tr-lista").addEventListener("click",function(e){
-  var b=e.target.closest("[data-tr]");if(!b||b.disabled)return;
+  var b=e.target.closest("[data-tr]");if(!b||b.disabled||SO_VER)return;
   var id=b.dataset.tr,T=TREINO[id],t=lerTreino(),n=t[id]|0,pr=T.precos[n],d=lerSave();if(pr==null||d.fichas<pr)return;
   d.fichas-=pr;gravaSave(d);t[id]=n+1;try{localStorage.setItem(TREINO_K,JSON.stringify(t))}catch(x){}
   somFica(true);pintaTreino(id);psPerfil();
 });
-$("tr-voltar").addEventListener("click",function(){$("treino").hidden=true;psPerfil()});
-$("ps-treino").addEventListener("click",abreTreino);
+$("tr-voltar").addEventListener("click",function(){$("treino").hidden=true;SO_VER=false;psPerfil();this.textContent="VOLTAR";
+  if(R&&R.semfim&&R.estado==="treino"&&R.salas[R.fase]&&R.salas[R.fase].tipo==="treino")sfSegue()});   // porta da Mesa de treino na Noitada sem fim
+$("ps-treino").addEventListener("click",function(){SO_VER=true;abreTreino()});
 
 
 // mão em pixel art (punho fechado + braço de manga azul). d = quanto ela está afastada, na diagonal do braço.
