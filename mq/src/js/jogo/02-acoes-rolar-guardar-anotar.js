@@ -66,7 +66,7 @@ function anotar(id){
     if(!R&&max>lerRecorde())gravarRecorde(max);
     vendo=S.scores.map(total).indexOf(max);
     if(!R)setTimeout(somFim,700);
-    if(!R&&S.jogadores===1)setTimeout(mostraPlacar,1400);
+    if(!R&&S.jogadores===1){setTimeout(mostraPlacar,1400);try{if(!localStorage.getItem("matraq-classico-ok")){localStorage.setItem("matraq-classico-ok","1");setTimeout(function(){faixa("NOITADA LIBERADA","Encare a noite na KAT4 House","o")},2600)}}catch(x){}}
   }
   else vendo=S.vez;
   ultCasa=id;

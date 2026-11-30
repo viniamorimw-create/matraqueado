@@ -10,7 +10,7 @@ var TREINO={
   onca:{precos:[30],efeito:function(n){return n?"Bênção rara + item incomum":"Começa com 1 bênção rara"}}
 };
 function lerTreino(){try{return JSON.parse(localStorage.getItem(TREINO_K))||{}}catch(e){return {}}}
-function nivHab(id){return lerTreino()[id]|0}
+function nivHab(id){if(R&&!R.semfim)return 0;return lerTreino()[id]|0}   // treino só vale na Noitada sem fim
 function abreTreino(){pintaTreino();$("treino").hidden=false;$("treino").scrollTop=0}
 function pintaTreino(ok){
   var d=lerSave(),t=lerTreino();$("tr-fichas").innerHTML=fichasTxt(d.fichas);

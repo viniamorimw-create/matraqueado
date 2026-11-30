@@ -63,14 +63,15 @@ function pintaCont(){
 $("slot").addEventListener("scroll",setaSlot);
 
 /* tela inicial */
-$("ini-survival").addEventListener("click",function(){
+function iniciaNoitada(sf){
   var d=lerRun();
   if(d&&d.R.estado!=="fim"){
     abrePainel("Noitada em aberto",["Já existe uma noitada salva ("+etapaTxt(d.R.fase)+"). Começar outra apaga a anterior."],
       [{txt:"CONTINUAR NOITADA",cb:retomarRun},
-       {txt:"APAGAR E COMEÇAR",cls:"opc",cb:function(){cancelaCena();fecharInicio();novaRun()}},{txt:"VOLTAR",cls:"opc"}]);
+       {txt:"APAGAR E COMEÇAR",cls:"opc",cb:function(){cancelaCena();fecharInicio();novaRun(sf)}},{txt:"VOLTAR",cls:"opc"}]);
     return;
   }
-  cancelaCena();fecharInicio();novaRun();
-});
+  cancelaCena();fecharInicio();novaRun(sf);
+}
+$("ini-survival").addEventListener("click",function(){iniciaNoitada(false)});
 $("ini-cont").addEventListener("click",continuar);$("ini-tuton").addEventListener("click",function(){abrirTutoNoite(null)});

@@ -36,9 +36,11 @@ function pontosFase(){
 }
 
 /* run: início, fases, fim */
-function novaRun(){cancelaCena();fecharInicio();$("painel").hidden=true;escolhePerso(novaRunCom)}
-function novaRunCom(perso){try{if(arguments[0])localStorage.setItem("matraq-perso-ult",arguments[0])}catch(e){}
-  R={v:5,perso:perso||"purim",fase:1,k:0,relics:[],itens:[],cred:0,credProx:0,alvo:0,chefe:false,rext:false,cedo:false,estado:"jogando",slot:null,hist:[],mald:null,maldAnt:null,maldCasa:null};
+function novaRun(sf){cancelaCena();fecharInicio();$("painel").hidden=true;   // Noitada (introdução): sempre com o Purim, sem seleção
+  if(sf===true)escolhePerso(function(p){novaRunCom(p,true)});else novaRunCom("purim")}
+function novaRunSemFim(){novaRun(true)}
+function novaRunCom(perso,sf){try{if(arguments[0])localStorage.setItem("matraq-perso-ult",arguments[0])}catch(e){}
+  R={v:5,semfim:!!sf,perso:perso||"purim",fase:1,k:0,relics:[],itens:[],cred:0,credProx:0,alvo:0,chefe:false,rext:false,cedo:false,estado:"jogando",slot:null,hist:[],mald:null,maldAnt:null,maldCasa:null};
   contaSt("noitadas");R.fichas=0;
   (function(){var nb=nivel("benc"),com=BONUS.filter(function(b){return b.t==="rel"&&b.r==="c"&&R.relics.indexOf(b.id)<0});
     for(var k=0;k<nb&&com.length;k++){var j=Math.floor(Math.random()*com.length);R.relics.push(com[j].id);com.splice(j,1)}
@@ -120,7 +122,7 @@ function encerraRun(venceu,pts){
     'Pontos da noite: <b style="font-size:1.35em;color:#8a1414">'+noite.toLocaleString("pt-BR")+'</b>'+(novoRec?' <b style="color:#a8560e">· Novo recorde!</b>':'<span class="pn-pouco">Recorde: '+recAnt.toLocaleString("pt-BR")+'</span>'),
     "Chegou até: <b>"+melhorTxt(feitas)+"</b>",
     '<b style="color:#c98a1a">+'+(R.fichas||0)+' fichas</b> <span class="pn-pouco">(total '+lerSave().fichas+')</span>'].filter(Boolean),
-    [{txt:"NOVA NOITADA",cb:novaRun},{txt:"MENU",cls:"opc",cb:function(){abrirInicio(false)}}]);
+    [{txt:"NOVA NOITADA",cb:R.semfim?novaRunSemFim:novaRun},{txt:"MENU",cls:"opc",cb:function(){abrirInicio(false)}}]);
 }
 function etapa(f){
   if(DUELOS[f]){var j=DU_ORD.indexOf(f);return {duelo:true,j:j+1,nome:DUELOS[f].nome,curto:DUELOS[f].nome}}

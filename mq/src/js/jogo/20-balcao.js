@@ -29,7 +29,7 @@ function lerSave(){var d=null;try{d=JSON.parse(localStorage.getItem(SAVE_K))}cat
   ["noitadas","vitorias","duelos","fases","ganhas"].forEach(function(k){d.st[k]=d.st[k]|0});
   if(typeof d.nome!=="string")d.nome=(lerNomes()[0]||"");return d}
 function gravaSave(d){try{localStorage.setItem(SAVE_K,JSON.stringify(d))}catch(e){}}
-function nivel(id){return (lerSave().nv[id]|0)}
+function nivel(id){if(R&&!R.semfim)return 0;return (lerSave().nv[id]|0)}   // Balcão só vale na Noitada sem fim
 function ganhaFichas(n,motivo){   // credita na hora (sair no meio da noitada não perde o que já ganhou)
   if(!n)return;if(n>0)n=Math.round(n*(1+.1*nivel("gorjeta")));var d=lerSave();d.fichas+=n;d.st.ganhas+=n;gravaSave(d);if(R)R.fichas=(R.fichas||0)+n;
 }

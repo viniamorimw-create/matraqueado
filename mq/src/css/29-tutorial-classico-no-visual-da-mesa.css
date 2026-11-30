@@ -160,3 +160,7 @@ html body #tuto .tn-cartas .res small b{color:var(--rc)!important}
 #ini-semfim.livre{color:#ffd75a;border:2px solid #e3b341;box-shadow:0 0 10px rgba(227,179,65,.35)}
 #ini-semfim small{font-size:12px;color:#e8d3a8;letter-spacing:1px}
 .inicio.cfg #ini-semfim,.inicio.so-menu #ini-semfim,#inicio.titulo #ini-semfim{display:none!important}
+html body #inicio #ini-survival#ini-survival.trava{filter:grayscale(.85) brightness(.62)!important}
+#inicio #ini-survival.trava .ini-txt small{color:#e8d3a8!important}
+#inicio #ini-comecar{width:100%!important}
+#ini-semfim small{display:inline-block;margin-left:6px}
