@@ -1,0 +1,1558 @@
+
+(function(){
+"use strict";
+var CATS=[
+  {id:"u1",nome:"Ás",desc:"soma dos 1",n:1},
+  {id:"u2",nome:"Duque",desc:"soma dos 2",n:2},
+  {id:"u3",nome:"Terno",desc:"soma dos 3",n:3},
+  {id:"u4",nome:"Quadra",desc:"soma dos 4",n:4},
+  {id:"u5",nome:"Quina",desc:"soma dos 5",n:5},
+  {id:"u6",nome:"Sena",desc:"soma dos 6",n:6},
+  {id:"full",nome:"Full",desc:"3 + 2 iguais · 10 (15 de boca)"},
+  {id:"seq",nome:"Seguida",desc:"1–5 ou 2–6 · 20 (25 de boca)"},
+  {id:"quadra",nome:"Quadrada",desc:"4 iguais · 30 (35 de boca)"},
+  {id:"general",nome:"General",desc:"5 iguais · 50 (100 de boca)"}
+];
+var ORDEM=["u1","full","u4","u2","seq","u5","u3","quadra","u6","general"];
+var vendo=0,ultCasa=null;   // ultCasa: casa recém-anotada (ganha o carimbo)
+var PINGOS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+var MAX_JOGADAS=3;
+var S, rolando=false;
+var $=function(id){return document.getElementById(id)};
+
+/* ---------- animação da jogada (copo, mão e dados) ---------- */
+// Tudo aqui é função do tempo t (ms desde o início da animação): poseAtor(t) e estadoDado(t) dizem onde cada
+// coisa está naquele instante, e rodaCena() só redesenha a cada "quadro" (T.quadro ms), no ritmo da pixel art.
+var T={quadro:60,                    // ms por quadro (~16 quadros/s)
+  volta:300,voltaEsc:50,             // dado voltando ao copo / atraso entre um dado e o seguinte
+  entra:240,chac:480,incl:180,       // mão entra, chacoalha, tomba o copo
+  saida:80,voo:440,                  // atraso entre dados saindo (cascata) / duração do voo de cada dado
+  desinc:220,maoSai:240,             // copo volta a ficar em pé / mão sai
+  voltaTodos:240,voltaTodosEsc:40};  // ao anotar: todos os dados voltam ao copo
+var LENTO=parseFloat((location.search.match(/[?&]lento=([\d.]+)/)||[])[1])||1;
+var AW=72,AH=72;                     // tamanho do quadro do ator (copo + mão), em pixels da pixel art
+var AO={x:23,y:18};                  // onde o copo (26x28) é colado dentro desse quadro
+var PIV={x:36,y:36};                 // pivô da rotação (centro do quadro, na altura do punho)
+var BOCA={x:36,y:22};                // boca do copo dentro do quadro
+var INCL=82,INCL_EXTRA=10;           // graus: copo tombado, e inclinação extra enquanto os dados saem
+var LEVANTA=26,AVANCA=10;            // px: quanto o copo sobe e avança ao tombar
+var ARCO=36;                         // px: altura do arco do voo dos dados
+var SAC=[-9,10,-11,9,-8,11,-10,8];   // graus do chacoalhar, um por quadro
+var PAL={o:"#10182c",p:"#e0a574",l:"#f4c99a",s:"#b4764a",m:"#2d4070",n:"#1b2a4a",h:"#4a63a0",c:"#ecd9ae",k:"#c9b98a"};
+var cenaAtiva=false,cena={raf:0},copoBase=null,srcAtor=null;
+
+function semMovimento(){return !!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)}
+function lim(u){return u<0?0:u>1?1:u}
+function suave(u){u=lim(u);return 1-(1-u)*(1-u)}                    // começa rápido, freia no fim
+function acelera(u){u=lim(u);return u*u}                            // começa devagar, acelera
+function vaiVolta(u){u=lim(u);return u<.5?2*u*u:1-2*(1-u)*(1-u)}   // devagar nas pontas
+function degrau(v,n){return Math.round(v*n)/n}                      // v arredondado em passos de 1/n
+
+// mão em pixel art (punho fechado + braço de manga azul). d = quanto ela está afastada, na diagonal do braço.
+function pintaMao(c,d){
+  var X=-d,Y=d,y,n,xl,fx=27,fy=34;
+  function r(x,y,w,h,col){c.fillStyle=PAL[col];c.fillRect(x+X,y+Y,w,h)}
+  for(y=46;y<=75;y++){                       // braço: faixa diagonal (1 px por linha)
+    n=y-46;xl=26-n;
+    r(xl,y,10,1,"o");
+    r(xl+1,y,8,1,n<3?"p":n<6?"c":"m");
+    if(n<3)r(xl+7,y,2,1,"s");
+    else if(n<6)r(xl+7,y,2,1,"k");
+    else{r(xl+1,y,2,1,"h");r(xl+7,y,2,1,"n")}
+  }
+  r(fx+2,fy,14,13,"o");r(fx,fy+2,18,9,"o");   // punho: contorno arredondado
+  r(fx+3,fy+1,12,11,"p");r(fx+1,fy+3,16,7,"p");
+  r(fx+1,fy+2,5,8,"l");                        // dorso da mão (mais claro)
+  r(fx+6,fy+1,1,11,"s");                       // linha dos nós dos dedos
+  [3,6,9].forEach(function(k){r(fx+7,fy+k,9,1,"s")});     // separação dos 4 dedos
+  [1,4,7,10].forEach(function(k){r(fx+8,fy+k,6,1,"l")});  // brilho de cada dedo
+  [3,6,9].forEach(function(k){r(fx+16,fy+k,1,1,"o")});    // pontas dos dedos
+}
+
+// gira o quadro em torno do pivô, pixel a pixel (vizinho mais próximo), para não borrar a pixel art
+function giraQuadro(src,dst,deg){
+  var W=src.width,H=src.height,cx=PIV.x,cy=PIV.y,a=deg*Math.PI/180,cs=Math.cos(a),sn=Math.sin(a);
+  var si=src.getContext("2d").getImageData(0,0,W,H),dc=dst.getContext("2d"),di=dc.createImageData(W,H),sd=si.data,dd=di.data,x,y,dx,dy,sx,sy,o,q;
+  for(y=0;y<H;y++)for(x=0;x<W;x++){
+    dx=x+.5-cx;dy=y+.5-cy;
+    sx=Math.floor(cx+dx*cs+dy*sn);sy=Math.floor(cy-dx*sn+dy*cs);
+    if(sx<0||sy<0||sx>=W||sy>=H)continue;
+    o=(sy*W+sx)*4;q=(y*W+x)*4;
+    dd[q]=sd[o];dd[q+1]=sd[o+1];dd[q+2]=sd[o+2];dd[q+3]=sd[o+3];
+  }
+  dc.putImageData(di,0,0);
+}
+
+// medidas da tela neste momento (px relativos à mesa): posição do copo, centro de cada casa de dado, etc.
+function geoCena(){
+  var m=$("mesa"),mr=m.getBoundingClientRect(),ox=mr.left+m.clientLeft,oy=mr.top+m.clientTop;
+  var br=$("btn-copo").getBoundingClientRect(),kx=br.width/26,ky=br.height/28;
+  var g={kx:kx,ky:ky,ax:br.left-ox-AO.x*kx,ay:br.top-oy-AO.y*ky,slots:[],lift:[]};
+  var el=$("dados").children,i,e,r1,r2;
+  for(i=0;i<5;i++){
+    e=el[i];r1=e.getBoundingClientRect();e.style.transform="none";r2=e.getBoundingClientRect();e.style.transform="";
+    g.lift.push(r1.top-r2.top);                // quanto o dado "fica" está levantado
+    g.slots.push({x:r2.left-ox+r2.width/2,y:r2.top-oy+r2.height/2});
+  }
+  g.m0=pontoAtor(g,BOCA,{th:0,x:0,y:0});       // boca do copo em pé
+  return g;
+}
+// ponto do quadro do ator -> px na mesa, para uma pose P (ângulo e deslocamento)
+function pontoAtor(g,pt,P){
+  var a=P.th*Math.PI/180,c=Math.cos(a),s=Math.sin(a),dx=pt.x-PIV.x,dy=pt.y-PIV.y;
+  return {x:g.ax+g.kx*(PIV.x+dx*c-dy*s)+P.x,y:g.ay+g.ky*(PIV.y+dx*s+dy*c)+P.y};
+}
+
+// linha do tempo de uma rolagem. Os dados da mesa (que não estão "fica") voltam ao copo, a mão entra e
+// chacoalha, o copo tomba, os dados saem em cascata, o copo desce e a mão sai.
+function planoRolagem(antigos,novos,guard,haDados){
+  var p={dados:[]},ids=[],i,t,n,j;
+  for(i=0;i<5;i++)if(!guard[i])ids.push(i);
+  n=ids.length;
+  t=haDados?T.volta+(n-1)*T.voltaEsc:0;
+  p.ent=t;t+=T.entra;
+  p.chac=t;t+=T.chac;
+  p.incl=t;t+=T.incl;
+  p.sai=t;
+  for(i=0;i<5;i++){
+    j=ids.indexOf(i);
+    p.dados[i]=j<0?null:{volta:haDados?j*T.voltaEsc:-1,vd:T.volta,sai:p.sai+j*T.saida,v0:antigos[i],v1:novos[i],lift:0};
+  }
+  p.casc=(n-1)*T.saida;
+  p.desinc=p.sai+p.casc+120;
+  p.maoSai=p.desinc+T.desinc;
+  p.dur=Math.max(p.maoSai+T.maoSai,p.sai+p.casc+T.voo);
+  return p;
+}
+// linha do tempo curta de quando se anota na cartela: todos os dados voltam ao copo
+function planoRetorno(antigos,g){
+  var p={dados:[]},i;
+  for(i=0;i<5;i++)p.dados[i]={volta:i*T.voltaTodosEsc,vd:T.voltaTodos,sai:Infinity,v0:antigos[i],v1:antigos[i],lift:g.lift[i]};
+  p.dur=T.voltaTodos+4*T.voltaTodosEsc;
+  return p;
+}
+
+// onde está o copo (e a mão) no instante t
+function poseAtor(t,p){
+  var P={th:0,x:0,y:0,mao:1},u,f;                // mao: 1 = fora da tela, 0 = segurando o copo
+  if(t<p.ent)return P;
+  if(t<p.chac){P.mao=1-suave((t-p.ent)/T.entra);return P}
+  P.mao=0;
+  if(t<p.incl){f=Math.floor((t-p.chac)/T.quadro);P.th=SAC[f%SAC.length];P.y=(f%2)?-4:0;return P}
+  if(t<p.sai){u=suave((t-p.incl)/T.incl);P.th=INCL*u;P.y=-LEVANTA*u;P.x=AVANCA*u;return P}
+  if(t<p.desinc){P.th=INCL+INCL_EXTRA*lim((t-p.sai)/Math.max(p.casc,1));P.y=-LEVANTA;P.x=AVANCA;return P}
+  if(t<p.maoSai){u=1-vaiVolta((t-p.desinc)/T.desinc);P.th=(INCL+INCL_EXTRA)*u;P.y=-LEVANTA*u;P.x=AVANCA*u;return P}
+  P.mao=acelera((t-p.maoSai)/T.maoSai);
+  return P;
+}
+
+// onde está o dado i no instante t: voltando ao copo, escondido dentro dele, voando para a casa ou já parado
+function estadoDado(i,t,p,g){
+  var d=p.dados[i],s0=g.slots[i],m0=g.m0,r={vis:true,tf:"",v:d.v1,pouso:false,entrou:false},u,e,x,y,s,rot,M;
+  if(d.volta>=0&&t<d.volta+d.vd){
+    u=lim((t-d.volta)/d.vd);e=acelera(u);
+    x=s0.x+(m0.x-s0.x)*e;y=(s0.y+d.lift)+(m0.y-(s0.y+d.lift))*e;
+    s=degrau(1-.7*e,10);
+    r.v=d.v0;r.tf="translate("+(x-s0.x)+"px,"+(y-s0.y)+"px) scale("+s+")";
+    return r;
+  }
+  if(t<d.sai){r.vis=false;r.entrou=d.volta>=0;return r}
+  u=(t-d.sai)/T.voo;
+  if(u>=1){r.pouso=true;return r}
+  M=pontoAtor(g,BOCA,poseAtor(d.sai,p));         // a boca do copo na hora em que esse dado sai
+  x=M.x+(s0.x-M.x)*u;y=M.y+(s0.y-M.y)*u-4*ARCO*u*(1-u);
+  s=degrau(.3+.7*Math.pow(u,1.2),10);            // cresce em degraus até o tamanho final, ao chegar
+  rot=Math.round(28*(1-u)*(i%2?1:-1)/6)*6;
+  r.v=1+Math.floor(Math.random()*6);             // enquanto voa, as faces trocam
+  r.tf="translate("+(x-s0.x)+"px,"+(y-s0.y)+"px) rotate("+rot+"deg) scale("+s+")";
+  return r;
+}
+
+function mostraAtor(g){
+  var a=$("ator");a.style.width=AW*g.kx+"px";a.style.height=AH*g.ky+"px";a.style.display="block";
+  if(!copoBase){copoBase=document.createElement("canvas");copoBase.width=26;copoBase.height=28;copoBase.getContext("2d").drawImage($("copo"),0,0)}
+  if(!srcAtor){srcAtor=document.createElement("canvas");srcAtor.width=AW;srcAtor.height=AH}
+  $("copo").style.visibility="hidden";           // o copo parado dá lugar ao copo animado
+}
+function escondeAtor(){$("ator").style.display="none";$("copo").style.visibility=""}
+function desenhaAtor(P,g){
+  var c=srcAtor.getContext("2d",{willReadFrequently:true});
+  c.clearRect(0,0,AW,AH);
+  c.drawImage(copoBase,AO.x,AO.y);
+  if(P.mao<1)pintaMao(c,Math.round(P.mao*44));
+  giraQuadro(srcAtor,$("ator"),P.th);
+  $("ator").style.transform="translate("+(g.ax+Math.round(P.x/g.kx)*g.kx)+"px,"+(g.ay+Math.round(P.y/g.ky)*g.ky)+"px)";
+}
+// aplica nos 5 dados da mesa o estado do instante t (e toca os sons de cada chegada)
+function aplicaDados(t,p,g){
+  var el=$("dados").children,i,d,st,e;
+  for(i=0;i<5;i++){
+    d=p.dados[i];if(!d)continue;               // dado "fica": não se mexe
+    st=estadoDado(i,t,p,g);e=el[i];
+    e.style.visibility=st.vis?"visible":"hidden";
+    e.style.transform=st.tf;
+    setFace(e,st.v);
+    if(st.pouso&&!d.pousou){d.pousou=true;somPouso();tremer(1);var cp=centro(e);particulas(cp.x,cp.y+e.offsetHeight/2,5,OSSO,{v:130,vida:.35,cone:-Math.PI/2,abre:2.6})}
+    if(st.entrou&&!d.entrou){d.entrou=true;somEntra()}
+  }
+}
+// toca a animação: chama quadro(t) a cada T.quadro ms e fim() quando acaba
+function rodaCena(dur,quadro,fim,q){
+  q=q||T.quadro;
+  var t0=performance.now(),ult=-1;
+  function passo(now){
+    var t=Math.max(0,(now-t0)/LENTO),tq=Math.floor(t/q)*q;
+    if(t>=dur){cena.raf=0;quadro(dur);fim();return}
+    if(tq!==ult){ult=tq;quadro(tq)}
+    cena.raf=requestAnimationFrame(passo);
+  }
+  quadro(0);
+  cena.raf=requestAnimationFrame(passo);
+}
+function cancelaCena(){
+  if(cena.raf){cancelAnimationFrame(cena.raf);cena.raf=0}
+  if(cenaAtiva){cenaAtiva=false;rolando=false;escondeAtor()}
+}
+
+/* ---------- pixel art ---------- */
+function pintaPano(){
+  var c=$("pano"),g=c.getContext("2d"),W=c.width,H=c.height;
+  var cores=["#3b1320","#4a141f","#5d161d","#6e181e","#7d1b20","#8a1f23"];
+  for(var y=0;y<H;y++)for(var x=0;x<W;x++){
+    var u=x/W,v=y/H*1.8;
+    var a=Math.sin(u*6+2*Math.sin(v*5+1))+Math.sin(v*7+2.5*Math.sin(u*4-.5))+.6*Math.sin((u+v)*9+Math.sin(u*8));
+    var r=Math.sin(x*12.9898+y*78.233)*43758.5453;r=(r-Math.floor(r)-.5)*.3;
+    a+=r;
+    var k=a<-1.5?0:a<-.9?1:a<-.3?2:a<.5?3:a<1.4?4:5;
+    g.fillStyle=cores[k];g.fillRect(x,y,1,1);
+  }
+  try{
+    var m=document.createElement("canvas");m.width=96;m.height=60;
+    m.getContext("2d").drawImage(c,0,40,96,60,0,0,96,60);
+    var mg=m.getContext("2d");mg.fillStyle="rgba(120,16,20,.45)";mg.fillRect(0,0,96,60);
+    $("mesa").style.backgroundImage="url("+m.toDataURL()+")";
+    var u="url("+c.toDataURL()+")";$("inicio").style.backgroundImage=u;$("regras").style.backgroundImage=u;$("painel").style.backgroundImage=u;$("slot").style.backgroundImage=u;
+  }catch(e){}
+}
+function mapa(cv,linhas,pal){
+  var g=cv.getContext("2d");
+  linhas.forEach(function(l,y){for(var x=0;x<l.length;x++){var p=pal[l[x]];if(p){g.fillStyle=p;g.fillRect(x,y,1,1)}}});
+}
+function pintaGatos(){
+  var gato=[
+    "..k..........k..",
+    ".kkk........kkk.",
+    ".kkkk......kkkk.",
+    ".kkkkkkkkkkkkkk.",
+    "kkkkkkkwwkkkkkkk",
+    "kwwkkkkwwkkkkwwk",
+    "kkwwwkwwwwkwwwkk",
+    "kkkkkkwwwwkkkkkk",
+    ".kkkkwwwwwwkkkk.",
+    ".kkkwwwrrwwwkkk.",
+    "..kwwwwrrwwwwk..",
+    "...kwwkwwkwwk...",
+    "....kkkkkkkk...."];
+  var cs=document.querySelectorAll(".gato");
+  for(var i=0;i<cs.length;i++){var g=cs[i].getContext("2d");g.save();g.translate(1,1);mapa(cs[i],[],{});
+    gato.forEach(function(l,y){for(var x=0;x<l.length;x++){var p={k:"#09090d",w:"#ffffff",r:"#ff252d"}[l[x]];if(p){g.fillStyle=p;g.fillRect(x,y,1,1)}}});g.restore()}
+}
+function mapa(cv,linhas,pal){
+  var g=cv.getContext("2d");
+  linhas.forEach(function(l,y){for(var x=0;x<l.length;x++){var p=pal[l[x]];if(p){g.fillStyle=p;g.fillRect(x,y,1,1)}}});
+}
+function pintaPata(){
+  var c=document.createElement("canvas");c.width=11;c.height=8;
+  mapa(c,["...##.##...","...##.##...","##.......##","##..###..##","...#####...","..#######..","..#######..","...#####..."],{"#":"#d3212c"});
+  try{document.documentElement.style.setProperty("--pata","url("+c.toDataURL()+")")}catch(e){}
+}
+function pintaFeltro(){
+  var c=document.createElement("canvas"),g=c.getContext("2d"),cores=["#8f131a","#941520","#8a1118","#99161f","#8f131a"],x,y;c.width=48;c.height=48;
+  for(y=0;y<48;y++)for(x=0;x<48;x++){g.fillStyle=cores[Math.floor(Math.random()*cores.length)];g.fillRect(x,y,1,1)}
+  try{document.documentElement.style.setProperty("--fundo","url("+c.toDataURL()+")")}catch(e){}
+}
+function pintaEnfeites(){pintaGatos();pintaCopo();pintaPata();pintaFeltro()}
+function pintaCopo(){
+  var W=26,H=28,G=[],x,y,w,r,c,cx=13;
+  for(y=0;y<H;y++)G.push([]);
+  function set(x,y,c){if(x>=0&&x<W&&y>=0&&y<H)G[y][x]=c}
+  function larg(y){return Math.round(10-(y-4)*0.11)-(y===25?1:0)}
+  for(y=4;y<=25;y++){
+    w=larg(y);
+    for(x=cx-w;x<cx+w;x++){
+      r=(x-(cx-w))/(2*w-1);
+      c=r<.1?"#6b3416":r<.28?"#bd6e31":r<.4?"#a35c29":r<.74?"#8a4a22":r<.9?"#71391a":"#552810";
+      if(c==="#8a4a22"&&(x*7+y*13)%11===0)c="#7c411d";
+      if(c==="#bd6e31"&&(x+y)%5===0)c="#d08442";
+      set(x,y,c);
+    }
+  }
+  for(y=5;y<=7;y++)for(x=cx-10;x<cx+10;x++){r=(x-(cx-10))/19;set(x,y,r<.1?"#8a4a22":r<.35?"#e3a765":r<.8?"#c98442":"#9a5f2c")}
+  for(x=cx-9;x<cx+9;x+=2)set(x,9,"#ecd29a");
+  for(y=22;y<=23;y++){w=larg(y);for(x=cx-w;x<cx+w;x++){r=(x-(cx-w))/(2*w-1);set(x,y,r<.3?"#7a3f1c":r<.8?"#5f2f14":"#43200c")}}
+  for(x=cx-7;x<cx+7;x+=2)set(x,20,"#ecd29a");
+  for(y=1;y<=6;y++)for(x=cx-10;x<cx+10;x++){
+    var dx=(x+.5-cx)/10,dy=(y+.5-4)/3,d=dx*dx+dy*dy;
+    if(d<=1)set(x,y,d>.6?(x<cx-3?"#e3a765":"#c98442"):(dy<-.1?"#1f0e07":"#3d1c0e"));
+  }
+  ["#.......#","##.....##","#########","#.##.##.#","#########",".###.###."].forEach(function(l,j){
+    for(var i=0;i<l.length;i++)if(l[i]==="#")set(cx-5+i+1,11+j,j===5?"#d9bb8a":"#f1d9a8");
+  });
+  var g=$("copo").getContext("2d");
+  for(y=0;y<H;y++)for(x=0;x<W;x++){
+    c=G[y][x];
+    if(!c){var viz=(G[y][x-1]||G[y][x+1]||(G[y-1]&&G[y-1][x])||(G[y+1]&&G[y+1][x]));if(viz)c="#1a0d06"}
+    if(c){g.fillStyle=c;g.fillRect(x,y,1,1)}
+  }
+}
+
+/* ---------- som ---------- */
+var AC=null,mudo=false,chiado=null;
+try{mudo=localStorage.getItem("general5-mudo")==="1"}catch(e){}
+function audio(){
+  if(mudo)return null;
+  try{
+    if(!AC){var K=window.AudioContext||window.webkitAudioContext;if(!K)return null;AC=new K()}
+    if(AC.state==="suspended")AC.resume();
+    return AC;
+  }catch(e){return null}
+}
+function clac(a,t,freq,vol,dur){
+  try{
+    if(!chiado){chiado=a.createBuffer(1,a.sampleRate*.2,a.sampleRate);var d=chiado.getChannelData(0);for(var i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+    var s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();
+    s.buffer=chiado;f.type="bandpass";f.frequency.value=freq;f.Q.value=1.2;
+    g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+    s.connect(f);f.connect(g);g.connect(a.destination);s.start(t);s.stop(t+dur);
+  }catch(e){}
+}
+function nota(a,t,freq,dur,vol){
+  try{
+    var o=a.createOscillator(),g=a.createGain();
+    o.type="square";o.frequency.value=freq;
+    g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+    o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+dur);
+  }catch(e){}
+}
+function toca(freqs,passo,dur){var a=audio();if(!a)return;var t=a.currentTime+.01;freqs.forEach(function(f,i){nota(a,t+i*passo,f,dur,.07)})}
+function somPouso(){var a=audio();if(!a)return;var t=a.currentTime+.01;clac(a,t,800+Math.random()*700,.4,.07);clac(a,t+.05,1300,.22,.05)}
+function somEntra(){var a=audio();if(!a)return;clac(a,a.currentTime+.01,600+Math.random()*500,.16,.04)}
+function somCopo(){
+  var a=audio();if(!a)return;var t=a.currentTime+.01;
+  for(var i=0;i<9;i++)clac(a,t+i*.05+Math.random()*.015,600+Math.random()*1100,.3,.05);
+}
+function somFica(on){toca([on?740:494],0,.06)}
+function somAnota(p){toca(p>0?[523,784]:[220,165],.09,.12)}
+function somGeneral(){toca([523,659,784,1047,784,1047],.1,.16)}
+function somFim(){toca([392,523,659,784,659,784,1047],.13,.2)}
+
+/* ---------- efeitos de tela ---------- */
+// Tudo aqui é enfeite: nenhum efeito muda regra ou pontuação. fxOk() desliga tudo (menu "Efeitos" ou "reduzir movimento").
+var fxOff=false;try{fxOff=localStorage.getItem("general5-fx")==="0"}catch(e){}
+function fxOk(){return !fxOff&&!semMovimento()}
+var OURO=["#e3b341","#f6d77a","#fff6dc","#a87a1f"],VERM=["#d63a2a","#8f1b14","#ff8a7a"],OSSO=["#f3e8cf","#cbb994"],FOGO=["#ff9a2e","#ffd23e","#d63a2a"];
+var FX={p:[],raf:0,ult:0,fogo:0};
+function fxPasso(now){
+  var c=$("fx"),g=c.getContext("2d"),dt=Math.min(50,now-FX.ult)/1000,i,p,vivos=[];FX.ult=now;
+  g.clearRect(0,0,c.width,c.height);
+  for(i=0;i<FX.p.length;i++){
+    p=FX.p[i];p.t+=dt;if(p.t>=p.vida)continue;
+    if(p.t<0){vivos.push(p);continue}
+    if(p.tx!=null){var u=p.t/p.vida,e2=u*u,sn=Math.sin(Math.PI*u);p.x=p.x0+(p.tx-p.x0)*e2+p.ox*sn;p.y=p.y0+(p.ty-p.y0)*e2+p.oy*sn}   // moeda voando até o total
+    else{p.vy+=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt}
+    g.fillStyle=p.cor;g.fillRect(Math.round(p.x/4)*4,Math.round(p.y/4)*4,p.s,p.s);   // preso numa grade de 4 px, para combinar com a pixel art
+    vivos.push(p);
+  }
+  FX.p=vivos;FX.raf=vivos.length?requestAnimationFrame(fxPasso):0;
+}
+// n quadradinhos saindo de (x,y). o: v = velocidade, g = gravidade, vida = segundos, cone/abre = direção e abertura, lx = espalha na largura
+function particulas(x,y,n,cores,o){
+  if(!fxOk())return;o=o||{};
+  var c=$("fx"),i,a,v;
+  if(c.width!==innerWidth||c.height!==innerHeight){c.width=innerWidth;c.height=innerHeight}
+  for(i=0;i<n;i++){
+    a=o.cone!=null?o.cone+(Math.random()-.5)*(o.abre||1):Math.random()*Math.PI*2;v=(o.v||240)*(.4+Math.random()*.8);
+    FX.p.push({x:x+(o.lx?(Math.random()-.5)*o.lx:0),y:y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,g:o.g==null?700:o.g,t:0,vida:(o.vida||.7)*(.6+Math.random()*.6),s:Math.random()<.3?8:4,cor:cores[Math.floor(Math.random()*cores.length)]});
+  }
+  if(FX.p.length>600)FX.p.splice(0,FX.p.length-600);
+  if(!FX.raf){FX.ult=performance.now();FX.raf=requestAnimationFrame(fxPasso)}
+}
+// moedas saem da casa anotada e voam até o total, que dá um pulo quando elas chegam
+function moedas(o,n){
+  if(!fxOk()||!o)return;
+  var al=$(R?"fase-b":"tot-b"),c=$("fx"),a,i;if(!al)return;a=centro(al);
+  if(c.width!==innerWidth||c.height!==innerHeight){c.width=innerWidth;c.height=innerHeight}
+  for(i=0;i<n;i++)FX.p.push({x:o.x,y:o.y,x0:o.x+(Math.random()-.5)*30,y0:o.y+(Math.random()-.5)*20,tx:a.x,ty:a.y,ox:(Math.random()-.5)*130,oy:(Math.random()-.5)*60,t:-i*.03,vida:.45+Math.random()*.2,s:Math.random()<.4?8:4,cor:OURO[Math.floor(Math.random()*OURO.length)]});
+  if(!FX.raf){FX.ult=performance.now();FX.raf=requestAnimationFrame(fxPasso)}
+  setTimeout(function(){var e=$(R?"fase-b":"tot-b");if(e&&e.parentNode){e=e.parentNode;e.classList.remove("bate");void e.offsetWidth;e.classList.add("bate")}},540);
+}
+function soco(){if(!fxOk())return;var c=document.querySelector(".cartela");c.classList.remove("soco");void c.offsetWidth;c.classList.add("soco")}
+function chuva(cores,n){particulas(innerWidth/2,-8,n||90,cores,{cone:Math.PI/2,abre:1.2,v:280,g:500,vida:1.8,lx:innerWidth})}
+function centro(el){var r=el.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}}
+function tremer(n,el){   // 1 = toque leve, 2 = médio, 3 = forte; el = o que treme (padrão: a tela do jogo)
+  if(!fxOk())return;
+  var p=el||document.querySelector(".pagina");p.classList.remove("tr1","tr2","tr3");void p.offsetWidth;p.classList.add("tr"+n);
+}
+function clarao(cor){if(!fxOk())return;var f=$("flash");f.style.background=cor;f.classList.remove("on");void f.offsetWidth;f.classList.add("on")}
+function pop(x,y,txt,cls){   // número ou palavra que salta e sobe. cls: g = grande, r = vermelho, f = fogo
+  if(!fxOk())return;
+  var e=document.createElement("div");e.className="pop"+(cls?" "+cls:"");e.setAttribute("aria-hidden","true");e.textContent=txt;
+  e.style.left=Math.max(50,Math.min(innerWidth-50,x))+"px";e.style.top=Math.max(40,y)+"px";
+  document.body.appendChild(e);setTimeout(function(){e.remove()},1000);
+}
+function faixa(txt,sub,cls){   // faixa que atravessa a tela. cls: o = ouro, m = maldição
+  if(!fxOk())return;
+  var v=document.querySelectorAll(".faixa"),i,e,s;for(i=0;i<v.length;i++)v[i].remove();
+  e=document.createElement("div");e.className="faixa"+(cls?" "+cls:"");e.setAttribute("aria-hidden","true");e.textContent=txt;
+  if(sub){s=document.createElement("small");s.textContent=sub;e.appendChild(s)}
+  document.body.appendChild(e);setTimeout(function(){e.remove()},1200);
+}
+function fogoLiga(on){   // embalo aceso: brasas subindo do pé da mesa
+  if(on&&fxOk()){
+    if(!FX.fogo)FX.fogo=setInterval(function(){
+      if(document.querySelector(".inicio:not([hidden])"))return;
+      var r=$("mesa").getBoundingClientRect();particulas(r.left+Math.random()*r.width,r.bottom,2,FOGO,{cone:-Math.PI/2,abre:.5,v:130,g:-60,vida:.9});
+    },110);
+  }else if(FX.fogo){clearInterval(FX.fogo);FX.fogo=0}
+}
+// o total conta até o valor novo em vez de trocar de uma vez (e a barra da meta enche junto)
+var vis={v:0,alvo:0,t:0,chave:""};
+function pintaTotal(){
+  var v=Math.round(vis.v),e=$("tot-b");
+  if(e){e.textContent=v;e.className=vis.t?"sobe":""}
+  if(!R)return;
+  e=$("fase-b");if(e)e.textContent=v+"/"+R.alvo;
+  e=$("fase-bar");if(e){e.style.width=Math.max(0,Math.min(100,100*v/R.alvo))+"%";e.className=v>=R.alvo?"ok":v>=.8*R.alvo?"perto":""}
+}
+function passoTotal(){
+  var d=vis.alvo-vis.v,a;vis.t=0;
+  if(d>0){
+    vis.v=Math.min(vis.alvo,vis.v+Math.max(1,Math.ceil(d/6)));
+    a=audio();if(a)nota(a,a.currentTime+.005,600+Math.min(900,vis.v*6),.03,.03);
+  }
+  if(vis.v<vis.alvo)vis.t=setTimeout(passoTotal,45);
+  pintaTotal();
+}
+function sincTotal(){
+  var alvo=R?pontosFase():total(S.scores[vendo]),chave=(R?"r"+R.fase:"c")+vendo;
+  if(chave!==vis.chave||alvo<vis.v||!fxOk()){vis.chave=chave;vis.v=alvo}
+  vis.alvo=alvo;
+  if(vis.v<alvo&&!vis.t)vis.t=setTimeout(passoTotal,45);
+  pintaTotal();
+}
+// o que tocar quando uma casa é anotada (o = centro da casa na tela, medido antes de a cartela ser redesenhada)
+function efeitoAnotar(cat,p,boca,o,emb,antes){
+  if(!o)return;
+  var forte=p>=50?3:p>=20?2:1;
+  if(p===0){
+    pop(o.x,o.y,"X","r");clarao("#7a1418");tremer(1);
+    if(R&&R.mald==="pedagio")setTimeout(function(){pop(o.x,o.y-30,"-10 pedágio","f")},220);
+  }else{
+    pop(o.x,o.y,"+"+p,p>=30?"g":"");
+    particulas(o.x,o.y,forte===3?70:forte===2?30:12,OURO,{v:forte===3?420:260});
+    tremer(forte);moedas(o,Math.min(16,4+Math.floor(p/4)));if(forte>=2)soco();
+    if(cat.id==="general")festa();
+    else if(!cat.n)faixa(cat.nome.toUpperCase()+"!",boca?"de boca":"");
+    else if(R&&S.emb===3)faixa("EMBALO!","+"+EMB_PTS+" por anotação");
+    if(forte===3){clarao("#e3b341");chuva(OURO,80)}
+    if(emb)setTimeout(function(){pop(o.x,o.y-30,"+"+emb+" embalo","f")},220);
+  }
+  if(R&&antes<R.alvo&&pontosFase()>=R.alvo)setTimeout(metaBatida,forte>1?750:300);
+}
+function festa(){var f=$("festa");f.hidden=true;void f.offsetWidth;f.hidden=false;setTimeout(function(){f.hidden=true},1900)}   // "GENERAL!" em neon
+function metaBatida(){if(!R)return;somGeneral();faixa("META BATIDA!",S.fim?"":"pode avançar","o");clarao("#e3b341");chuva(OURO,110);tremer(2)}
+// destaque quando a rolagem já mostra uma jogada forte na mesa
+function efeitoRolagem(){
+  if(!fxOk())return;
+  var c=[0,0,0,0,0,0,0],i,mx,o=centro($("dados")),b=S.boca?" DE BOCA!":"!";
+  for(i=0;i<5;i++)c[S.dados[i]]++;mx=Math.max.apply(null,c);
+  function vale(id){return pontos(CATS.filter(function(x){return x.id===id})[0],S.dados,S.boca)>0}
+  if(mx>=5){clarao("#e3b341");tremer(3);particulas(o.x,o.y,80,OURO,{v:420});pop(o.x,o.y-12,"GENERAL"+b,"g")}
+  else if(mx===4){tremer(2);particulas(o.x,o.y,24,OURO);pop(o.x,o.y-12,"QUADRADA"+b)}
+  else if(vale("seq"))pop(o.x,o.y-12,"SEGUIDA"+b);
+  else if(vale("full"))pop(o.x,o.y-12,"FULL"+b);
+}
+
+/* ---------- faixa animada (KAT4 House) ---------- */
+// A faixa do topo é uma foto só (841x250). Ela é copiada para um canvas e, de vez em quando, um evento curto é pintado por cima,
+// em coordenadas da foto: o gato pisca, o gato mexe a cabeça, o neon do gato falha, um mosquito ronda a lâmpada.
+// FA_EV: dur = duração em ms; cada = intervalo sorteado entre as aparições, em segundos [mín, máx]. Só um evento por vez.
+// Desliga junto com os efeitos (menu "Efeitos" ou "reduzir movimento").
+var OLHOS=[[141,78,86,142,78,86,143,77,87,144,76,87,145,76,87,146,76,87,147,76,87,148,76,87,149,76,87,149,104,105,150,76,87,150,103,107,151,76,87,151,103,107,152,76,87,152,103,108,153,76,87,153,103,108,154,77,87,154,103,110,155,78,87,155,103,110,156,77,87,156,103,110,157,78,89,157,101,110,158,79,89,158,101,110,159,79,89,159,101,110,160,81,92,160,98,110,161,81,92,161,97,108,162,82,108,163,84,106,164,84,105,165,87,103,166,91,99,167,91,99],[134,186,192,135,186,193,136,185,193,137,182,194,138,182,195,139,182,194,140,182,194,141,182,195,142,182,195,143,182,195,144,183,195,145,164,166,145,183,194,146,164,166,146,183,194,147,162,166,147,183,193,148,162,166,148,183,193,149,161,166,149,183,193,150,160,166,150,182,192,151,160,166,151,181,192,152,159,167,152,181,192,153,158,167,153,181,191,154,158,168,154,180,190,155,159,170,155,179,190,156,159,171,156,178,189,157,159,188,158,160,187,159,162,186,160,162,184,161,166,182,162,167,179]];   // parte clara de cada olho, em faixas [y, x inicial, x final, ...]
+var FA={img:null,ev:null,t0:0,raf:0,timer:0,prox:{},n:0};
+function tampaOlhos(g,f,dy){   // f = quanto a pálpebra desceu (0 a 1)
+  var e,i,o,ya,yb,lim;g.fillStyle="#160a10";
+  for(e=0;e<OLHOS.length;e++){
+    o=OLHOS[e];ya=o[0];yb=o[o.length-3];lim=ya+f*(yb-ya+1);
+    for(i=0;i<o.length;i+=3)if(o[i]<lim)g.fillRect(o[i+1],o[i]+(dy||0),o[i+2]-o[i+1]+1,1);
+  }
+}
+var FA_EV={
+  piscar:{dur:320,cada:[7,16],pinta:function(g,t){tampaOlhos(g,t<.35?t/.35:t<.6?1:(1-t)/.4)}},
+  mexer:{dur:1900,cada:[25,50],pinta:function(g,t){   // a cabeça desce uns pixels e volta, piscando no meio
+    var dy=Math.round(3*Math.sin(Math.PI*t));
+    if(dy)g.drawImage(FA.img,22,8,232,210,22,8+dy,232,210);
+    if(t>.42&&t<.58)tampaOlhos(g,1,dy);
+  }},
+  neon:{dur:1400,cada:[30,70],pinta:function(g,t){     // o gato de neon apaga e acende aos trancos
+    var d=t<.07?1:t<.15?0:t<.3?1:t<.38?0:t<.43?1:t<.62?0:t<.9?.55:0;if(!d)return;
+    var gr=g.createRadialGradient(752,186,0,752,186,100);
+    gr.addColorStop(0,"rgba(8,2,5,"+.9*d+")");gr.addColorStop(.72,"rgba(8,2,5,"+.86*d+")");gr.addColorStop(1,"rgba(8,2,5,0)");
+    g.fillStyle=gr;g.fillRect(652,86,189,164);
+  }},
+  mosquito:{dur:5200,cada:[90,200],pinta:function(g,t){   // chega de longe, dá umas voltas na lâmpada e vai embora
+    var r=40+140*Math.pow(1-Math.sin(Math.PI*t),2),a=-.6+t*Math.PI*4.4;
+    var x=Math.round(700+r*1.3*Math.cos(a)),y=Math.round(80+r*.5*Math.sin(a)+4*Math.sin(t*90));
+    g.fillStyle="#12060a";g.fillRect(x,y,5,5);
+    if((FA.n&1)===0){g.fillStyle="rgba(255,225,205,.8)";g.fillRect(x-4,y-3,4,3);g.fillRect(x+5,y-3,4,3)}
+  }}
+};
+function faixaPinta(t){
+  var cs=document.querySelectorAll("canvas.banner"),i,g;FA.n++;
+  for(i=0;i<cs.length;i++){g=cs[i].getContext("2d");g.drawImage(FA.img,0,0);if(FA.ev)FA.ev.pinta(g,t)}
+}
+function faixaPasso(now){
+  var t=(now-FA.t0)/FA.ev.dur;
+  if(t>=1){FA.ev=null;FA.raf=0;faixaPinta(0);faixaAgenda();return}
+  faixaPinta(t);FA.raf=requestAnimationFrame(faixaPasso);
+}
+function faixaProx(k){var c=FA_EV[k].cada;FA.prox[k]=performance.now()+1000*(c[0]+Math.random()*(c[1]-c[0]))}
+function faixaAgenda(){
+  var k,m=null;for(k in FA_EV)if(!m||FA.prox[k]<FA.prox[m])m=k;
+  clearTimeout(FA.timer);
+  FA.timer=setTimeout(function(){
+    faixaProx(m);
+    if(!fxOk()||document.hidden){faixaAgenda();return}
+    FA.ev=FA_EV[m];FA.t0=performance.now();FA.raf=requestAnimationFrame(faixaPasso);
+  },Math.max(50,FA.prox[m]-performance.now()));
+}
+function faixaInicia(){
+  var im=$("banner-src");if(!im)return;
+  function pronto(){
+    var cs=document.querySelectorAll("canvas.banner"),i,k;FA.img=im;
+    for(i=0;i<cs.length;i++){cs[i].width=im.naturalWidth;cs[i].height=im.naturalHeight}
+    faixaPinta(0);for(k in FA_EV)faixaProx(k);faixaAgenda();
+  }
+  if(im.complete&&im.naturalWidth)pronto();else im.addEventListener("load",pronto);
+}
+
+/* ---------- regras ---------- */
+function esc(t){return String(t).replace(/[&<>"']/g,function(c){return "&#"+c.charCodeAt(0)+";"})}
+function novoEstado(n,nomes){
+  var scores=[],db=[];for(var i=0;i<n;i++){scores.push({});db.push({})}
+  return {jogadores:n,nomes:nomes||[],scores:scores,db:db,boca:false,vez:0,dados:[1,2,3,4,5],guardado:[false,false,false,false,false],jogadas:0,fim:false,extra:0,carta:null,rod:0,extraPts:0};
+}
+function valido(d){
+  return d&&Array.isArray(d.scores)&&d.scores.length===d.jogadores&&Array.isArray(d.dados)&&d.dados.length===5&&Array.isArray(d.guardado);
+}
+function seqOk(c,m){
+  var mx=Math.max.apply(null,c);
+  return (mx===1&&(c[1]===0||c[6]===0))||!!(m&&m.seqc&&((c[1]&&c[2]&&c[3]&&c[4])||(c[2]&&c[3]&&c[4]&&c[5])||(c[3]&&c[4]&&c[5]&&c[6])));
+}
+function temSeq(c,d,m){
+  if(seqOk(c,m))return true;
+  if(!m||m.azul==null)return false;
+  for(var f=1;f<=6;f++){var c2=c.slice();c2[d[m.azul]]--;c2[f]++;if(seqOk(c2,m))return true}   // dado azul: serve de coringa na Seguida
+  return false;
+}
+// COMBO DE CORES: dois ou mais dados coloridos mostrando a mesma face, numa anotação que pontua, rendem +5 por dado
+function comboCores(d){
+  if(!M||M.cores.length<2)return 0;
+  var n={},best=0;M.cores.forEach(function(i){n[d[i]]=(n[d[i]]||0)+1;if(n[d[i]]>best)best=n[d[i]]});
+  return best>=2?5*best:0;
+}
+// dado vermelho: quando cai 1, vale 1 ou 6, o que render mais naquela casa
+function pontos(cat,d,boca){
+  var v=pontosBase(cat,d,boca),d2;
+  if(M&&M.verm!=null&&d[M.verm]===1){d2=d.slice();d2[M.verm]=6;v=Math.max(v,pontosBase(cat,d2,boca))}
+  return v;
+}
+function pontosBase(cat,d,boca){
+  var c=[0,0,0,0,0,0,0],i,m=M,v=0;
+  for(i=0;i<5;i++)c[d[i]]++;
+  var max=Math.max.apply(null,c),b5=boca?5:0,cc=c,mc=max;
+  if(m&&m.gem.length){                          // dado gêmeo: se cai a face dele, ganha uma cópia (casas de número, Quadrada e General)
+    cc=c.slice();m.gem.forEach(function(g){if(d[g.i]===g.f)cc[g.f]++});
+    mc=Math.max.apply(null,cc);
+  }
+  if(cat.n)v=cat.n*cc[cat.n]*(m&&cat.n===1?m.as:1);
+  else switch(cat.id){
+    case "quadra":v=mc>=4?30+b5:0;break;
+    case "full":v=(c.indexOf(3)>0&&c.indexOf(2)>0)?(m?m.full:10)+b5:0;break;
+    case "seq":v=temSeq(c,d,m)?20+b5:0;break;
+    case "general":v=mc>=5?(boca?(m?m.genB:100):(m?m.gen:50)):0;break;
+  }
+  if(m&&m.dobra[cat.id])v*=2;
+  if(boca&&m&&m.bocaPct)v=Math.round(v*(1+m.bocaPct));
+  return v;
+}
+function total(sc){var t=0;CATS.forEach(function(c){if(sc[c.id]!=null)t+=sc[c.id]});return t}
+function completo(sc){return CATS.every(function(c){return sc[c.id]!=null})}
+function nomeJog(i){return (S.nomes&&S.nomes[i])||(S.jogadores===1?"Você":"Jogador "+(i+1))}
+function rodada(){
+  var feitas=0;CATS.forEach(function(c){if(S.scores[S.vez][c.id]!=null)feitas++});
+  return Math.min(feitas+1,CATS.length);
+}
+function lerRecorde(){try{return parseInt(localStorage.getItem("general5-recorde-v4"),10)||0}catch(e){return 0}}
+function gravarRecorde(v){try{localStorage.setItem("general5-recorde-v4",String(v))}catch(e){}}
+
+/* ---------- desenho ---------- */
+function setFace(el,v){
+  if(el._v===v)return;el._v=v;
+  var ii=el.children,on=PINGOS[v];
+  for(var p=0;p<9;p++)ii[p].className=on.indexOf(p)>=0?"on":"";
+}
+function htmlDado(i,v,g,oculto){
+  var cl="dado"+(g?" guardado":"");
+  if(M&&M.gem)M.gem.forEach(function(x){if(x.i===i){cl+=" m-gem";if(!oculto&&S.jogadas>0&&v===x.f)cl+=" dup"}});
+  if(M){if(M.verm===i){cl+=" m-verm";if(!oculto&&S.jogadas>0&&v===1)cl+=" vale6"}if(M.azul===i)cl+=" m-azul"}
+  if(S.carta)cl+=" carta-"+S.carta;
+  if(!oculto&&S.jogadas>0&&v===6&&tem666(S.dados))cl+=" v666";
+  var h='<button type="button" class="'+cl+'" data-i="'+i+'" aria-pressed="'+g+'" aria-label="Dado '+(i+1)+', valor '+v+(g?", guardado":"")+'"'+(oculto?' style="visibility:hidden"':'')+'>';
+  for(var p=0;p<9;p++)h+='<i'+(PINGOS[v].indexOf(p)>=0?' class="on"':'')+'></i>';
+  return h+'</button>';
+}
+// no início da rodada (S.jogadas===0) o campo fica vazio; os espaços continuam lá para a tela não pular
+function desenhaDados(){
+  if(cenaAtiva)return;                           // durante a animação quem mexe nos dados é a animação
+  var h="",e="",cheio=S.jogadas>0;
+  for(var i=0;i<5;i++){
+    h+=cheio?htmlDado(i,S.dados[i],S.guardado[i],false):'<div class="dado vazio" aria-hidden="true"></div>';
+    e+='<span>'+(cheio&&S.guardado[i]?"fica":"")+'</span>';
+  }
+  $("dados").innerHTML=h;$("etiquetas").innerHTML=e;
+}
+function desenhaMesa(){
+  desenhaDados();
+  var resta=maxJog()-S.jogadas,b=$("btn-rolar"),p="",av=$("btn-avancar");
+  if(R){                                        // survival: uma placa com fase, meta e pontos
+    var pf=pontosFase();
+    p+='<div class="placa fase px'+(pf>=R.alvo?' vez':'')+'" aria-label="Pontos '+pf+', meta '+R.alvo+'"><span>'+(R.chefe?"Chefe ":"Fase ")+R.fase+'/'+FASES+'</span><b id="fase-b">'+pf+'/'+R.alvo+'</b><i class="barra"><i id="fase-bar"></i></i></div>';
+    p+='<div class="placa rodada px"><span>Rodada</span><b>'+Math.min((S.rod||0)+1,R.k)+'/'+R.k+'</b></div>';
+    if(R.mald&&MALD[R.mald])p+='<button type="button" class="placa mald px" id="btn-mald" aria-label="Maldição: '+MALD[R.mald].nome+'"><span>Maldição</span><b>'+MALD[R.mald].curto+'</b></button>';
+    if((S.emb||0)>=2)p+='<div class="placa emb px'+(S.emb>=3?' fogo':'')+'"><span>Embalo</span><b>×'+S.emb+'</b></div>';
+  }else{
+    for(var i=0;i<S.jogadores;i++)p+='<button type="button" data-j="'+i+'" class="placa px'+(i===S.vez&&!S.fim?' vez':'')+(S.jogadores>1&&i===vendo?' vendo':'')+'" aria-label="Ver cartela de '+esc(nomeJog(i))+'"><span>'+esc(nomeJog(i))+'</span><b>'+total(S.scores[i])+'</b></button>';
+    p+='<div class="placa rodada px"><span>Rodada</span><b>'+(S.fim?CATS.length:rodada())+'/'+CATS.length+'</b></div>';
+  }
+  $("placas").innerHTML=p;
+  $("tent").textContent=S.fim?0:resta;
+  av.hidden=!(R&&!S.fim&&!rolando&&pontosFase()>=R.alvo);   // meta batida: libera o AVANÇAR
+  if(S.fim){
+    if(R){
+      b.textContent="FASE "+R.fase;b.disabled=true;
+      $("dica-t").textContent=(pontosFase()>=R.alvo?"Meta batida! ":"Fim da fase: ")+pontosFase()+" de "+R.alvo+" pontos.";
+      return;
+    }
+    b.textContent="DE NOVO";b.disabled=false;
+    $("dica-t").textContent=textoFim();
+    return;
+  }
+  b.disabled=rolando||resta===0;
+  b.textContent=S.jogadas===0?"JOGAR":"ROLAR";
+  var quem=S.jogadores===1?"":nomeJog(S.vez)+": ";
+  $("dica-t").textContent=modoItem>=0?"Ajuste: toque no dado que quer mudar (toque no item de novo para cancelar).":S.carta&&S.jogadas===0?"Carta ativa: os dados desta rodada saem viciados.":quem+(S.jogadas===0?"Lance os dados. São "+maxJog()+" tentativas por rodada."
+    :resta>0?"Toque nos dados para manter, ou anote na cartela."
+    :"Sem tentativas. Anote ou risque uma casa.");
+}
+
+function desenhaTabela(){
+  if(vendo>=S.jogadores)vendo=0;
+  var sc=S.scores[vendo],joga=vendo===S.vez&&!S.fim&&S.jogadas>0&&!rolando,h="";
+  var neb=!!R&&R.mald==="neblina",tranca=R&&R.mald==="casa"?R.maldCasa:null,nv=ultCasa;ultCasa=null;
+  if(S.jogadores>1)h+='<div class="cab">Cartela: '+esc(nomeJog(vendo))+(vendo!==S.vez&&!S.fim?" · só olhando":"")+'</div>';
+  h+='<div class="bozo">';
+  ORDEM.forEach(function(id,k){
+    var c=CATS.filter(function(x){return x.id===id})[0],v=sc[id];
+    var cls="casa"+(k<6?" linha":"")+(k<9&&k%3===1?" meio":"")+(k===7?" fundo":"")+(k===9?" general":"");
+    var miolo='<strong>'+nomeCasa(c)+'</strong>';
+    var tag='<small>de boca</small>';
+    if(tranca===id&&v==null){h+='<div class="'+cls+' tranc" aria-label="'+c.nome+', trancada">'+miolo+'<b>TRANCA</b></div>';return}
+    if(v===0)h+='<div class="'+cls+' riscada" aria-label="'+c.nome+', riscada">'+miolo+'<b>X</b></div>';
+    else if(v!=null)h+='<div class="'+cls+' feita'+(id===nv?' nova':'')+'">'+miolo+'<b>'+v+'</b>'+(S.db[vendo][id]?tag:'')+'</div>';
+    else if(joga&&neb)h+='<button type="button" class="'+cls+' pode" data-cat="'+id+'" aria-label="Anotar ou riscar '+c.nome+' (neblina)">'+miolo+'<b>?</b></button>';
+    else if(joga){
+      var p=pontos(c,S.dados,S.boca);
+      h+='<button type="button" class="'+cls+' pode'+(p>0?' bom':'')+'" data-cat="'+id+'" aria-label="'+(p>0?'Anotar '+p+' em ':'Riscar ')+c.nome+'">'+miolo+(p>0?'<b>'+p+'</b>'+(S.boca&&!c.n?tag:''):'<b class="x">riscar</b>')+'</button>';
+    }
+    else h+='<div class="'+cls+'">'+miolo+'<b>&nbsp;</b></div>';
+  });
+  h+='</div><div class="total"><span>Total</span><b id="tot-b">'+(R&&vendo===0?pontosFase():total(sc))+'</b></div>';
+  $("tabela").innerHTML=h;
+  sincTotal();
+}
+function textoFim(){
+  var tot=S.scores.map(total),max=Math.max.apply(null,tot),venc=[];
+  tot.forEach(function(t,i){if(t===max)venc.push(nomeJog(i))});
+  if(S.jogadores===1)return "Fim de jogo: "+(S.nomes[0]?S.nomes[0]:"você")+" fez "+max+" pontos."+(max>=lerRecorde()&&max>0?" É o seu recorde.":" Seu recorde é "+lerRecorde()+".");
+  if(venc.length>1)return "Fim de jogo: empate com "+max+" pontos entre "+venc.join(" e ")+".";
+  return "Fim de jogo: "+venc[0]+" venceu com "+max+" pontos.";
+}
+function desenha(){
+  document.body.classList.toggle("surv",!!R);
+  document.body.classList.toggle("mald",!!(R&&R.mald));
+  document.querySelector(".cartela").classList.toggle("neb",!!(R&&R.mald==="neblina"&&!S.fim));
+  desenhaMesa();desenhaTabela();desenhaBonus();
+  fogoLiga(!!R&&!S.fim&&(S.emb||0)>=3);
+}
+
+/* ---------- modo survival ---------- */
+// Uma run são FASES fases. Cada fase é uma cartela com RODADAS[n] rodadas e uma meta mínima: bateu, pode avançar na hora (ou seguir
+// jogando para sobrar pontos) e escolhe 1 de 3 bônus sorteados numa caça-níquel; errou, a run acaba.
+// Os números abaixo (rodadas, metas, taxa, raridades) foram calibrados por simulação com o cálculo exato das regras do jogo.
+var FASES=10,TAXA=0.7,F1=0.5,F10=1.0,MARGEM_TURBO=0.6,MAX_ITENS=3;
+var RODADAS=[3,4,4,5,6,7,8,9,10,10];          // rodadas de cada fase: começa curto e cresce com a dificuldade
+var CHEFES={5:1,10:1};                          // chefe: 1 lance a menos; a meta cai na proporção do valor esperado desse lance
+var SLOT_PESOS={n:{c:.50,i:.30,r:.15,l:.05},t:{c:.25,i:.35,r:.28,l:.12}};   // raridade de cada rolo: normal / turbinada (folga >= MARGEM_TURBO)
+var RAR_COR={c:"#cfc8b2",i:"#5fb36a",r:"#4aa3e0",l:"#e3b341"},RAR_NOME={c:"Comum",i:"Incomum",r:"Rara",l:"Lendária"},RAR_ORDEM=["c","i","r","l"],PROX={c:"i",i:"r",r:"l",l:"l"};
+var E3=[18.5,35.7,51.5,66,79,90.5,100.7,109.4,116.6,121.7];
+var EL={2:[14.3,27.5,39.7,50.7,60.5,69.1,76.5,82.8,87.8,91.4],3:E3,4:[22.5,43.3,62.3,79.5,95,108.9,121.2,132,141,147.7]};   // pontos esperados (jogador perfeito) em k rodadas, por número de lances
+// preço de cada bônus em pontos esperados na fase, por número de rodadas k=1..10 (programação dinâmica; dados gêmeos por Monte Carlo)
+var PRECO={
+  as3:[0.1,0.2,0.4,0.8,1.3,2,2.7,3.5,4.1,4.3],
+  x2_u2:[0.2,0.6,1,1.7,2.4,3.2,3.9,4.4,4.7,4.9],
+  nb1:[0.3,0.6,0.9,1.2,1.7,2.2,2.5,2.8,2.9,3.1],
+  gor5:[0.9,1.8,2.6,3.3,3.9,4.5,5,5.5,5.8,6.1],
+  rolext:[4.1,4.5,4.7,4.8,5,5,5.1,5.2,5.3,5.4],
+  gen75:[0.4,0.8,1.2,1.5,1.9,2.2,2.4,2.7,2.9,3],   // idem
+  x2_u3:[1,2.1,3.4,4.7,5.8,6.5,7,7.4,7.7,7.9],
+  gem6:[1.5,3,4,5.1,5.6,6.1,6.7,7.3,7.9,8.5],
+  gem4:[1.2,2.3,3.4,4.5,5,5.5,6,6.5,7.1,7.8],
+  verm:[0.4,0.7,1.1,1.4,1.8,2.1,2.4,2.6,2.8,3],   // medido por simulação (fase 8), já com o 1 valendo 1 ou 6
+  azul:[0.9,1.8,2.6,3.4,4,4.4,4.7,4.9,5,5],   // medido por simulação (fase 8)
+  x2_full:[0.9,1.9,3.2,4.5,6,7.3,8.3,9.1,9.6,10],
+  seqc:[1.9,3.7,5.4,7,8.3,9.2,9.9,10.3,10.5,10.4],
+  x2_u4:[2.6,4.8,6.7,8.1,9.1,9.7,10.1,10.5,10.9,11.3],
+  consol:[0,0.1,0.2,0.5,1,1.9,3.2,5.2,7.9,11.3],
+  gor10:[1.8,3.6,5.2,6.6,7.9,9.1,10.1,10.9,11.7,12.2],
+  nb2:[0.8,1.4,2.2,3,3.8,4.6,5.3,5.8,6.1,6.6],
+  full25:[1.7,3.5,5.3,7.2,9,10.6,11.9,12.8,13.4,13.8],
+  x2_u5:[5.3,8.3,10.2,11.4,12.3,12.8,13.3,13.8,14.3,14.8],
+  x2_general:[0.5,0.8,1.2,1.6,1.9,2.2,2.5,2.8,3,3.1],   // reduzido após o teste de balanceamento: rende raramente, pesava demais na meta
+  x2_seq:[1.9,3.8,5.8,7.8,9.8,11.6,13.1,14.5,15.8,16.6],
+  x2_u6:[8.6,11.9,13.6,14.7,15.5,16.2,16.8,17.4,17.9,18.3],
+  gor15:[2.8,5.3,7.7,9.9,11.8,13.6,15.1,16.4,17.5,18.3],
+  lance:[4.1,7.6,10.8,13.6,16,18.3,20.5,22.5,24.4,26],
+  x2_quadra:[7.6,13,17.1,20.3,22.7,24.5,25.8,26.8,27.6,28.2],
+  nb3:[2,3.9,5.7,7.6,9.4,11.1,12.6,13.9,14.8,15.5],
+  i_extra:[4.1,4.5,4.7,4.8,5,5,5.1,5.2,5.3,5.4],
+  i_par:[10.9,10.6,10.3,10,9.8,9.5,9.3,9.2,9,9],
+  i_alto:[11.4,11.1,10.8,10.5,10.2,9.9,9.7,9.5,9.3,9.3],
+  i_vira:[7.9,10.3,11.6,12.6,13.5,14.4,15.4,16.4,17.5,18.2],
+  i_aj1:[9.3,12.1,13.7,15,16.3,17.6,18.9,20.1,21.3,22.3],
+  i_ajx:[14,16.9,18.8,20.4,22,23.4,24.7,25.9,27.1,28.2],
+  i_clone:[13.5,16.6,18.6,20.2,21.7,23.1,24.3,25.5,26.7,27.8],
+  i_ouro:[27.1,27.2,27.3,27.3,27.3,27.3,27.3,27.3,27.3,27.5]
+};
+// t: rel = relíquia (vale até o fim da run) · item = carta de uso único (cabem MAX_ITENS) · pts = pontos na próxima fase
+var BONUS=[
+  {id:"as3",t:"rel",r:"c",nome:"Ás ×3",desc:"O Ás vale o triplo.",as3:1},
+  {id:"x2_u2",t:"rel",r:"c",nome:"Duque ×2",desc:"O Duque vale o dobro.",x2:"u2"},
+  {id:"nb1",t:"rel",r:"c",nome:"Na boquinha I",desc:"Pontuações de boca valem +25%.",nb:.25},
+  {id:"gor5",t:"rel",r:"c",nome:"Gorjeta 5%",desc:"+5% nos pontos da fase.",gor:.05},
+  {id:"rolext",t:"rel",r:"c",nome:"Rolamento extra",desc:"Uma vez por fase, ganha +1 lance numa rodada (botão +1/F).",rolext:1},
+  {id:"gen75",t:"rel",r:"i",nome:"General 75",desc:"O General vale 75, e 150 de boca.",gen75:1},
+  {id:"x2_u3",t:"rel",r:"i",nome:"Terno ×2",desc:"O Terno vale o dobro.",x2:"u3"},
+  {id:"gem6",t:"rel",r:"i",nome:"Dado gêmeo 6",desc:"Um dado verde: se cair 6, ganha uma cópia (conta a mais nas casas de número, na Quadrada e no General).",gem:6},
+  {id:"gem4",t:"rel",r:"i",nome:"Dado gêmeo 4",desc:"Um dado verde: se cair 4, ganha uma cópia (conta a mais nas casas de número, na Quadrada e no General).",gem:4},
+  {id:"verm",t:"rel",r:"i",nome:"Dado vermelho",desc:"Um dado vermelho: se cair 1, vale 1 ou 6, o que render mais.",verm:1},
+  {id:"azul",t:"rel",r:"r",nome:"Dado azul",desc:"Um dado azul: na Seguida ele vale como a face que faltar.",azul:1},
+  {id:"x2_full",t:"rel",r:"i",nome:"Full ×2",desc:"O Full vale o dobro.",x2:"full"},
+  {id:"seqc",t:"rel",r:"i",nome:"Seguida curta",desc:"Quatro dados em sequência já valem a Seguida.",seqc:1},
+  {id:"x2_u4",t:"rel",r:"i",nome:"Quadra ×2",desc:"A Quadra vale o dobro.",x2:"u4"},
+  {id:"consol",t:"rel",r:"i",nome:"Consolação",desc:"Cada casa riscada (0 pontos) dá +5 pontos na fase.",consol:1},
+  {id:"gor10",t:"rel",r:"i",nome:"Gorjeta 10%",desc:"+10% nos pontos da fase.",gor:.10},
+  {id:"nb2",t:"rel",r:"i",nome:"Na boquinha II",desc:"Pontuações de boca valem +40%.",nb:.40},
+  {id:"full25",t:"rel",r:"r",nome:"Full 25",desc:"O Full vale 25 (+5 de boca).",full25:1},
+  {id:"x2_u5",t:"rel",r:"r",nome:"Quina ×2",desc:"A Quina vale o dobro.",x2:"u5"},
+  {id:"x2_general",t:"rel",r:"r",nome:"General ×2",desc:"O General vale o dobro.",x2:"general"},
+  {id:"x2_seq",t:"rel",r:"r",nome:"Seguida ×2",desc:"A Seguida vale o dobro.",x2:"seq"},
+  {id:"x2_u6",t:"rel",r:"r",nome:"Sena ×2",desc:"A Sena vale o dobro.",x2:"u6"},
+  {id:"gor15",t:"rel",r:"r",nome:"Gorjeta 15%",desc:"+15% nos pontos da fase.",gor:.15},
+  {id:"lance",t:"rel",r:"l",nome:"Quarto lance",desc:"Um lance a mais por rodada: 4 em vez de 3.",lance:1},
+  {id:"x2_quadra",t:"rel",r:"l",nome:"Quadrada ×2",desc:"A Quadrada vale o dobro.",x2:"quadra"},
+  {id:"nb3",t:"rel",r:"l",nome:"Na boquinha III",desc:"Pontuações de boca valem +60%.",nb:.60},
+  {id:"i_extra",t:"item",r:"c",nome:"Lance extra",curto:"+1",desc:"Uso único: ganha mais 1 lance na rodada atual."},
+  {id:"i_par",t:"item",r:"i",nome:"Dados pares",curto:"Par",desc:"Carta de uso único: use antes de rolar. Nesta rodada, 9 em cada 10 dados saem pares (2, 4 ou 6).",carta:"par"},
+  {id:"i_alto",t:"item",r:"i",nome:"Dados altos",curto:"Alto",desc:"Carta de uso único: use antes de rolar. Nesta rodada, 9 em cada 10 dados saem altos (4, 5 ou 6).",carta:"alto"},
+  {id:"i_vira",t:"item",r:"r",nome:"Virar dado",curto:"Vira",desc:"Uso único: vira um dado para a face oposta (7 menos o valor)."},
+  {id:"i_aj1",t:"item",r:"l",nome:"Ajuste ±1",curto:"±1",desc:"Uso único: soma ou tira 1 do valor de um dado (um 3 vira 2 ou 4). Não é virar o dado."},
+  {id:"i_ajx",t:"item",r:"l",nome:"Ajuste livre",curto:"Livre",desc:"Uso único: muda um dado para qualquer face."},
+  {id:"i_clone",t:"item",r:"l",nome:"Clone",curto:"Clone",desc:"Uso único: um dado vira cópia da face de outro dado."},
+  {id:"i_ouro",t:"item",r:"l",nome:"Dados de ouro",curto:"Ouro",desc:"Carta de uso único: use antes de rolar. Nesta rodada os dados só saem 5 ou 6.",carta:"ouro"},
+  {id:"pt10",t:"pts",r:"c",v:10,nome:"+10 pontos",desc:"Soma 10 pontos na próxima fase."},
+  {id:"pt20",t:"pts",r:"i",v:20,nome:"+20 pontos",desc:"Soma 20 pontos na próxima fase."},
+  {id:"pt35",t:"pts",r:"r",v:35,nome:"+35 pontos",desc:"Soma 35 pontos na próxima fase."}
+];
+var R=null,M=null,modoItem=-1,painelCb=[];   // R: a run (null = modo clássico) · M: efeitos das relíquias · modoItem: item esperando o dado a ser mudado
+// MALDIÇÕES: da fase 3 em diante, cada fase sorteia uma. custo = fração dos pontos que ela tira de um bom jogador, por nº de rodadas
+// (k=1..10), estimada por simulação. A meta cai COMP x custo: a maldição ainda aperta, e vencer dá 1 opção a mais na caça-níquel.
+var COMP=0.6,EMB_PTS=2,FASE_MALD=3;
+var MALD={
+  imposto:{nome:"Imposto",curto:"IMPOSTO",desc:"Os pontos da fase valem 15% a menos.",custo:.15},
+  mao3:{nome:"Mão curta",curto:"MÃO CURTA",desc:'Só dá para marcar "fica" em 3 dados por vez.',custo:[.03,.03,.03,.03,.03,.04,.05,.06,.065,.07]},
+  casa:{nome:"Casa trancada",curto:"TRANCA",desc:"Uma casa da cartela fica trancada nesta fase.",custo:[.075,.075,.075,.08,.085,.09,.095,.105,.11,.11]},
+  pedagio:{nome:"Pedágio",curto:"PEDÁGIO",desc:"Cada casa riscada tira 10 pontos da fase.",custo:[0,0,0,0,0,.005,.015,.035,.07,.13]},
+  seca:{nome:"Boca seca",curto:"BOCA SECA",desc:"Jogadas de boca não valem bônus nesta fase.",custo:.015},
+  neblina:{nome:"Neblina",curto:"NEBLINA",desc:"A cartela não mostra quanto cada casa vale. Faça a conta antes de tocar.",custo:0}
+};
+var CASAS_TRANCA=["u6","u5","quadra","seq","full"];
+function sorteiaMald(){
+  if(R.fase<FASE_MALD)return null;
+  var ids=Object.keys(MALD).filter(function(id){
+    return id!==R.maldAnt&&!(id==="casa"&&R.k>9)&&!(id==="pedagio"&&R.k<7);   // tranca precisa sobrar casa; pedágio só pesa em fase longa
+  });
+  return ids[Math.floor(Math.random()*ids.length)];
+}
+function custoMald(){var c=R.mald&&MALD[R.mald]?MALD[R.mald].custo:0;return typeof c==="number"?c:c[R.k-1]}
+function painelMald(){
+  var m=MALD[R.mald];if(!m)return;
+  var l=[m.desc];
+  if(R.mald==="casa")l.push("Casa trancada: <b>"+CATS.filter(function(c){return c.id===R.maldCasa})[0].nome+"</b>.");
+  l.push("Vencer a fase dá uma opção a mais na caça-níquel.");
+  abrePainel("Maldição: "+m.nome,l,[{txt:"OK"}]);
+}
+function bonusPor(id){for(var i=0;i<BONUS.length;i++)if(BONUS[i].id===id)return BONUS[i];return null}
+function mistura(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
+function recalcMods(){
+  if(!R){M=null;return}
+  var m={dobra:{},bocaPct:0,gor:0,genB:100,gen:50,full:10,as:1,seqc:false,lance:false,consol:false,rolext:false,gem:[],verm:null,azul:null,cores:[]},ng=0;   // cores: índices dos dados coloridos, na ordem em que as relíquias chegaram
+  R.relics.forEach(function(id){
+    var b=bonusPor(id);if(!b)return;
+    if(b.nb)m.bocaPct+=b.nb;
+    if(b.gor)m.gor+=b.gor;
+    if(b.as3)m.as=3;
+    if(b.x2)m.dobra[b.x2]=2;
+    if(b.gen75){m.gen=75;m.genB=150}
+    if(b.full25)m.full=25;
+    if(b.seqc)m.seqc=true;
+    if(b.lance)m.lance=true;
+    if(b.consol)m.consol=true;
+    if(b.rolext)m.rolext=true;
+    if(b.gem){m.cores.push(ng);m.gem.push({i:ng++,f:b.gem})}
+    if(b.verm){m.cores.push(ng);m.verm=ng++}
+    if(b.azul){m.cores.push(ng);m.azul=ng++}          // o dado verde de índice i duplica quando cai a face f
+  });
+  M=m;
+}
+function maxJog(){var n=MAX_JOGADAS;if(R){if(M&&M.lance)n++;if(R.chefe)n--}return n+((S&&S.extra)||0)}
+function poder(){var t=0,k=R.k-1;R.relics.concat(R.itens).forEach(function(id){if(PRECO[id])t+=PRECO[id][k]});return t}
+// ajuste fino da meta por fase, vindo do teste de balanceamento: o começo era fácil demais e o chefe final era mais fácil que a fase 9
+var AJ_META=[1.2, 1.14, 1, 1, 1, 1, 1, 1, 1, 1.08];
+function calcMeta(){
+  var k=R.k-1,f=F1+(F10-F1)*(R.fase-1)/(FASES-1),m=f*E3[k]+TAXA*poder();
+  if(R.chefe){var l=3+(M&&M.lance?1:0);m*=EL[l-1][k]/EL[l][k]}
+  m*=1-COMP*custoMald();
+  m*=AJ_META[R.fase-1]||1;
+  return Math.max(5,Math.round(m/5)*5);
+}
+function pontosFase(){
+  var t=total(S.scores[0])+(S.extraPts||0);
+  var f=1+((M&&M.gor)||0);
+  if(R&&R.mald==="imposto")f*=.85;               // maldição Imposto
+  if(f!==1)t=Math.round(t*f);
+  return t+(R?R.cred:0);
+}
+function nomeCasa(c){if(!M)return c.nome;if(c.id==="u1"&&M.as>1)return c.nome+" ×"+M.as;return M.dobra[c.id]?c.nome+" ×2":c.nome}
+function listaBonus(){return R.relics.length?R.relics.map(function(id){return bonusPor(id).nome}).join(", "):"nenhum bônus"}
+function seis(a){var n=0;for(var i=0;i<5;i++)if(a[i]===6)n++;return n}
+function tem666(a){   // exatamente três seis, lado a lado: dados 1-2-3, 2-3-4 ou 3-4-5
+  return seis(a)===3&&((a[0]===6&&a[1]===6&&a[2]===6)||(a[1]===6&&a[2]===6&&a[3]===6)||(a[2]===6&&a[3]===6&&a[4]===6));
+}
+
+/* o 666: três ou mais seis na mesa deixam os seis vermelhos e soltam um diabinho correndo */
+var DB_PAL={r:"#d63a2a",d:"#8f1b14",h:"#f0d8a8",w:"#fff2b0",k:"#2a0a0a",p:"#8a6a44"};
+var DB_A=["...h......h...","...hh....hh...","....hrrrrrh...","...rrrrrrrrr..","...rwkrrwkrr..","...rrrrrrrrr..","....rrkkkrr...","....rrrrrrr...","..p..rrrrr....","..p.rrrrrrr...",".pppdrrrrrr.r.","..p.rrrrrrr.rr","..p..rr.rr.r..","..p.rr...rr...","....rr....rr..","...rr......rr."];
+var DB_B=["...h......h...","...hh....hh...","....hrrrrrh...","...rrrrrrrrr..","...rwkrrwkrr..","...rrrrrrrrr..","....rrkkkrr...","....rrrrrrr...","..p..rrrrr....","..p.rrrrrrr...",".pppdrrrrrr.r.","..p.rrrrrrr.rr","..p..rrrrrr...","..p...rr.rr...","......rr.rr...","......rr..rr.."];
+function somDiabo(){toca([123,110,98,87,82],.09,.14)}
+function diabo(){
+  somDiabo();
+  if(semMovimento())return;
+  var cv=$("diabo"),mr=$("mesa").getBoundingClientRect(),dr=$("dados").getBoundingClientRect(),K=3.4,W=14,H=16,dur=2200,ant=-1;
+  var yb=dr.bottom-mr.top-H*K+6;
+  cv.style.width=W*K+"px";cv.style.height=H*K+"px";cv.style.display="block";
+  function pinta(f){var g=cv.getContext("2d");g.clearRect(0,0,W,H);(f?DB_B:DB_A).forEach(function(l,y){for(var x=0;x<l.length;x++){var c=DB_PAL[l[x]];if(c){g.fillStyle=c;g.fillRect(x,y,1,1)}}})}
+  rodaCena(dur,function(t){
+    var f=Math.floor(t/90)%2,x=Math.round((mr.width+10-(mr.width+80)*(t/dur))/4)*4,y=yb+(f?-2:0);
+    if(f!==ant){ant=f;pinta(f)}
+    cv.style.transform="translate("+x+"px,"+y+"px)";
+  },function(){cv.style.display="none"},60);
+}
+function checa666(antes){
+  if(!(tem666(S.dados)&&!tem666(antes)))return;
+  var o=centro($("dados"));clarao("#8f1b14");tremer(2);particulas(o.x,o.y,40,VERM,{v:300});
+  diabo();
+}
+
+/* run: início, fases, fim */
+function novaRun(){
+  R={v:2,fase:1,k:0,relics:[],itens:[],cred:0,credProx:0,alvo:0,chefe:false,rext:false,cedo:false,estado:"jogando",slot:null,hist:[],mald:null,maldAnt:null,maldCasa:null};
+  recalcMods();comecaFase(true);
+}
+function comecaFase(mostra){
+  R.chefe=!!CHEFES[R.fase];R.k=RODADAS[R.fase-1];
+  R.maldAnt=R.mald||null;R.mald=sorteiaMald();R.maldCasa=R.mald==="casa"?CASAS_TRANCA[Math.floor(Math.random()*CASAS_TRANCA.length)]:null;
+  R.alvo=calcMeta();R.cred=R.credProx;R.credProx=0;R.rext=false;R.cedo=false;R.estado="jogando";R.slot=null;
+  S=novoEstado(1,[]);vendo=0;modoItem=-1;
+  desenha();salvaRun();
+  if(mostra)abrePainelFase();
+}
+function abrePainelFase(){
+  var l=["Meta: <b>"+R.alvo+" pontos</b> em <b>"+R.k+" rodadas</b>."];
+  if(R.chefe)l.push("<b>Chefe:</b> 1 lance a menos por rodada, com a meta reduzida na proporção.");
+  if(R.cred>0)l.push("Você começa com <b>+"+R.cred+" pontos</b> da caça-níquel.");
+  if(R.fase===1){
+    l.push("Bateu a meta, o botão AVANÇAR libera: avance na hora ou siga jogando. Passar com folga turbina a caça-níquel. Errou a meta, a run acaba. São "+FASES+" fases.");
+    l.push("<b>Embalo:</b> da 3ª casa pontuada seguida em diante, cada anotação rende +"+EMB_PTS+" pontos. Riscar apaga o embalo.");
+  }
+  var m=R.mald&&MALD[R.mald];
+  if(m){
+    l.push('<b style="color:#a81c1f">Maldição: '+m.nome+'.</b> '+m.desc+(R.mald==="casa"?" Desta vez: <b>"+CATS.filter(function(c){return c.id===R.maldCasa})[0].nome+"</b>.":""));
+    if(R.fase===FASE_MALD)l.push("Daqui em diante toda fase traz uma maldição. A meta já vem um pouco menor por causa dela, e vencer dá uma opção a mais na caça-níquel.");
+  }
+  abrePainel((R.chefe?"Chefe ":"Fase ")+R.fase+" / "+FASES,l,[{txt:"COMEÇAR",cb:function(){
+    faixa(R.chefe?"CHEFE":"FASE "+R.fase,"meta "+R.alvo+" em "+R.k+" rodadas");tremer(1);
+    if(m)setTimeout(function(){if(!R)return;faixa(m.nome.toUpperCase(),"maldição da fase","m");clarao("#4a0c0c");tremer(2);somDiabo()},1250);
+  }}]);
+}
+function fimDeFase(){
+  var pts=pontosFase();
+  if(!R.hist.length||R.hist[R.hist.length-1].f!==R.fase)R.hist.push({f:R.fase,pts:pts,alvo:R.alvo});
+  setTimeout(function(){
+    if(!R)return;
+    if(pts<R.alvo)encerraRun(false,pts);
+    else if(R.fase>=FASES)encerraRun(true,pts);
+    else abrirSlot(false);
+  },600);
+}
+function melhor(){try{return parseInt(localStorage.getItem("general5-surv-melhor"),10)||0}catch(e){return 0}}
+function encerraRun(venceu,pts){
+  var feitas=venceu?FASES:R.fase-1;
+  R.estado="fim";
+  try{if(feitas>melhor())localStorage.setItem("general5-surv-melhor",String(feitas))}catch(e){}
+  limpaRun();
+  if(venceu){somFim();clarao("#e3b341");chuva(OURO,160);setTimeout(function(){chuva(OURO,120)},500)}
+  else{somAnota(0);clarao("#4a0c0c");tremer(3)}
+  fogoLiga(false);
+  abrePainel(venceu?"Run completa!":"Run encerrada",[
+    venceu?"Você bateu as "+FASES+" metas.":"Fase "+R.fase+": "+pts+" pontos, faltaram "+(R.alvo-pts)+" para a meta de "+R.alvo+".",
+    "Fases vencidas: <b>"+feitas+" de "+FASES+"</b>. Melhor run: "+melhor()+".",
+    "Bônus: "+listaBonus()+"."],
+    [{txt:"NOVA RUN",cb:novaRun},{txt:"MENU",cls:"opc",cb:function(){abrirInicio(false)}}]);
+}
+// meta batida: libera o botão AVANÇAR (encerra a fase na hora; as rodadas que sobram não contam)
+$("btn-avancar").addEventListener("click",function(){
+  if(!R||S.fim||rolando)return;
+  var pts=pontosFase();
+  abrePainel("Avançar agora?",["Você fez <b>"+pts+"</b> de "+R.alvo+" (+"+Math.round((pts/R.alvo-1)*100)+"%).",
+    "Seguir jogando não tira pontos, e uma folga de +"+Math.round(MARGEM_TURBO*100)+"% turbina a caça-níquel."],
+    [{txt:"AVANÇAR",cb:encerraCedo},{txt:"CONTINUAR JOGANDO",cls:"opc"}]);
+});
+function encerraCedo(){
+  if(!R||S.fim||rolando)return;
+  var antigos=S.dados.slice(),tinha=S.jogadas>0;
+  R.cedo=true;S.guardado=[false,false,false,false,false];S.jogadas=0;S.extra=0;S.carta=null;modoItem=-1;S.fim=true;
+  if(semMovimento()||!tinha){desenha();posAnotar();return}
+  rolando=true;cenaAtiva=true;
+  desenha();
+  var g=geoCena(),p=planoRetorno(antigos,g);
+  $("etiquetas").innerHTML="<span></span><span></span><span></span><span></span><span></span>";
+  rodaCena(p.dur,function(t){aplicaDados(t,p,g)},function(){cenaAtiva=false;rolando=false;desenha();posAnotar()});
+}
+
+/* salvar e retomar a run (localStorage) */
+function salvaRun(){if(!R)return;try{localStorage.setItem("general5-run-v2",JSON.stringify({R:R,S:S}))}catch(e){}marca("s")}
+function lerRun(){try{var d=JSON.parse(localStorage.getItem("general5-run-v2"));return d&&d.R&&d.R.v===2&&d.R.fase&&valido(d.S)?d:null}catch(e){return null}}
+function limpaRun(){try{localStorage.removeItem("general5-run-v2")}catch(e){}}
+function retomarRun(){
+  var d=lerRun();if(!d)return;
+  cancelaCena();R=d.R;S=d.S;recalcMods();modoItem=-1;vendo=0;fecharInicio();desenha();marca("s");
+  if(R.estado==="slot"&&R.slot)abrirSlot(true);
+  else if(S.fim)fimDeFase();
+}
+
+/* partida clássica salva, e qual foi a última partida em aberto (é a que o "Continuar partida" do menu oferece) */
+function marca(m){try{localStorage.setItem("general5-ultimo",m)}catch(e){}}
+function comecou(d){return d.jogadas>0||d.scores.some(function(sc){return Object.keys(sc).length>0})}
+function salvaClassico(){
+  if(R||!S)return;
+  try{
+    if(S.fim||!comecou(S))localStorage.removeItem("general5-classico-v1");
+    else{localStorage.setItem("general5-classico-v1",JSON.stringify(S));marca("c")}
+  }catch(e){}
+}
+function lerClassico(){
+  try{var d=JSON.parse(localStorage.getItem("general5-classico-v1"));return valido(d)&&Array.isArray(d.db)&&!d.fim&&!d.scores.every(completo)?d:null}catch(e){return null}
+}
+function naMemoria(){return R?(R.estado!=="fim"?"s":null):(S&&!S.fim&&comecou(S)?"c":null)}   // partida em aberto carregada agora
+// a última partida em aberto: {m:"s" ou "c", d: o que está salvo (null = só na memória)}
+function ultima(){
+  var u=null,s=lerRun(),c=lerClassico(),mem=naMemoria();
+  try{u=localStorage.getItem("general5-ultimo")}catch(e){}
+  if(s&&s.R.estado==="fim")s=null;
+  if(u==="c"&&c)return {m:"c",d:c};
+  if(u==="s"&&s)return {m:"s",d:s};
+  if(mem)return {m:mem,d:null};
+  if(s)return {m:"s",d:s};
+  if(c)return {m:"c",d:c};
+  return null;
+}
+function continuar(){
+  var u=ultima();if(!u)return;
+  if(u.m===naMemoria()||!u.d){marca(u.m);fecharInicio();return}   // já está aberta: só fecha o menu
+  if(u.m==="s"){retomarRun();return}
+  cancelaCena();R=null;recalcMods();modoItem=-1;S=u.d;if(!Array.isArray(S.nomes))S.nomes=[];vendo=S.vez;fecharInicio();desenha();marca("c");
+}
+function pintaCont(){
+  var u=ultima(),b=$("ini-cont"),t,r,d,n=0;
+  b.hidden=!u;if(!u)return;
+  if(u.m==="s"){r=u.m===naMemoria()?R:u.d.R;t="Survival · "+(r.chefe?"chefe, fase ":"fase ")+r.fase+" de "+FASES}
+  else{
+    d=u.m===naMemoria()?S:u.d;
+    CATS.forEach(function(c){if(d.scores[d.vez][c.id]!=null)n++});
+    t="Clássico · rodada "+Math.min(n+1,CATS.length)+" de "+CATS.length+(d.jogadores>1?" · 2 jogadores":"");
+  }
+  $("ini-cont-d").textContent=t;
+}
+
+/* painel genérico (avisos, escolhas) */
+function abrePainel(titulo,linhas,botoes,grade){
+  var h='<div class="regras px pn"><h2>'+titulo+'</h2>';
+  linhas.forEach(function(l){h+='<p>'+l+'</p>'});
+  h+='<div class="'+(grade?'grade':'bts')+'">';
+  botoes.forEach(function(b,k){h+='<button type="button" class="'+(b.cls||'rolar')+' px" data-k="'+k+'"'+(b.dis?' disabled':'')+'>'+b.txt+'</button>'});
+  $("painel-col").innerHTML=h+'</div></div>';
+  painelCb=botoes;$("painel").hidden=false;
+}
+$("painel").addEventListener("click",function(e){
+  var b=e.target.closest("[data-k]");if(!b||b.disabled)return;
+  var bt=painelCb[+b.getAttribute("data-k")];$("painel").hidden=true;if(bt&&bt.cb)bt.cb();
+});
+
+/* bônus, cartas e itens na mesa */
+function desenhaBonus(){
+  var el=$("bonus");el.hidden=!R;if(!R)return;
+  $("btn-bonus").textContent="Bônus "+R.relics.length;
+  var h="",i,b;
+  for(i=0;i<MAX_ITENS;i++){
+    b=R.itens[i]?bonusPor(R.itens[i]):null;
+    h+=b?'<button type="button" class="slot px'+(modoItem===i?' ativo':'')+'" data-it="'+i+'" aria-label="Item: '+b.nome+'" style="border-color:'+RAR_COR[b.r]+'">'+b.curto+'</button>':'<span class="slot vazio px">–</span>';
+  }
+  if(M&&M.rolext)h+='<button type="button" class="slot px rext'+(R.rext?' vazio':'')+'" data-rext="1" aria-label="Rolamento extra da fase">+1/F</button>';
+  $("slots").innerHTML=h;
+}
+$("btn-bonus").addEventListener("click",function(){
+  var l=R.relics.map(function(id){var b=bonusPor(id);return '<b style="color:'+(b.r==="c"?"#7a6a40":RAR_COR[b.r])+'">'+b.nome+'</b>: '+b.desc});
+  if(!l.length)l=["Nenhum bônus ainda. A caça-níquel oferece três a cada fase vencida e você escolhe um."];
+  abrePainel("Seus bônus",l,[{txt:"FECHAR"}]);
+});
+$("slots").addEventListener("click",function(e){
+  var b=e.target.closest("[data-it],[data-rext]");if(!b)return;
+  if(b.hasAttribute("data-rext"))usaRext();else usaItem(+b.getAttribute("data-it"));
+});
+function usaRext(){
+  if(!R||S.fim||rolando)return;
+  if(R.rext){abrePainel("Rolamento extra",["Já usado nesta fase. Recarrega na próxima."],[{txt:"OK"}]);return}
+  if(S.jogadas===0){abrePainel("Rolamento extra",["Role os dados antes de usar o rolamento extra."],[{txt:"OK"}]);return}
+  abrePainel("Rolamento extra",["Ganha mais 1 lance na rodada atual (uma vez por fase)."],[{txt:"USAR",cb:function(){R.rext=true;S.extra=(S.extra||0)+1;somFica(true);desenha();salvaRun()}},{txt:"CANCELAR",cls:"opc"}]);
+}
+function usaItem(i){
+  if(!R||S.fim||rolando)return;
+  if(modoItem===i){modoItem=-1;desenha();return}
+  var b=bonusPor(R.itens[i]);if(!b)return;
+  if(b.carta){
+    if(S.jogadas>0){abrePainel(b.nome,[b.desc,"Use no início da rodada, antes de rolar."],[{txt:"OK"}]);return}
+    if(S.carta){abrePainel(b.nome,["Já há uma carta valendo nesta rodada."],[{txt:"OK"}]);return}
+    abrePainel(b.nome,[b.desc],[{txt:"USAR",cb:function(){S.carta=b.carta;R.itens.splice(i,1);somFica(true);desenha();salvaRun()}},{txt:"CANCELAR",cls:"opc"}]);
+    return;
+  }
+  if(S.jogadas===0){abrePainel(b.nome,[b.desc,"Role os dados antes de usar um item."],[{txt:"OK"}]);return}
+  abrePainel(b.nome,[b.desc],[{txt:"USAR",cb:function(){
+    if(b.id==="i_extra"){R.itens.splice(i,1);S.extra=(S.extra||0)+1;somFica(true);desenha();salvaRun()}
+    else{modoItem=i;desenha()}
+  }},{txt:"CANCELAR",cls:"opc"}]);
+}
+function mudaDado(i,val){
+  var antes=S.dados.slice();
+  S.dados[i]=val;S.boca=false;R.itens.splice(modoItem,1);modoItem=-1;somFica(true);desenha();salvaRun();
+  var cd=centro($("dados").children[i]);particulas(cd.x,cd.y,18,["#5fb36a","#c6f0d6","#fff6dc"],{v:260});tremer(1);
+  checa666(antes);
+}
+function escolheDado(i){
+  var b=bonusPor(R.itens[modoItem]),v=S.dados[i],ops=[],f;
+  if(b.id==="i_vira"){mudaDado(i,7-v);return}
+  if(b.id==="i_clone"){
+    var vistos={};for(f=0;f<5;f++)if(f!==i&&S.dados[f]!==v)vistos[S.dados[f]]=1;
+    Object.keys(vistos).sort().forEach(function(k){ops.push({txt:k,val:+k})});
+    if(!ops.length){abrePainel("Clone",["Os outros dados já mostram a mesma face deste."],[{txt:"OK",cb:function(){modoItem=-1;desenha()}}]);return}
+  }else for(f=1;f<=6;f++){
+    if(f===v)continue;
+    if(b.id==="i_aj1"&&Math.abs(f-v)!==1)continue;
+    ops.push({txt:String(f),val:f});
+  }
+  abrePainel("Dado "+(i+1)+" vale "+v,[b.id==="i_clone"?"Copiar qual face?":b.id==="i_aj1"?"Somar ou tirar 1: qual face?":"Mudar para qual face?"],
+    ops.map(function(o){return {txt:o.txt,cb:function(){mudaDado(i,o.val)}}}).concat([{txt:"CANCELAR",cls:"opc",cb:function(){modoItem=-1;desenha()}}]),true);
+}
+
+/* caça-níquel: 3 rolos, cada um para num bônus; você escolhe 1. 3 da mesma raridade (menos comum) dão uma 4ª opção, de raridade acima */
+var SL_W=118,SL_H=104,TH=18,REEL_X=[11,43,75],REEL_W=26,REEL_Y=27,REEL_H=54;
+var SL={tiles:[[],[],[]],ini:[0,0,0],F:[18,26,36],stop:[1500,2300,3200],esc:[]};   // tiles: o cilindro de cada rolo · ini: casa em que ele começa · F: quantas casas ele gira
+var GL={
+  rel:[".....k...","....kwk..","...kwwwk.","..kwwwwwk",".kwwwwwwwk","..kwwwwwk.","...kwwwk..","....kwk...",".....k..."],
+  dado:["kkkkkkkkk","kwwwwwwwk","kwkwwwkwk","kwwwwwwwk","kwwwkwwwk","kwwwwwwwk","kwkwwwkwk","kwwwwwwwk","kkkkkkkkk"],
+  item:[".kkkkkkk.",".kwwwwwk.",".kwwkwwk.",".kwwkwwk.",".kwwkwwk.",".kwwwwwk.",".kwwkwwk.",".kwwwwwk.",".kkkkkkk."],
+  pts:["....k....","....k....","...kwk...","kkkkwkkkk",".kwwwwwk.","..kwwwk..","..kwkwk..",".kwk.kwk.",".kk...kk."]
+};
+function sorteiaRar(w){var x=Math.random(),acc=0;for(var i=0;i<4;i++){acc+=w[RAR_ORDEM[i]];if(x<acc)return RAR_ORDEM[i]}return "l"}
+function pegaBonus(r,esc){
+  var ordem=[r].concat(RAR_ORDEM.slice(0,RAR_ORDEM.indexOf(r)).reverse(),RAR_ORDEM.slice(RAR_ORDEM.indexOf(r)+1)),k,pool;
+  var itensJa=R.itens.length+esc.filter(function(x){return x.t==="item"}).length;
+  for(k=0;k<ordem.length;k++){
+    pool=BONUS.filter(function(b){return b.r===ordem[k]&&esc.indexOf(b)<0&&!(b.t==="rel"&&R.relics.indexOf(b.id)>=0)&&!(b.t==="item"&&itensJa>=MAX_ITENS)});
+    if(pool.length)return pool[Math.floor(Math.random()*pool.length)];
+  }
+  return bonusPor("pt10");
+}
+function glifo(b){return b.t==="rel"?((b.gem||b.verm||b.azul)?GL.dado:GL.rel):b.t==="item"?GL.item:GL.pts}
+// letrinhas 3x5 para o letreiro da máquina
+var F35={A:"010101111101101",B:"110101110101110",C:"011100100100011",E:"111100110100111",J:"001001001101010",K:"101101110101101",L:"100100100100111",O:"111101101101111",P:"110101110100100",Q:"111101101111001",R:"110101110101101",S:"011100010001110",T:"111010010010010",U:"101101101101111","4":"101101111001001"};
+function txtLarg(s){var w=0,i;for(i=0;i<s.length;i++)w+=s[i]===" "?2:4;return w-1}
+function txtPx(g,s,x,y,cor){
+  var i,k,f;g.fillStyle=cor;
+  for(i=0;i<s.length;i++){f=F35[s[i]];if(f){for(k=0;k<15;k++)if(f[k]==="1")g.fillRect(x+k%3,y+Math.floor(k/3),1,1);x+=4}else x+=2}
+}
+var PATA_PX=["...##.##...","...##.##...","##.......##","##..###..##","...#####...","..#######..","..#######..","...#####..."];
+function desenhaTile(g,x,y,b){
+  var gl=glifo(b),i,j,ch;
+  g.fillStyle="#f1d9a8";g.fillRect(x,y,REEL_W,TH);
+  g.fillStyle="#09090d";g.fillRect(x+2,y+1,REEL_W-4,TH-2);
+  g.fillStyle=RAR_COR[b.r];g.fillRect(x+3,y+2,REEL_W-6,TH-4);
+  for(j=0;j<9;j++)for(i=0;i<9;i++){ch=gl[j].charAt(i);if(ch!=="."){g.fillStyle=ch==="k"?"#09090d":"#fff6dc";g.fillRect(x+8+i,y+4+j,1,1)}}
+}
+// A máquina do KAT4: letreiro com orelhas de gato, gabinete preto com contorno neon, três rolos creme, lâmpada de raridade
+// embaixo de cada rolo, patinha na bandeja e alavanca à direita. t = ms desde o giro (0 = parada antes, 99999 = parada depois).
+function pintaSlot(t,flash){
+  var g=$("sl-cv").getContext("2d"),s=R&&R.slot,i,j,x,u,pos,ty,d2,fim=t>=SL.stop[2];
+  var quase=SL.esc.length>2&&SL.esc[0].r===SL.esc[1].r&&SL.esc[0].r!=="c";
+  var NEON=flash?"#fff6dc":"#ff252d",fase=Math.floor(t/110),turbo=!!(s&&s.turbo),txt,cor,by;
+  g.clearRect(0,0,SL_W,SL_H);
+  for(i=0;i<8;i++){                                       // orelhas atrás do letreiro
+    g.fillStyle="#09090d";g.fillRect(24-i,i,2*i+2,1);g.fillRect(88-i,i,2*i+2,1);
+    if(i>2){g.fillStyle="#a8525c";g.fillRect(25-(i-3),i,2*(i-3),1);g.fillRect(89-(i-3),i,2*(i-3),1)}
+  }
+  g.fillStyle="#09090d";g.fillRect(13,6,88,16);           // letreiro
+  g.fillStyle=NEON;g.fillRect(13,6,88,1);g.fillRect(13,21,88,1);g.fillRect(13,6,1,16);g.fillRect(100,6,1,16);
+  for(i=0;i<10;i++){g.fillStyle=(flash||(i+fase)%3===0)?"#fff6dc":(turbo?"#d49a48":"#7a1418");g.fillRect(18+i*8,8,2,1);g.fillRect(18+i*8,19,2,1)}
+  txt=fim?(s&&s.jack?"JACKPOT":turbo?"TURBO":"KAT4 SLOT"):(quase&&t>=SL.stop[1]?"QUASE":turbo?"TURBO":"KAT4 SLOT");
+  cor=((fim&&s&&s.jack)||turbo)?"#f6d77a":"#f1d9a8";if(txt==="QUASE"&&fase%2)cor="#ff252d";
+  txtPx(g,txt,57-Math.floor(txtLarg(txt)/2),11,cor);
+  g.fillStyle="#09090d";g.fillRect(2,22,108,77);          // gabinete
+  g.fillStyle=NEON;g.fillRect(2,22,108,1);g.fillRect(2,98,108,1);g.fillRect(2,22,1,77);g.fillRect(109,22,1,77);
+  g.fillStyle="#2a0a10";g.fillRect(5,25,102,61);          // painel dos rolos
+  for(i=0;i<3;i++){
+    x=REEL_X[i];u=lim(t/SL.stop[i]);pos=SL.ini[i]+(1-Math.pow(1-u,3))*SL.F[i];d2=t-SL.stop[i];
+    if(d2>0&&d2<240)pos=SL.ini[i]+SL.F[i]-.22*Math.sin(Math.PI*d2/240)*(1-d2/240);   // o rolo passa um tiquinho e assenta
+    g.fillStyle="#d49a48";g.fillRect(x-1,REEL_Y-1,REEL_W+2,REEL_H+2);
+    g.save();g.beginPath();g.rect(x,REEL_Y,REEL_W,REEL_H);g.clip();
+    g.fillStyle="#f1d9a8";g.fillRect(x,REEL_Y,REEL_W,REEL_H);
+    for(j=Math.floor(pos)-2;j<=Math.floor(pos)+2;j++){
+      ty=Math.round(REEL_Y+REEL_H/2-TH/2+(pos-j)*TH);
+      desenhaTile(g,x,ty,SL.tiles[i][((j%SL_N)+SL_N)%SL_N]);   // o cilindro dá a volta: depois da última figura vem a primeira
+    }
+    g.fillStyle="rgba(9,9,13,.6)";g.fillRect(x,REEL_Y,REEL_W,4);g.fillRect(x,REEL_Y+REEL_H-4,REEL_W,4);        // sombra de cilindro
+    g.fillStyle="rgba(9,9,13,.28)";g.fillRect(x,REEL_Y+4,REEL_W,5);g.fillRect(x,REEL_Y+REEL_H-9,REEL_W,5);
+    g.restore();
+    g.fillStyle=(u>=1&&SL.esc[i])?RAR_COR[SL.esc[i].r]:"#3b2a2d";g.fillRect(x+8,83,10,2);                       // lâmpada da raridade
+  }
+  g.fillStyle=NEON;g.fillRect(6,53,2,3);g.fillRect(8,54,1,1);g.fillRect(104,53,2,3);g.fillRect(103,54,1,1);   // linha de pagamento
+  if(fim){g.fillStyle=flash?"rgba(255,246,220,.9)":"rgba(255,37,45,.5)";g.fillRect(REEL_X[0],54,REEL_X[2]+REEL_W-REEL_X[0],1)}
+  g.fillStyle="#1a1a22";g.fillRect(5,88,102,8);           // bandeja com a patinha
+  g.fillStyle="#d49a48";g.fillRect(14,91,22,2);g.fillRect(76,91,22,2);
+  PATA_PX.forEach(function(l,jj){for(var ii=0;ii<11;ii++)if(l[ii]==="#"){g.fillStyle=flash?"#fff6dc":"#d3212c";g.fillRect(51+ii,88+jj,1,1)}});
+  g.fillStyle="#09090d";g.fillRect(8,99,14,4);g.fillRect(90,99,14,4);   // pés
+  by=34+Math.round(34*(t>0&&t<420?Math.sin(Math.PI*t/420):0));          // alavanca: desce e volta no começo do giro
+  g.fillStyle="#8b7d6e";g.fillRect(110,58,4,6);
+  g.fillStyle="#cfc8b2";g.fillRect(113,Math.min(by,60),2,Math.abs(60-by)+1);
+  g.fillStyle="#d3212c";g.fillRect(111,by-3,6,6);g.fillStyle="#ff8a8f";g.fillRect(112,by-2,2,2);
+}
+function paraRolo(i){   // rolo parou: a máquina treme e solta faíscas na cor da raridade
+  var cv=$("sl-cv"),r=cv.getBoundingClientRect(),k=r.width/SL_W,b=SL.esc[i];
+  tremer(i===2?2:1,cv);
+  particulas(r.left+(REEL_X[i]+REEL_W/2)*k,r.top+(REEL_Y+REEL_H/2)*k,b.r==="c"?8:b.r==="i"?14:b.r==="r"?24:40,[RAR_COR[b.r],"#fff6dc"],{v:b.r==="l"?380:240});
+  if(b.r==="l")clarao("#e3b341");
+}
+// Cada rolo é um cilindro fechado de SL_N figuras, sem começo nem fim: as comuns aparecem várias vezes e as lendárias quase nunca
+// (SL_FAIXA; a máquina turbinada tem um cilindro com mais raras). O prêmio de cada rolo é sorteado em abrirSlot(), com as mesmas
+// proporções; aqui ele é posto numa casa do cilindro e o giro para nela. A força do giro (voltas e tempo) é sorteada a cada vez.
+var SL_N=16,SL_FAIXA={n:{c:8,i:5,r:2,l:1},t:{c:4,i:6,r:4,l:2}};
+function preparaSlot(){
+  var s=R.slot,q=s.turbo?SL_FAIXA.t:SL_FAIXA.n,i,rars,alvo,d;
+  SL.esc=s.ids.map(bonusPor);SL.ini=[];SL.stop=[];
+  for(i=0;i<3;i++){
+    rars=[];RAR_ORDEM.forEach(function(r){for(var n=0;n<q[r];n++)rars.push(r)});mistura(rars);
+    alvo=rars.indexOf(SL.esc[i].r);if(alvo<0)alvo=0;
+    SL.tiles[i]=rars.map(function(r){var pool=BONUS.filter(function(b){return b.r===r});return pool[Math.floor(Math.random()*pool.length)]});
+    SL.tiles[i][alvo]=SL.esc[i];
+    SL.ini[i]=Math.floor(Math.random()*SL_N);
+    d=((alvo-SL.ini[i])%SL_N+SL_N)%SL_N;
+    SL.F[i]=d+SL_N*(1+i+Math.floor(Math.random()*2));            // força do giro: a distância até o prêmio + voltas inteiras sorteadas
+    SL.stop[i]=900+SL.F[i]*34+Math.floor(Math.random()*350);
+    if(i&&SL.stop[i]<SL.stop[i-1]+550)SL.stop[i]=SL.stop[i-1]+550;
+  }
+  if(SL.esc[0].r===SL.esc[1].r&&SL.esc[0].r!=="c")SL.stop[2]+=1100;   // suspense: os dois primeiros rolos combinam
+}
+function abrirSlot(retomar){
+  if(!retomar){
+    var pts=pontosFase(),turbo=pts/R.alvo-1>=MARGEM_TURBO,w=turbo?SLOT_PESOS.t:SLOT_PESOS.n,esc=[],rs=[],i;
+    for(i=0;i<3;i++){var r=sorteiaRar(w);rs.push(r);esc.push(pegaBonus(r,esc))}
+    var jack=rs[0]===rs[1]&&rs[1]===rs[2]&&rs[0]!=="c";
+    if(jack)esc.push(pegaBonus(PROX[rs[0]],esc));
+    var cx=-1;if(R.mald){cx=esc.length;esc.push(pegaBonus(sorteiaRar(w),esc))}   // maldição vencida: uma opção a mais
+    R.estado="slot";
+    R.slot={ids:esc.map(function(b){return b.id}),jack:jack,cx:cx,turbo:turbo,pts:pts,alvo:R.alvo,pick:null};
+    salvaRun();
+  }
+  var s=R.slot;
+  preparaSlot();
+  $("sl-tit").textContent=(R.chefe?"Chefe ":"Fase ")+R.fase+" superada";
+  $("sl-sub").innerHTML=subSlot();
+  $("sl-res").hidden=true;$("sl-ok").hidden=true;$("sl-girar").hidden=false;$("sl-girar").disabled=false;
+  pintaSlot(0,false);
+  $("slot").hidden=false;
+  if(s.pick){pintaSlot(99999,false);mostraSlot(false)}
+}
+function subSlot(){var s=R.slot;return "Você fez <b>"+s.pts+"</b> de "+s.alvo+" (+"+Math.round((s.pts/s.alvo-1)*100)+"%)."+(s.turbo?" <b>Máquina turbinada: mais raros e lendários!</b>":"")}
+function somParo(i){toca([196-i*18],0,.07)}
+function giraSlot(){
+  var dur=semMovimento()?0:SL.stop[2]+400,ult=[-1,-1,-1],parou=[false,false,false],tk=-99;
+  $("sl-girar").disabled=true;
+  if(dur)toca([160,120,90],.04,.08);   // alavanca
+  function quadro(t){
+    var i,u,p;
+    pintaSlot(t,false);
+    for(i=0;i<3;i++){
+      u=lim(t/SL.stop[i]);p=Math.floor((1-Math.pow(1-u,3))*SL.F[i]);
+      if(u<1&&p!==ult[i]){ult[i]=p;if(t-tk>55){tk=t;somTick()}}
+      if(u>=1&&!parou[i]&&dur){parou[i]=true;somParo(i);paraRolo(i)}
+    }
+  }
+  rodaCena(dur,quadro,function(){
+    var s=R.slot,n=0;
+    rodaCena(dur?800:0,function(t){pintaSlot(99999,Math.floor(t/130)%2===0)},function(){
+      pintaSlot(99999,false);
+      mostraSlot(true);
+    },40);
+  },40);
+}
+function aplicaBonus(b){
+  if(b.t==="rel"){if(R.relics.indexOf(b.id)<0)R.relics.push(b.id);recalcMods()}
+  else if(b.t==="item")R.itens.push(b.id);
+  else R.credProx+=b.v;
+}
+function mostraSlot(som){
+  var h="",s=R.slot,n=SL.esc.length;
+  SL.esc.forEach(function(b,k){
+    var tipo=b.t==="rel"?"Relíquia":b.t==="item"?"Item de uso único":"Pontos";
+    var selo=(s.jack&&k===3?'<i class="selo">JACKPOT</i>':'')+(s.cx===k?'<i class="selo m">MALDIÇÃO VENCIDA</i>':'');
+    var corpo='<small><b>'+RAR_NOME[b.r].toUpperCase()+'</b> · '+tipo+selo+'</small><strong>'+b.nome+'</strong><span>'+b.desc+'</span>';
+    var st=' style="--rc:'+RAR_COR[b.r]+';animation-delay:'+(s.pick?0:k*90)+'ms"';
+    if(s.pick)h+='<div class="res'+(s.pick===b.id?' sel':' out')+'"'+st+'>'+corpo+'</div>';
+    else h+='<button type="button" class="res op" data-op="'+k+'"'+st+'>'+corpo+'</button>';
+  });
+  $("sl-res").innerHTML=h;$("sl-res").hidden=false;$("sl-girar").hidden=true;$("sl-ok").hidden=!s.pick;
+  $("sl-sub").innerHTML=subSlot()+(s.pick?"":" <b>Escolha 1 dos "+n+" bônus.</b>"+(s.jack?" Jackpot: uma opção extra!":"")+(s.cx>=0?" Maldição vencida: uma opção extra!":""));
+  if(som){
+    var top=SL.esc.reduce(function(a,b){return RAR_ORDEM.indexOf(b.r)>a?RAR_ORDEM.indexOf(b.r):a},0);
+    if(s.jack||top===3){somFim();clarao("#e3b341");chuva(OURO,130);tremer(2)}
+    else if(top===2){somGeneral();chuva(["#4aa3e0","#cfe3f8","#fff6dc"],60)}
+    else somAnota(1);
+  }
+}
+$("sl-res").addEventListener("click",function(e){
+  var b=e.target.closest("[data-op]");if(!b||!R||!R.slot||R.slot.pick)return;
+  var o=SL.esc[+b.getAttribute("data-op")];
+  var cb=centro(b);particulas(cb.x,cb.y,36,[RAR_COR[o.r],"#fff6dc"],{v:320});
+  aplicaBonus(o);R.slot.pick=o.id;salvaRun();somAnota(1);mostraSlot(false);
+});
+$("sl-girar").addEventListener("click",giraSlot);
+$("sl-ok").addEventListener("click",function(){$("slot").hidden=true;R.fase++;comecaFase(true)});
+function somTick(){toca([1900],0,.02)}
+
+/* tela inicial */
+$("ini-survival").addEventListener("click",function(){
+  var d=lerRun();
+  if(d&&d.R.estado!=="fim"){
+    abrePainel("Run em aberto",["Já existe uma run salva (fase "+d.R.fase+"). Começar outra apaga a anterior."],
+      [{txt:"CONTINUAR RUN",cb:function(){if(naMemoria()==="s"){marca("s");fecharInicio()}else retomarRun()}},
+       {txt:"APAGAR E COMEÇAR",cls:"opc",cb:function(){cancelaCena();fecharInicio();novaRun()}},{txt:"VOLTAR",cls:"opc"}]);
+    return;
+  }
+  cancelaCena();fecharInicio();novaRun();
+});
+$("ini-cont").addEventListener("click",continuar);
+
+/* ---------- ações ---------- */
+function sorteia(){   // carta de dados viciados (uma rodada): 9 em 10 saem do grupo da carta (ouro: sempre)
+  var c=S&&S.carta,g=c==="par"?[2,4,6]:c==="alto"?[4,5,6]:c==="ouro"?[5,6]:null;
+  if(g){
+    if(Math.random()<(c==="ouro"?1:0.9))return g[Math.floor(Math.random()*g.length)];
+    var fora=[1,2,3,4,5,6].filter(function(x){return g.indexOf(x)<0});
+    return fora[Math.floor(Math.random()*fora.length)];
+  }
+  return 1+Math.floor(Math.random()*6);
+}
+function rolar(){
+  if(S.fim){abrirInicio(true);return}
+  if(rolando||S.jogadas>=maxJog())return;
+  modoItem=-1;
+  var todos=S.guardado.every(function(g){return !g}),haDados=S.jogadas>0;
+  var antigos=S.dados.slice(),novos=S.dados.slice(),guard=S.guardado.slice(),i;
+  for(i=0;i<5;i++)if(!guard[i])novos[i]=sorteia();   // o sorteio sai antes; a animação só revela o resultado
+  function conclui(){var ant=haDados?antigos:[0,0,0,0,0];S.dados=novos;S.jogadas++;S.boca=todos&&!(R&&R.mald==="seca");desenha();if(R)salvaRun();else salvaClassico();efeitoRolagem();checa666(ant)}
+  if(semMovimento()||guard.every(function(g){return g})){conclui();return}   // sem movimento, ou nada para rolar: sem animação
+  rolando=true;cenaAtiva=true;
+  $("btn-copo").classList.remove("balanco");
+  if(!haDados){var h="";for(i=0;i<5;i++)h+=htmlDado(i,1,false,true);$("dados").innerHTML=h}   // dados escondidos, prontos para sair do copo
+  desenhaMesa();desenhaTabela();
+  var g=geoCena(),p=planoRolagem(antigos,novos,guard,haDados);
+  mostraAtor(g);
+  rodaCena(p.dur,function(t){
+    aplicaDados(t,p,g);
+    if(!p.sc&&t>=p.chac){p.sc=true;somCopo()}
+    desenhaAtor(poseAtor(t,p),g);
+  },function(){rolando=false;cenaAtiva=false;escondeAtor();conclui()});
+}
+function guardar(i){
+  if(S.fim||rolando||S.jogadas===0||S.jogadas>=maxJog())return;
+  if(R&&R.mald==="mao3"&&!S.guardado[i]&&S.guardado.filter(Boolean).length>=3){   // maldição Mão curta
+    somAnota(0);tremer(1);$("dica-t").textContent='Mão curta: só 3 dados no "fica". Solte um para trocar.';return;
+  }
+  S.guardado[i]=!S.guardado[i];somFica(S.guardado[i]);desenhaDados();
+  if(S.guardado[i]){var cg=centro($("dados").children[i]);particulas(cg.x,cg.y,8,["#ff252d","#ff8a8f","#fff6dc"],{v:150,vida:.35})}
+}
+function anotar(id){
+  if(S.fim||rolando||S.jogadas===0)return;
+  var cat=CATS.filter(function(c){return c.id===id})[0],sc=S.scores[S.vez];
+  if(!cat||sc[id]!=null)return;
+  if(R&&R.mald==="casa"&&id===R.maldCasa)return;                // maldição Casa trancada
+  var antigos=S.dados.slice();
+  var elCasa=$("tabela").querySelector('[data-cat="'+id+'"]'),ori=elCasa?centro(elCasa):null,antesPts=R?pontosFase():0,eraBoca=S.boca&&!cat.n,embGanho=0;
+  sc[id]=pontos(cat,S.dados,S.boca);
+  if(R&&M&&M.consol&&sc[id]===0)S.extraPts=(S.extraPts||0)+5;   // Consolação: riscar dá +5
+  if(R){
+    if(sc[id]>0){S.emb=(S.emb||0)+1;if(S.emb>=3){embGanho=EMB_PTS;S.extraPts=(S.extraPts||0)+EMB_PTS}}   // Embalo
+    else{S.emb=0;if(R.mald==="pedagio")S.extraPts=(S.extraPts||0)-10}                                    // maldição Pedágio
+  }
+  var combo=R&&sc[id]>0?comboCores(antigos):0;if(combo)S.extraPts=(S.extraPts||0)+combo;   // combo de cores
+  if(S.boca&&!cat.n&&sc[id]>0)S.db[S.vez][id]=true;
+  S.boca=false;
+  if(id==="general"&&sc[id]>0)somGeneral();else somAnota(sc[id]);
+  S.guardado=[false,false,false,false,false];S.jogadas=0;S.extra=0;S.carta=null;modoItem=-1;if(R)S.rod=(S.rod||0)+1;
+  S.vez=(S.vez+1)%S.jogadores;
+  if(R?S.rod>=R.k:S.scores.every(completo)){
+    S.fim=true;S.vez=0;
+    var max=Math.max.apply(null,S.scores.map(total));
+    if(!R&&max>lerRecorde())gravarRecorde(max);
+    vendo=S.scores.map(total).indexOf(max);
+    if(!R)setTimeout(somFim,700);
+  }
+  else vendo=S.vez;
+  ultCasa=id;
+  efeitoAnotar(cat,sc[id],eraBoca&&sc[id]>0,ori,embGanho,antesPts);
+  if(combo&&ori)setTimeout(function(){pop(ori.x,ori.y-58,"+"+combo+" combo de cores","f");particulas(ori.x,ori.y,26,["#5fb36a","#e8685a","#4aa3e0","#fff6dc"],{v:300})},420);
+  if(semMovimento()){desenha();posAnotar();return}
+  rolando=true;cenaAtiva=true;           // os dados voltam ao copo enquanto o resto da tela já mostra a nova rodada
+  desenha();
+  var g=geoCena(),p=planoRetorno(antigos,g);
+  $("etiquetas").innerHTML="<span></span><span></span><span></span><span></span><span></span>";
+  rodaCena(p.dur,function(t){aplicaDados(t,p,g)},function(){cenaAtiva=false;rolando=false;desenha();posAnotar()});
+}
+function posAnotar(){
+  if(!R){salvaClassico();return}
+  salvaRun();
+  if(S.fim)fimDeFase();
+  else if(S.rod===R.k-1&&pontosFase()<R.alvo){          // última rodada com a meta em aberto: avisa
+    var falta=R.alvo-pontosFase();
+    setTimeout(function(){if(R&&!S.fim&&S.jogadas===0){faixa("ÚLTIMA RODADA","faltam "+falta+" pontos","m");tremer(1);somDiabo()}},900);
+  }
+}
+var nIni=1,podeFechar=false;
+function pintaInicio(){
+  $("ini-n").textContent=nIni;$("ini-linha2").hidden=nIni<2;$("ini-rot1").textContent=nIni<2?"Nome":"Nome 1";$("ini-nome1").placeholder=nIni<2?"Você":"Jogador 1";$("ini-menos").disabled=nIni<=1;$("ini-mais").disabled=nIni>=2;
+  $("ini-som-v").textContent=mudo?"desligado":"ligado";
+  $("ini-fx-v").textContent=fxOff?"desligados":"ligados";
+}
+function abrirInicio(cont,soMenu){   // soMenu: só Som, Efeitos, Regras e Voltar ao jogo (botão Menu); sem ele, a tela inicial completa (botão Sair)
+  nIni=1;$("inicio").classList.toggle("so-menu",!!soMenu);$("inicio").classList.remove("cfg");$("ini-voltar").textContent=soMenu?"VOLTAR AO JOGO":"VOLTAR";
+  var nm=(S&&S.nomes&&S.nomes.length)?S.nomes:lerNomes();
+  $("ini-nome1").value=nm[0]||"";$("ini-nome2").value=nm[1]||"";podeFechar=!!cont;pintaInicio();pintaCont();
+  $("inicio").hidden=false;$(soMenu?"ini-voltar":"ini-comecar").focus();
+}
+function fecharInicio(){$("inicio").hidden=true;$("regras").hidden=true}
+function alternaSom(){mudo=!mudo;try{localStorage.setItem("general5-mudo",mudo?"1":"0")}catch(e){}pintaInicio();if(!mudo)somFica(true)}
+function lerNomes(){try{return JSON.parse(localStorage.getItem("general5-nomes"))||[]}catch(e){return []}}
+$("ini-comecar").addEventListener("click",function(){
+  var nomes=[$("ini-nome1").value.trim().slice(0,12)];if(nIni>1)nomes.push($("ini-nome2").value.trim().slice(0,12));
+  try{localStorage.setItem("general5-nomes",JSON.stringify(nomes))}catch(e){}
+  cancelaCena();R=null;recalcMods();modoItem=-1;S=novoEstado(nIni,nomes);vendo=0;fecharInicio();desenha();window.scrollTo(0,0);somFica(true)});
+$("ini-menos").addEventListener("click",function(){if(nIni>1)nIni--;pintaInicio()});
+$("ini-mais").addEventListener("click",function(){if(nIni<2)nIni++;pintaInicio()});
+$("ini-som").addEventListener("click",alternaSom);
+$("ini-fx").addEventListener("click",function(){
+  fxOff=!fxOff;try{localStorage.setItem("general5-fx",fxOff?"0":"1")}catch(e){}
+  pintaInicio();if(S)desenha();
+  if(!fxOff){var o=centro(this);particulas(o.x,o.y,30,OURO);tremer(1)}
+});
+$("ini-regras").addEventListener("click",function(){$("regras").hidden=false;$("regras").scrollTop=0;$("regras-voltar").focus({preventScroll:true})});
+$("regras-voltar").addEventListener("click",function(){$("regras").hidden=true;$("ini-regras").focus()});
+
+$("btn-rolar").addEventListener("click",rolar);
+$("btn-copo").addEventListener("click",function(){
+  if(rolando)return;
+  var b=this;somCopo();b.classList.remove("balanco");void b.offsetWidth;b.classList.add("balanco");
+  setTimeout(function(){b.classList.remove("balanco")},520);
+});
+$("placas").addEventListener("click",function(e){if(e.target.closest("#btn-mald")&&R&&!rolando){painelMald();return}var b=e.target.closest("[data-j]");if(b&&!rolando){vendo=+b.getAttribute("data-j");desenha()}});
+$("btn-novo").addEventListener("click",function(){abrirInicio(true,true)});
+$("btn-sair").addEventListener("click",function(){abrirInicio(true,false)});
+$("ini-voltar").addEventListener("click",function(){
+  var ini=$("inicio");
+  if(ini.classList.contains("cfg")){ini.classList.remove("cfg");$("ini-cfg").focus()}   // veio da tela inicial: volta para ela
+  else fecharInicio();                                                                  // veio do botão Menu: volta ao jogo
+});
+$("ini-cfg").addEventListener("click",function(){$("inicio").classList.add("cfg");$("ini-voltar").textContent="VOLTAR";somFica(true);$("ini-voltar").focus()});
+$("dados").addEventListener("click",function(e){var b=e.target.closest("[data-i]");if(!b)return;if(modoItem>=0&&R&&!rolando){escolheDado(+b.getAttribute("data-i"));return}guardar(+b.getAttribute("data-i"))});
+$("tabela").addEventListener("click",function(e){var b=e.target.closest("[data-cat]");if(b)anotar(b.getAttribute("data-cat"))});
+document.addEventListener("keydown",function(e){
+  if(e.key!=="Escape")return;
+  if(!$("tuto").hidden){fecharTuto();return}
+  if(!$("regras").hidden)$("regras").hidden=true;
+  else if(podeFechar)fecharInicio();
+});
+
+/* ---------- tutorial ----------
+   Abre sozinho no primeiro acesso (marca "matraqueado-tutorial-v1" no localStorage ao fechar)
+   e pelo botão "Tutorial" da tela inicial. É só explicação: não mexe na partida em andamento. */
+var TUTO_CHAVE="matraqueado-tutorial-v1",tutoPasso=0,tutoDemo=null;
+function tutoVisto(){try{return localStorage.getItem(TUTO_CHAVE)==="1"}catch(e){return true}}
+function tutoDado(v,g,i){
+  var h='<'+(i!=null?'button type="button" data-t="'+i+'" aria-pressed="'+!!g+'" aria-label="Dado '+(i+1)+', valor '+v+(g?', guardado':'')+'"':'div aria-hidden="true"')+' class="dado'+(g?' guardado':'')+'">';
+  for(var p=0;p<9;p++)h+='<i'+(PINGOS[v].indexOf(p)>=0?' class="on"':'')+'></i>';
+  return h+(i!=null?'</button>':'</div>');
+}
+function tutoMini(ds){return '<span class="tuto-mini" aria-hidden="true">'+ds.map(function(v){return tutoDado(v)}).join("")+'</span>'}
+function tutoMesa(ds,g,pode){
+  var h='<div class="tuto-mesa'+(pode?' pode':'')+'"><div class="dados">',e='<div class="etiquetas">';
+  for(var i=0;i<5;i++){h+=pode?tutoDado(ds[i],g&&g[i],i):tutoDado(ds[i],g&&g[i]);e+='<span>'+(g&&g[i]?'fica':'')+'</span>'}
+  return h+'</div>'+e+'</div></div>';
+}
+// nome da melhor jogada especial na mão de exemplo (só para o texto do tutorial)
+function tutoJogada(d){
+  var c=[0,0,0,0,0,0,0],i,mx=0,fc=0;for(i=0;i<5;i++)c[d[i]]++;
+  for(i=1;i<=6;i++)if(c[i]>mx||(c[i]===mx&&i>fc)){mx=c[i];fc=i}
+  var tem=function(a){return a.every(function(f){return c[f]===1})};
+  if(mx===5)return "General! 5 dados iguais.";
+  if(mx===4)return "Quadrada! 4 dados iguais.";
+  if(mx===3&&c.indexOf(2)>0)return "Full! 3 iguais e 2 iguais.";
+  if(tem([1,2,3,4,5])||tem([2,3,4,5,6]))return "Seguida!";
+  return "Você tem "+mx+(mx>1?" dados ":" dado ")+fc+".";
+}
+function tutoDemoNovo(){tutoDemo={d:[6,3,6,1,6],g:[false,false,false,false,false],lance:1}}
+function tutoDemoPinta(){
+  var D=tutoDemo,resta=3-D.lance,msg;
+  if(D.lance===1&&!D.g.some(Boolean))msg="Experimente: toque nos três 6 para guardar e role o resto.";
+  else msg=tutoJogada(D.d)+(resta?"":" Acabaram os lances: agora você anotaria numa casa.");
+  $("tuto-demo").innerHTML=tutoMesa(D.d,D.g,resta>0)+
+    '<div class="tuto-acao"><button type="button" class="rolar px" id="tuto-rola">'+(resta?"ROLAR":"DE NOVO")+'</button>'+
+    '<div class="tuto-lances px"><span>Lance</span><b>'+D.lance+'/3</b></div></div>'+
+    '<p class="tuto-msg" aria-live="polite">'+msg+'</p>';
+}
+var TUTO=[
+  {t:"Bem-vindo ao Matraqueado",h:function(){return tutoMesa([5,5,5,2,2])+
+    '<p>Um jogo de dados de bar: cinco dados, uma cartela com 10 casas e uma jogada por rodada.</p>'+
+    '<p>Em cada rodada você tenta formar a melhor combinação e anota os pontos numa casa. Em um minuto dá para aprender.</p>'}},
+  {t:"Até 3 lances",h:function(){return '<p>Toque em JOGAR para lançar os dados. Depois, toque nos que quer <b>guardar</b>: eles ficam marcados com "fica" e não rolam de novo.</p><div id="tuto-demo"></div>'},
+   depois:function(){tutoDemoNovo();tutoDemoPinta()}},
+  {t:"Anote numa casa",h:function(){
+    var L=[[[6,6,6,2,4],"Ás a Sena","soma dos dados do número","18"],[[3,3,3,5,5],"Full","3 iguais + 2 iguais","10"],
+           [[2,3,4,5,6],"Seguida","1 a 5 ou 2 a 6","20"],[[4,4,4,4,1],"Quadrada","4 iguais","30"],[[1,1,1,1,1],"General","5 iguais","50"]];
+    return '<p>Quando terminar os lances, toque numa casa livre da cartela. Exemplos:</p><div class="tuto-lista">'+
+      L.map(function(x){return '<div class="tuto-linha">'+tutoMini(x[0])+'<strong>'+x[1]+'<small>'+x[2]+'</small></strong><em>'+x[3]+'</em></div>'}).join("")+
+      '</div><p>No primeiro exemplo, três 6 na Sena valem 18.</p>'}},
+  {t:"Cada casa, uma vez",h:function(){
+    var C=[["Ás","3"],["Duque","6"],["Terno","—"],["Quadra","12"],["Quina","X"],["Sena","18"],["Full","10"],["Seguida","—"],["Quadrada","30"],["General","—"]];
+    return '<div class="tuto-cartela" aria-hidden="true">'+C.map(function(x){return '<span class="'+(x[1]==="X"?"risc":x[1]==="—"?"livre":"")+'">'+x[0]+'<b>'+x[1]+'</b></span>'}).join("")+'</div>'+
+      '<p>São 10 rodadas para 10 casas, e cada casa só pode ser usada uma vez.</p>'+
+      '<p>Se nada servir, <b>risque</b> uma casa: ela vale zero e fica fechada até o fim. Vale mais riscar uma casa difícil, como o General, do que gastar a Sena com pouco.</p>'}},
+  {t:"De boca vale mais",h:function(){
+    return '<div class="tuto-boca"><span class="tuto-selo">5 dados<br>no copo</span>'+tutoMini([2,3,4,5,6])+'</div>'+
+      '<p>Se Full, Seguida ou Quadrada sair num lance em que você rolou os <b>5 dados juntos</b>, sem guardar nenhum, vale 5 pontos a mais. O General de boca vale 100.</p><p>Vale no primeiro lance e também no segundo ou no terceiro, se você rolar os 5 de novo.</p>'+
+      '<div class="tuto-lista">'+[["Full","15"],["Seguida","25"],["Quadrada","35"],["General","100"]].map(function(x){return '<div class="tuto-linha" style="grid-template-columns:1fr auto"><strong>'+x[0]+' de boca</strong><em>'+x[1]+'</em></div>'}).join("")+'</div>'}},
+  {t:"Três modos",h:function(){
+    return '<div class="tuto-modos">'+
+      '<div class="tuto-modo px"><b>MODO CLÁSSICO</b>Uma cartela, 10 rodadas. Faça o máximo de pontos e tente bater seu recorde.</div>'+
+      '<div class="tuto-modo px"><b>MODO SURVIVAL</b>10 fases, cada uma com uma meta de pontos. Passou da meta, gira a caça-níquel e escolhe um bônus. A partir da fase 3 aparecem maldições.</div>'+
+      '<div class="tuto-modo px"><b>MODO X1</b>Duelo de 8 rodadas contra o adversário do bar. Se a diferença de pontos passar do limite da bomba, ela explode em quem está atrás.</div>'+
+      '</div>'}},
+  {t:"Pronto!",h:function(){return tutoMesa([6,6,6,6,6])+
+    '<p>É isso. Comece pelo Modo clássico para pegar o jeito.</p>'+
+    '<p>Para ver este tutorial de novo, toque em <b>Tutorial</b> na tela inicial. As regras completas ficam em <b>Configurações</b>, no botão Regras.</p>'}}
+];
+function tutoPinta(){
+  var P=TUTO[tutoPasso],ult=tutoPasso===TUTO.length-1,i,pt="";
+  $("tuto-n").textContent=(tutoPasso+1)+" de "+TUTO.length;
+  $("tuto-tit").textContent=P.t;$("tuto-corpo").innerHTML=P.h();if(P.depois)P.depois();
+  for(i=0;i<TUTO.length;i++)pt+='<i'+(i===tutoPasso?' class="on"':'')+'></i>';
+  $("tuto-pontos").innerHTML=pt;
+  $("tuto-volta").hidden=tutoPasso===0;$("tuto-prox").textContent=ult?"JOGAR":"PRÓXIMO";$("tuto-pular").hidden=ult;
+  $("tuto").scrollTop=0;
+}
+function abrirTuto(){tutoPasso=0;tutoPinta();$("tuto").hidden=false;$("tuto-prox").focus({preventScroll:true})}
+function fecharTuto(){
+  $("tuto").hidden=true;try{localStorage.setItem(TUTO_CHAVE,"1")}catch(e){}
+  if(!$("inicio").hidden)$("ini-tuto").focus({preventScroll:true});
+}
+$("ini-tuto").addEventListener("click",function(){somFica(true);abrirTuto()});
+$("tuto-pular").addEventListener("click",fecharTuto);
+$("tuto-volta").addEventListener("click",function(){if(tutoPasso>0){tutoPasso--;tutoPinta();somFica(false)}});
+$("tuto-prox").addEventListener("click",function(){
+  if(tutoPasso>=TUTO.length-1){fecharTuto();if(!$("inicio").hidden&&!$("inicio").classList.contains("so-menu"))$("ini-comecar").focus({preventScroll:true});return}
+  tutoPasso++;tutoPinta();somFica(true);
+});
+$("tuto-corpo").addEventListener("click",function(e){
+  if(!tutoDemo||!$("tuto-demo"))return;
+  var D=tutoDemo,b=e.target.closest("[data-t]");
+  if(b&&D.lance<3){var i=+b.getAttribute("data-t");D.g[i]=!D.g[i];somFica(D.g[i]);tutoDemoPinta();return}
+  if(e.target.closest("#tuto-rola")){
+    if(D.lance>=3){tutoDemoNovo();tutoDemoPinta();return}
+    for(var j=0;j<5;j++)if(!D.g[j])D.d[j]=1+Math.floor(Math.random()*6);
+    D.lance++;somPouso();
+    tutoDemoPinta();$("tuto-rola").focus({preventScroll:true});
+  }
+});
+
+function start(d){
+  var salvo=valido(d);
+  S=salvo?d:novoEstado(1);
+  R=salvo&&d.run&&d.run.fase?d.run:null;recalcMods();
+  if(!Array.isArray(S.nomes))S.nomes=[];
+  if(!R&&S.fim&&!S.scores.every(completo))S.fim=false;
+  if(!R&&!S.fim&&S.scores.every(completo))S=novoEstado(S.jogadores);
+  if(!Array.isArray(S.db)||S.db.length!==S.jogadores){S.db=S.scores.map(function(){return {}});S.boca=false}
+  if(!R)S.scores.forEach(function(sc){        // migração de partidas antigas (não vale para o survival: lá Full 25, Quadrada x2 etc. são válidos)
+    if(sc.quadra>0&&sc.quadra!==30&&sc.quadra!==35)sc.quadra=30;
+    if(sc.full===25)sc.full=10;else if(sc.full===30)sc.full=15;
+    if(sc.general===55)sc.general=100;
+    if(sc.seq===30)sc.seq=20;else if(sc.seq===35)sc.seq=25;
+  });
+  vendo=S.fim?0:S.vez;
+  desenha();pintaInicio();
+  if(R&&R.estado==="slot"&&R.slot)abrirSlot(true);
+  else if(!salvo)abrirInicio(false);
+  if(!tutoVisto()){if($("inicio").hidden&&!(R&&R.estado==="slot"))abrirInicio(false);abrirTuto()}   // primeiro acesso
+}
+pintaPano();pintaEnfeites();faixaInicia();
+var hot=window.claude&&window.claude.hot;
+if(hot&&hot.snapshot)hot.snapshot(function(){if(R)S.run=R;else delete S.run;return S});
+if(hot&&hot.ready)hot.ready(start);else start((hot&&hot.data)||{});
+})();
