@@ -16,7 +16,7 @@ html body #tuto #tuto-corpo p{font-size:19px!important;line-height:1.22!importan
 #tuto .tm-tent{border-style:solid!important;border-width:9px!important;border-image:url(assets/ui/tuto_tm-tent.png?a41c4d2e) 14 fill/9px stretch!important;background:none!important;box-shadow:none!important;min-width:80px;text-align:center;color:#fff2d6!important;line-height:1}
 #tuto .tm-tent small{display:block;font-size:12px!important;color:#e8d3a8!important}
 #tuto .tm-tent b{font-size:24px!important;color:#fff2d6!important}
-#tuto .tm-reset{display:block;margin:6px auto 0;padding:4px 14px;font-size:17px!important;color:#7a1420!important;background:#f3e2bd;border:2px solid #c9952e;border-radius:4px;cursor:pointer}
+
 html body #tuto #tuto-corpo .tuto-msg{font-size:18px!important;color:#7a1420!important;min-height:2.4em;margin:4px 0 0!important}
 /* cartela igual à da mesa */
 #tuto .tm-cart{display:grid;grid-template-columns:repeat(3,1fr);border:3px solid #3a1a0c;background:#fbf0d6;margin:4px 0}
@@ -71,7 +71,7 @@ body.surv #slots .slot.b4.hab{border-image-source:url(assets/ui/body_surv_slots_
 #inicio label[for="ini-nome1"]{display:none!important}
 @media not all and (min-width:960px) and (min-aspect-ratio:4/3){#inicio{inset:0!important;left:0!important;right:0!important;top:0!important;bottom:0!important;width:auto!important;max-width:none!important;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important}}
 #inicio.cfg #ini-survival,#inicio.cfg #ini-cont{display:none!important}
-#perso .ps-extras{display:none!important}
+
 #perso .ps-card.trava,#perso .ps-card.trava.bt-aperta,#perso .ps-card.trava.bt-solta{filter:brightness(0) drop-shadow(0 0 0 #000)!important}
 #inicio #ini-survival{min-height:84px!important;height:84px!important}
 #inicio #ini-survival .nt-tit{font-size:28px!important}

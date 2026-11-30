@@ -34,8 +34,8 @@ function contaSt(k,n){var d=lerSave();d.st[k]=(d.st[k]|0)+(n||1);gravaSave(d)}
 function fichasTxt(n){return '<i></i>'+n}
 function psPerfil(){var d=lerSave();$("ps-nomej").value=d.nome;$("ps-fichas").innerHTML=fichasTxt(d.fichas)}
 $("ps-nomej").addEventListener("change",function(){var d=lerSave();d.nome=this.value.trim().slice(0,14);gravaSave(d)});
-$("ps-balcao").addEventListener("click",function(){$("balcao").classList.remove("stats");abreBalcao()});
-function abreBalcao(){$("bc-colar").hidden=true;$("bc-msg").textContent="";pintaBalcao();$("balcao").hidden=false;$("balcao").scrollTop=0}
+$("ps-balcao").addEventListener("click",abreBalcao);
+function abreBalcao(){pintaBalcao();$("balcao").hidden=false;$("balcao").scrollTop=0}
 function pintaBalcao(ok){
   var d=lerSave();$("bc-fichas").innerHTML=fichasTxt(d.fichas);
   $("bc-lista").innerHTML=UPG.slice().sort(function(a,b){var pa=a.preco[d.nv[a.id]|0],pb=b.preco[d.nv[b.id]|0];return (pa==null?1e9:pa)-(pb==null?1e9:pb)}).map(function(u){
@@ -44,11 +44,6 @@ function pintaBalcao(ok){
     return '<div class="bc-item'+(n>=max?' max':'')+(ok===u.id?' comprou':'')+'"><i class="bc-ic" style="background-image:var(--vt-'+u.id+')"></i><div class="bc-nome px">'+u.nome+'</div><div class="bc-desc">'+u.desc(n)+'</div><div class="bc-nv">'+pips+'</div>'+
       (n>=max?'<button type="button" class="rolar px opc" disabled>MÁX.</button>':'<button type="button" class="rolar px" data-upg="'+u.id+'"'+(d.fichas<pr?' disabled':'')+'><i style="font-style:normal">'+pr+'</i> fichas</button>')+'</div>';
   }).join("");
-  $("bc-nome").textContent=(d.nome||"Jogador")+": suas noitadas";
-  var st=d.st;
-  $("bc-stats").innerHTML='<span>Noitadas: <b>'+st.noitadas+'</b></span><span>Vitórias: <b>'+st.vitorias+'</b></span>'+
-    '<span>Melhor: <b>'+melhorTxt(melhor())+'</b></span><span>Duelos vencidos: <b>'+st.duelos+'</b></span>'+
-    '<span>Mesas e duelos: <b>'+st.fases+'</b></span><span>Fichas ganhas: <b>'+st.ganhas+'</b></span>';
 }
 $("bc-lista").addEventListener("click",function(e){
   var b=e.target.closest("[data-upg]");if(!b||b.disabled)return;
@@ -58,7 +53,6 @@ $("bc-lista").addEventListener("click",function(e){
   var o=centro(b);particulas(o.x,o.y,22,["#e3b341","#fff6dc"],{v:220});pintaBalcao(id);psPerfil();
 });
 $("bc-voltar").addEventListener("click",function(){$("balcao").hidden=true;psPerfil()});
-$("ps-stats").addEventListener("click",function(){$("balcao").classList.add("stats");abreBalcao()});
 /* mesa de treino */
 var TREINO_K="matraq-treino-v1";
 var TREINO={
@@ -94,26 +88,4 @@ $("tr-lista").addEventListener("click",function(e){
 });
 $("tr-voltar").addEventListener("click",function(){$("treino").hidden=true;psPerfil()});
 $("ps-treino").addEventListener("click",abreTreino);
-// código de backup: save + personagens liberados + melhor noitada
-function codigoSave(){
-  var o={s:lerSave(),p:null,m:melhor()};try{o.p=JSON.parse(localStorage.getItem("matraq-perso-v1"))}catch(e){}
-  o.rc=recorde();return "MTQ1-"+btoa(unescape(encodeURIComponent(JSON.stringify(o))));
-}
-$("bc-copia").addEventListener("click",function(){
-  var c=codigoSave(),msg=$("bc-msg");
-  function mostra(){$("bc-colar").hidden=false;$("bc-cod").value=c;$("bc-cod").select();msg.textContent="Copie o código acima."}
-  mostra();
-  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(c).then(function(){msg.textContent="Código copiado. No outro aparelho, toque em COLAR CÓDIGO."},function(){});
-});
-$("bc-cola").addEventListener("click",function(){$("bc-colar").hidden=false;$("bc-cod").value="";$("bc-cod").focus();$("bc-msg").textContent=""});
-$("bc-importa").addEventListener("click",function(){
-  var t=$("bc-cod").value.trim().replace(/\s+/g,""),msg=$("bc-msg");
-  try{
-    if(t.indexOf("MTQ1-")!==0)throw 0;
-    var o=JSON.parse(decodeURIComponent(escape(atob(t.slice(5)))));if(!o||!o.s||typeof o.s!=="object")throw 0;
-    gravaSave(o.s);if(o.p)localStorage.setItem("matraq-perso-v1",JSON.stringify(o.p));
-    if(o.m>melhor())localStorage.setItem("matraq-melhor-v7",String(o.m));if(o.rc>recorde())localStorage.setItem(RECORDE_K,String(o.rc));
-    msg.textContent="Progresso carregado!";somFim();pintaBalcao();psPerfil();
-  }catch(e){msg.textContent="Código inválido. Confira se copiou inteiro.";somAnota(0)}
-});
 

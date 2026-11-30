@@ -102,7 +102,6 @@ function mostraPlacar(){
   var pts=total(S.scores[0]),rec=lerRecorde(),novo=pts>0&&pts>=rec,d=new Date();
   var dt=("0"+d.getDate()).slice(-2)+"/"+("0"+(d.getMonth()+1)).slice(-2)+"/"+d.getFullYear();
   var el=$("placar");
-  var temNome=!!(S.nomes&&S.nomes[0]);
   el.innerHTML='<button type="button" class="pl-x" aria-label="Fechar">✕</button><div class="pl-modo">MODO CLÁSSICO</div>'+
     '<div class="pl-nome">'+esc(nomeJog(0))+'</div>'+
     '<div class="pl-pts">'+pts+'<small>pts</small></div>'+
@@ -112,11 +111,6 @@ function mostraPlacar(){
   el.classList.add("on");
 }
 function esc(t){return String(t).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
-$("placar").addEventListener("submit",function(e){
-  e.preventDefault();var v=$("pl-nome-in").value.trim().slice(0,12);if(!v)return;
-  try{var n=lerNomes();n[0]=v;localStorage.setItem("general5-nomes",JSON.stringify(n))}catch(x){}
-  $("ini-nome1").value=v;if(S){S.nomes=S.nomes||[];S.nomes[0]=v}desenha();mostraPlacar();
-});
 $("placar").addEventListener("click",function(e){
   if(e.target.closest(".pl-x")){this.classList.remove("on");return}
   if(e.target.closest(".pl-nova")){this.classList.remove("on");$("ini-comecar").click()}

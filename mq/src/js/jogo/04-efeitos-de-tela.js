@@ -2,7 +2,7 @@
 // Tudo aqui é enfeite: nenhum efeito muda regra ou pontuação. fxOk() desliga tudo (menu "Efeitos" ou "reduzir movimento").
 var fxOff=false;try{fxOff=localStorage.getItem("general5-fx")==="0"}catch(e){}
 function fxOk(){return !fxOff&&!semMovimento()}
-var OURO=["#e3b341","#f6d77a","#fff6dc","#a87a1f"],VERM=["#d63a2a","#8f1b14","#ff8a7a"],OSSO=["#f3e8cf","#cbb994"],FOGO=["#ff9a2e","#ffd23e","#d63a2a"];
+var OURO=["#e3b341","#f6d77a","#fff6dc","#a87a1f"],VERM=["#d63a2a","#8f1b14","#ff8a7a"],OSSO=["#f3e8cf","#cbb994"];
 var FX={p:[],raf:0,ult:0,fogo:0};
 function fxPasso(now){
   var c=$("fx"),g=c.getContext("2d"),dt=Math.min(50,now-FX.ult)/1000,i,p,vivos=[];FX.ult=now;

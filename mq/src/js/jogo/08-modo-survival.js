@@ -2,7 +2,7 @@
 // Uma run são FASES fases. Cada fase é uma cartela com RODADAS[n] rodadas e uma meta mínima: bateu, pode avançar na hora (ou seguir
 // jogando para sobrar pontos) e escolhe 1 de 3 bônus sorteados numa caça-níquel; errou, a run acaba.
 // Os números abaixo (rodadas, metas, taxa, raridades) foram calibrados por simulação com o cálculo exato das regras do jogo.
-var FASES=7,TAXA=1,F1=0.5,F10=1.0,MARGEM_TURBO=0.6,MAX_ITENS=3;
+var FASES=7,TAXA=1,MAX_ITENS=3;
 // a cartela atravessa o bloco: RODADAS = rodadas acumuladas do bloco ao fim de cada fase (0 nas fases de duelo)
 var RODADAS=[10,0,10,0,10,0,0];
 var INI_BLOCO={1:1,3:1,5:1},SLOT_FASES={1:1,3:1,5:1};
@@ -26,7 +26,6 @@ var DUELOS={2:{look:0,nome:"Rival 1",rod:10,l0:70,pensa:0,erro:.75,forca:0,pod:"
             6:{look:1,nome:"Chefe 1",rod:10,l0:55,pensa:1,erro:.1,forca:0,pod:"Previsão"},
             7:{look:4,nome:"Black Cat",rod:10,l0:50,pensa:1,erro:0,forca:0,pod:"Previsão · Mão leve · Tranca"}};
 function limitesDuelo(D){var out=[],i,x=(temPerso("capivara")?10+5*nivHab("capivara"):0)+5*nivel("pavio")+(CHEFES[R.fase]?8*nivel("frio"):0),g=1+.1*nivel("gelo");for(i=0;i<D.rod;i++)out.push(Math.round((Math.round((D.l0-(D.l0-25)*i/(D.rod-1))/5)*5+x)*g));return out}   // capivara: +10                          // chefe: 1 lance a menos; a meta cai na proporção do valor esperado desse lance
-var SLOT_PESOS={n:{c:.50,i:.30,r:.15,l:.05},t:{c:.25,i:.35,r:.28,l:.12}};
 var MAQ_PESOS=[{c:.60,i:.30,r:.09,l:.01},{c:.35,i:.40,r:.20,l:.05},{c:.15,i:.40,r:.33,l:.12}];   // bronze, prata, ouro (nov/2026: menos raras, a noitada estava fácil)
 var GORJ_CASA=[3,5,10];   // prêmio das fases sem caça-níquel: bronze, prata, ouro
 var MAQ_NOME=["BRONZE","PRATA","OURO"],MAQ_PRATA=1.2,MAQ_OURO=1.4;
@@ -54,7 +53,7 @@ function trilhoMaq(pf){return '<i class="bat" id="fase-bat" aria-hidden="true">'
 function nivelSlot(s){return s&&s.nivel!=null?s.nivel:(s&&s.turbo?1:0)}   // raridade de cada rolo: normal / turbinada (folga >= MARGEM_TURBO)
 var RAR_COR={c:"#cfc8b2",i:"#5fb36a",r:"#4aa3e0",l:"#e3b341"},RAR_NOME={c:"Comum",i:"Incomum",r:"Rara",l:"Lendária"},RAR_ORDEM=["c","i","r","l"],PROX={c:"i",i:"r",r:"l",l:"l"};
 var E3=[17.6,34.3,49.8,64.4,77.6,89.5,100.2,109.5,117.0,122.0];
-var EL={2:[13.6,26.4,38.4,49.5,59.5,68.4,76.1,82.8,88.1,91.7],3:E3,4:[21.4,41.5,60.3,77.6,93.4,107.7,120.6,132.1,141.5,148.1]};   // pontos esperados (jogador perfeito) em k rodadas, por número de lances
+   // pontos esperados (jogador perfeito) em k rodadas, por número de lances
 // preço de cada bônus em pontos esperados na fase, por número de rodadas k=1..10 (programação dinâmica; dados gêmeos por Monte Carlo)
 var PRECO={
   as3:[0.1,0.2,0.4,0.8,1.3,2,2.7,3.5,4.1,4.3],
@@ -206,7 +205,6 @@ function pontosFase(){
   return t+(S.velha||0)+(R?R.cred:0);
 }
 function nomeCasa(c){if(!M)return c.nome;if(c.id==="u1"&&M.as>1)return c.nome+" ×"+M.as;return M.dobra[c.id]?c.nome+" ×2":c.nome}
-function listaBonus(){return R.relics.length?R.relics.map(function(id){return bonusPor(id).nome}).join(", "):"nenhum bônus"}
 function seis(a){var n=0;for(var i=0;i<5;i++)if(a[i]===6)n++;return n}
 function tem666(a){   // exatamente três seis, lado a lado: dados 1-2-3, 2-3-4 ou 3-4-5
   return seis(a)===3&&((a[0]===6&&a[1]===6&&a[2]===6)||(a[1]===6&&a[2]===6&&a[3]===6)||(a[2]===6&&a[3]===6&&a[4]===6));
@@ -270,7 +268,6 @@ function abrePainelFase(){
     if(m&&iniMesa)setTimeout(function(){if(!R)return;faixa(m.nome.toUpperCase(),"","m");clarao("#4a0c0c");tremer(2);somDiabo()},1250);
   }}]);
 }
-function faseDoBloco(){var b=R.fase<6?1:R.fase<11?2:3,i0=b===1?1:b===2?6:11,n=b===3?3:4;return {b:b,i:R.fase-i0+1,n:n}}
 var cenaN=false;
 function cenaNoite(){   // anima a mesa vazia (X1UI.pintaVazia, no bloco do X1) enquanto a noitada está na tela
   var c=$("cena-n");c.hidden=false;

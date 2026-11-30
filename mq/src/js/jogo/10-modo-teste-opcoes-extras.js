@@ -232,12 +232,6 @@ function escolheDado(i){
 // geometria da máquina nova (MAQ_GEO, em maq_arte.js): janelas de 28×54 px, um símbolo inteiro no centro e meio em cima e embaixo
 var SL_W=161,SL_H=175,TH=27,REEL_X=[21,57,93],REEL_W=28,REEL_Y=53,REEL_H=54;
 var SL={tiles:[[],[],[]],ini:[0,0,0],F:[18,26,36],stop:[1500,2300,3200],esc:[]};   // tiles: o cilindro de cada rolo · ini: casa em que ele começa · F: quantas casas ele gira
-var GL={
-  rel:[".....k...","....kwk..","...kwwwk.","..kwwwwwk",".kwwwwwwwk","..kwwwwwk.","...kwwwk..","....kwk...",".....k..."],
-  dado:["kkkkkkkkk","kwwwwwwwk","kwkwwwkwk","kwwwwwwwk","kwwwkwwwk","kwwwwwwwk","kwkwwwkwk","kwwwwwwwk","kkkkkkkkk"],
-  item:[".kkkkkkk.",".kwwwwwk.",".kwwkwwk.",".kwwkwwk.",".kwwkwwk.",".kwwwwwk.",".kwwkwwk.",".kwwwwwk.",".kkkkkkk."],
-  pts:["....k....","....k....","...kwk...","kkkkwkkkk",".kwwwwwk.","..kwwwk..","..kwkwk..",".kwk.kwk.",".kk...kk."]
-};
 function sorteiaRar(w){var x=Math.random(),acc=0;for(var i=0;i<4;i++){acc+=w[RAR_ORDEM[i]];if(x<acc)return RAR_ORDEM[i]}return "l"}
 function pegaBonus(r,esc){
   var ordem=[r].concat(RAR_ORDEM.slice(0,RAR_ORDEM.indexOf(r)).reverse(),RAR_ORDEM.slice(RAR_ORDEM.indexOf(r)+1)),k,pool;
@@ -248,15 +242,8 @@ function pegaBonus(r,esc){
   }
   return bonusPor("pt10");
 }
-function glifo(b){return b.t==="rel"?((b.gem||b.verm||b.azul)?GL.dado:GL.rel):b.t==="item"?GL.item:GL.pts}
 // letrinhas 3x5 para o letreiro da máquina
 var F35={A:"010101111101101",B:"110101110101110",C:"011100100100011",E:"111100110100111",J:"001001001101010",K:"101101110101101",L:"100100100100111",O:"111101101101111",P:"110101110100100",Q:"111101101111001",R:"110101110101101",S:"011100010001110",T:"111010010010010",U:"101101101101111","4":"101101111001001"};
-function txtLarg(s){var w=0,i;for(i=0;i<s.length;i++)w+=s[i]===" "?2:4;return w-1}
-function txtPx(g,s,x,y,cor){
-  var i,k,f;g.fillStyle=cor;
-  for(i=0;i<s.length;i++){f=F35[s[i]];if(f){for(k=0;k<15;k++)if(f[k]==="1")g.fillRect(x+k%3,y+Math.floor(k/3),1,1);x+=4}else x+=2}
-}
-var PATA_PX=["...##.##...","...##.##...","##.......##","##..###..##","...#####...","..#######..","..#######..","...#####..."];
 // peças da máquina (imagens em maq_arte.js)
 var MAQ={gab:null,alav:null,sim:null,ok:false};
 function maqMetais(){var a=arguments;MAQ.met={g:[],a:[]};for(var i=0;i<3;i++){var g=new Image();g.src=a[i];MAQ.met.g.push(g);var v=new Image();v.src=a[3+i];MAQ.met.a.push(v)}}

@@ -1,5 +1,4 @@
 /* ---------- regras ---------- */
-function esc(t){return String(t).replace(/[&<>"']/g,function(c){return "&#"+c.charCodeAt(0)+";"})}
 function novoEstado(n,nomes){
   var scores=[],db=[];for(var i=0;i<n;i++){scores.push({});db.push({})}
   return {jogadores:n,nomes:nomes||[],scores:scores,db:db,boca:false,vez:0,dados:[1,2,3,4,5],guardado:[false,false,false,false,false],jogadas:0,fim:false,extra:0,carta:null,rod:0,extraPts:0};

@@ -10,8 +10,6 @@ var TEMAS=[
    acordes:[["maj7",0],["maj7",0],["7",2],["7",2],["m7",2],["7",7],["maj7",0],["7",7],["m7",4],["7",9],["m7",2],["7",7],["maj7",0],["m7",9],["m7",2],["7",7]]}];
 var TIPOS={maj7:[0,4,7,11],m7:[0,3,7,10],"7":[0,4,7,10],m6:[0,3,7,9]};
 function mHz(m){return 440*Math.pow(2,(m-69)/12)}
-function musOnda(c,duty){var k="p"+duty;if(MUS.ondas[k])return MUS.ondas[k];var n=32,re=new Float32Array(n),im=new Float32Array(n);
-  for(var i=1;i<n;i++)im[i]=2/(i*Math.PI)*Math.sin(i*Math.PI*duty);return MUS.ondas[k]=c.createPeriodicWave(re,im)}
 function musMonta(c){
   var ent=c.createGain(),lp=c.createBiquadFilter(),g=c.createGain(),conv=c.createConvolver(),seco=c.createGain(),mol=c.createGain();
   lp.type="lowpass";lp.frequency.value=2200;lp.Q.value=.4;
@@ -23,8 +21,6 @@ function musMonta(c){
   var rb=c.createBuffer(1,c.sampleRate*.3,c.sampleRate),rd=rb.getChannelData(0);for(var j=0;j<rd.length;j++)rd[j]=Math.random()*2-1;MUS.ruido=rb;
 }
 function musPan(no,pan){var c=MUS.ctx;if(c.createStereoPanner&&pan){var p=c.createStereoPanner();p.pan.value=pan;no.connect(p);p.connect(MUS.saida)}else no.connect(MUS.saida)}
-function musNota(t,m,dur,vol,tipo,duty){   // (mantido para compatibilidade) — agora tudo vai para os instrumentos abaixo
-  if(tipo==="tri")return musBaixo(t,m,dur,vol);return musPiano(t,m,dur,vol)}
 function musBaixo(t,m,dur,vol){   // contrabaixo: senoide + harmônico, beliscado, abafado
   var c=MUS.ctx,f=mHz(m),o1=c.createOscillator(),o2=c.createOscillator(),g2=c.createGain(),lp=c.createBiquadFilter(),g=c.createGain();
   o1.type="sine";o2.type="triangle";o1.frequency.value=f;o2.frequency.value=f*2;g2.gain.value=.35;
@@ -175,12 +171,6 @@ function barFala(t0,dur,f0,pan,vol){
   g.gain.setTargetAtTime(0,t,.05);o.start(t0);ns.start(t0,Math.random());o.stop(t+.3);ns.stop(t+.3);
 }
 // copo: parciais de sino, curtos
-function barCopo(t,vol,pan){var c=BAR.c,f=1700+Math.random()*1300,g=c.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0005,t+.9);
-  [[1,1],[2.32,.5],[4.25,.3],[6.63,.15]].forEach(function(p){var o=c.createOscillator();o.type="sine";o.frequency.value=f*p[0]*(1+Math.random()*.004);
-    var og=c.createGain();og.gain.setValueAtTime(p[1],t);og.gain.exponentialRampToValueAtTime(.001,t+.9/p[0]+.05);o.connect(og);og.connect(g);o.start(t);o.stop(t+1)});
-  var ns=c.createBufferSource(),hp=c.createBiquadFilter(),ng=c.createGain();ns.buffer=BAR.ruido;hp.type="highpass";hp.frequency.value=4000;ng.gain.setValueAtTime(vol*.6,t);ng.gain.exponentialRampToValueAtTime(.0005,t+.03);
-  ns.connect(hp);hp.connect(ng);ng.connect(g);ns.start(t,Math.random());ns.stop(t+.05);barPan(g,pan)}
-function barBrinde(t,pan){var n=2+Math.floor(Math.random()*3);for(var i=0;i<n;i++)barCopo(t+i*(.03+Math.random()*.07),.12+Math.random()*.08,pan+(Math.random()-.5)*.3)}
 // risada: "ha ha ha" caindo
 function barRisada(t,f0,pan,vol){var c=BAR.c,o=c.createOscillator(),f1=c.createBiquadFilter(),f2=c.createBiquadFilter(),g=c.createGain(),ns=c.createBufferSource(),ng=c.createGain(),n=4+Math.floor(Math.random()*4),i,tt=t;
   o.type="sawtooth";f1.type="bandpass";f1.frequency.value=800;f1.Q.value=5;f2.type="bandpass";f2.frequency.value=1250;f2.Q.value=7;ns.buffer=BAR.ruido;ng.gain.value=.5;
@@ -189,7 +179,6 @@ function barRisada(t,f0,pan,vol){var c=BAR.c,o=c.createOscillator(),f1=c.createB
     g.gain.setTargetAtTime(a,tt,.01);g.gain.setTargetAtTime(0,tt+.09,.025);tt+=.15+Math.random()*.05}
   o.start(t);ns.start(t,Math.random());o.stop(tt+.3);ns.stop(tt+.3)}
 // talher no prato
-function barTalher(t,pan){var c=BAR.c,o=c.createOscillator(),g=c.createGain();o.type="triangle";o.frequency.value=3200+Math.random()*1500;g.gain.setValueAtTime(.05,t);g.gain.exponentialRampToValueAtTime(.0005,t+.15);o.connect(g);barPan(g,pan);o.start(t);o.stop(t+.2)}
 // agenda um trecho [t0, t0+dur)
 function barAgenda(t0,dur){
   var vozes=7,i;

@@ -7,14 +7,14 @@ h1.tit{flex:1;min-width:0;height:36px;font-size:0;background:var(--placa) center
 /* a barra do cabeçalho fica escura, para a placa de madeira aparecer */
 .topo{background:var(--preto);box-shadow:inset 0 0 0 2px #3a0d12}
 .topo .mini-btn{border-color:var(--ouro)}
-:root{--ui-jan:url(assets/ui/ui-jan.png?507ac9eb);--ui-jan-azul:url(assets/ui/ui-jan-azul.png?f5a5b5d8);--ui-jan-vinho:url(assets/ui/ui-jan-vinho.png?507a53b8);--ui-bt:url(assets/ui/ui-bt.png?1cc9a382);--ui-bt2:url(assets/ui/ui-bt2.png?506e6b51);--ui-bta:url(assets/ui/ui-bta.png?54ce2917);--ui-bta2:url(assets/ui/ui-bta2.png?ad6cfd18);--ui-bto:url(assets/ui/ui-bto.png?15300d17);--ui-bto2:url(assets/ui/ui-bto2.png?3fca566b);--ui-btc:url(assets/ui/ui-btc.png?0ce9814e);--ui-btc2:url(assets/ui/ui-btc2.png?0ab5f42f);--ui-ficha:url(assets/ui/ui-ficha.png?7fb15734);--ui-cad:url(assets/ui/ui-cad.png?51bcd9d1);--ui-palco:url(assets/ui/ui-palco.png?16e49c54);--ui-mold:url(assets/ui/ui-mold.png?e7acccab);--ui-mold-sel:url(assets/ui/ui-mold-sel.png?f2784296);--ui-balcao:url(assets/ui/ui-balcao.png?9b30f3a4);--mp-ouro:url(assets/ui/mp-ouro.png?28b55862);--mp-x:url(assets/ui/mp-x.png?fb7c23d1);--mp-seta:url(assets/ui/mp-seta.png?70d3bb98);--mp-mesa1:url(assets/ui/mp-mesa1.png?11730d3a);--mp-duelo1:url(assets/ui/mp-duelo1.png?cba5df15);--mp-mesa2:url(assets/ui/mp-mesa2.png?9dc7fd99);--mp-duelo2:url(assets/ui/mp-duelo2.png?dd9e9c57);--mp-mesa3:url(assets/ui/mp-mesa3.png?a9917dbf);--mp-chefe:url(assets/ui/mp-chefe.png?096cf607);--mp-gato:url(assets/ui/mp-gato.png?42e9f4f7);--vt-meta:url(assets/ui/vt-meta.png?d40574b0);--vt-pavio:url(assets/ui/vt-pavio.png?d1fd39a1);--vt-gorj:url(assets/ui/vt-gorj.png?c592c48f);--vt-benc:url(assets/ui/vt-benc.png?75a31bd0);--vt-item:url(assets/ui/vt-item.png?8b40c123);--vt-chance:url(assets/ui/vt-chance.png?2d775f31);--ic-tomada:url(assets/ui/ic-tomada.png?65bd239a);--ic-escudo:url(assets/ui/ic-escudo.png?7bcca296);--ic-roubo:url(assets/ui/ic-roubo.png?28aae295);--ic-perdida:url(assets/ui/ic-perdida.png?ec2d6695)}
+:root{--ui-jan:url(assets/ui/ui-jan.png?507ac9eb);--ui-jan-azul:url(assets/ui/ui-jan-azul.png?f5a5b5d8);--ui-jan-vinho:url(assets/ui/ui-jan-vinho.png?507a53b8);--ui-bt:url(assets/ui/ui-bt.png?1cc9a382);--ui-bt2:url(assets/ui/ui-bt2.png?506e6b51);--ui-bta:url(assets/ui/ui-bta.png?54ce2917);--ui-bta2:url(assets/ui/ui-bta2.png?ad6cfd18);--ui-bto:url(assets/ui/ui-bto.png?15300d17);--ui-bto2:url(assets/ui/ui-bto2.png?3fca566b);--ui-btc:url(assets/ui/ui-btc.png?0ce9814e);--ui-btc2:url(assets/ui/ui-btc2.png?0ab5f42f);--ui-ficha:url(assets/ui/ui-ficha.png?7fb15734);--ui-cad:url(assets/ui/ui-cad.png?51bcd9d1);--ui-palco:url(assets/ui/ui-palco.png?16e49c54);--ui-mold:url(assets/ui/ui-mold.png?e7acccab);--ui-mold-sel:url(assets/ui/ui-mold-sel.png?f2784296);--ui-balcao:url(assets/ui/ui-balcao.png?9b30f3a4);--mp-ouro:url(assets/ui/mp-ouro.png?28b55862);--mp-x:url(assets/ui/mp-x.png?fb7c23d1);--mp-seta:url(assets/ui/mp-seta.png?70d3bb98);--mp-mesa1:url(assets/ui/mp-mesa1.png?11730d3a);--mp-duelo1:url(assets/ui/mp-duelo1.png?cba5df15);--mp-mesa2:url(assets/ui/mp-mesa2.png?9dc7fd99);--mp-duelo2:url(assets/ui/mp-duelo2.png?dd9e9c57);--mp-mesa3:url(assets/ui/mp-mesa3.png?a9917dbf);--mp-chefe:url(assets/ui/mp-chefe.png?096cf607);--mp-gato:url(assets/ui/mp-gato.png?42e9f4f7);--vt-meta:url(assets/ui/vt-meta.png?d40574b0);--vt-gorj:url(assets/ui/vt-gorj.png?c592c48f);--vt-benc:url(assets/ui/vt-benc.png?75a31bd0);--vt-item:url(assets/ui/vt-item.png?8b40c123);--vt-chance:url(assets/ui/vt-chance.png?2d775f31);--ic-tomada:url(assets/ui/ic-tomada.png?65bd239a);--ic-escudo:url(assets/ui/ic-escudo.png?7bcca296);--ic-roubo:url(assets/ui/ic-roubo.png?28aae295);--ic-perdida:url(assets/ui/ic-perdida.png?ec2d6695)}
 /* janelas */
 #painel .regras.pn{clip-path:none!important;background:none!important;border:0!important;box-shadow:none!important;
   border-image:var(--ui-jan) 26 fill / 18px stretch!important;padding:24px 22px 22px!important}
-#painel .regras.pn.t-azul{border-image:var(--ui-jan-azul) 22 fill / 16px stretch!important;color:#f1d9a8}
-#painel .regras.pn.t-vinho{border-image:var(--ui-jan-vinho) 22 fill / 16px stretch!important;color:#f6e3bd}
-#painel .regras.pn.t-azul h2{color:#e3a33a}#painel .regras.pn.t-vinho h2{color:#ffcf6a}
-#painel .regras.pn.t-azul b,#painel .regras.pn.t-vinho b{color:#fff2c8}
+
+
+
+
 /* botões */
 #painel .pn button.rolar,#perso .rolar,#balcao .rolar,#sl button.rolar{clip-path:none!important;background:none!important;border:0!important;box-shadow:none!important;outline:0;
   border-image:var(--ui-bt) 14 fill / 10px stretch!important;color:#2a0d10!important;text-shadow:none!important}
@@ -57,7 +57,7 @@ h1.tit{flex:1;min-width:0;height:36px;font-size:0;background:var(--placa) center
 
 .pn-meta{display:block;font-family:var(--f-display);font-size:24px;line-height:1.1}
 .pn-meta b{font-size:34px;color:#a81720}
-.t-azul .pn-meta b,.t-vinho .pn-meta b{color:#ffcf6a}
+
 .pn-mald{display:inline-block;font-family:var(--f-display);font-size:20px;letter-spacing:1px;color:#ffcf6a;background:#3a0a10;border:2px solid #d49a48;padding:2px 8px;margin-right:4px}
 .pn-pouco{font-size:14px;opacity:.85}
 

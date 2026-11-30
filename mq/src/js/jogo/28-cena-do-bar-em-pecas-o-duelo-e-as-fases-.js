@@ -69,11 +69,6 @@ function fumaca(t){   // fumaça do cigarro no cinzeiro (a ponta acesa fica em x
   if(Math.floor(t*3)%2)px(166,56,1,1,"#ffb347");                     // a brasa respira
 }
 function cenaLuz(pisc){}   // a luminária saiu da cena: a luz vem de cima, de fora do quadro
-function cadeiraVazia(){   // a cadeira do adversário, esperando o próximo duelo
-  var c="#4a2414",e="#2c140c";
-  px(83,12,29,4,c);px(83,12,29,1,"#6a3a22");px(83,12,3,46,c);px(109,12,3,46,c);px(86,15,1,43,e);px(108,15,1,43,e);
-  px(91,18,3,39,c);px(101,18,3,39,c);px(83,32,29,2,e);
-}
 // mesa vazia: o topo das fases de meta (canvas de 195×92 do jogo; t em segundos)
 var AND=null;   // folha dos figurantes: 6 linhas (0 Rival 1, 1 cartomante, 2 ladrão, 3 garçom, 4 frequentadora, 5 senhor) x 6 quadros, andando para a direita
 function andCarrega(src,fw,fh,k){var im=new Image();im.onload=function(){AND={img:im,fw:fw,fh:fh,k:k||1}};im.src=src}   // k = densidade da folha (2 = o dobro de pixels, desenhada no mesmo tamanho)
@@ -119,11 +114,10 @@ function passantes(t,fora,duelo){   // gente passando no salão, atrás da mesa.
 // figurantes (arte do ChatGPT): 6 linhas x 8 quadros de 25x37; colunas 0-5 andando para a direita, 6 olhando de frente, 7 reagindo.
 // linhas: 0 vira-lata (Rival 1), 1 coruja (Chefe 1), 2 guaxinim (Rival 2), 3 lontra garçom, 4 raposa, 5 jabuti; gerado em /home/claude/arte/anda2.py
 andCarrega("assets/cenario/figurantes.png?dd3787a5",25,37,2);
-var CAD=null;function cadeiraCarrega(src){var im=new Image();im.onload=function(){CAD=im};im.src=src}
+var CAD=null;
 function cadeira(){if(CAD){g.imageSmoothingEnabled=false;g.drawImage(CAD,97-CAD.width/2,36)}}   // a cadeira do outro lado do balcão: encosto baixo, na altura dos ombros
 var CHG={};   // chegada de cada rival ao duelo: caminhada (linha 0) e quadros da sentada (cfg.senta: sx,sy,w,h,x,y na cena)
 function chegaCarrega(look,src,cfg){var im=new Image();im.onload=function(){CHG[look]={img:im,c:cfg}};im.src=src}
-function C_N(C){return C?C.c.senta.length:0}
 // chegada do Rival 1 (vira-lata, arte do ChatGPT): caminhada para a esquerda e sentada; gerado em /home/claude/arte/rival1_cao.py
 chegaCarrega(0,"assets/rivais/chegada_rival1_vira-lata.png?e30907b8",{"aw": 56, "ah": 103, "senta": [[0, 103, 50, 105, 72, -20], [69, 103, 51, 105, 72, -20], [138, 103, 69, 106, 62, -20]]});
 // chegada de Rival 2 (guaxinim)
@@ -179,8 +173,6 @@ function desenhaCena(now){
   // mecanismo: base, haste, braço e bomba. ang = 0 aponta para ele (longe), PI aponta para você (perto)
   var a=CENA.ang,prof=(1-Math.cos(a))/2,tx=97+40*Math.sin(a),ty=60-8*Math.cos(a)+8*prof,rb=4+6*prof,frente=prof>.5;
   garrafaCena(t,now);
-  // faíscas do pavio
-  for(i=CENA.fag.length-1;i>=0;i--){var f=CENA.fag[i];f.v-=dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=60*dt;if(f.v<=0){CENA.fag.splice(i,1);continue}px(f.x,f.y,1,1,f.v>.2?"#ffd23e":"#ff7a1e")}
   cenaLuz(pisc);
   espumaCena(now,dt);
   if(CENA.morto==="eu"){g.fillStyle="rgba(168,23,32,.35)";g.fillRect(0,0,195,92)}

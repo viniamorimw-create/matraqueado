@@ -32,6 +32,6 @@ button.casa:active{background:var(--ouro)}
 .total span{font-family:var(--f-display);font-size:30px}
 .total b{font-family:var(--f-display);font-weight:400;font-size:42px;line-height:1.1}
 .placa.vendo{box-shadow:inset 0 -4px 0 var(--ouro)}
-.rodape{margin:0 16px;font-size:13px;background:var(--marinho);border:3px solid var(--marinho-claro);padding:8px 10px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+
 .link{background:none;border:0;padding:6px 0;font-weight:700;font-size:14px;color:var(--ouro);text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
 
