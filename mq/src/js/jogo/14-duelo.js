@@ -15,7 +15,7 @@ function velhaGanho(ch,id){   // linhas que a casa id acabou de fechar
 // pensa = quanto o adversário guarda casas boas para depois (0 = só pensa na rodada); forca = bônus nos pontos dele.
 // Nomes genéricos e números provisórios (a simulação de balanceamento ainda vai ajustar). O visual de cada um: rivalPinta(), no bloco do X1.
 var DUELOS={2:{look:0,nome:"Rival 1",rod:10,l0:75,pensa:0,erro:.95,forca:-.2,pod:""},   // dez/2026: iniciante — escolhas ruins e pontos 20% menores
-            4:{look:1,nome:"Chefe 1",rod:10,l0:60,pensa:1,erro:.2,forca:0,pod:"Previsão · Neblina"},   // previsão 1x, neblina 2x
+            4:{look:1,nome:"Madame Oracular",curto:"Madame",rod:10,l0:60,pensa:1,erro:.2,forca:0,pod:"Previsão · Neblina"},   // previsão 1x, neblina 2x
             5:{look:4,nome:"Black Cat",rod:10,l0:50,pensa:1,erro:0,forca:.1,pod:"Previsão · Mão leve · Tranca"}};   // chefe final, um pouco mais duro
 function limitesDuelo(D){var out=[],i,x=(temPerso("capivara")?10+5*nivHab("capivara"):0)+5*nivel("pavio")+(CHEFES[R.fase]?8*nivel("frio"):0),g=1+.1*nivel("gelo");for(i=0;i<D.rod;i++)out.push(Math.round((Math.round((D.l0-(D.l0-25)*i/(D.rod-1))/5)*5+x)*g));return out}   // capivara: +10                          // chefe: 1 lance a menos; a meta cai na proporção do valor esperado desse lance
 function abrePainelDuelo(){
@@ -24,7 +24,7 @@ function abrePainelDuelo(){
 }
 function abrirDuelo(){
   var D=DUELOS[R.fase];
-  X1UI.abrir({tag:"D"+(DU_ORD.indexOf(R.fase)+1),rodadas:D.rod,limites:limitesDuelo(D),look:D.look,nome:D.nome,pensa:D.pensa,forca:D.forca,erro:D.erro,podTxt:D.pod,
+  X1UI.abrir({tag:"D"+(DU_ORD.indexOf(R.fase)+1),rodadas:D.rod,limites:limitesDuelo(D),look:D.look,nome:D.nome,curto:D.curto,pensa:D.pensa,forca:D.forca,erro:D.erro,podTxt:D.pod,
     pontosEu:function(id,d,boca){var p=pontos(CATS.filter(function(c){return c.id===id})[0],d,boca);return M&&M.gor&&p>0?Math.round(p*(1+M.gor)):p},   // relíquias e gorjeta valem no duelo
     ext:extDuelo(),
     aoFim:fimDuelo,aoSair:function(){abrirInicio(false)}});

@@ -5,7 +5,7 @@
    Os nomes são provisórios (genéricos); o visual também é um ponto de partida para o Ariel redesenhar. */
 var RIVAIS=[
   {nome:"Rival 1",pele:"#b5805a",sombra:"#7c5138"},        // fase 4: boné virado, bigode, regata
-  {nome:"Chefe 1",pele:"#c99272",sombra:"#8a5e46"},        // fase 5: lenço, brincos de argola, xale
+  {nome:"Madame Oracular",pele:"#c99272",sombra:"#8a5e46"},        // fase 5: lenço, brincos de argola, xale
   {nome:"Rival 2",pele:"#a8775a",sombra:"#6e4b38"},        // fase 8: gorro, máscara, camisa listrada
   {nome:"Rival 3",pele:"#c97c5e",sombra:"#8a4f3a"},        // fase 9: careca, nariz vermelho, camisa florida
   {nome:"Chefe final",pele:"#3a3540",sombra:"#24212a"}     // fase 10: o gato dono do bar, de gravata, corrente de ouro e charuto
