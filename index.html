@@ -1620,6 +1620,159 @@ var MAX_JOGADAS=3;
 var S, rolando=false;
 var $=function(id){return document.getElementById(id)};
 
+
+/* ---------- regras ---------- */
+function novoEstado(n,nomes){
+  var scores=[],db=[];for(var i=0;i<n;i++){scores.push({});db.push({})}
+  return {jogadores:n,nomes:nomes||[],scores:scores,db:db,boca:false,vez:0,dados:[1,2,3,4,5],guardado:[false,false,false,false,false],jogadas:0,fim:false,extra:0,carta:null,rod:0,extraPts:0};
+}
+function valido(d){
+  return d&&Array.isArray(d.scores)&&d.scores.length===d.jogadores&&Array.isArray(d.dados)&&d.dados.length===5&&Array.isArray(d.guardado);
+}
+function seqOk(c,m){
+  var mx=Math.max.apply(null,c);
+  return (mx===1&&(c[1]===0||c[6]===0))||!!(m&&m.seqc&&((c[1]&&c[2]&&c[3]&&c[4])||(c[2]&&c[3]&&c[4]&&c[5])||(c[3]&&c[4]&&c[5]&&c[6])));
+}
+function temSeq(c,d,m){
+  if(seqOk(c,m))return true;
+  if(!m||m.azul==null)return false;
+  for(var f=1;f<=6;f++){var c2=c.slice();c2[d[m.azul]]--;c2[f]++;if(seqOk(c2,m))return true}   // dado azul: serve de coringa na Seguida
+  return false;
+}
+// COMBO DE CORES: dois ou mais dados coloridos mostrando a mesma face, numa anotação que pontua, rendem +5 por dado
+function comboCores(d){
+  if(!M||M.cores.length<2)return 0;
+  var n={},best=0;M.cores.forEach(function(i){n[d[i]]=(n[d[i]]||0)+1;if(n[d[i]]>best)best=n[d[i]]});
+  return best>=2?5*best:0;
+}
+// dado vermelho: quando cai 1, vale 1 ou 6, o que render mais naquela casa
+function pontos(cat,d,boca){
+  var v=pontosBase(cat,d,boca),d2;
+  if(M&&M.verm!=null&&d[M.verm]===1){d2=d.slice();d2[M.verm]=6;v=Math.max(v,pontosBase(cat,d2,boca))}
+  return v;
+}
+function temFull(cc){for(var a=1;a<=6;a++)if(cc[a]>=3)for(var b=1;b<=6;b++)if(b!==a&&cc[b]>=2)return true;return false}   // trinca + par (com 5 dados: exatamente 3+2)
+function pontosBase(cat,d,boca){
+  var c=[0,0,0,0,0,0,0],i,m=M,v=0;
+  for(i=0;i<5;i++)c[d[i]]++;
+  var max=Math.max.apply(null,c),b5=boca?5+3*((m&&m.up&&m.up.bocab)||0):0,cc=c,mc=max;
+  if(m&&m.gem.length){                          // dado gêmeo: se cai a face dele, ganha uma cópia (casas de número, Full, Quadrada e General)
+    cc=c.slice();m.gem.forEach(function(g){if(d[g.i]===g.f)cc[g.f]++});
+    mc=Math.max.apply(null,cc);
+  }
+  if(cat.n)v=cat.n*cc[cat.n]*(m&&cat.n===1?m.as:1);
+  else switch(cat.id){
+    case "quadra":v=mc>=4?25+b5:0;break;
+    case "full":v=temFull(cc)?(m?m.full:15)+b5:0;break;   // com o dado gêmeo, a cópia conta
+    case "seq":v=temSeq(c,d,m)?20+b5:0;break;
+    case "general":v=mc>=5?(boca?(m?m.genB:100):(m?m.gen:50)):0;break;
+  }
+  if(m&&m.up&&v>0){if(/^(full|seq|quadra)$/.test(cat.id))v+=2*m.up.mao;if(cat.n===6)v+=3*m.up.sena}
+  if(m&&m.up&&m.up.risco&&v===0)v=2;
+  if(m&&m.dobra[cat.id])v*=2;
+  if(boca&&m&&m.bocaPct&&/^(full|seq|quadra|general)$/.test(cat.id))v=Math.round(v*(1+m.bocaPct));
+  return v;
+}
+function total(sc){var t=0;CATS.forEach(function(c){if(sc[c.id]!=null)t+=sc[c.id]});return t}
+function completo(sc){return CATS.every(function(c){return sc[c.id]!=null})}
+function nomeJog(i){return (S.nomes&&S.nomes[i])||(S.jogadores===1?"Você":"Jogador "+(i+1))}
+function rodada(){
+  var feitas=0;CATS.forEach(function(c){if(S.scores[S.vez][c.id]!=null)feitas++});
+  return Math.min(feitas+1,CATS.length);
+}
+function nomeCasa(c){if(!M)return c.nome;if(c.id==="u1"&&M.as>1)return c.nome+" ×"+M.as;return M.dobra[c.id]?c.nome+" ×2":c.nome}
+
+
+
+/* ---------- ações ---------- */
+function sorteia(){   // carta de dados viciados (uma rodada): 9 em 10 saem do grupo da carta (ouro: sempre)
+  var c=S&&S.carta,g=c==="par"?[2,4,6]:c==="alto"?[4,5,6]:c==="ouro"?[5,6]:null;
+  if(g){
+    if(Math.random()<(c==="ouro"?1:0.9))return g[Math.floor(Math.random()*g.length)];
+    var fora=[1,2,3,4,5,6].filter(function(x){return g.indexOf(x)<0});
+    return fora[Math.floor(Math.random()*fora.length)];
+  }
+  return 1+Math.floor(Math.random()*6);
+}
+function rolar(){
+  if(S.fim){abrirInicio(true);return}
+  if(rolando||S.jogadas>=maxJog())return;
+  modoItem=-1;
+  var todos=S.guardado.every(function(g){return !g}),haDados=S.jogadas>0;
+  var antigos=S.dados.slice(),novos=S.dados.slice(),guard=S.guardado.slice(),i;
+  for(i=0;i<5;i++)if(!guard[i])novos[i]=sorteia();   // o sorteio sai antes; a animação só revela o resultado
+  if(window.TESTE_PROX){for(i=0;i<5;i++)if(!guard[i])novos[i]=window.TESTE_PROX[i]||novos[i];window.TESTE_PROX=null}   // modo de teste
+  function conclui(){var ant=haDados?antigos:[0,0,0,0,0];S.dados=novos;S.jogadas++;S.boca=todos&&!(R&&R.mald==="seca");desenha();if(R)salvaRun();else salvaClassico();efeitoRolagem();checa666(ant)}
+  if(semMovimento()||guard.every(function(g){return g})){conclui();return}   // sem movimento, ou nada para rolar: sem animação
+  rolando=true;cenaAtiva=true;
+  $("btn-copo").classList.remove("balanco");
+  if(!haDados){var h="";for(i=0;i<5;i++)h+=htmlDado(i,1,false,true);$("dados").innerHTML=h}   // dados escondidos, prontos para sair do copo
+  desenhaMesa();desenhaTabela();
+  var g=geoCena(),p=planoRolagem(antigos,novos,guard,haDados);
+  mostraAtor(g);
+  rodaCena(p.dur,function(t){
+    aplicaDados(t,p,g);
+    if(!p.sc&&t>=p.chac){p.sc=true;somCopo()}
+    desenhaAtor(poseAtor(t,p),g);
+  },function(){rolando=false;cenaAtiva=false;escondeAtor();conclui()});
+}
+function guardar(i){
+  if(S.fim||rolando||S.jogadas===0||S.jogadas>=maxJog())return;
+  if(R&&R.mald==="mao3"&&!S.guardado[i]&&S.guardado.filter(Boolean).length>=3){   // maldição Mão curta
+    somAnota(0);tremer(1);$("dica-t").textContent='Mão curta: só 3 dados no "fica". Solte um para trocar.';return;
+  }
+  S.guardado[i]=!S.guardado[i];somFica(S.guardado[i]);desenhaDados();
+  if(S.guardado[i]){var cg=centro($("dados").children[i]);particulas(cg.x,cg.y,8,["#ff252d","#ff8a8f","#fff6dc"],{v:150,vida:.35})}
+}
+function anotar(id){
+  if(S.fim||rolando||S.jogadas===0)return;
+  var cat=CATS.filter(function(c){return c.id===id})[0],sc=S.scores[S.vez];
+  if(!cat||sc[id]!=null)return;
+  if(R&&R.mald==="casa"&&id===R.maldCasa&&(S.rod||0)<8)return;                // maldição Casa trancada
+  var antigos=S.dados.slice();
+  var elCasa=$("tabela").querySelector('[data-cat="'+id+'"]'),ori=elCasa?centro(elCasa):null,antesPts=R?pontosFase():0,eraBoca=S.boca&&!cat.n,embGanho=0;
+  sc[id]=pontos(cat,S.dados,S.boca);
+  if(R&&M&&M.consol&&sc[id]===0)S.extraPts=(S.extraPts||0)+5;   // Consolação: riscar dá +5
+  if(R){
+    if(sc[id]===0&&R.mald==="pedagio")S.extraPts=(S.extraPts||0)-10;   // maldição Pedágio
+    S.cheia=S.cheia||{};if(casaCheia(id,antigos,sc[id]))S.cheia[id]=true;embGanho=velhaGanho(S.cheia,id);if(embGanho)S.velha=(S.velha||0)+embGanho;   // jogo da velha
+  }
+  var combo=R&&sc[id]>0?comboCores(antigos):0;if(combo)S.extraPts=(S.extraPts||0)+combo;   // combo de cores
+  if(S.boca&&!cat.n&&sc[id]>0)S.db[S.vez][id]=true;
+  S.boca=false;
+  if(id==="general"&&sc[id]>0)somGeneral();else somAnota(sc[id]);
+  S.guardado=[false,false,false,false,false];S.jogadas=0;S.extra=0;S.carta=null;modoItem=-1;if(R)S.rod=(S.rod||0)+1;
+  S.vez=(S.vez+1)%S.jogadores;
+  if(R?S.rod>=R.k:S.scores.every(completo)){
+    S.fim=true;S.vez=0;
+    var max=Math.max.apply(null,S.scores.map(total));
+    if(!R&&max>lerRecorde())gravarRecorde(max);
+    vendo=S.scores.map(total).indexOf(max);
+    if(!R)setTimeout(somFim,700);
+    if(!R&&S.jogadores===1)setTimeout(mostraPlacar,1400);
+  }
+  else vendo=S.vez;
+  ultCasa=id;
+  efeitoAnotar(cat,sc[id],eraBoca&&sc[id]>0,ori,embGanho,antesPts);
+  if(combo&&ori)setTimeout(function(){pop(ori.x,ori.y-58,"+"+combo+" combo de cores","f");particulas(ori.x,ori.y,26,["#5fb36a","#e8685a","#4aa3e0","#fff6dc"],{v:300})},420);
+  if(semMovimento()){desenha();posAnotar();return}
+  rolando=true;cenaAtiva=true;           // os dados voltam ao copo enquanto o resto da tela já mostra a nova rodada
+  desenha();
+  var g=geoCena(),p=planoRetorno(antigos,g);
+  $("etiquetas").innerHTML="<span></span><span></span><span></span><span></span><span></span>";
+  rodaCena(p.dur,function(t){aplicaDados(t,p,g)},function(){cenaAtiva=false;rolando=false;desenha();posAnotar()});
+}
+function posAnotar(){
+  if(!R){salvaClassico();return}
+  salvaRun();
+  if(S.fim)fimDeFase();
+  else if(S.rod===R.k-1&&pontosFase()<R.alvo){          // última rodada com a meta em aberto: avisa
+    var falta=R.alvo-pontosFase();
+    setTimeout(function(){if(R&&!S.fim&&S.jogadas===0){faixa("ÚLTIMA RODADA","faltam "+falta+" pontos","m");tremer(1);somDiabo()}},900);
+  }
+}
+
+
 /* ---------- animação da jogada (copo, mão e dados) ---------- */
 // Tudo aqui é função do tempo t (ms desde o início da animação): poseAtor(t) e estadoDado(t) dizem onde cada
 // coisa está naquele instante, e rodaCena() só redesenha a cada "quadro" (T.quadro ms), no ritmo da pixel art.
@@ -1629,7 +1782,6 @@ var T={quadro:60,                    // ms por quadro (~16 quadros/s)
   saida:80,voo:440,                  // atraso entre dados saindo (cascata) / duração do voo de cada dado
   desinc:220,maoSai:240,             // copo volta a ficar em pé / mão sai
   voltaTodos:240,voltaTodosEsc:40};  // ao anotar: todos os dados voltam ao copo
-var LENTO=parseFloat((location.search.match(/[?&]lento=([\d.]+)/)||[])[1])||1;
 var AW=72,AH=72;                     // tamanho do quadro do ator (copo + mão), em pixels da pixel art
 var AO={x:23,y:18};                  // onde o copo (26x28) é colado dentro desse quadro
 var PIV={x:36,y:36};                 // pivô da rotação (centro do quadro, na altura do punho)
@@ -1647,18 +1799,6 @@ function suave(u){u=lim(u);return 1-(1-u)*(1-u)}                    // começa r
 function acelera(u){u=lim(u);return u*u}                            // começa devagar, acelera
 function vaiVolta(u){u=lim(u);return u<.5?2*u*u:1-2*(1-u)*(1-u)}   // devagar nas pontas
 function degrau(v,n){return Math.round(v*n)/n}                      // v arredondado em passos de 1/n
-
-// mão em pixel art (punho fechado + braço de manga azul). d = quanto ela está afastada, na diagonal do braço.
-
-var PATAS_ARTE={"capivara": [{"src": "assets/patas/capivara_fechada.png?7b332d6e", "w": 197, "h": 68}, {"src": "assets/patas/capivara_aberta.png?5a3876e7", "w": 211, "h": 75}], "tamandua": [{"src": "assets/patas/tamandua_fechada.png?7bbeeb77", "w": 189, "h": 68}, {"src": "assets/patas/tamandua_aberta.png?e6e91434", "w": 201, "h": 74}], "arara": [{"src": "assets/patas/arara_fechada.png?0c742b7a", "w": 177, "h": 68}, {"src": "assets/patas/arara_aberta.png?4165d3d6", "w": 191, "h": 72}], "lobo": [{"src": "assets/patas/lobo_fechada.png?dfdc372b", "w": 175, "h": 68}, {"src": "assets/patas/lobo_aberta.png?00c0b4b8", "w": 188, "h": 73}], "onca": [{"src": "assets/patas/onca_fechada.png?ecaa4da0", "w": 175, "h": 68}, {"src": "assets/patas/onca_aberta.png?7c646fb5", "w": 190, "h": 73}], "purim": [{"src": "assets/patas/purim_fechada.png?9d77cfbb", "w": 159, "h": 68}, {"src": "assets/patas/purim_aberta.png?5732ee80", "w": 166, "h": 81}]},PATAS_IMG={};
-Object.keys(PATAS_ARTE).forEach(function(k){PATAS_IMG[k]=PATAS_ARTE[k].map(function(a){var im=new Image();im.src=a.src;return im})});
-function pintaPataPerso(c,d,aberta){
-  var id=(typeof R!=="undefined"&&R&&R.perso)||(function(){try{return localStorage.getItem("matraq-perso-ult")}catch(e){return null}})()||"purim";
-  var q=PATAS_IMG[id]||PATAS_IMG.capivara,a=PATAS_ARTE[id]||PATAS_ARTE.capivara,k=aberta?1:0,im=q[k],m=a[k];
-  if(!im||!im.complete||!im.naturalWidth)return false;
-  var w=m.w/4,h=m.h/4,fx=w-h*.55,fy=h*.5;     // centro do punho dentro do sprite
-  c.save();c.imageSmoothingEnabled=false;c.translate(39-d,40+d);c.rotate(-.72);c.drawImage(im,-fx,-fy,w,h);c.restore();
-  return true}
 
 function pintaMao(c,d){
   var X=-d,Y=d,y,n,xl,fx=27,fy=34;
@@ -1825,6 +1965,7 @@ function cancelaCena(){
   if(cenaAtiva){cenaAtiva=false;rolando=false;escondeAtor()}
 }
 
+
 /* ---------- pixel art ---------- */
 function pintaPano(){
   var c=$("pano"),g=c.getContext("2d"),W=c.width,H=c.height;
@@ -1893,12 +2034,10 @@ function pintaPata(){                              // patinha do JOGAR: normal e
   };
   im.src=DADOS_ARTE.pata;
 }
-try{document.documentElement.style.setProperty("--dados","url("+DADOS_ARTE.faces+")")}catch(e){}
-window.DADOS_ARTE=DADOS_ARTE;   // o duelo usa as faces na previsão da coruja
+
 
 /* ---------- som ---------- */
 var AC=null,mudo=false,chiado=null;
-try{mudo=localStorage.getItem("general5-mudo")==="1"}catch(e){}
 function audio(){
   if(mudo)return null;
   try{
@@ -1936,9 +2075,10 @@ function somAnota(p){toca(p>0?[523,784]:[220,165],.09,.12)}
 function somGeneral(){toca([523,659,784,1047,784,1047],.1,.16)}
 function somFim(){toca([392,523,659,784,659,784,1047],.13,.2)}
 
+
 /* ---------- efeitos de tela ---------- */
 // Tudo aqui é enfeite: nenhum efeito muda regra ou pontuação. fxOk() desliga tudo (menu "Efeitos" ou "reduzir movimento").
-var fxOff=false;try{fxOff=localStorage.getItem("general5-fx")==="0"}catch(e){}
+var fxOff=false;
 function fxOk(){return !fxOff&&!semMovimento()}
 var OURO=["#e3b341","#f6d77a","#fff6dc","#a87a1f"],VERM=["#d63a2a","#8f1b14","#ff8a7a"],OSSO=["#f3e8cf","#cbb994"];
 var FX={p:[],raf:0,ult:0,fogo:0};
@@ -2056,6 +2196,7 @@ function efeitoRolagem(){
   else if(vale("full"))pop(o.x,o.y-12,"FULL"+b);
 }
 
+
 /* ---------- faixa animada (KAT4 House) ---------- */
 // A faixa do topo é uma foto só (841x250). Ela é copiada para um canvas e, de vez em quando, um evento curto é pintado por cima,
 // em coordenadas da foto: o gato pisca, o gato mexe a cabeça, o neon do gato falha, um mosquito ronda a lâmpada.
@@ -2119,67 +2260,6 @@ function faixaInicia(){
   if(im.complete&&im.naturalWidth)pronto();else im.addEventListener("load",pronto);
 }
 
-/* ---------- regras ---------- */
-function novoEstado(n,nomes){
-  var scores=[],db=[];for(var i=0;i<n;i++){scores.push({});db.push({})}
-  return {jogadores:n,nomes:nomes||[],scores:scores,db:db,boca:false,vez:0,dados:[1,2,3,4,5],guardado:[false,false,false,false,false],jogadas:0,fim:false,extra:0,carta:null,rod:0,extraPts:0};
-}
-function valido(d){
-  return d&&Array.isArray(d.scores)&&d.scores.length===d.jogadores&&Array.isArray(d.dados)&&d.dados.length===5&&Array.isArray(d.guardado);
-}
-function seqOk(c,m){
-  var mx=Math.max.apply(null,c);
-  return (mx===1&&(c[1]===0||c[6]===0))||!!(m&&m.seqc&&((c[1]&&c[2]&&c[3]&&c[4])||(c[2]&&c[3]&&c[4]&&c[5])||(c[3]&&c[4]&&c[5]&&c[6])));
-}
-function temSeq(c,d,m){
-  if(seqOk(c,m))return true;
-  if(!m||m.azul==null)return false;
-  for(var f=1;f<=6;f++){var c2=c.slice();c2[d[m.azul]]--;c2[f]++;if(seqOk(c2,m))return true}   // dado azul: serve de coringa na Seguida
-  return false;
-}
-// COMBO DE CORES: dois ou mais dados coloridos mostrando a mesma face, numa anotação que pontua, rendem +5 por dado
-function comboCores(d){
-  if(!M||M.cores.length<2)return 0;
-  var n={},best=0;M.cores.forEach(function(i){n[d[i]]=(n[d[i]]||0)+1;if(n[d[i]]>best)best=n[d[i]]});
-  return best>=2?5*best:0;
-}
-// dado vermelho: quando cai 1, vale 1 ou 6, o que render mais naquela casa
-function pontos(cat,d,boca){
-  var v=pontosBase(cat,d,boca),d2;
-  if(M&&M.verm!=null&&d[M.verm]===1){d2=d.slice();d2[M.verm]=6;v=Math.max(v,pontosBase(cat,d2,boca))}
-  return v;
-}
-function temFull(cc){for(var a=1;a<=6;a++)if(cc[a]>=3)for(var b=1;b<=6;b++)if(b!==a&&cc[b]>=2)return true;return false}   // trinca + par (com 5 dados: exatamente 3+2)
-function pontosBase(cat,d,boca){
-  var c=[0,0,0,0,0,0,0],i,m=M,v=0;
-  for(i=0;i<5;i++)c[d[i]]++;
-  var max=Math.max.apply(null,c),b5=boca?5+3*((m&&m.up&&m.up.bocab)||0):0,cc=c,mc=max;
-  if(m&&m.gem.length){                          // dado gêmeo: se cai a face dele, ganha uma cópia (casas de número, Full, Quadrada e General)
-    cc=c.slice();m.gem.forEach(function(g){if(d[g.i]===g.f)cc[g.f]++});
-    mc=Math.max.apply(null,cc);
-  }
-  if(cat.n)v=cat.n*cc[cat.n]*(m&&cat.n===1?m.as:1);
-  else switch(cat.id){
-    case "quadra":v=mc>=4?25+b5:0;break;
-    case "full":v=temFull(cc)?(m?m.full:15)+b5:0;break;   // com o dado gêmeo, a cópia conta
-    case "seq":v=temSeq(c,d,m)?20+b5:0;break;
-    case "general":v=mc>=5?(boca?(m?m.genB:100):(m?m.gen:50)):0;break;
-  }
-  if(m&&m.up&&v>0){if(/^(full|seq|quadra)$/.test(cat.id))v+=2*m.up.mao;if(cat.n===6)v+=3*m.up.sena}
-  if(m&&m.up&&m.up.risco&&v===0)v=2;
-  if(m&&m.dobra[cat.id])v*=2;
-  if(boca&&m&&m.bocaPct&&/^(full|seq|quadra|general)$/.test(cat.id))v=Math.round(v*(1+m.bocaPct));
-  return v;
-}
-function total(sc){var t=0;CATS.forEach(function(c){if(sc[c.id]!=null)t+=sc[c.id]});return t}
-function completo(sc){return CATS.every(function(c){return sc[c.id]!=null})}
-function nomeJog(i){return (S.nomes&&S.nomes[i])||(S.jogadores===1?"Você":"Jogador "+(i+1))}
-function rodada(){
-  var feitas=0;CATS.forEach(function(c){if(S.scores[S.vez][c.id]!=null)feitas++});
-  return Math.min(feitas+1,CATS.length);
-}
-function lerRecorde(){try{return parseInt(localStorage.getItem("general5-recorde-v4"),10)||0}catch(e){return 0}}
-function gravarRecorde(v){try{localStorage.setItem("general5-recorde-v4",String(v))}catch(e){}}
 
 /* ---------- desenho ---------- */
 function setFace(el,v){
@@ -2277,7 +2357,6 @@ function riscaVelha(bz,sc){   // traço de pincel vermelho por cima das linhas f
   });
   bz.insertAdjacentHTML("beforeend",'<svg class="velha" width="'+r.width+'" height="'+r.height+'" aria-hidden="true">'+h+'</svg>');
 }
-window.addEventListener("resize",function(){if(R&&S&&!$("tabela").hidden)desenhaTabela()});
 
 /* cartão do resultado (clássico, 1 jogador) — feito para print */
 function mostraPlacar(){
@@ -2298,7 +2377,6 @@ $("placar").addEventListener("click",function(e){
   if(e.target.closest(".pl-x")){this.classList.remove("on");return}
   if(e.target.closest(".pl-nova")){this.classList.remove("on");$("ini-comecar").click()}
 });
-document.addEventListener("click",function(e){var pl=$("placar");if(pl.classList.contains("on")&&!e.target.closest("#placar")&&S&&!S.fim)pl.classList.remove("on")},true);
 function textoFim(){
   var tot=S.scores.map(total),max=Math.max.apply(null,tot),venc=[];
   tot.forEach(function(t,i){if(t===max)venc.push(nomeJog(i))});
@@ -2313,6 +2391,7 @@ function desenha(){
   desenhaMesa();desenhaTabela();desenhaBonus();
 }
 
+
 /* ---------- modo survival ---------- */
 // Uma run são FASES fases. Cada fase é uma cartela com RODADAS[n] rodadas e uma meta mínima: bateu, pode avançar na hora (ou seguir
 // jogando para sobrar pontos) e escolhe 1 de 3 bônus sorteados numa caça-níquel; errou, a run acaba.
@@ -2321,29 +2400,7 @@ var FASES=7,TAXA=1,MAX_ITENS=3;
 // a cartela atravessa o bloco: RODADAS = rodadas acumuladas do bloco ao fim de cada fase (0 nas fases de duelo)
 var RODADAS=[10,0,10,0,10,0,0];
 var INI_BLOCO={1:1,3:1,5:1},SLOT_FASES={1:1,3:1,5:1};
-var CHEFES={6:1,7:1};
-// jogo da velha: linhas da grade 3x3 (posições de ORDEM). VELHA = pontos por linha; LIN_ESP = linhas que um bom jogador
-// fecha em média até a rodada k (simulação com o cérebro do X1, sem mirar nas linhas)
-var VELHA=10,LINHAS=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7,9],[2,5,8],[0,4,8],[2,4,6]];   // a coluna do meio (Full, Seguida, Quadrada) também exige o General
-var LIN_ESP=[0,0,0,.001,.003,.008,.022,.047,.091,.144];   // com a regra do valor máximo (quase só a coluna do meio sai)
-// a casa só conta para a velha com o valor máximo: casa de número com os 5 dados naquela face; Full, Seguida e Quadrada valem se pontuarem
-function casaCheia(id,d,p){if(!(p>0))return false;var n=+(/^u(\d)$/.exec(id)||[])[1];return n?d.filter(function(v){return v===n}).length===5:true}
-function linhasDe(ch,ord){return LINHAS.filter(function(l){return l.every(function(k){return ch[ord[k]]})})}
-function velhaGanho(ch,id){   // linhas que a casa id acabou de fechar
-  var k=ORDEM.indexOf(id);if(k<0||!ch[id])return 0;
-  return LINHAS.filter(function(l){return l.indexOf(k)>=0&&l.every(function(j){return ch[ORDEM[j]]})}).length*VELHA;
-}
-// Modo Noitada: fases de duelo, com a bomba do X1, no lugar da meta. rod = rodadas; l0 = limite inicial da bomba (cai até 25);
-// pensa = quanto o adversário guarda casas boas para depois (0 = só pensa na rodada); forca = bônus nos pontos dele.
-// Nomes genéricos e números provisórios (a simulação de balanceamento ainda vai ajustar). O visual de cada um: rivalPinta(), no bloco do X1.
-var DUELOS={2:{look:0,nome:"Rival 1",rod:10,l0:70,pensa:0,erro:.75,forca:0,pod:""},   // 23/11/2026: dificuldade só pela inteligência (erro = jogadas de iniciante)
-            4:{look:2,nome:"Rival 2",rod:10,l0:60,pensa:1,erro:.25,forca:0,pod:"Mão leve"},
-            6:{look:1,nome:"Chefe 1",rod:10,l0:55,pensa:1,erro:.1,forca:0,pod:"Previsão"},
-            7:{look:4,nome:"Black Cat",rod:10,l0:50,pensa:1,erro:0,forca:0,pod:"Previsão · Mão leve · Tranca"}};
-function limitesDuelo(D){var out=[],i,x=(temPerso("capivara")?10+5*nivHab("capivara"):0)+5*nivel("pavio")+(CHEFES[R.fase]?8*nivel("frio"):0),g=1+.1*nivel("gelo");for(i=0;i<D.rod;i++)out.push(Math.round((Math.round((D.l0-(D.l0-25)*i/(D.rod-1))/5)*5+x)*g));return out}   // capivara: +10                          // chefe: 1 lance a menos; a meta cai na proporção do valor esperado desse lance
-var MAQ_PESOS=[{c:.60,i:.30,r:.09,l:.01},{c:.35,i:.40,r:.20,l:.05},{c:.15,i:.40,r:.33,l:.12}];   // bronze, prata, ouro (nov/2026: menos raras, a noitada estava fácil)
 var GORJ_CASA=[3,5,10];   // prêmio das fases sem caça-níquel: bronze, prata, ouro
-var MAQ_NOME=["BRONZE","PRATA","OURO"],MAQ_PRATA=1.2,MAQ_OURO=1.4;
 // prata e ouro contam os pontos feitos NESTA fase (a folga que veio da fase anterior e os pontos da caça-níquel não valem)
 function precisa(){return Math.max(1,R.alvo-(R.alvoAnt||0))}
 function faroPurim(){return temPerso("purim")?.25+.1*nivHab("purim"):0}
@@ -2351,21 +2408,156 @@ function metaVis(v){try{if(R&&!R.duelo&&R.alvo){if(v<R.alvo)return {a:R.alvo,t:"
 function alvoPrata(){return Math.max(R.alvo+1,(R.inicio||0)+Math.ceil(precisa()*(1+(MAQ_PRATA-1)*(1-faroPurim()))*(1-.05*nivel("fregues"))))}
 function alvoOuro(){return Math.max(alvoPrata()+1,(R.inicio||0)+Math.ceil(precisa()*(1+(MAQ_OURO-1)*(1-faroPurim()))*(1-.05*nivel("fregues"))))}
 function nivelMaq(pts){return !R||!R.alvo||pts<R.alvo?-1:pts>=alvoOuro()?2:pts>=alvoPrata()?1:0}
-var BAT_Z=[8,3,3,2];   // blocos da bateria: até a meta, meta→prata, prata→ouro, acima do ouro
-function zonasMaq(){var a=R.alvo,p=alvoPrata(),o=alvoOuro();return [[0,a],[a,p],[p,o],[o,Math.ceil(o*1.15)]]}
-function blocosMaq(v){   // cada zona acende proporcionalmente aos pontos dentro dela
-  var z=zonasMaq(),cor=["r","b","p","o"],h="";
-  BAT_Z.forEach(function(n,k){
-    if(k)h+='<i class="sep '+cor[k]+(v>=z[k][0]?' ok':'')+'"></i>';
-    var f=Math.max(0,Math.min(1,(v-z[k][0])/(z[k][1]-z[k][0])));
-    for(var q=0;q<n;q++)h+='<i class="'+(f*n>q+.0001?cor[k]+(k===0&&v<.8*R.alvo?" fraco":""):"")+'"></i>';
-  });
-  return h;
+var R=null,M=null,modoItem=-1,painelCb=[];   // R: a run (null = modo clássico) · M: efeitos das relíquias · modoItem: item esperando o dado a ser mudado
+// ajuste fino da meta por fase, vindo do teste de balanceamento: o começo era fácil demais e o chefe final era mais fácil que a fase 9
+var AJ_META=[1,1,1,1,1,1,1],META_MESA=[.73,.75,.84];   // fração do esperado de um jogador perfeito, por mesa (simrun7)   // nov/2026: início de bloco mais leve (3-4 rodadas de cartela vazia), fim de bloco mais duro
+function kAnt(){return INI_BLOCO[R.fase]?0:RODADAS[R.fase-2]}   // rodadas do bloco já jogadas antes desta fase
+function espBloco(n){return n>0?E3[n-1]+VELHA*LIN_ESP[n-1]:0}
+function calcMeta(){   // meta = total do bloco ao fim desta fase; a maldição só pesa nos pontos esperados desta fase
+  var f=META_MESA[(R.fase-1)>>1]||.7,m=f*espBloco(R.k)+TAXA*poder();
+  m-=COMP*custoMald()*(temPerso("lobo")?2+.5*nivHab("lobo"):1)*f*(espBloco(R.k)-espBloco(kAnt()));   // lobo-guará: dobro
+  m*=AJ_META[R.fase-1]||1;
+  m*=1-.02*nivel("meta");   // balcão: meta mais leve
+  return Math.max(5,Math.round(m/5)*5);
 }
-function rotMaq(v){return '<s class="m'+(v>=R.alvo?' ok':'')+'">meta '+R.alvo+'</s> · <s class="p'+(v>=alvoPrata()?' ok':'')+'">prata '+alvoPrata()+'</s> · <s class="o'+(v>=alvoOuro()?' ok':'')+'">ouro '+alvoOuro()+'</s>'}
-function cartMaq(){var h='',u=S.rod||0;for(var j=0;j<10;j++)h+='<i class="'+(j<u?'u':j<R.k?'a':'f')+'"></i>';return '<i class="cart" aria-hidden="true">'+h+'</i>'}   // cartela do bloco: usadas · desta fase · próximas fases
-function trilhoMaq(pf){return '<i class="bat" id="fase-bat" aria-hidden="true">'+blocosMaq(pf)+'</i>'}   // sem legenda: só os blocos
-function nivelSlot(s){return s&&s.nivel!=null?s.nivel:(s&&s.turbo?1:0)}   // raridade de cada rolo: normal / turbinada (folga >= MARGEM_TURBO)
+function brutoFase(){var t=total(S.scores[0])+(S.extraPts||0),f=1+((M&&M.gor)||0);return f!==1?Math.round(t*f):t}
+function pontosFase(){
+  var t=brutoFase();
+  if(R&&R.mald==="imposto"&&R.base!=null&&t>R.base)t=R.base+Math.round((t-R.base)*.85);   // maldição Imposto: só o que entra nesta fase
+  return t+(S.velha||0)+(R?R.cred:0);
+}
+
+/* run: início, fases, fim */
+function novaRun(){cancelaCena();fecharInicio();$("painel").hidden=true;escolhePerso(novaRunCom)}
+function novaRunCom(perso){try{if(arguments[0])localStorage.setItem("matraq-perso-ult",arguments[0])}catch(e){}
+  R={v:4,perso:perso||"capivara",fase:1,k:0,relics:[],itens:[],cred:0,credProx:0,alvo:0,chefe:false,rext:false,cedo:false,estado:"jogando",slot:null,hist:[],mald:null,maldAnt:null,maldCasa:null};
+  contaSt("noitadas");R.fichas=0;
+  (function(){var nb=nivel("benc"),com=BONUS.filter(function(b){return b.t==="rel"&&b.r==="c"&&R.relics.indexOf(b.id)<0});
+    for(var k=0;k<nb&&com.length;k++){var j=Math.floor(Math.random()*com.length);R.relics.push(com[j].id);com.splice(j,1)}
+    if(nivel("item")){var its=BONUS.filter(function(b){return b.t==="item"&&(b.r==="c"||b.r==="i")});R.itens.push(its[Math.floor(Math.random()*its.length)].id)}})();
+  if(R.perso==="onca"){var raras=BONUS.filter(function(b){return b.t==="rel"&&b.r==="r"});R.relics.push(raras[Math.floor(Math.random()*raras.length)].id);if(nivHab("onca")>=1){var ii=BONUS.filter(function(b){return b.t==="item"&&b.r==="i"});if(ii.length)R.itens.push(ii[Math.floor(Math.random()*ii.length)].id)}}   // onça: começa com uma bênção rara
+  recalcMods();comecaFase(true);
+}
+function marcaIni(){if(R&&!R.ini&&R.fase===1)R.ini=R.relics.concat(R.itens)}
+function comecaFase(mostra){marcaIni();
+  R.chefe=!!CHEFES[R.fase];R.k=RODADAS[R.fase-1];R.duelo=DUELOS[R.fase]?{res:null}:null;
+  var novo=!S||R.duelo||INI_BLOCO[R.fase];
+  if(novo)S=novoEstado(1,[]);
+  else{S.fim=false;S.vez=0;S.boca=false;S.guardado=[false,false,false,false,false];S.jogadas=0;S.extra=0;S.carta=null}
+  if(!R.duelo&&nivel("sorte"))S.extra=(S.extra||0)+nivel("sorte");   // balcão: copo da sorte
+  if(R.duelo){R.mald=null;R.maldCasa=null}
+  else if(INI_BLOCO[R.fase]||(R.fase>=FASE_MALD&&R.maldMesa!==etapa(R.fase).mesa)){R.maldMesa=etapa(R.fase).mesa;R.mald=sorteiaMald();if(R.mald)R.maldUlt=R.mald;var tv=trancaveis();R.maldCasa=R.mald==="casa"?tv[Math.floor(Math.random()*tv.length)]:null}   // maldição da mesa
+  R.cred=novo?R.credProx:(R.cred||0)+R.credProx;R.credProx=0;if(novo&&!R.duelo)R.cred+=3*nivel("gorj");   // balcão: couvertR.base=R.duelo?null:brutoFase();
+  var aAnt=novo?0:(R.alvo||0);R.alvo=R.duelo?0:calcMeta();R.alvoAnt=aAnt;R.inicio=R.duelo?0:pontosFase();R.rext=false;R.lingua=false;R.lingN=0;modoLing=false;R.estado=R.duelo?"duelo":"jogando";R.slot=null;
+  vendo=0;modoItem=-1;guardaInicioFase();
+  desenha();salvaRun();
+  if(mostra)abrePainelFase();
+}
+function abrePainelFase(){
+  if(R.duelo){abrePainelDuelo();return}
+  var m=R.mald&&MALD[R.mald],et=etapa(R.fase),iniMesa=!!INI_BLOCO[R.fase],l=[mapaNoite(R.fase)];
+  abrePainel("Mesa "+et.mesa,l,[{txt:iniMesa?"SENTAR NA MESA":"CONTINUAR",cb:function(){
+    faixa(iniMesa?"MESA "+et.mesa:"CONFERÊNCIA "+et.conf,iniMesa?"":"até a rodada "+R.k);tremer(1);
+    if(m&&iniMesa)setTimeout(function(){if(!R)return;faixa(m.nome.toUpperCase(),"","m");clarao("#4a0c0c");tremer(2);somDiabo()},1250);
+  }}]);
+}
+var cenaN=false;
+function cenaNoite(){   // anima a mesa vazia (X1UI.pintaVazia, no bloco do X1) enquanto a noitada está na tela
+  var c=$("cena-n");c.hidden=false;
+  if(!cenaN&&typeof X1UI!=="undefined"&&X1UI&&X1UI.pintaVazia){
+    cenaN=true;
+    (function quadro(now){if(c.hidden){cenaN=false;return}X1UI.pintaVazia(c,now/1000);requestAnimationFrame(quadro)})(performance.now());
+  }
+}
+function fimDeFase(){
+  var pts=pontosFase();
+  if(!R.hist.length||R.hist[R.hist.length-1].f!==R.fase)R.hist.push({f:R.fase,pts:pts,alvo:R.alvo});
+  setTimeout(function(){
+    if(!R)return;
+    if(pts<R.alvo){encerraRun(false,pts);return}
+    if(R.fichaFase!==R.fase){R.fichaFase=R.fase;ganhaFichas(3);contaSt("fases")}
+    if(R.fase===1&&pts>=120)liberaMeta("tamandua","Tamanduá");if(nivelMaq(pts)===2)liberaMeta("arara","Arara-azul");   // mesa vencida: 3 fichas
+    if(R.fase>=FASES)encerraRun(true,pts);
+    else if(SLOT_FASES[R.fase])abrirSlot(false);
+    else passaFase(pts);
+  },600);
+}
+function passaFase(pts){
+  if(R.estado!=="passou"){var nv=Math.max(0,nivelMaq(pts));R.gorjNv=nv;R.gorjCasa=GORJ_CASA[nv]+2*nivel("gorj");R.credProx=(R.credProx||0)+R.gorjCasa}
+  R.estado="passou";salvaRun();
+  var du=DUELOS[R.fase+1],gj=R.gorjCasa||0,et=etapa(R.fase);
+  abrePainel(et.conf>=et.n?"Mesa "+et.mesa+" fechada":"Conferência "+et.conf+" ok",['<span class="pn-meta"><b>'+pts+'</b> de '+R.alvo+'</span>',
+    gj?"Gorjeta da casa: <b>+"+gj+"</b> na próxima.":"",du?"Agora: duelo com <b>"+du.nome+"</b>.":""].filter(Boolean),
+    [{txt:"CONTINUAR",cb:function(){if(!R)return;R.fase++;comecaFase(true)}}]);
+}
+function pontosEtapa(h){return h.pts+(h.pts>=h.alvo?h.pts-h.alvo:0)}   // cartela inteira + sobra (acima da meta / vantagem sobre o rival) conta em dobro
+function pontosNoite(){var t=0;if(!R)return 0;(R.hist||[]).forEach(function(h){t+=pontosEtapa(h)});return t+(R.bcBonus?BONUS_BC:0)}
+function encerraRun(venceu,pts){
+  if(!venceu&&usaSegundaChance()){somAnota(0);clarao("#4a0c0c");tremer(2);return}
+  if(venceu){ganhaFichas(10);contaSt("vitorias")}
+  var feitas=venceu?FASES:R.fase-1;
+  R.estado="fim";if(venceu)R.bcBonus=1;
+  var noite=pontosNoite(),recAnt=recorde(),novoRec=noite>recAnt;
+  try{if(novoRec)localStorage.setItem(RECORDE_K,String(noite))}catch(e){}
+  try{if(feitas>melhor())localStorage.setItem("matraq-melhor-v7",String(feitas))}catch(e){}
+  limpaRun();
+  if(venceu){somFim();clarao("#e3b341");chuva(OURO,160);setTimeout(function(){chuva(OURO,120)},500)}
+  else{somAnota(0);clarao("#4a0c0c");tremer(3)}
+  var du=R.duelo&&R.duelo.res,D=DUELOS[R.fase],novaOnca=venceu&&persoLibera("onca");
+  abrePainel(venceu?"Noitada completa!":"Noitada encerrada",[
+    novaOnca?'<b style="color:#e3b341">Onça-pintada liberada!</b>':"",
+    venceu?'<span class="pn-meta">Você venceu o <b>Black Cat</b>!</span>':
+      du?'<span class="pn-meta"><b>'+du.eu+'</b> × '+du.ele+'</span>'+(du.bomba?"A garrafa estourou na sua cara.":D.nome+" venceu."):
+      '<span class="pn-meta"><b>'+pts+'</b> de '+R.alvo+'</span>Faltaram '+(R.alvo-pts)+'.',
+    'Pontos da noite: <b style="font-size:1.35em;color:#8a1414">'+noite.toLocaleString("pt-BR")+'</b>'+(novoRec?' <b style="color:#a8560e">· Novo recorde!</b>':'<span class="pn-pouco">Recorde: '+recAnt.toLocaleString("pt-BR")+'</span>'),
+    "Chegou até: <b>"+melhorTxt(feitas)+"</b>",
+    '<b style="color:#c98a1a">+'+(R.fichas||0)+' fichas</b> <span class="pn-pouco">(total '+lerSave().fichas+')</span>'].filter(Boolean),
+    [{txt:"NOVA NOITADA",cb:novaRun},{txt:"MENU",cls:"opc",cb:function(){abrirInicio(false)}}]);
+}
+function etapa(f){
+  if(DUELOS[f]){var j=DU_ORD.indexOf(f);return {duelo:true,j:j+1,nome:DUELOS[f].nome,curto:DUELOS[f].nome}}
+  var m=(f+1)>>1;return {duelo:false,mesa:m,conf:1,n:1,curto:"Mesa "+m};
+}
+function etapaTxt(f){var e=etapa(f);return e.duelo?"Duelo com "+e.nome:"Mesa "+e.mesa}
+function melhorTxt(feitas){if(feitas>=FASES)return "noitada vencida";var e=etapa(feitas+1);return e.duelo?"duelo com "+e.nome:"Mesa "+e.mesa}
+function mapaNoite(f){   // as 7 paradas com ícones (arte em ui_arte.json, CSS do patch_ui)
+  var paradas=[{f:[1],t:"Mesa 1",ic:"mesa1"},{f:[2],t:DUELOS[2].nome,ic:"duelo1"},{f:[3],t:"Mesa 2",ic:"mesa2"},{f:[4],t:DUELOS[4].nome,ic:"duelo2"},{f:[5],t:"Mesa 3",ic:"mesa3"},{f:[6],t:DUELOS[6].nome,ic:"chefe"},{f:[7],t:DUELOS[7].nome,ic:"gato"}];
+  return '<span class="mapa" role="img" aria-label="Mapa da noitada">'+paradas.map(function(p,k){var ag=p.f.indexOf(f)>=0,ok=p.f[p.f.length-1]<f;
+    return (k?'<b class="mp-seta"></b>':'')+'<i class="mp'+(ag?' ag':ok?' ok':'')+'" title="'+p.t+'" style="background-image:var(--mp-'+p.ic+')"></i>'}).join("")+'</span>';
+}
+
+// MALDIÇÕES: da fase 3 em diante, cada fase sorteia uma. custo = fração dos pontos que ela tira de um bom jogador, por nº de rodadas
+// (k=1..10), estimada por simulação. A meta cai COMP x custo: a maldição ainda aperta, e vencer dá 1 opção a mais na caça-níquel.
+var COMP=0.6,FASE_MALD=3;
+var MALD={
+  imposto:{nome:"Imposto",curto:"IMPOSTO",desc:"Os pontos desta mesa valem 15% a menos.",custo:.15},
+  mao3:{nome:"Mão curta",curto:"MÃO CURTA",desc:'Só dá para marcar "fica" em 3 dados por vez.',custo:[.03,.03,.03,.03,.03,.04,.05,.06,.065,.07]},
+  casa:{nome:"Casa trancada",curto:"TRANCA",desc:"Uma casa da cartela fica trancada até a rodada 8.",custo:[.075,.075,.075,.08,.085,.09,.095,.105,.11,.11]},
+  pedagio:{nome:"Pedágio",curto:"PEDÁGIO",desc:"Cada casa riscada tira 10 pontos.",custo:[0,0,0,0,0,.005,.015,.035,.07,.13]},
+  seca:{nome:"Boca seca",curto:"BOCA SECA",desc:"Jogadas de boca não valem bônus nesta mesa.",custo:.015},
+  neblina:{nome:"Neblina",curto:"NEBLINA",desc:"A cartela não mostra quanto cada casa vale. Faça a conta antes de tocar.",custo:0}
+};
+var CASAS_TRANCA=["u6","u5","quadra","seq","full"];
+function trancaveis(){return CASAS_TRANCA.filter(function(id){return !S||S.scores[0][id]==null})}
+function sorteiaMald(){
+  if(R.fase<FASE_MALD)return null;
+  var ids=Object.keys(MALD).filter(function(id){
+    return id!==R.maldUlt&&!(id==="casa"&&!trancaveis().length);   // uma por mesa; não repete a da mesa anterior
+  });
+  return ids[Math.floor(Math.random()*ids.length)];
+}
+function custoMald(){if(R.mald==="casa"&&!R.maldCasa)return 0;var c=R.mald&&MALD[R.mald]?MALD[R.mald].custo:0;return typeof c==="number"?c:c[Math.max(0,R.k-kAnt()-1)]}
+function painelMald(){
+  var m=MALD[R.mald];if(!m)return;
+  var l=[m.desc];
+  if(R.mald==="casa")l.push("Casa trancada: <b>"+CATS.filter(function(c){return c.id===R.maldCasa})[0].nome+"</b>.");
+  l.push("Vencer a mesa dá uma opção a mais na caça-níquel.");
+  abrePainel("Maldição: "+m.nome,l,[{txt:"OK"}]);
+}
+
+var MALD_CURTO={imposto:"−15% nos pontos",mao3:"“fica” em só 3 dados",casa:"casa trancada até a rodada 8",pedagio:"casa riscada: −10",seca:"boca sem bônus",neblina:"cartela sem os valores"};
+function linhaMald(m,id){var t=MALD_CURTO[id]||m.desc;if(id==="casa"&&R.maldCasa)t=CATS.filter(function(c){return c.id===R.maldCasa})[0].nome+" trancada até a rodada 8";return '<span class="pn-mald">'+m.curto+'</span> '+t}
+
 var RAR_COR={c:"#cfc8b2",i:"#5fb36a",r:"#4aa3e0",l:"#e3b341"},RAR_NOME={c:"Comum",i:"Incomum",r:"Rara",l:"Lendária"},RAR_ORDEM=["c","i","r","l"],PROX={c:"i",i:"r",r:"l",l:"l"};
 var E3=[17.6,34.3,49.8,64.4,77.6,89.5,100.2,109.5,117.0,122.0];
    // pontos esperados (jogador perfeito) em k rodadas, por número de lances
@@ -2446,35 +2638,6 @@ var BONUS=[
   {id:"pt20",t:"pts",r:"i",v:20,nome:"+20 pontos",desc:"Soma 20 pontos na próxima mesa."},
   {id:"pt35",t:"pts",r:"r",v:35,nome:"+35 pontos",desc:"Soma 35 pontos na próxima mesa."}
 ];
-var R=null,M=null,modoItem=-1,painelCb=[];   // R: a run (null = modo clássico) · M: efeitos das relíquias · modoItem: item esperando o dado a ser mudado
-// MALDIÇÕES: da fase 3 em diante, cada fase sorteia uma. custo = fração dos pontos que ela tira de um bom jogador, por nº de rodadas
-// (k=1..10), estimada por simulação. A meta cai COMP x custo: a maldição ainda aperta, e vencer dá 1 opção a mais na caça-níquel.
-var COMP=0.6,FASE_MALD=3;
-var MALD={
-  imposto:{nome:"Imposto",curto:"IMPOSTO",desc:"Os pontos desta mesa valem 15% a menos.",custo:.15},
-  mao3:{nome:"Mão curta",curto:"MÃO CURTA",desc:'Só dá para marcar "fica" em 3 dados por vez.',custo:[.03,.03,.03,.03,.03,.04,.05,.06,.065,.07]},
-  casa:{nome:"Casa trancada",curto:"TRANCA",desc:"Uma casa da cartela fica trancada até a rodada 8.",custo:[.075,.075,.075,.08,.085,.09,.095,.105,.11,.11]},
-  pedagio:{nome:"Pedágio",curto:"PEDÁGIO",desc:"Cada casa riscada tira 10 pontos.",custo:[0,0,0,0,0,.005,.015,.035,.07,.13]},
-  seca:{nome:"Boca seca",curto:"BOCA SECA",desc:"Jogadas de boca não valem bônus nesta mesa.",custo:.015},
-  neblina:{nome:"Neblina",curto:"NEBLINA",desc:"A cartela não mostra quanto cada casa vale. Faça a conta antes de tocar.",custo:0}
-};
-var CASAS_TRANCA=["u6","u5","quadra","seq","full"];
-function trancaveis(){return CASAS_TRANCA.filter(function(id){return !S||S.scores[0][id]==null})}
-function sorteiaMald(){
-  if(R.fase<FASE_MALD)return null;
-  var ids=Object.keys(MALD).filter(function(id){
-    return id!==R.maldUlt&&!(id==="casa"&&!trancaveis().length);   // uma por mesa; não repete a da mesa anterior
-  });
-  return ids[Math.floor(Math.random()*ids.length)];
-}
-function custoMald(){if(R.mald==="casa"&&!R.maldCasa)return 0;var c=R.mald&&MALD[R.mald]?MALD[R.mald].custo:0;return typeof c==="number"?c:c[Math.max(0,R.k-kAnt()-1)]}
-function painelMald(){
-  var m=MALD[R.mald];if(!m)return;
-  var l=[m.desc];
-  if(R.mald==="casa")l.push("Casa trancada: <b>"+CATS.filter(function(c){return c.id===R.maldCasa})[0].nome+"</b>.");
-  l.push("Vencer a mesa dá uma opção a mais na caça-níquel.");
-  abrePainel("Maldição: "+m.nome,l,[{txt:"OK"}]);
-}
 function bonusPor(id){for(var i=0;i<BONUS.length;i++)if(BONUS[i].id===id)return BONUS[i];return null}
 function mistura(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
 function recalcMods(){
@@ -2502,384 +2665,6 @@ function recalcMods(){
 }
 function maxJog(){var n=MAX_JOGADAS;if(R){if(M&&M.lance)n++;if(R.chefe)n--}return n+((S&&S.extra)||0)}
 function poder(){var t=0,k=R.k-1,ini=(R.ini||[]).slice();R.relics.concat(R.itens).forEach(function(id){var j=ini.indexOf(id);if(j>=0){ini.splice(j,1);return}if(PRECO[id])t+=PRECO[id][k]});return t}
-// ajuste fino da meta por fase, vindo do teste de balanceamento: o começo era fácil demais e o chefe final era mais fácil que a fase 9
-var AJ_META=[1,1,1,1,1,1,1],META_MESA=[.73,.75,.84];   // fração do esperado de um jogador perfeito, por mesa (simrun7)   // nov/2026: início de bloco mais leve (3-4 rodadas de cartela vazia), fim de bloco mais duro
-function kAnt(){return INI_BLOCO[R.fase]?0:RODADAS[R.fase-2]}   // rodadas do bloco já jogadas antes desta fase
-function espBloco(n){return n>0?E3[n-1]+VELHA*LIN_ESP[n-1]:0}
-function calcMeta(){   // meta = total do bloco ao fim desta fase; a maldição só pesa nos pontos esperados desta fase
-  var f=META_MESA[(R.fase-1)>>1]||.7,m=f*espBloco(R.k)+TAXA*poder();
-  m-=COMP*custoMald()*(temPerso("lobo")?2+.5*nivHab("lobo"):1)*f*(espBloco(R.k)-espBloco(kAnt()));   // lobo-guará: dobro
-  m*=AJ_META[R.fase-1]||1;
-  m*=1-.02*nivel("meta");   // balcão: meta mais leve
-  return Math.max(5,Math.round(m/5)*5);
-}
-function brutoFase(){var t=total(S.scores[0])+(S.extraPts||0),f=1+((M&&M.gor)||0);return f!==1?Math.round(t*f):t}
-function pontosFase(){
-  var t=brutoFase();
-  if(R&&R.mald==="imposto"&&R.base!=null&&t>R.base)t=R.base+Math.round((t-R.base)*.85);   // maldição Imposto: só o que entra nesta fase
-  return t+(S.velha||0)+(R?R.cred:0);
-}
-function nomeCasa(c){if(!M)return c.nome;if(c.id==="u1"&&M.as>1)return c.nome+" ×"+M.as;return M.dobra[c.id]?c.nome+" ×2":c.nome}
-function seis(a){var n=0;for(var i=0;i<5;i++)if(a[i]===6)n++;return n}
-function tem666(a){   // exatamente três seis, lado a lado: dados 1-2-3, 2-3-4 ou 3-4-5
-  return seis(a)===3&&((a[0]===6&&a[1]===6&&a[2]===6)||(a[1]===6&&a[2]===6&&a[3]===6)||(a[2]===6&&a[3]===6&&a[4]===6));
-}
-
-/* o 666: três ou mais seis na mesa deixam os seis vermelhos e soltam um diabinho correndo */
-var DB_PAL={r:"#d63a2a",d:"#8f1b14",h:"#f0d8a8",w:"#fff2b0",k:"#2a0a0a",p:"#8a6a44"};
-var DB_A=["...h......h...","...hh....hh...","....hrrrrrh...","...rrrrrrrrr..","...rwkrrwkrr..","...rrrrrrrrr..","....rrkkkrr...","....rrrrrrr...","..p..rrrrr....","..p.rrrrrrr...",".pppdrrrrrr.r.","..p.rrrrrrr.rr","..p..rr.rr.r..","..p.rr...rr...","....rr....rr..","...rr......rr."];
-var DB_B=["...h......h...","...hh....hh...","....hrrrrrh...","...rrrrrrrrr..","...rwkrrwkrr..","...rrrrrrrrr..","....rrkkkrr...","....rrrrrrr...","..p..rrrrr....","..p.rrrrrrr...",".pppdrrrrrr.r.","..p.rrrrrrr.rr","..p..rrrrrr...","..p...rr.rr...","......rr.rr...","......rr..rr.."];
-function somDiabo(){toca([123,110,98,87,82],.09,.14)}
-function diabo(){
-  somDiabo();
-  if(semMovimento())return;
-  var cv=$("diabo"),mr=$("mesa").getBoundingClientRect(),dr=$("dados").getBoundingClientRect(),K=3.4,W=14,H=16,dur=2200,ant=-1;
-  var yb=dr.bottom-mr.top-H*K+6;
-  cv.style.width=W*K+"px";cv.style.height=H*K+"px";cv.style.display="block";
-  function pinta(f){var g=cv.getContext("2d");g.clearRect(0,0,W,H);(f?DB_B:DB_A).forEach(function(l,y){for(var x=0;x<l.length;x++){var c=DB_PAL[l[x]];if(c){g.fillStyle=c;g.fillRect(x,y,1,1)}}})}
-  rodaCena(dur,function(t){
-    var f=Math.floor(t/90)%2,x=Math.round((mr.width+10-(mr.width+80)*(t/dur))/4)*4,y=yb+(f?-2:0);
-    if(f!==ant){ant=f;pinta(f)}
-    cv.style.transform="translate("+x+"px,"+y+"px)";
-  },function(){cv.style.display="none"},60);
-}
-function checa666(antes){
-  if(!(tem666(S.dados)&&!tem666(antes)))return;
-  var o=centro($("dados"));clarao("#8f1b14");tremer(2);particulas(o.x,o.y,40,VERM,{v:300});
-  diabo();
-}
-
-/* run: início, fases, fim */
-function novaRun(){cancelaCena();fecharInicio();$("painel").hidden=true;escolhePerso(novaRunCom)}
-function novaRunCom(perso){try{if(arguments[0])localStorage.setItem("matraq-perso-ult",arguments[0])}catch(e){}
-  R={v:4,perso:perso||"capivara",fase:1,k:0,relics:[],itens:[],cred:0,credProx:0,alvo:0,chefe:false,rext:false,cedo:false,estado:"jogando",slot:null,hist:[],mald:null,maldAnt:null,maldCasa:null};
-  contaSt("noitadas");R.fichas=0;
-  (function(){var nb=nivel("benc"),com=BONUS.filter(function(b){return b.t==="rel"&&b.r==="c"&&R.relics.indexOf(b.id)<0});
-    for(var k=0;k<nb&&com.length;k++){var j=Math.floor(Math.random()*com.length);R.relics.push(com[j].id);com.splice(j,1)}
-    if(nivel("item")){var its=BONUS.filter(function(b){return b.t==="item"&&(b.r==="c"||b.r==="i")});R.itens.push(its[Math.floor(Math.random()*its.length)].id)}})();
-  if(R.perso==="onca"){var raras=BONUS.filter(function(b){return b.t==="rel"&&b.r==="r"});R.relics.push(raras[Math.floor(Math.random()*raras.length)].id);if(nivHab("onca")>=1){var ii=BONUS.filter(function(b){return b.t==="item"&&b.r==="i"});if(ii.length)R.itens.push(ii[Math.floor(Math.random()*ii.length)].id)}}   // onça: começa com uma bênção rara
-  recalcMods();comecaFase(true);
-}
-function marcaIni(){if(R&&!R.ini&&R.fase===1)R.ini=R.relics.concat(R.itens)}
-function comecaFase(mostra){marcaIni();
-  R.chefe=!!CHEFES[R.fase];R.k=RODADAS[R.fase-1];R.duelo=DUELOS[R.fase]?{res:null}:null;
-  var novo=!S||R.duelo||INI_BLOCO[R.fase];
-  if(novo)S=novoEstado(1,[]);
-  else{S.fim=false;S.vez=0;S.boca=false;S.guardado=[false,false,false,false,false];S.jogadas=0;S.extra=0;S.carta=null}
-  if(!R.duelo&&nivel("sorte"))S.extra=(S.extra||0)+nivel("sorte");   // balcão: copo da sorte
-  if(R.duelo){R.mald=null;R.maldCasa=null}
-  else if(INI_BLOCO[R.fase]||(R.fase>=FASE_MALD&&R.maldMesa!==etapa(R.fase).mesa)){R.maldMesa=etapa(R.fase).mesa;R.mald=sorteiaMald();if(R.mald)R.maldUlt=R.mald;var tv=trancaveis();R.maldCasa=R.mald==="casa"?tv[Math.floor(Math.random()*tv.length)]:null}   // maldição da mesa
-  R.cred=novo?R.credProx:(R.cred||0)+R.credProx;R.credProx=0;if(novo&&!R.duelo)R.cred+=3*nivel("gorj");   // balcão: couvertR.base=R.duelo?null:brutoFase();
-  var aAnt=novo?0:(R.alvo||0);R.alvo=R.duelo?0:calcMeta();R.alvoAnt=aAnt;R.inicio=R.duelo?0:pontosFase();R.rext=false;R.lingua=false;R.lingN=0;modoLing=false;R.estado=R.duelo?"duelo":"jogando";R.slot=null;
-  vendo=0;modoItem=-1;guardaInicioFase();
-  desenha();salvaRun();
-  if(mostra)abrePainelFase();
-}
-function abrePainelFase(){
-  if(R.duelo){abrePainelDuelo();return}
-  var m=R.mald&&MALD[R.mald],et=etapa(R.fase),iniMesa=!!INI_BLOCO[R.fase],l=[mapaNoite(R.fase)];
-  abrePainel("Mesa "+et.mesa,l,[{txt:iniMesa?"SENTAR NA MESA":"CONTINUAR",cb:function(){
-    faixa(iniMesa?"MESA "+et.mesa:"CONFERÊNCIA "+et.conf,iniMesa?"":"até a rodada "+R.k);tremer(1);
-    if(m&&iniMesa)setTimeout(function(){if(!R)return;faixa(m.nome.toUpperCase(),"","m");clarao("#4a0c0c");tremer(2);somDiabo()},1250);
-  }}]);
-}
-var cenaN=false;
-function cenaNoite(){   // anima a mesa vazia (X1UI.pintaVazia, no bloco do X1) enquanto a noitada está na tela
-  var c=$("cena-n");c.hidden=false;
-  if(!cenaN&&typeof X1UI!=="undefined"&&X1UI&&X1UI.pintaVazia){
-    cenaN=true;
-    (function quadro(now){if(c.hidden){cenaN=false;return}X1UI.pintaVazia(c,now/1000);requestAnimationFrame(quadro)})(performance.now());
-  }
-}
-function abrePainelDuelo(){
-  var D=DUELOS[R.fase],L=limitesDuelo(D),l=[mapaNoite(R.fase)];
-  abrePainel(R.fase>=FASES?"Chefe final: "+D.nome:R.chefe?"Chefe: "+D.nome:"Duelo: "+D.nome,l,[{txt:"COMEÇAR DUELO",cb:abrirDuelo}]);
-}
-function abrirDuelo(){
-  var D=DUELOS[R.fase];
-  X1UI.abrir({tag:"D"+(DU_ORD.indexOf(R.fase)+1),rodadas:D.rod,limites:limitesDuelo(D),look:D.look,nome:D.nome,pensa:D.pensa,forca:D.forca,erro:D.erro,podTxt:D.pod,
-    pontosEu:function(id,d,boca){var p=pontos(CATS.filter(function(c){return c.id===id})[0],d,boca);return M&&M.gor&&p>0?Math.round(p*(1+M.gor)):p},   // relíquias e gorjeta valem no duelo
-    ext:extDuelo(),
-    aoFim:fimDuelo,aoSair:function(){abrirInicio(false)}});
-}
-// tudo o que a noitada dá ao jogador, levado para o duelo: quarto lance, dados coloridos, itens, rolamento extra, combo de cores, consolação e gorjeta
-function extDuelo(){
-  return {
-    lances:3+(M&&M.lance?1:0),velha:VELHA,tampa:nivel("tampa")>0,ptsIni:5*nivel("saca"),
-    classeDado:function(i,v,lancou){var cl="";if(!M)return cl;
-      M.gem.forEach(function(x){if(x.i===i){cl+=" m-gem";if(lancou&&v===x.f)cl+=" dup"}});
-      if(M.verm===i){cl+=" m-verm";if(lancou&&v===1)cl+=" vale6"}if(M.azul===i)cl+=" m-azul";return cl},
-    extraAoAnotar:function(id,p,d){var x=0,t=[],c;
-      if(M&&M.consol&&p===0){x+=5;t.push("consolação")}
-      c=p>0?comboCores(d):0;if(c){x+=c;t.push("cores")}
-      if(x&&M&&M.gor)x=Math.round(x*(1+M.gor));
-      return {pts:x,txt:t.join(" + ")}},
-    itens:function(){return R.itens.map(function(id){var b=bonusPor(id);return {id:b.id,nome:b.nome,curto:b.curto,desc:b.desc,carta:b.carta||null,cor:RAR_COR[b.r]}})},
-    gastaItem:function(i){R.itens.splice(i,1);salvaRun()},
-    rolext:function(){return M&&M.rolext?{usado:!!R.rext}:null},
-    bencaos:function(){return R.relics.map(function(id){var b=bonusPor(id);return {nome:b.nome,desc:b.desc,cor:RAR_COR[b.r]}})},
-    usaRext:function(){R.rext=true;salvaRun()},
-    perso:function(){var id=R.perso||"capivara";return {id:id,curto:({capivara:"Calma",tamandua:"Língua",arara:"Olho vivo",lobo:"Notívago",onca:"Rainha",purim:"Faro"})[id]||"Bênçãos"}}
-  };
-}
-function fimDuelo(res){
-  if(!R)return;
-  R.duelo={res:res};R.hist.push({f:R.fase,pts:res.eu,alvo:res.ele,duelo:1});salvaRun();
-  if(res.vence&&R.fase===2)liberaMeta("capivara","Capivara");if(res.vence&&R.fase===4)liberaMeta("lobo","Lobo-guará");
-  if(res.vence){ganhaFichas(3+(res.bomba?2:0));contaSt("duelos");contaSt("fases");
-    if(nivel("garcom")&&R.itens.length<MAX_ITENS){var ic=BONUS.filter(function(b){return b.t==="item"&&b.r==="c"});if(ic.length){R.itens.push(ic[Math.floor(Math.random()*ic.length)].id);salvaRun()}}}
-  if(!res.vence)encerraRun(false,res.eu);
-  else if(R.fase>=FASES)encerraRun(true,res.eu);
-  else abrirSlot(false);
-}
-function fimDeFase(){
-  var pts=pontosFase();
-  if(!R.hist.length||R.hist[R.hist.length-1].f!==R.fase)R.hist.push({f:R.fase,pts:pts,alvo:R.alvo});
-  setTimeout(function(){
-    if(!R)return;
-    if(pts<R.alvo){encerraRun(false,pts);return}
-    if(R.fichaFase!==R.fase){R.fichaFase=R.fase;ganhaFichas(3);contaSt("fases")}
-    if(R.fase===1&&pts>=120)liberaMeta("tamandua","Tamanduá");if(nivelMaq(pts)===2)liberaMeta("arara","Arara-azul");   // mesa vencida: 3 fichas
-    if(R.fase>=FASES)encerraRun(true,pts);
-    else if(SLOT_FASES[R.fase])abrirSlot(false);
-    else passaFase(pts);
-  },600);
-}
-function passaFase(pts){
-  if(R.estado!=="passou"){var nv=Math.max(0,nivelMaq(pts));R.gorjNv=nv;R.gorjCasa=GORJ_CASA[nv]+2*nivel("gorj");R.credProx=(R.credProx||0)+R.gorjCasa}
-  R.estado="passou";salvaRun();
-  var du=DUELOS[R.fase+1],gj=R.gorjCasa||0,et=etapa(R.fase);
-  abrePainel(et.conf>=et.n?"Mesa "+et.mesa+" fechada":"Conferência "+et.conf+" ok",['<span class="pn-meta"><b>'+pts+'</b> de '+R.alvo+'</span>',
-    gj?"Gorjeta da casa: <b>+"+gj+"</b> na próxima.":"",du?"Agora: duelo com <b>"+du.nome+"</b>.":""].filter(Boolean),
-    [{txt:"CONTINUAR",cb:function(){if(!R)return;R.fase++;comecaFase(true)}}]);
-}
-var RECORDE_K="matraq-recorde-v1",BONUS_BC=100;
-function recorde(){try{return parseInt(localStorage.getItem(RECORDE_K),10)||0}catch(e){return 0}}
-function pontosEtapa(h){return h.pts+(h.pts>=h.alvo?h.pts-h.alvo:0)}   // cartela inteira + sobra (acima da meta / vantagem sobre o rival) conta em dobro
-function pontosNoite(){var t=0;if(!R)return 0;(R.hist||[]).forEach(function(h){t+=pontosEtapa(h)});return t+(R.bcBonus?BONUS_BC:0)}
-function melhor(){try{return parseInt(localStorage.getItem("matraq-melhor-v7"),10)||0}catch(e){return 0}}
-function encerraRun(venceu,pts){
-  if(!venceu&&usaSegundaChance()){somAnota(0);clarao("#4a0c0c");tremer(2);return}
-  if(venceu){ganhaFichas(10);contaSt("vitorias")}
-  var feitas=venceu?FASES:R.fase-1;
-  R.estado="fim";if(venceu)R.bcBonus=1;
-  var noite=pontosNoite(),recAnt=recorde(),novoRec=noite>recAnt;
-  try{if(novoRec)localStorage.setItem(RECORDE_K,String(noite))}catch(e){}
-  try{if(feitas>melhor())localStorage.setItem("matraq-melhor-v7",String(feitas))}catch(e){}
-  limpaRun();
-  if(venceu){somFim();clarao("#e3b341");chuva(OURO,160);setTimeout(function(){chuva(OURO,120)},500)}
-  else{somAnota(0);clarao("#4a0c0c");tremer(3)}
-  var du=R.duelo&&R.duelo.res,D=DUELOS[R.fase],novaOnca=venceu&&persoLibera("onca");
-  abrePainel(venceu?"Noitada completa!":"Noitada encerrada",[
-    novaOnca?'<b style="color:#e3b341">Onça-pintada liberada!</b>':"",
-    venceu?'<span class="pn-meta">Você venceu o <b>Black Cat</b>!</span>':
-      du?'<span class="pn-meta"><b>'+du.eu+'</b> × '+du.ele+'</span>'+(du.bomba?"A garrafa estourou na sua cara.":D.nome+" venceu."):
-      '<span class="pn-meta"><b>'+pts+'</b> de '+R.alvo+'</span>Faltaram '+(R.alvo-pts)+'.',
-    'Pontos da noite: <b style="font-size:1.35em;color:#8a1414">'+noite.toLocaleString("pt-BR")+'</b>'+(novoRec?' <b style="color:#a8560e">· Novo recorde!</b>':'<span class="pn-pouco">Recorde: '+recAnt.toLocaleString("pt-BR")+'</span>'),
-    "Chegou até: <b>"+melhorTxt(feitas)+"</b>",
-    '<b style="color:#c98a1a">+'+(R.fichas||0)+' fichas</b> <span class="pn-pouco">(total '+lerSave().fichas+')</span>'].filter(Boolean),
-    [{txt:"NOVA NOITADA",cb:novaRun},{txt:"MENU",cls:"opc",cb:function(){abrirInicio(false)}}]);
-}
-
-
-/* ---------- modo de teste (?teste no endereço) ---------- */
-var TESTE=/[?&#]teste/.test(location.search+location.hash);
-function testeFase(f){
-  try{X1UI.fechar()}catch(e){}
-  cancelaCena();fecharInicio();$("painel").hidden=true;$("slot").hidden=true;$("tst").hidden=true;
-  var rel=R?R.relics:[],it=R?R.itens:[],pr=R&&R.perso||"capivara";
-  R={v:4,perso:pr,fase:f,k:0,relics:rel,itens:it,cred:0,credProx:0,alvo:0,chefe:false,rext:false,cedo:false,estado:"jogando",slot:null,hist:[],mald:null,maldAnt:null,maldCasa:null};
-  recalcMods();S=null;comecaFase(false);
-  var ka=R.duelo?0:kAnt();
-  if(ka){   // a cartela do bloco já vem andada até esta fase, com jogadas sorteadas
-    var livres=ORDEM.filter(function(id){return id!==R.maldCasa});
-    for(var n=0;n<ka;n++){
-      var id=livres.splice(Math.floor(Math.random()*livres.length),1)[0],c=CATS.filter(function(x){return x.id===id})[0],d=[0,0,0,0,0].map(function(){return 1+Math.floor(Math.random()*6)});
-      S.scores[0][id]=pontos(c,d,false);
-    }
-    S.rod=ka;R.base=brutoFase();R.alvo=calcMeta();R.alvoAnt=Math.round(R.alvo*ka/R.k);R.inicio=pontosFase();   // aproxima a meta anterior do bloco
-  }
-  desenha();salvaRun();abrePainelFase();
-}
-function testeAbre(){
-  var h='<button type="button" id="tst-x" style="float:right">FECHAR</button><b>MODO DE TESTE</b><br><small>'+(R?"Fase "+R.fase+" · "+(R.relics.length+R.itens.length)+" bônus":"Fora da noitada")+'</small>';
-  h+='<h3>Ir para a fase</h3><div class="gr">';
-  for(var f=1;f<=FASES;f++)h+='<button type="button" data-fase="'+f+'">'+f+(DUELOS[f]?"⚔":"")+'</button>';
-  h+='</div><small>⚔ = duelo. Nas fases do meio do bloco a cartela já vem com casas sorteadas.</small>';
-  h+='<h3>Dados do próximo lance</h3><div class="gr"><input id="tst-d" inputmode="numeric" maxlength="5" placeholder="66666"><button type="button" id="tst-dok">USAR</button>'+
-     [["66666","General 6"],["11111","General 1"],["33322","Full"],["12345","Seguida"],["44441","Quadrada"],["66612","Terno 6"]].map(function(x){return '<button type="button" data-dd="'+x[0]+'">'+x[1]+'</button>'}).join("")+'</div>'+
-     '<small>Vale só para o próximo lance (na meta ou no duelo). Dados com "fica" não mudam.</small>';
-  h+='<h3>Ações</h3><div class="gr"><button type="button" data-ac="pts">+50 pontos</button><button type="button" data-ac="slot">Caça-níquel agora</button><button type="button" data-ac="vence">Vencer duelo</button><button type="button" data-ac="perde">Perder duelo</button><button type="button" data-ac="limpa">Tirar bônus</button></div>';
-  h+='<h3>Ganhar bônus</h3><div class="gr">';
-  BONUS.forEach(function(b){var tem=R&&(R.relics.indexOf(b.id)>=0);h+='<button type="button" data-bn="'+b.id+'" class="'+(tem?"on":"")+'" style="border-color:'+RAR_COR[b.r]+'">'+b.nome+'</button>'});
-  h+='</div><small>Bênçãos ficam acesas quando já estão com você. Itens vão para a barra de itens. Precisa estar numa noitada.</small>';
-  $("tst").innerHTML=h;$("tst").hidden=false;
-}
-if(TESTE){
-  document.body.insertAdjacentHTML("beforeend",'<button type="button" id="tst-bt">TESTE</button><div id="tst" hidden></div>');
-  $("tst-bt").onclick=testeAbre;
-  $("tst").addEventListener("click",function(e){
-    var b=e.target.closest("button");if(!b)return;
-    if(b.id==="tst-x"){$("tst").hidden=true;return}
-    if(b.dataset.fase){testeFase(+b.dataset.fase);return}
-    if(b.dataset.dd||b.id==="tst-dok"){
-      var v=(b.dataset.dd||$("tst-d").value).replace(/[^1-6]/g,"").slice(0,5);if(v.length<5)return;
-      window.TESTE_PROX=v.split("").map(Number);$("tst").hidden=true;return;
-    }
-    var ac=b.dataset.ac;
-    if(ac==="vence"||ac==="perde"){if(window.X1TESTE){X1TESTE[ac]();$("tst").hidden=true}return}
-    if(!R)return;
-    if(ac==="pts"){S.extraPts=(S.extraPts||0)+50;desenha();salvaRun();$("tst").hidden=true;return}
-    if(ac==="slot"){$("tst").hidden=true;$("painel").hidden=true;abrirSlot(false);return}
-    if(ac==="limpa"){R.relics=[];R.itens=[];recalcMods();desenha();salvaRun();testeAbre();return}
-    if(b.dataset.bn){var bn=bonusPor(b.dataset.bn);if(bn.t==="pts"){S.extraPts=(S.extraPts||0)+bn.v}else aplicaBonus(bn);desenha();salvaRun();testeAbre()}
-  });
-}
-
-/* ---------- modo teste: opções extras ---------- */
-if(typeof TESTE!=="undefined"&&TESTE){
-  var _tAbre=testeAbre;
-  testeAbre=function(){_tAbre();
-    var sec=function(t,itens,nota){return '<h3>'+t+'</h3><div class="gr">'+itens.map(function(x){return '<button type="button" data-t2="'+x[0]+'">'+x[1]+'</button>'}).join("")+'</div>'+(nota?'<small>'+nota+'</small>':'')};
-    var h=sec("Duelo (use durante um duelo)",[["d_quaseele","Rival quase estourando"],["d_quaseeu","Eu quase estourando"],["d_press10","+10 pressão"],["d_press30","+30 pressão"],
-      ["d_eu20","Eu +20"],["d_ele20","Rival +20"],["d_eu-20","Eu −20"],["d_ele-20","Rival −20"],["d_zera","Zerar placar"],["d_inv","Inverter placar (gira)"],
-      ["d_rod1","Rodada 1"],["d_rod5","Rodada 5"],["d_ult","Última rodada"],["d_tent","Repor tentativas"],["d_queda","Ver queda do rival"],["d_plat","Plateia toda assistindo"],
-      ["d_estele","Estourar no rival"],["d_esteu","Estourar em mim"]],"Ganhar/perder agora também estão em Ações.");
-    h+=sec("Mesa",[["m_reset","Resetar mesa"],["m_p10","+10 pontos"],["m_p100","+100 pontos"],["m_m50","−50 pontos"],["m_meta","Bater a meta agora"],["m_ouro","Ir para o ouro"],
-      ["m_rod9","Ir para a rodada 10"],["m_fim","Encerrar a mesa"],["m_tent","Repor tentativas"],["m_quina","Preencher quase tudo"]]);
-    h+=sec("Maldição",[["x_nenhuma","Sem maldição"]].concat(Object.keys(MALD).map(function(k){return ["x_"+k,MALD[k].nome]})),"Aplica na mesa atual.");
-    h+=sec("Run e personagem",[["r_nova","Nova noitada"],["r_vencer","Vencer a noitada"],["r_perder","Perder a noitada"],["r_noite500","Pontos da noite +500"],["r_rec0","Zerar recorde"],["r_rec9","Recorde 9.999"],
-      ["r_itens","Encher itens"],["r_semitens","Limpar itens"],["r_capi","Virar capivara"],["r_tama","Virar tamanduá"],["r_arara","Virar arara"],["r_lobo","Virar lobo"],["r_onca","Virar onça"]]);
-    h+=sec("Perfil e Balcão",[["s_f100","+100 fichas"],["s_f0","Zerar fichas"],["s_lib","Liberar todos personagens"],["s_trava","Travar lobo e onça"],["s_max","Balcão no máximo"],["s_zera","Balcão do zero"],["s_balcao","Abrir Balcão"]]);
-    h+=sec("Visual e som",[["v_faixa","Faixa de teste"],["v_diabo","Efeito 666"],["v_mus","Ligar/desligar música"],["v_amb","Ligar/desligar ambiente"],["v_lento","Recarregar em câmera lenta"],["v_tudo","Apagar todo o save"]]);
-    document.getElementById("tst").insertAdjacentHTML("beforeend",h);
-  };
-  document.getElementById("tst-bt").onclick=testeAbre;
-  var _x1=function(){return window.X1DBG};
-  document.addEventListener("click",function(e){
-    var b=e.target.closest&&e.target.closest("[data-t2]");if(!b)return;
-    var a=b.getAttribute("data-t2"),X=_x1(),fecha=true,msg="";
-    try{
-    if(a.indexOf("d_")===0){if(!X||!document.getElementById("x1")||document.getElementById("x1").hidden){msg="Abra um duelo primeiro.";fecha=false}else{
-      ({d_quaseele:function(){X.quase("ele")},d_quaseeu:function(){X.quase("eu")},d_press10:function(){X.pressao(10)},d_press30:function(){X.pressao(30)},
-        d_eu20:function(){X.eu(20)},d_ele20:function(){X.ele(20)},"d_eu-20":function(){X.eu(-20)},"d_ele-20":function(){X.ele(-20)},d_zera:X.zera,d_inv:X.giro,
-        d_rod1:function(){X.rodada(0)},d_rod5:function(){X.rodada(4)},d_ult:X.ultima,d_tent:X.tentativas,d_queda:X.queda,d_plat:X.plateia,
-        d_estele:function(){X.boom("ele")},d_esteu:function(){X.boom("eu")}})[a]()}}
-    else if(a.indexOf("m_")===0){if(!R||!S||R.duelo){msg="Abra uma mesa primeiro.";fecha=false}else{
-      if(a==="m_reset"){testeFase(R.fase);return}
-      if(a==="m_p10")S.extraPts=(S.extraPts||0)+10;
-      if(a==="m_p100")S.extraPts=(S.extraPts||0)+100;
-      if(a==="m_m50")S.extraPts=(S.extraPts||0)-50;
-      if(a==="m_meta")S.extraPts=(S.extraPts||0)+Math.max(0,R.alvo-pontosFase());
-      if(a==="m_ouro")S.extraPts=(S.extraPts||0)+Math.max(0,Math.ceil(R.alvo*1.6)-pontosFase());
-      if(a==="m_tent"){S.jogadas=0;}
-      if(a==="m_rod9"||a==="m_quina"){var livres=ORDEM.filter(function(id){return S.scores[0][id]==null&&id!==R.maldCasa});var deixa=a==="m_rod9"?1:2;
-        while(livres.length>deixa){var id=livres.shift(),c=CATS.filter(function(x){return x.id===id})[0],d=[0,0,0,0,0].map(function(){return 1+Math.floor(Math.random()*6)});S.scores[0][id]=pontos(c,d,false);S.rod=(S.rod||0)+1}}
-      if(a==="m_fim"){fimDeFase();document.getElementById("tst").hidden=true;return}
-      desenha();salvaRun()}}
-    else if(a.indexOf("x_")===0){if(!R||R.duelo){msg="Abra uma mesa primeiro.";fecha=false}else{var k=a.slice(2);R.mald=k==="nenhuma"?null:k;R.maldCasa=k==="casa"?trancaveis()[0]:null;recalcMods&&recalcMods();desenha();salvaRun()}}
-    else if(a.indexOf("r_")===0){
-      if(a==="r_nova"){novaRunCom(R&&R.perso||"capivara");document.getElementById("tst").hidden=true;return}
-      if(!R){msg="Comece uma noitada primeiro.";fecha=false}
-      else if(a==="r_vencer")encerraRun(true,0);
-      else if(a==="r_perder"){R.segunda=1;encerraRun(false,0)}
-      else if(a==="r_noite500"){R.hist.push({f:R.fase,pts:500,alvo:500});desenha()}
-      else if(a==="r_itens"){var its=BONUS.filter(function(x){return x.t==="item"});R.itens=its.slice(0,3).map(function(x){return x.id});desenha();salvaRun()}
-      else if(a==="r_semitens"){R.itens=[];desenha();salvaRun()}
-      else {var pid={r_capi:"capivara",r_tama:"tamandua",r_arara:"arara",r_lobo:"lobo",r_onca:"onca"}[a];if(pid){R.perso=pid;recalcMods&&recalcMods();desenha();salvaRun()}}
-      if(a==="r_rec0"||a==="r_rec9"){localStorage.setItem(RECORDE_K,a==="r_rec0"?"0":"9999");msg="Recorde alterado.";fecha=false}}
-    else if(a.indexOf("s_")===0){var d=lerSave();
-      if(a==="s_f100")d.fichas=(d.fichas||0)+100;if(a==="s_f0")d.fichas=0;
-      if(a==="s_max"){d.nv=d.nv||{};Object.keys(UPG).forEach(function(k){d.nv[k]=(UPG[k].max||UPG[k].preco&&UPG[k].preco.length)||5})}
-      if(a==="s_zera")d.nv={};
-      gravaSave(d);
-      if(a==="s_lib")localStorage.setItem("matraq-perso-v1",JSON.stringify({capivara:1,tamandua:1,arara:1,lobo:1,onca:1}));
-      if(a==="s_trava")localStorage.setItem("matraq-perso-v1",JSON.stringify({capivara:1,tamandua:1,arara:1}));
-      if(a==="s_balcao"){document.getElementById("tst").hidden=true;abreBalcao();return}
-      try{pintaPerfilInicio()}catch(_){}msg="Feito.";fecha=false}
-    else if(a.indexOf("v_")===0){
-      if(a==="v_faixa")faixa("TESTE","faixa de teste","o");
-      if(a==="v_diabo")diabo();
-      if(a==="v_mus"){var bm=document.getElementById("ini-mus");bm&&bm.click()}
-      if(a==="v_amb"){var ba=document.getElementById("ini-amb");ba&&ba.click()}
-      if(a==="v_lento"){location.href=location.pathname+"?teste&lento=3";return}
-      if(a==="v_tudo"){if(confirm("Apagar todo o save?")){Object.keys(localStorage).filter(function(k){return /^(matraq|general5)/.test(k)}).forEach(function(k){localStorage.removeItem(k)});location.reload()}return}}
-    }catch(err){msg="Erro: "+err.message;fecha=false}
-    if(msg){b.textContent=msg;setTimeout(function(){testeAbre()},1200)}
-    if(fecha)document.getElementById("tst").hidden=true;
-  },true);
-}
-/* salvar e retomar a run (localStorage) */
-function salvaRun(){if(!R)return;try{localStorage.setItem("general5-run-v2",JSON.stringify({R:R,S:S}))}catch(e){}marca("s")}
-function lerRun(){try{var d=JSON.parse(localStorage.getItem("general5-run-v2"));return d&&d.R&&d.R.v===4&&d.R.fase&&valido(d.S)?d:null}catch(e){return null}}
-function limpaRun(){try{localStorage.removeItem("general5-run-v2")}catch(e){}}
-function retomarRun(){
-  var d=lerRun();if(!d)return;
-  cancelaCena();R=d.R;S=d.S;recalcMods();modoItem=-1;vendo=0;fecharInicio();desenha();marca("s");
-  if(R.estado==="slot"&&R.slot)abrirSlot(true);
-  else if(R.estado==="duelo")abrePainelDuelo();
-  else if(R.estado==="passou")passaFase(pontosFase());
-  else if(S.fim)fimDeFase();
-}
-
-/* partida clássica salva, e qual foi a última partida em aberto (é a que o "Continuar partida" do menu oferece) */
-function marca(m){try{localStorage.setItem("general5-ultimo",m)}catch(e){}}
-function comecou(d){return d.jogadas>0||d.scores.some(function(sc){return Object.keys(sc).length>0})}
-function salvaClassico(){
-  if(R||!S)return;
-  try{
-    if(S.fim||!comecou(S))localStorage.removeItem("general5-classico-v1");
-    else{localStorage.setItem("general5-classico-v1",JSON.stringify(S));marca("c")}
-  }catch(e){}
-}
-function lerClassico(){
-  try{var d=JSON.parse(localStorage.getItem("general5-classico-v1"));return valido(d)&&Array.isArray(d.db)&&!d.fim&&!d.scores.every(completo)?d:null}catch(e){return null}
-}
-function naMemoria(){return R?(R.estado!=="fim"?"s":null):(S&&!S.fim&&comecou(S)?"c":null)}   // partida em aberto carregada agora
-// a última partida em aberto: {m:"s" ou "c", d: o que está salvo (null = só na memória)}
-function ultima(){
-  var u=null,s=lerRun(),c=lerClassico(),mem=naMemoria();
-  try{u=localStorage.getItem("general5-ultimo")}catch(e){}
-  if(s&&s.R.estado==="fim")s=null;
-  if(u==="c"&&c)return {m:"c",d:c};
-  if(u==="s"&&s)return {m:"s",d:s};
-  if(mem)return {m:mem,d:null};
-  if(s)return {m:"s",d:s};
-  if(c)return {m:"c",d:c};
-  return null;
-}
-function continuar(){
-  var u=ultima();if(!u)return;
-  if(u.m==="s"){retomarRun();return}                               // noitada: retoma do que está salvo (reabre duelo ou caça-níquel)
-  if(u.m===naMemoria()||!u.d){marca(u.m);fecharInicio();return}   // já está aberta: só fecha o menu
-  cancelaCena();R=null;recalcMods();modoItem=-1;S=u.d;if(!Array.isArray(S.nomes))S.nomes=[];vendo=S.vez;fecharInicio();desenha();marca("c");
-}
-function pintaCont(){
-  var u=ultima(),b=$("ini-cont"),t,r,d,n=0;
-  b.hidden=!u;if(!u)return;b.querySelector(".ini-txt>span").textContent=u.m==="s"?"Continuar noitada":"Continuar clássico";
-  if(u.m==="s"){r=u.m===naMemoria()?R:u.d.R;t="Noitada · "+etapaTxt(r.fase)}
-  else{
-    d=u.m===naMemoria()?S:u.d;
-    CATS.forEach(function(c){if(d.scores[d.vez][c.id]!=null)n++});
-    t="Clássico · rodada "+Math.min(n+1,CATS.length)+" de "+CATS.length+(d.jogadores>1?" · 2 jogadores":"");
-  }
-  $("ini-cont-d").textContent=t;
-}
-
-/* painel genérico (avisos, escolhas) */
-var PAINEL_TEMA="";
-function abrePainel(titulo,linhas,botoes,grade){
-  var h='<div class="regras px pn'+(PAINEL_TEMA?' '+PAINEL_TEMA:'')+'"><h2>'+titulo+'</h2>';PAINEL_TEMA="";
-  linhas.forEach(function(l){h+='<p>'+l+'</p>'});
-  h+='<div class="'+(grade?'grade':'bts')+'">';
-  botoes.forEach(function(b,k){h+='<button type="button" class="'+(b.cls||'rolar')+' px" data-k="'+k+'"'+(b.dis?' disabled':'')+'>'+b.txt+'</button>'});
-  $("painel-col").innerHTML=h+'</div></div>';
-  painelCb=botoes;$("painel").hidden=false;
-}
-$("painel").addEventListener("click",function(e){
-  var b=e.target.closest("[data-k]");if(!b||b.disabled)return;
-  var bt=painelCb[+b.getAttribute("data-k")];$("painel").hidden=true;if(bt&&bt.cb)bt.cb();
-});
 
 /* bônus, cartas e itens na mesa */
 function desenhaBonus(){
@@ -2965,6 +2750,34 @@ function escolheDado(i){
   abrePainel("Dado "+(i+1)+" vale "+v,[b.id==="i_clone"?"Copiar qual face?":b.id==="i_aj1"?"Somar ou tirar 1: qual face?":"Mudar para qual face?"],
     ops.map(function(o){return {txt:o.txt,cb:function(){mudaDado(i,o.val)}}}).concat([{txt:"CANCELAR",cls:"opc",cb:function(){modoItem=-1;desenha()}}]),true);
 }
+// segunda chance: guarda a noitada no começo de cada fase
+function guardaInicioFase(){if(!R)return;var r=Object.assign({},R);delete r.snap;R.snap=JSON.stringify({R:r,S:S})}
+function usaSegundaChance(){
+  if(!R||!R.snap||R.chanceUsada||!nivel("chance"))return false;
+  var o=JSON.parse(R.snap);R=o.R;S=o.S;R.chanceUsada=true;R.snap=null;recalcMods();guardaInicioFase();R.snap=null;
+  vendo=0;modoItem=-1;desenha();salvaRun();
+  abrePainel("Segunda chance!",["Por conta da casa: "+(R.duelo?"o duelo":"a mesa")+" recomeça."],
+    [{txt:"JOGAR DE NOVO",cb:function(){abrePainelFase()}}]);
+  return true;
+}
+
+var MAQ_PESOS=[{c:.60,i:.30,r:.09,l:.01},{c:.35,i:.40,r:.20,l:.05},{c:.15,i:.40,r:.33,l:.12}];   // bronze, prata, ouro (nov/2026: menos raras, a noitada estava fácil)
+var MAQ_NOME=["BRONZE","PRATA","OURO"],MAQ_PRATA=1.2,MAQ_OURO=1.4;
+var BAT_Z=[8,3,3,2];   // blocos da bateria: até a meta, meta→prata, prata→ouro, acima do ouro
+function zonasMaq(){var a=R.alvo,p=alvoPrata(),o=alvoOuro();return [[0,a],[a,p],[p,o],[o,Math.ceil(o*1.15)]]}
+function blocosMaq(v){   // cada zona acende proporcionalmente aos pontos dentro dela
+  var z=zonasMaq(),cor=["r","b","p","o"],h="";
+  BAT_Z.forEach(function(n,k){
+    if(k)h+='<i class="sep '+cor[k]+(v>=z[k][0]?' ok':'')+'"></i>';
+    var f=Math.max(0,Math.min(1,(v-z[k][0])/(z[k][1]-z[k][0])));
+    for(var q=0;q<n;q++)h+='<i class="'+(f*n>q+.0001?cor[k]+(k===0&&v<.8*R.alvo?" fraco":""):"")+'"></i>';
+  });
+  return h;
+}
+function rotMaq(v){return '<s class="m'+(v>=R.alvo?' ok':'')+'">meta '+R.alvo+'</s> · <s class="p'+(v>=alvoPrata()?' ok':'')+'">prata '+alvoPrata()+'</s> · <s class="o'+(v>=alvoOuro()?' ok':'')+'">ouro '+alvoOuro()+'</s>'}
+function cartMaq(){var h='',u=S.rod||0;for(var j=0;j<10;j++)h+='<i class="'+(j<u?'u':j<R.k?'a':'f')+'"></i>';return '<i class="cart" aria-hidden="true">'+h+'</i>'}   // cartela do bloco: usadas · desta fase · próximas fases
+function trilhoMaq(pf){return '<i class="bat" id="fase-bat" aria-hidden="true">'+blocosMaq(pf)+'</i>'}   // sem legenda: só os blocos
+function nivelSlot(s){return s&&s.nivel!=null?s.nivel:(s&&s.turbo?1:0)}   // raridade de cada rolo: normal / turbinada (folga >= MARGEM_TURBO)
 
 /* caça-níquel: 3 rolos, cada um para num bônus; você escolhe 1. 3 da mesma raridade (menos comum) dão uma 4ª opção, de raridade acima */
 // geometria da máquina nova (MAQ_GEO, em maq_arte.js): janelas de 28×54 px, um símbolo inteiro no centro e meio em cima e embaixo
@@ -2988,8 +2801,6 @@ function maqMetais(){var a=arguments;MAQ.met={g:[],a:[]};for(var i=0;i<3;i++){va
 function maqImg(tipo){var n=nivelSlot(R&&R.slot),im=MAQ.met&&MAQ.met[tipo][n];return im&&im.complete&&im.naturalWidth?im:(tipo==="g"?MAQ.gab:MAQ.alav)}
 function maqCarrega(a,b,c){var n=0,fim=function(){if(++n===3)MAQ.ok=true};
   [["gab",a],["alav",b],["sim",c]].forEach(function(x){var im=new Image();im.onload=fim;im.src=x[1];MAQ[x[0]]=im})}
-// caça-níquel em bronze, prata e ouro (gabinete e placa da alavanca recoloridos de maq_gabinete/maq_alavanca); gerado em /home/claude/arte
-maqMetais("assets/caca_niquel/metais_0.png?c72684a7","assets/caca_niquel/metais_1.png?e04eadc8","assets/caca_niquel/metais_2.png?8670db52","assets/caca_niquel/metais_3.png?cb11c117","assets/caca_niquel/metais_4.png?ed86e3dd","assets/caca_niquel/metais_5.png?585a0b5d");
 // figura de cada prêmio: lendária = cabeça do gato de ouro; dado colorido = dado; relíquia = amuleto; item = carta; pontos = saco de moedas
 var SIMB={dado:0,amuleto:1,carta:2,saco:3,ficha:4,gato:5,chope:6};
 function simbolo(b){return b.r==="l"?SIMB.gato:b.t==="rel"?((b.gem||b.verm||b.azul)?SIMB.dado:SIMB.amuleto):b.t==="item"?SIMB.carta:SIMB.saco}
@@ -3045,7 +2856,6 @@ function pintaSlot(t,flash){
 }
 // peças da caça-níquel (arte do ChatGPT reduzida; gerado em /home/claude/arte com maquina.py)
 var MAQ_GEO={"gab": [141, 174], "janelas": [[21, 53, 28, 54], [57, 53, 28, 54], [93, 53, 28, 54]], "lampadas": [[35, 117], [71, 117], [107, 117]], "letreiro": [71, 28], "alavanca": {"w": 26, "h": 58, "x": 134, "y": 59}, "canvas": [161, 175], "simbolos": ["dado", "amuleto", "carta", "saco", "ficha", "gato", "chope"], "S": 22};
-maqCarrega("assets/caca_niquel/maquina.png?eeaad57f","assets/caca_niquel/carrega_1.png?585a0b5d","assets/caca_niquel/carrega_2.png?4576c714");
 function paraRolo(i){   // rolo parou: a máquina treme e solta faíscas na cor da raridade
   var cv=$("sl-cv"),r=cv.getBoundingClientRect(),k=r.width/SL_W,b=SL.esc[i];
   tremer(i===2?2:1,cv);
@@ -3095,7 +2905,6 @@ function abrirSlot(retomar){
   if(s.pick){pintaSlot(99999,false);mostraSlot(false)}
 }
 function setaSlot(){var sl=$("slot"),b=$("sl-seta");b.hidden=sl.hidden||sl.scrollHeight-sl.clientHeight-sl.scrollTop<12}
-$("slot").addEventListener("scroll",setaSlot);window.addEventListener("resize",setaSlot);
 $("sl-seta").addEventListener("click",function(){$("slot").scrollTo({top:$("slot").scrollHeight,behavior:"smooth"})});
 function subSlot(){var s=R.slot;
   if(s.duelo)return "Duelo vencido: <b>"+s.pts+" × "+s.alvo+"</b>. "+(nivelSlot(s)===1?"A garrafa estourou do outro lado: <b>máquina de PRATA!</b>":"<b>Máquina de BRONZE.</b>");
@@ -3156,167 +2965,100 @@ $("sl-girar").addEventListener("click",giraSlot);
 $("sl-ok").addEventListener("click",function(){$("slot").hidden=true;R.fase++;comecaFase(true)});
 function somTick(){toca([1900],0,.02)}
 
-/* tela inicial */
-$("ini-survival").addEventListener("click",function(){
-  var d=lerRun();
-  if(d&&d.R.estado!=="fim"){
-    abrePainel("Noitada em aberto",["Já existe uma noitada salva ("+etapaTxt(d.R.fase)+"). Começar outra apaga a anterior."],
-      [{txt:"CONTINUAR NOITADA",cb:retomarRun},
-       {txt:"APAGAR E COMEÇAR",cls:"opc",cb:function(){cancelaCena();fecharInicio();novaRun()}},{txt:"VOLTAR",cls:"opc"}]);
-    return;
-  }
-  cancelaCena();fecharInicio();novaRun();
-});
-$("ini-cont").addEventListener("click",continuar);
-window.MQ={arte:function(){return PERSO_ARTE},abrirTuto:function(){abrirTuto()}};$("ini-tuton").addEventListener("click",function(){abrirTutoNoite(null)});
-/* ---- tutorial da Noitada ---- */
-var TN_K="matraq-tuto-noite-v1",tnOn=false,tnCb=null,tnSalvo=null,tnPassa=false;
-function tnCarta(b,sel){if(!b)return "";var tipo=b.t==="rel"?"Bênção":b.t==="item"?"Item de uso único":"Pontos";
-  return '<div class="res" style="--rc:'+RAR_COR[b.r]+'"><small><b>'+RAR_NOME[b.r].toUpperCase()+'</b> · '+tipo+'</small><strong>'+b.nome+'</strong><span>'+b.desc+'</span></div>'}
-function tnMapa(f){return '<div class="tn-mapa">'+mapaNoite(f)+'</div>'}
-var TUTO_N=[
-  {t:"Modo Noitada",h:function(){return tnMapa(1)+
-    '<p>Uma noite inteira na KAT4 House: <b>3 mesas</b> e <b>4 duelos</b>, até o <b>Black Cat</b>.</p>'+
-    '<p>As jogadas e a cartela são as mesmas do clássico. Aqui vão só as novidades.</p>'}},
-  {t:"Mesas: bata a meta",h:function(){return tnMapa(1)+
-    '<div class="tn-metas"><span class="br"><small>Meta</small>90</span><span class="pr"><small>Prata</small>104</span><span class="ou"><small>Ouro</small>117</span></div>'+
-    '<p>Nas mesas você joga sozinho e precisa <b>passar da meta</b> nas 10 rodadas.</p>'+
-    '<p>Foi mais longe? <b>Prata</b> e <b>ouro</b> dão prêmios melhores.</p>'}},
-  {t:"Duelos: olho na garrafa",h:function(){return tnMapa(2)+
-    '<div class="tn-garrafa" aria-hidden="true"></div>'+
-    '<p>Nos duelos, você e o rival jogam rodada a rodada. A garrafa confere a <b>diferença de pontos</b>.</p>'+
-    '<p>Passou do limite, ela <b>estoura em quem está atrás</b>. Cada rival ainda tem um poder próprio.</p>'}},
-  {t:"Caça-níquel",h:function(){return '<div class="tn-cartas">'+tnCarta(bonusPor("as3"))+tnCarta(bonusPor("i_extra"))+tnCarta(bonusPor("full25"))+'</div>'+
-    '<p>Venceu uma mesa ou um duelo? Gire o caça-níquel e <b>escolha 1 bônus</b>.</p>'+
-    '<p><b>Bênçãos</b> valem até o fim da noite. <b>Itens</b> você usa uma vez, na hora certa.</p>'}},
-  {t:"Maldições",h:function(){var m=MALD.imposto;return '<div class="tn-cartas"><div class="res" style="--rc:#d94a5a"><small><b>MALDIÇÃO</b></small><strong>'+m.nome+'</strong><span>'+m.desc+'</span></div></div>'+
-    '<p>Algumas mesas chegam com uma <b>maldição</b> que atrapalha.</p>'+
-    '<p>Vença mesmo assim e o caça-níquel dá <b>uma opção extra</b>.</p>'}},
-  {t:"Fichas e personagens",h:function(){return tnMapa(7)+
-    '<p>Cada etapa vencida rende <b>fichas</b>. Gaste no <b>Balcão</b> e na <b>Mesa de treino</b> para ficar mais forte.</p>'+
-    '<p>Cumprindo metas, você libera <b>novos personagens</b>, cada um com sua habilidade.</p>'}},
-  {t:"Boa noitada!",h:function(){return tnMapa(1)+
-    '<p>Escolha seu personagem e sente na <b>Mesa 1</b>.</p><p>Para rever, toque em <b>Tutorial da Noitada</b> em Opções.</p>'}}
-];
-function abrirTutoNoite(cb){tnCb=cb||null;tnOn=true;tnSalvo=TUTO;TUTO=TUTO_N;$("tuto").classList.add("noite");abrirTuto()}
-function fimTutoNoite(seguir){$("tuto").hidden=true;$("tuto").classList.remove("noite");TUTO=tnSalvo||TUTO;tnOn=false;try{localStorage.setItem(TN_K,"1")}catch(e){}
-  var f=tnCb;tnCb=null;if(f&&seguir)f()}
-addEventListener("click",function(e){
-  var t=e.target;if(!t.closest)return;
-  if(tnOn){if(t.closest("#tuto-pular")){e.stopPropagation();e.preventDefault();fimTutoNoite(true);return}
-    if(t.closest("#tuto-prox")&&tutoPasso>=TUTO.length-1){e.stopPropagation();e.preventDefault();fimTutoNoite(true);return}return}
-  if(t.closest("#ini-survival")&&!tnPassa){var v=null;try{v=localStorage.getItem(TN_K)}catch(x){}
-    if(!v){e.stopPropagation();e.preventDefault();abrirTutoNoite(function(){tnPassa=true;$("ini-survival").click();tnPassa=false})}}
-},true);
-
-
-// ---------- save da Noitada: perfil, fichas e Balcão do Black Cat ----------
-var SAVE_K="matraq-save-v1";
-var UPG=[
-  {id:"meta",nome:"Meta mais leve",preco:[6,10,15,20,25],desc:function(n){return n?"Metas "+(2*n)+"% menores.":"Metas 2% menores por nível."}},
-  {id:"pavio",nome:"Tampa firme",preco:[8,14,20],desc:function(n){return n?"Nos duelos, a garrafa aguenta +"+(5*n)+" pontos.":"Nos duelos, a garrafa aguenta +5 pontos por nível."}},
-  {id:"gorj",nome:"Couvert da casa",preco:[4,8,12],desc:function(n){return n?"Cada mesa começa com +"+(3*n)+" pontos.":"Cada mesa começa com +3 pontos por nível."}},
-  {id:"benc",nome:"Bênção de entrada",preco:[10,20],desc:function(n){return n===2?"Começa com 2 bênçãos comuns.":n?"Começa com 1 bênção comum (próximo nível: 2).":"Começa a noitada com 1 bênção comum (depois 2)."}},
-  {id:"item",nome:"Item no bolso",preco:[12],desc:function(){return "Começa a noitada com 1 item comum ou incomum."}},
-  {id:"chance",nome:"Segunda chance",preco:[30],desc:function(){return "Uma vez por noitada, perdeu uma mesa ou duelo? Joga de novo do começo dela."}},
-  {id:"sorte",nome:"Copo da sorte",preco:[15,30],desc:function(n){return "+"+Math.max(1,n)+" lance na 1ª rodada de cada mesa."}},
-  {id:"mao",nome:"Mão quente",preco:[8,14,22],desc:function(n){return "+"+(2*Math.max(1,n))+" pontos em Full, Seguida e Quadrada."}},
-  {id:"bocab",nome:"Boca boa",preco:[10,18],desc:function(n){return "Bônus de boca: +"+(5+3*Math.max(1,n))+" (era +5)."}},
-  {id:"sena",nome:"Sena caprichada",preco:[6,12],desc:function(n){return "+"+(3*Math.max(1,n))+" pontos ao anotar a Sena."}},
-  {id:"risco",nome:"Risco calculado",preco:[7],desc:function(){return "Riscar uma casa vale 2 pontos em vez de zero."}},
-  {id:"fregues",nome:"Freguês da casa",preco:[9,16],desc:function(n){return "Prata e ouro "+(5*Math.max(1,n))+"% mais fáceis nas mesas."}},
-  {id:"tampa",nome:"Tampa reforçada",preco:[22],desc:function(){return "Uma vez por duelo, a garrafa não estoura em você."}},
-  {id:"gelo",nome:"Gelo no balde",preco:[10,18],desc:function(n){return "Nos duelos, a garrafa aguenta "+(10*Math.max(1,n))+"% a mais."}},
-  {id:"saca",nome:"Saca-rolhas",preco:[12,20],desc:function(n){return "Cada duelo começa com você +"+(5*Math.max(1,n))+" pontos."}},
-  {id:"bolso",nome:"Bolso fundo",preco:[20],desc:function(){return "+1 espaço para itens (4 no total)."}},
-  {id:"ficha",nome:"Ficha extra na máquina",preco:[25],desc:function(){return "O caça-níquel mostra +1 opção."}},
-  {id:"garcom",nome:"Garçom amigo",preco:[24],desc:function(){return "Cada duelo vencido rende 1 item comum."}},
-  {id:"frio",nome:"Sangue frio",preco:[15],desc:function(){return "Contra os chefes, a garrafa aguenta +8 pontos."}},
-  {id:"gorjeta",nome:"Gorjeta generosa",preco:[15,25],desc:function(n){return "+"+(10*Math.max(1,n))+"% de fichas ganhas."}}];
-function lerSave(){var d=null;try{d=JSON.parse(localStorage.getItem(SAVE_K))}catch(e){}
-  d=d&&typeof d==="object"?d:{};d.v=1;d.fichas=d.fichas|0;d.nv=d.nv||{};d.st=d.st||{};
-  ["noitadas","vitorias","duelos","fases","ganhas"].forEach(function(k){d.st[k]=d.st[k]|0});
-  if(typeof d.nome!=="string")d.nome=(lerNomes()[0]||"");return d}
-function gravaSave(d){try{localStorage.setItem(SAVE_K,JSON.stringify(d))}catch(e){}}
-function nivel(id){return (lerSave().nv[id]|0)}
-function ganhaFichas(n,motivo){   // credita na hora (sair no meio da noitada não perde o que já ganhou)
-  if(!n)return;if(n>0)n=Math.round(n*(1+.1*nivel("gorjeta")));var d=lerSave();d.fichas+=n;d.st.ganhas+=n;gravaSave(d);if(R)R.fichas=(R.fichas||0)+n;
+var CHEFES={6:1,7:1};
+// jogo da velha: linhas da grade 3x3 (posições de ORDEM). VELHA = pontos por linha; LIN_ESP = linhas que um bom jogador
+// fecha em média até a rodada k (simulação com o cérebro do X1, sem mirar nas linhas)
+var VELHA=10,LINHAS=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7,9],[2,5,8],[0,4,8],[2,4,6]];   // a coluna do meio (Full, Seguida, Quadrada) também exige o General
+var LIN_ESP=[0,0,0,.001,.003,.008,.022,.047,.091,.144];   // com a regra do valor máximo (quase só a coluna do meio sai)
+// a casa só conta para a velha com o valor máximo: casa de número com os 5 dados naquela face; Full, Seguida e Quadrada valem se pontuarem
+function casaCheia(id,d,p){if(!(p>0))return false;var n=+(/^u(\d)$/.exec(id)||[])[1];return n?d.filter(function(v){return v===n}).length===5:true}
+function linhasDe(ch,ord){return LINHAS.filter(function(l){return l.every(function(k){return ch[ord[k]]})})}
+function velhaGanho(ch,id){   // linhas que a casa id acabou de fechar
+  var k=ORDEM.indexOf(id);if(k<0||!ch[id])return 0;
+  return LINHAS.filter(function(l){return l.indexOf(k)>=0&&l.every(function(j){return ch[ORDEM[j]]})}).length*VELHA;
 }
-function contaSt(k,n){var d=lerSave();d.st[k]=(d.st[k]|0)+(n||1);gravaSave(d)}
-function fichasTxt(n){return '<i></i>'+n}
-function psPerfil(){var d=lerSave();$("ps-nomej").value=d.nome;$("ps-fichas").innerHTML=fichasTxt(d.fichas)}
-$("ps-nomej").addEventListener("change",function(){var d=lerSave();d.nome=this.value.trim().slice(0,14);gravaSave(d)});
-$("ps-balcao").addEventListener("click",abreBalcao);
-function abreBalcao(){pintaBalcao();$("balcao").hidden=false;$("balcao").scrollTop=0}
-function pintaBalcao(ok){
-  var d=lerSave();$("bc-fichas").innerHTML=fichasTxt(d.fichas);
-  $("bc-lista").innerHTML=UPG.slice().sort(function(a,b){var pa=a.preco[d.nv[a.id]|0],pb=b.preco[d.nv[b.id]|0];return (pa==null?1e9:pa)-(pb==null?1e9:pb)}).map(function(u){
-    var n=d.nv[u.id]|0,max=u.preco.length,pr=u.preco[n],pips="";
-    for(var k=0;k<max;k++)pips+='<b'+(k<n?' class="on"':'')+'></b>';
-    return '<div class="bc-item'+(n>=max?' max':'')+(ok===u.id?' comprou':'')+'"><i class="bc-ic" style="background-image:var(--vt-'+u.id+')"></i><div class="bc-nome px">'+u.nome+'</div><div class="bc-desc">'+u.desc(n)+'</div><div class="bc-nv">'+pips+'</div>'+
-      (n>=max?'<button type="button" class="rolar px opc" disabled>MÁX.</button>':'<button type="button" class="rolar px" data-upg="'+u.id+'"'+(d.fichas<pr?' disabled':'')+'><i style="font-style:normal">'+pr+'</i> fichas</button>')+'</div>';
-  }).join("");
+// Modo Noitada: fases de duelo, com a bomba do X1, no lugar da meta. rod = rodadas; l0 = limite inicial da bomba (cai até 25);
+// pensa = quanto o adversário guarda casas boas para depois (0 = só pensa na rodada); forca = bônus nos pontos dele.
+// Nomes genéricos e números provisórios (a simulação de balanceamento ainda vai ajustar). O visual de cada um: rivalPinta(), no bloco do X1.
+var DUELOS={2:{look:0,nome:"Rival 1",rod:10,l0:70,pensa:0,erro:.75,forca:0,pod:""},   // 23/11/2026: dificuldade só pela inteligência (erro = jogadas de iniciante)
+            4:{look:2,nome:"Rival 2",rod:10,l0:60,pensa:1,erro:.25,forca:0,pod:"Mão leve"},
+            6:{look:1,nome:"Chefe 1",rod:10,l0:55,pensa:1,erro:.1,forca:0,pod:"Previsão"},
+            7:{look:4,nome:"Black Cat",rod:10,l0:50,pensa:1,erro:0,forca:0,pod:"Previsão · Mão leve · Tranca"}};
+function limitesDuelo(D){var out=[],i,x=(temPerso("capivara")?10+5*nivHab("capivara"):0)+5*nivel("pavio")+(CHEFES[R.fase]?8*nivel("frio"):0),g=1+.1*nivel("gelo");for(i=0;i<D.rod;i++)out.push(Math.round((Math.round((D.l0-(D.l0-25)*i/(D.rod-1))/5)*5+x)*g));return out}   // capivara: +10                          // chefe: 1 lance a menos; a meta cai na proporção do valor esperado desse lance
+function abrePainelDuelo(){
+  var D=DUELOS[R.fase],L=limitesDuelo(D),l=[mapaNoite(R.fase)];
+  abrePainel(R.fase>=FASES?"Chefe final: "+D.nome:R.chefe?"Chefe: "+D.nome:"Duelo: "+D.nome,l,[{txt:"COMEÇAR DUELO",cb:abrirDuelo}]);
 }
-$("bc-lista").addEventListener("click",function(e){
-  var b=e.target.closest("[data-upg]");if(!b||b.disabled)return;
-  var id=b.getAttribute("data-upg"),u=UPG.filter(function(x){return x.id===id})[0],d=lerSave(),n=d.nv[id]|0,pr=u.preco[n];
-  if(pr==null||d.fichas<pr)return;
-  d.fichas-=pr;d.nv[id]=n+1;gravaSave(d);somAnota(1);
-  var o=centro(b);particulas(o.x,o.y,22,["#e3b341","#fff6dc"],{v:220});pintaBalcao(id);psPerfil();
-});
-$("bc-voltar").addEventListener("click",function(){$("balcao").hidden=true;psPerfil()});
-/* mesa de treino */
-var TREINO_K="matraq-treino-v1";
-var TREINO={
-  purim:{precos:[15,25],efeito:function(n){return "Prata e ouro "+(25+10*n)+"% mais perto"}},
-  capivara:{precos:[10,18,28],efeito:function(n){return "Garrafa aguenta +"+(10+5*n)+" pontos"}},
-  tamandua:{precos:[20,35],efeito:function(n){return "Língua "+(1+n)+"× por mesa"}},
-  arara:{precos:[25],efeito:function(n){return "Caça-níquel com +"+(1+n)+" opç"+(n?"ões":"ão")}},
-  lobo:{precos:[15,25],efeito:function(n){return "Desconto da maldição "+(2+.5*n).toString().replace(".",",")+"×"}},
-  onca:{precos:[30],efeito:function(n){return n?"Bênção rara + item incomum":"Começa com 1 bênção rara"}}
-};
-function lerTreino(){try{return JSON.parse(localStorage.getItem(TREINO_K))||{}}catch(e){return {}}}
-function nivHab(id){return lerTreino()[id]|0}
-function abreTreino(){pintaTreino();$("treino").hidden=false;$("treino").scrollTop=0}
-function pintaTreino(ok){
-  var d=lerSave(),t=lerTreino();$("tr-fichas").innerHTML=fichasTxt(d.fichas);
-  $("tr-lista").innerHTML=PERSOS.map(function(p){
-    var T=TREINO[p.id],n=t[p.id]|0,max=T.precos.length,pr=T.precos[n],lib=persoLiberado(p.id),pips="";
-    for(var k=0;k<max;k++)pips+='<b class="'+(k<n?"on":"")+'"></b>';
-    var bt=!lib?'<button type="button" class="rolar px" disabled>🔒</button>':
-      n>=max?'<button type="button" class="rolar px" disabled>MÁX</button>':
-      '<button type="button" class="rolar px" data-tr="'+p.id+'"'+(d.fichas<pr?" disabled":"")+'><i style="font-style:normal">'+pr+'</i> fichas</button>';
-    return '<div class="bc-item tr-item'+(lib?"":" trava")+(ok===p.id?" ok":"")+'"><i class="tr-ic" data-p="'+p.id+'"></i>'+
-      '<div class="bc-nome px">'+(lib?p.nome+" · "+p.poder:"Bloqueado")+'</div>'+
-      '<div class="bc-desc">'+(lib?T.efeito(n)+(n<max?' <span class="tr-prox">→ '+T.efeito(n+1)+'</span>':""):"Libere o personagem para treinar.")+'</div>'+
-      '<div class="bc-nv">'+pips+'</div>'+bt+'</div>'}).join("");
-  [].forEach.call($("tr-lista").querySelectorAll(".tr-ic"),function(el){var a=PERSO_ARTE&&PERSO_ARTE[el.dataset.p];if(a&&a.b){el.style.backgroundImage="url("+a.b.src+")";el.style.backgroundSize="400% 100%"}});
+function abrirDuelo(){
+  var D=DUELOS[R.fase];
+  X1UI.abrir({tag:"D"+(DU_ORD.indexOf(R.fase)+1),rodadas:D.rod,limites:limitesDuelo(D),look:D.look,nome:D.nome,pensa:D.pensa,forca:D.forca,erro:D.erro,podTxt:D.pod,
+    pontosEu:function(id,d,boca){var p=pontos(CATS.filter(function(c){return c.id===id})[0],d,boca);return M&&M.gor&&p>0?Math.round(p*(1+M.gor)):p},   // relíquias e gorjeta valem no duelo
+    ext:extDuelo(),
+    aoFim:fimDuelo,aoSair:function(){abrirInicio(false)}});
 }
-$("tr-lista").addEventListener("click",function(e){
-  var b=e.target.closest("[data-tr]");if(!b||b.disabled)return;
-  var id=b.dataset.tr,T=TREINO[id],t=lerTreino(),n=t[id]|0,pr=T.precos[n],d=lerSave();if(pr==null||d.fichas<pr)return;
-  d.fichas-=pr;gravaSave(d);t[id]=n+1;try{localStorage.setItem(TREINO_K,JSON.stringify(t))}catch(x){}
-  somFica(true);pintaTreino(id);psPerfil();
-});
-$("tr-voltar").addEventListener("click",function(){$("treino").hidden=true;psPerfil()});
-$("ps-treino").addEventListener("click",abreTreino);
+// tudo o que a noitada dá ao jogador, levado para o duelo: quarto lance, dados coloridos, itens, rolamento extra, combo de cores, consolação e gorjeta
+function extDuelo(){
+  return {
+    lances:3+(M&&M.lance?1:0),velha:VELHA,tampa:nivel("tampa")>0,ptsIni:5*nivel("saca"),
+    classeDado:function(i,v,lancou){var cl="";if(!M)return cl;
+      M.gem.forEach(function(x){if(x.i===i){cl+=" m-gem";if(lancou&&v===x.f)cl+=" dup"}});
+      if(M.verm===i){cl+=" m-verm";if(lancou&&v===1)cl+=" vale6"}if(M.azul===i)cl+=" m-azul";return cl},
+    extraAoAnotar:function(id,p,d){var x=0,t=[],c;
+      if(M&&M.consol&&p===0){x+=5;t.push("consolação")}
+      c=p>0?comboCores(d):0;if(c){x+=c;t.push("cores")}
+      if(x&&M&&M.gor)x=Math.round(x*(1+M.gor));
+      return {pts:x,txt:t.join(" + ")}},
+    itens:function(){return R.itens.map(function(id){var b=bonusPor(id);return {id:b.id,nome:b.nome,curto:b.curto,desc:b.desc,carta:b.carta||null,cor:RAR_COR[b.r]}})},
+    gastaItem:function(i){R.itens.splice(i,1);salvaRun()},
+    rolext:function(){return M&&M.rolext?{usado:!!R.rext}:null},
+    bencaos:function(){return R.relics.map(function(id){var b=bonusPor(id);return {nome:b.nome,desc:b.desc,cor:RAR_COR[b.r]}})},
+    usaRext:function(){R.rext=true;salvaRun()},
+    perso:function(){var id=R.perso||"capivara";return {id:id,curto:({capivara:"Calma",tamandua:"Língua",arara:"Olho vivo",lobo:"Notívago",onca:"Rainha",purim:"Faro"})[id]||"Bênçãos"}}
+  };
+}
+function fimDuelo(res){
+  if(!R)return;
+  R.duelo={res:res};R.hist.push({f:R.fase,pts:res.eu,alvo:res.ele,duelo:1});salvaRun();
+  if(res.vence&&R.fase===2)liberaMeta("capivara","Capivara");if(res.vence&&R.fase===4)liberaMeta("lobo","Lobo-guará");
+  if(res.vence){ganhaFichas(3+(res.bomba?2:0));contaSt("duelos");contaSt("fases");
+    if(nivel("garcom")&&R.itens.length<MAX_ITENS){var ic=BONUS.filter(function(b){return b.t==="item"&&b.r==="c"});if(ic.length){R.itens.push(ic[Math.floor(Math.random()*ic.length)].id);salvaRun()}}}
+  if(!res.vence)encerraRun(false,res.eu);
+  else if(R.fase>=FASES)encerraRun(true,res.eu);
+  else abrirSlot(false);
+}
 
 // ---------- noitada em mesas: nomes das etapas ----------
 var DU_ORD=[2,4,6,7];
-function etapa(f){
-  if(DUELOS[f]){var j=DU_ORD.indexOf(f);return {duelo:true,j:j+1,nome:DUELOS[f].nome,curto:DUELOS[f].nome}}
-  var m=(f+1)>>1;return {duelo:false,mesa:m,conf:1,n:1,curto:"Mesa "+m};
-}
-function etapaTxt(f){var e=etapa(f);return e.duelo?"Duelo com "+e.nome:"Mesa "+e.mesa}
-function melhorTxt(feitas){if(feitas>=FASES)return "noitada vencida";var e=etapa(feitas+1);return e.duelo?"duelo com "+e.nome:"Mesa "+e.mesa}
-function mapaNoite(f){   // as 7 paradas com ícones (arte em ui_arte.json, CSS do patch_ui)
-  var paradas=[{f:[1],t:"Mesa 1",ic:"mesa1"},{f:[2],t:DUELOS[2].nome,ic:"duelo1"},{f:[3],t:"Mesa 2",ic:"mesa2"},{f:[4],t:DUELOS[4].nome,ic:"duelo2"},{f:[5],t:"Mesa 3",ic:"mesa3"},{f:[6],t:DUELOS[6].nome,ic:"chefe"},{f:[7],t:DUELOS[7].nome,ic:"gato"}];
-  return '<span class="mapa" role="img" aria-label="Mapa da noitada">'+paradas.map(function(p,k){var ag=p.f.indexOf(f)>=0,ok=p.f[p.f.length-1]<f;
-    return (k?'<b class="mp-seta"></b>':'')+'<i class="mp'+(ag?' ag':ok?' ok':'')+'" title="'+p.t+'" style="background-image:var(--mp-'+p.ic+')"></i>'}).join("")+'</span>';
+
+function seis(a){var n=0;for(var i=0;i<5;i++)if(a[i]===6)n++;return n}
+function tem666(a){   // exatamente três seis, lado a lado: dados 1-2-3, 2-3-4 ou 3-4-5
+  return seis(a)===3&&((a[0]===6&&a[1]===6&&a[2]===6)||(a[1]===6&&a[2]===6&&a[3]===6)||(a[2]===6&&a[3]===6&&a[4]===6));
 }
 
-var MALD_CURTO={imposto:"−15% nos pontos",mao3:"“fica” em só 3 dados",casa:"casa trancada até a rodada 8",pedagio:"casa riscada: −10",seca:"boca sem bônus",neblina:"cartela sem os valores"};
-function linhaMald(m,id){var t=MALD_CURTO[id]||m.desc;if(id==="casa"&&R.maldCasa)t=CATS.filter(function(c){return c.id===R.maldCasa})[0].nome+" trancada até a rodada 8";return '<span class="pn-mald">'+m.curto+'</span> '+t}
+/* o 666: três ou mais seis na mesa deixam os seis vermelhos e soltam um diabinho correndo */
+var DB_PAL={r:"#d63a2a",d:"#8f1b14",h:"#f0d8a8",w:"#fff2b0",k:"#2a0a0a",p:"#8a6a44"};
+var DB_A=["...h......h...","...hh....hh...","....hrrrrrh...","...rrrrrrrrr..","...rwkrrwkrr..","...rrrrrrrrr..","....rrkkkrr...","....rrrrrrr...","..p..rrrrr....","..p.rrrrrrr...",".pppdrrrrrr.r.","..p.rrrrrrr.rr","..p..rr.rr.r..","..p.rr...rr...","....rr....rr..","...rr......rr."];
+var DB_B=["...h......h...","...hh....hh...","....hrrrrrh...","...rrrrrrrrr..","...rwkrrwkrr..","...rrrrrrrrr..","....rrkkkrr...","....rrrrrrr...","..p..rrrrr....","..p.rrrrrrr...",".pppdrrrrrr.r.","..p.rrrrrrr.rr","..p..rrrrrr...","..p...rr.rr...","......rr.rr...","......rr..rr.."];
+function somDiabo(){toca([123,110,98,87,82],.09,.14)}
+function diabo(){
+  somDiabo();
+  if(semMovimento())return;
+  var cv=$("diabo"),mr=$("mesa").getBoundingClientRect(),dr=$("dados").getBoundingClientRect(),K=3.4,W=14,H=16,dur=2200,ant=-1;
+  var yb=dr.bottom-mr.top-H*K+6;
+  cv.style.width=W*K+"px";cv.style.height=H*K+"px";cv.style.display="block";
+  function pinta(f){var g=cv.getContext("2d");g.clearRect(0,0,W,H);(f?DB_B:DB_A).forEach(function(l,y){for(var x=0;x<l.length;x++){var c=DB_PAL[l[x]];if(c){g.fillStyle=c;g.fillRect(x,y,1,1)}}})}
+  rodaCena(dur,function(t){
+    var f=Math.floor(t/90)%2,x=Math.round((mr.width+10-(mr.width+80)*(t/dur))/4)*4,y=yb+(f?-2:0);
+    if(f!==ant){ant=f;pinta(f)}
+    cv.style.transform="translate("+x+"px,"+y+"px)";
+  },function(){cv.style.display="none"},60);
+}
+function checa666(antes){
+  if(!(tem666(S.dados)&&!tem666(antes)))return;
+  var o=centro($("dados"));clarao("#8f1b14");tremer(2);particulas(o.x,o.y,40,VERM,{v:300});
+  diabo();
+}
+
 
 // ---------- versão de PC: painel da noitada e atalhos ----------
 function pintaLadoPC(){
@@ -3331,12 +3073,9 @@ function pintaLadoPC(){
     '<div><b>Bênçãos</b></div><div class="lp-ben">'+(ben||'<small>Nenhuma ainda.</small>')+'</div><small>Atalhos: Espaço joga · 1 a 5 guardam os dados.</small>';
   if(pp&&PERSO_ARTE[R.perso]){var c=$("lp-corpo"),w=psFundo(c,PERSO_ARTE[R.perso].c,0,2,150);c.style.width=Math.round(w)+"px"}
 }
-(function(){var d0=desenha;desenha=function(){var r=d0.apply(this,arguments);try{pintaLadoPC()}catch(e){}return r}})();
-window.addEventListener("resize",function(){try{pintaLadoPC()}catch(e){}});
 // ---------- quadro fixo: pontos acumulados da noitada (mesas + duelos + chefes), nunca zera na run ----------
 // fica DENTRO da página (ao lado da cena), então qualquer janela por cima o cobre naturalmente
 var HUD_CSS=".pt-noite{position:absolute;z-index:3;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;border-style:solid;border-width:8px;border-image:url(assets/ui/quadro_noite.png?bc25bbda) 14 fill/8px stretch;padding:0 4px 1px;min-width:104px;line-height:1;font-family:\"PixB\",\"JerseyG\",sans-serif}.pt-noite[hidden]{display:none!important}.pt-noite .ptn-l{font-size:12px;letter-spacing:1px;color:#f0b937;white-space:nowrap}.pt-noite .ptn-row{display:flex;align-items:center;gap:6px}.pt-noite .ptn-row i{width:15px;height:18px;background:center/contain no-repeat}.pt-noite .ptn-row i.e{background-image:url(assets/ui/cartela_icone.png?e5d88a6a)}.pt-noite .ptn-row i.d{background-image:url(assets/ui/cartela_icone_2.png?8ce388a4)}.pt-noite b{font-weight:400;font-size:26px;color:#fff2d6;text-shadow:2px 2px 0 #000;min-width:1ch;text-align:center}.pt-noite em{position:absolute;right:2px;top:-8px;font-style:normal;font-size:24px;color:#ffd75a;text-shadow:2px 2px 0 #000;opacity:0}.pt-noite em.on{animation:ptnMais 1.4s ease-out}.pt-noite.pulsa{animation:ptnPulsa .5s ease-out}@keyframes ptnMais{0%{opacity:0;transform:translateY(6px)}15%{opacity:1}100%{opacity:0;transform:translateY(-26px)}}@keyframes ptnPulsa{0%{transform:scale(1)}40%{transform:scale(1.1)}100%{transform:scale(1)}}.pt-bonus{position:absolute;z-index:3;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;border-style:solid;border-width:6px;border-image:url(assets/ui/quadro_noite.png?bc25bbda) 14 fill/6px stretch;padding:0 3px 1px;min-width:46px;line-height:1;font-family:\"PixB\",\"JerseyG\",sans-serif;background:none;color:inherit}.pt-bonus[hidden]{display:none!important}.pt-bonus span{font-size:15px;letter-spacing:1px;color:#f0b937;padding:3px 2px}.pt-bonus b{font-weight:400;font-size:18px;color:#fff2d6;text-shadow:1px 1px 0 #000}.pt-bonus:active{transform:translateY(1px);filter:brightness(1.2)}@media (min-width:960px) and (min-aspect-ratio:4/3){.pt-bonus{min-width:70px;border-width:8px}.pt-bonus span{font-size:20px}.pt-bonus b{font-size:26px}}.pt-mald{position:absolute;z-index:4;cursor:pointer;font-family:\"PixB\",\"JerseyG\",sans-serif;line-height:1;background:linear-gradient(#4a0a0a,#1e0303);border:2px solid #ff3a2a;box-shadow:0 0 0 1px #000,0 0 10px rgba(255,58,42,.8);padding:3px 8px 4px;text-align:center;color:inherit;animation:maldPulsa 1.6s ease-in-out infinite}.pt-mald[hidden]{display:none!important}.pt-mald span{display:block;font-size:10px;letter-spacing:2px;color:#ffb4a4}.pt-mald b{display:block;font-weight:400;font-size:17px;color:#fff;text-shadow:0 0 5px #ff3a2a}body.maldita::after{content:\"\";position:fixed;inset:0;pointer-events:none;z-index:40;box-shadow:inset 0 0 0 3px rgba(255,58,42,.85),inset 0 0 40px 8px rgba(255,58,42,.3);animation:maldBorda 1.6s ease-in-out infinite}@keyframes maldPulsa{50%{box-shadow:0 0 0 1px #000,0 0 18px 4px rgba(255,58,42,1);filter:brightness(1.25)}}@keyframes maldBorda{0%,100%{opacity:.55}50%{opacity:1}}@media (min-width:960px) and (min-aspect-ratio:4/3){.pt-mald span{font-size:13px}.pt-mald b{font-size:24px}}@media (min-width:960px) and (min-aspect-ratio:4/3){.pt-noite{min-width:150px;border-width:11px}.pt-noite .ptn-l{font-size:16px}.pt-noite b{font-size:38px}.pt-noite .ptn-row i{width:22px;height:26px}}";
-var HUDN={els:[],mostra:0,alvo:0,anim:0,run:undefined};
 function hudCria(raiz,cena){
   var pai=cena.parentNode,el=pai.querySelector(":scope>.pt-noite");if(el)return el;
   if(!raiz.querySelector("style[data-ptn]")){var st=document.createElement("style");st.setAttribute("data-ptn","1");st.textContent=HUD_CSS;(raiz===document?document.head:raiz).appendChild(st)}
@@ -3376,20 +3115,478 @@ function hudNoite(){
     else{HUDN.mostra=v;pinta(v)}}
   HUDN.run=R;
 }
-setInterval(function(){try{hudNoite()}catch(e){}},250);
 
-document.addEventListener("keydown",function(e){
-  if(e.ctrlKey||e.metaKey||e.altKey)return;var t=e.target;if(t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"))return;
-  var x1=document.getElementById("x1");if(x1&&!x1.hidden)return;   // o duelo tem os atalhos dele
-  var pn=$("painel");if(pn&&!pn.hidden){if(e.key===" "||e.key==="Enter"){var b=pn.querySelector("button[data-k='0']");if(b){e.preventDefault();b.click()}}return}
-  if(!$("inicio").hidden||!$("perso").hidden||!$("balcao").hidden)return;
-  if(e.key===" "||e.key==="Enter"){var r=$("btn-rolar");if(r&&!r.disabled){e.preventDefault();r.click()}return}
-  var n="12345".indexOf(e.key);if(n>=0){var dd=$("dados").children[n];if(dd){e.preventDefault();dd.click()}}
+function lerRecorde(){try{return parseInt(localStorage.getItem("general5-recorde-v4"),10)||0}catch(e){return 0}}
+function gravarRecorde(v){try{localStorage.setItem("general5-recorde-v4",String(v))}catch(e){}}
+var RECORDE_K="matraq-recorde-v1",BONUS_BC=100;
+function recorde(){try{return parseInt(localStorage.getItem(RECORDE_K),10)||0}catch(e){return 0}}
+function melhor(){try{return parseInt(localStorage.getItem("matraq-melhor-v7"),10)||0}catch(e){return 0}}
+/* salvar e retomar a run (localStorage) */
+function salvaRun(){if(!R)return;try{localStorage.setItem("general5-run-v2",JSON.stringify({R:R,S:S}))}catch(e){}marca("s")}
+function lerRun(){try{var d=JSON.parse(localStorage.getItem("general5-run-v2"));return d&&d.R&&d.R.v===4&&d.R.fase&&valido(d.S)?d:null}catch(e){return null}}
+function limpaRun(){try{localStorage.removeItem("general5-run-v2")}catch(e){}}
+function retomarRun(){
+  var d=lerRun();if(!d)return;
+  cancelaCena();R=d.R;S=d.S;recalcMods();modoItem=-1;vendo=0;fecharInicio();desenha();marca("s");
+  if(R.estado==="slot"&&R.slot)abrirSlot(true);
+  else if(R.estado==="duelo")abrePainelDuelo();
+  else if(R.estado==="passou")passaFase(pontosFase());
+  else if(S.fim)fimDeFase();
+}
+
+/* partida clássica salva, e qual foi a última partida em aberto (é a que o "Continuar partida" do menu oferece) */
+function marca(m){try{localStorage.setItem("general5-ultimo",m)}catch(e){}}
+function comecou(d){return d.jogadas>0||d.scores.some(function(sc){return Object.keys(sc).length>0})}
+function salvaClassico(){
+  if(R||!S)return;
+  try{
+    if(S.fim||!comecou(S))localStorage.removeItem("general5-classico-v1");
+    else{localStorage.setItem("general5-classico-v1",JSON.stringify(S));marca("c")}
+  }catch(e){}
+}
+function lerClassico(){
+  try{var d=JSON.parse(localStorage.getItem("general5-classico-v1"));return valido(d)&&Array.isArray(d.db)&&!d.fim&&!d.scores.every(completo)?d:null}catch(e){return null}
+}
+function naMemoria(){return R?(R.estado!=="fim"?"s":null):(S&&!S.fim&&comecou(S)?"c":null)}   // partida em aberto carregada agora
+// a última partida em aberto: {m:"s" ou "c", d: o que está salvo (null = só na memória)}
+function ultima(){
+  var u=null,s=lerRun(),c=lerClassico(),mem=naMemoria();
+  try{u=localStorage.getItem("general5-ultimo")}catch(e){}
+  if(s&&s.R.estado==="fim")s=null;
+  if(u==="c"&&c)return {m:"c",d:c};
+  if(u==="s"&&s)return {m:"s",d:s};
+  if(mem)return {m:mem,d:null};
+  if(s)return {m:"s",d:s};
+  if(c)return {m:"c",d:c};
+  return null;
+}
+function continuar(){
+  var u=ultima();if(!u)return;
+  if(u.m==="s"){retomarRun();return}                               // noitada: retoma do que está salvo (reabre duelo ou caça-níquel)
+  if(u.m===naMemoria()||!u.d){marca(u.m);fecharInicio();return}   // já está aberta: só fecha o menu
+  cancelaCena();R=null;recalcMods();modoItem=-1;S=u.d;if(!Array.isArray(S.nomes))S.nomes=[];vendo=S.vez;fecharInicio();desenha();marca("c");
+}
+function pintaCont(){
+  var u=ultima(),b=$("ini-cont"),t,r,d,n=0;
+  b.hidden=!u;if(!u)return;b.querySelector(".ini-txt>span").textContent=u.m==="s"?"Continuar noitada":"Continuar clássico";
+  if(u.m==="s"){r=u.m===naMemoria()?R:u.d.R;t="Noitada · "+etapaTxt(r.fase)}
+  else{
+    d=u.m===naMemoria()?S:u.d;
+    CATS.forEach(function(c){if(d.scores[d.vez][c.id]!=null)n++});
+    t="Clássico · rodada "+Math.min(n+1,CATS.length)+" de "+CATS.length+(d.jogadores>1?" · 2 jogadores":"");
+  }
+  $("ini-cont-d").textContent=t;
+}
+$("slot").addEventListener("scroll",setaSlot);
+
+/* tela inicial */
+$("ini-survival").addEventListener("click",function(){
+  var d=lerRun();
+  if(d&&d.R.estado!=="fim"){
+    abrePainel("Noitada em aberto",["Já existe uma noitada salva ("+etapaTxt(d.R.fase)+"). Começar outra apaga a anterior."],
+      [{txt:"CONTINUAR NOITADA",cb:retomarRun},
+       {txt:"APAGAR E COMEÇAR",cls:"opc",cb:function(){cancelaCena();fecharInicio();novaRun()}},{txt:"VOLTAR",cls:"opc"}]);
+    return;
+  }
+  cancelaCena();fecharInicio();novaRun();
 });
+$("ini-cont").addEventListener("click",continuar);$("ini-tuton").addEventListener("click",function(){abrirTutoNoite(null)});
+
+
+
+// ---------- save da Noitada: perfil, fichas e Balcão do Black Cat ----------
+var SAVE_K="matraq-save-v1";
+var UPG=[
+  {id:"meta",nome:"Meta mais leve",preco:[6,10,15,20,25],desc:function(n){return n?"Metas "+(2*n)+"% menores.":"Metas 2% menores por nível."}},
+  {id:"pavio",nome:"Tampa firme",preco:[8,14,20],desc:function(n){return n?"Nos duelos, a garrafa aguenta +"+(5*n)+" pontos.":"Nos duelos, a garrafa aguenta +5 pontos por nível."}},
+  {id:"gorj",nome:"Couvert da casa",preco:[4,8,12],desc:function(n){return n?"Cada mesa começa com +"+(3*n)+" pontos.":"Cada mesa começa com +3 pontos por nível."}},
+  {id:"benc",nome:"Bênção de entrada",preco:[10,20],desc:function(n){return n===2?"Começa com 2 bênçãos comuns.":n?"Começa com 1 bênção comum (próximo nível: 2).":"Começa a noitada com 1 bênção comum (depois 2)."}},
+  {id:"item",nome:"Item no bolso",preco:[12],desc:function(){return "Começa a noitada com 1 item comum ou incomum."}},
+  {id:"chance",nome:"Segunda chance",preco:[30],desc:function(){return "Uma vez por noitada, perdeu uma mesa ou duelo? Joga de novo do começo dela."}},
+  {id:"sorte",nome:"Copo da sorte",preco:[15,30],desc:function(n){return "+"+Math.max(1,n)+" lance na 1ª rodada de cada mesa."}},
+  {id:"mao",nome:"Mão quente",preco:[8,14,22],desc:function(n){return "+"+(2*Math.max(1,n))+" pontos em Full, Seguida e Quadrada."}},
+  {id:"bocab",nome:"Boca boa",preco:[10,18],desc:function(n){return "Bônus de boca: +"+(5+3*Math.max(1,n))+" (era +5)."}},
+  {id:"sena",nome:"Sena caprichada",preco:[6,12],desc:function(n){return "+"+(3*Math.max(1,n))+" pontos ao anotar a Sena."}},
+  {id:"risco",nome:"Risco calculado",preco:[7],desc:function(){return "Riscar uma casa vale 2 pontos em vez de zero."}},
+  {id:"fregues",nome:"Freguês da casa",preco:[9,16],desc:function(n){return "Prata e ouro "+(5*Math.max(1,n))+"% mais fáceis nas mesas."}},
+  {id:"tampa",nome:"Tampa reforçada",preco:[22],desc:function(){return "Uma vez por duelo, a garrafa não estoura em você."}},
+  {id:"gelo",nome:"Gelo no balde",preco:[10,18],desc:function(n){return "Nos duelos, a garrafa aguenta "+(10*Math.max(1,n))+"% a mais."}},
+  {id:"saca",nome:"Saca-rolhas",preco:[12,20],desc:function(n){return "Cada duelo começa com você +"+(5*Math.max(1,n))+" pontos."}},
+  {id:"bolso",nome:"Bolso fundo",preco:[20],desc:function(){return "+1 espaço para itens (4 no total)."}},
+  {id:"ficha",nome:"Ficha extra na máquina",preco:[25],desc:function(){return "O caça-níquel mostra +1 opção."}},
+  {id:"garcom",nome:"Garçom amigo",preco:[24],desc:function(){return "Cada duelo vencido rende 1 item comum."}},
+  {id:"frio",nome:"Sangue frio",preco:[15],desc:function(){return "Contra os chefes, a garrafa aguenta +8 pontos."}},
+  {id:"gorjeta",nome:"Gorjeta generosa",preco:[15,25],desc:function(n){return "+"+(10*Math.max(1,n))+"% de fichas ganhas."}}];
+function lerSave(){var d=null;try{d=JSON.parse(localStorage.getItem(SAVE_K))}catch(e){}
+  d=d&&typeof d==="object"?d:{};d.v=1;d.fichas=d.fichas|0;d.nv=d.nv||{};d.st=d.st||{};
+  ["noitadas","vitorias","duelos","fases","ganhas"].forEach(function(k){d.st[k]=d.st[k]|0});
+  if(typeof d.nome!=="string")d.nome=(lerNomes()[0]||"");return d}
+function gravaSave(d){try{localStorage.setItem(SAVE_K,JSON.stringify(d))}catch(e){}}
+function nivel(id){return (lerSave().nv[id]|0)}
+function ganhaFichas(n,motivo){   // credita na hora (sair no meio da noitada não perde o que já ganhou)
+  if(!n)return;if(n>0)n=Math.round(n*(1+.1*nivel("gorjeta")));var d=lerSave();d.fichas+=n;d.st.ganhas+=n;gravaSave(d);if(R)R.fichas=(R.fichas||0)+n;
+}
+function contaSt(k,n){var d=lerSave();d.st[k]=(d.st[k]|0)+(n||1);gravaSave(d)}
+function fichasTxt(n){return '<i></i>'+n}
+$("ps-nomej").addEventListener("change",function(){var d=lerSave();d.nome=this.value.trim().slice(0,14);gravaSave(d)});
+$("ps-balcao").addEventListener("click",abreBalcao);
+function abreBalcao(){pintaBalcao();$("balcao").hidden=false;$("balcao").scrollTop=0}
+function pintaBalcao(ok){
+  var d=lerSave();$("bc-fichas").innerHTML=fichasTxt(d.fichas);
+  $("bc-lista").innerHTML=UPG.slice().sort(function(a,b){var pa=a.preco[d.nv[a.id]|0],pb=b.preco[d.nv[b.id]|0];return (pa==null?1e9:pa)-(pb==null?1e9:pb)}).map(function(u){
+    var n=d.nv[u.id]|0,max=u.preco.length,pr=u.preco[n],pips="";
+    for(var k=0;k<max;k++)pips+='<b'+(k<n?' class="on"':'')+'></b>';
+    return '<div class="bc-item'+(n>=max?' max':'')+(ok===u.id?' comprou':'')+'"><i class="bc-ic" style="background-image:var(--vt-'+u.id+')"></i><div class="bc-nome px">'+u.nome+'</div><div class="bc-desc">'+u.desc(n)+'</div><div class="bc-nv">'+pips+'</div>'+
+      (n>=max?'<button type="button" class="rolar px opc" disabled>MÁX.</button>':'<button type="button" class="rolar px" data-upg="'+u.id+'"'+(d.fichas<pr?' disabled':'')+'><i style="font-style:normal">'+pr+'</i> fichas</button>')+'</div>';
+  }).join("");
+}
+$("bc-lista").addEventListener("click",function(e){
+  var b=e.target.closest("[data-upg]");if(!b||b.disabled)return;
+  var id=b.getAttribute("data-upg"),u=UPG.filter(function(x){return x.id===id})[0],d=lerSave(),n=d.nv[id]|0,pr=u.preco[n];
+  if(pr==null||d.fichas<pr)return;
+  d.fichas-=pr;d.nv[id]=n+1;gravaSave(d);somAnota(1);
+  var o=centro(b);particulas(o.x,o.y,22,["#e3b341","#fff6dc"],{v:220});pintaBalcao(id);psPerfil();
+});
+$("bc-voltar").addEventListener("click",function(){$("balcao").hidden=true;psPerfil()});
+
+/* mesa de treino */
+var TREINO_K="matraq-treino-v1";
+var TREINO={
+  purim:{precos:[15,25],efeito:function(n){return "Prata e ouro "+(25+10*n)+"% mais perto"}},
+  capivara:{precos:[10,18,28],efeito:function(n){return "Garrafa aguenta +"+(10+5*n)+" pontos"}},
+  tamandua:{precos:[20,35],efeito:function(n){return "Língua "+(1+n)+"× por mesa"}},
+  arara:{precos:[25],efeito:function(n){return "Caça-níquel com +"+(1+n)+" opç"+(n?"ões":"ão")}},
+  lobo:{precos:[15,25],efeito:function(n){return "Desconto da maldição "+(2+.5*n).toString().replace(".",",")+"×"}},
+  onca:{precos:[30],efeito:function(n){return n?"Bênção rara + item incomum":"Começa com 1 bênção rara"}}
+};
+function lerTreino(){try{return JSON.parse(localStorage.getItem(TREINO_K))||{}}catch(e){return {}}}
+function nivHab(id){return lerTreino()[id]|0}
+function abreTreino(){pintaTreino();$("treino").hidden=false;$("treino").scrollTop=0}
+function pintaTreino(ok){
+  var d=lerSave(),t=lerTreino();$("tr-fichas").innerHTML=fichasTxt(d.fichas);
+  $("tr-lista").innerHTML=PERSOS.map(function(p){
+    var T=TREINO[p.id],n=t[p.id]|0,max=T.precos.length,pr=T.precos[n],lib=persoLiberado(p.id),pips="";
+    for(var k=0;k<max;k++)pips+='<b class="'+(k<n?"on":"")+'"></b>';
+    var bt=!lib?'<button type="button" class="rolar px" disabled>🔒</button>':
+      n>=max?'<button type="button" class="rolar px" disabled>MÁX</button>':
+      '<button type="button" class="rolar px" data-tr="'+p.id+'"'+(d.fichas<pr?" disabled":"")+'><i style="font-style:normal">'+pr+'</i> fichas</button>';
+    return '<div class="bc-item tr-item'+(lib?"":" trava")+(ok===p.id?" ok":"")+'"><i class="tr-ic" data-p="'+p.id+'"></i>'+
+      '<div class="bc-nome px">'+(lib?p.nome+" · "+p.poder:"Bloqueado")+'</div>'+
+      '<div class="bc-desc">'+(lib?T.efeito(n)+(n<max?' <span class="tr-prox">→ '+T.efeito(n+1)+'</span>':""):"Libere o personagem para treinar.")+'</div>'+
+      '<div class="bc-nv">'+pips+'</div>'+bt+'</div>'}).join("");
+  [].forEach.call($("tr-lista").querySelectorAll(".tr-ic"),function(el){var a=PERSO_ARTE&&PERSO_ARTE[el.dataset.p];if(a&&a.b){el.style.backgroundImage="url("+a.b.src+")";el.style.backgroundSize="400% 100%"}});
+}
+$("tr-lista").addEventListener("click",function(e){
+  var b=e.target.closest("[data-tr]");if(!b||b.disabled)return;
+  var id=b.dataset.tr,T=TREINO[id],t=lerTreino(),n=t[id]|0,pr=T.precos[n],d=lerSave();if(pr==null||d.fichas<pr)return;
+  d.fichas-=pr;gravaSave(d);t[id]=n+1;try{localStorage.setItem(TREINO_K,JSON.stringify(t))}catch(x){}
+  somFica(true);pintaTreino(id);psPerfil();
+});
+$("tr-voltar").addEventListener("click",function(){$("treino").hidden=true;psPerfil()});
+$("ps-treino").addEventListener("click",abreTreino);
+
+
+// mão em pixel art (punho fechado + braço de manga azul). d = quanto ela está afastada, na diagonal do braço.
+
+var PATAS_ARTE={"capivara": [{"src": "assets/patas/capivara_fechada.png?7b332d6e", "w": 197, "h": 68}, {"src": "assets/patas/capivara_aberta.png?5a3876e7", "w": 211, "h": 75}], "tamandua": [{"src": "assets/patas/tamandua_fechada.png?7bbeeb77", "w": 189, "h": 68}, {"src": "assets/patas/tamandua_aberta.png?e6e91434", "w": 201, "h": 74}], "arara": [{"src": "assets/patas/arara_fechada.png?0c742b7a", "w": 177, "h": 68}, {"src": "assets/patas/arara_aberta.png?4165d3d6", "w": 191, "h": 72}], "lobo": [{"src": "assets/patas/lobo_fechada.png?dfdc372b", "w": 175, "h": 68}, {"src": "assets/patas/lobo_aberta.png?00c0b4b8", "w": 188, "h": 73}], "onca": [{"src": "assets/patas/onca_fechada.png?ecaa4da0", "w": 175, "h": 68}, {"src": "assets/patas/onca_aberta.png?7c646fb5", "w": 190, "h": 73}], "purim": [{"src": "assets/patas/purim_fechada.png?9d77cfbb", "w": 159, "h": 68}, {"src": "assets/patas/purim_aberta.png?5732ee80", "w": 166, "h": 81}]},PATAS_IMG={};
+function pintaPataPerso(c,d,aberta){
+  var id=(typeof R!=="undefined"&&R&&R.perso)||(function(){try{return localStorage.getItem("matraq-perso-ult")}catch(e){return null}})()||"purim";
+  var q=PATAS_IMG[id]||PATAS_IMG.capivara,a=PATAS_ARTE[id]||PATAS_ARTE.capivara,k=aberta?1:0,im=q[k],m=a[k];
+  if(!im||!im.complete||!im.naturalWidth)return false;
+  var w=m.w/4,h=m.h/4,fx=w-h*.55,fy=h*.5;     // centro do punho dentro do sprite
+  c.save();c.imageSmoothingEnabled=false;c.translate(39-d,40+d);c.rotate(-.72);c.drawImage(im,-fx,-fy,w,h);c.restore();
+  return true}
+function psPerfil(){var d=lerSave();$("ps-nomej").value=d.nome;$("ps-fichas").innerHTML=fichasTxt(d.fichas)}
+
+var PERSO_ARTE={"tamandua": {"b": {"src": "assets/personagens/tamandua_busto.png?3c7b83fe", "w": 72, "h": 66}, "c": {"src": "assets/personagens/tamandua_corpo.png?512787ba", "w": 82, "h": 124}}, "onca": {"b": {"src": "assets/personagens/onca_busto.png?4dd2c4bd", "w": 72, "h": 72}, "c": {"src": "assets/personagens/onca_corpo.png?1e25604d", "w": 64, "h": 124}}, "lobo": {"b": {"src": "assets/personagens/lobo_busto.png?05e6646b", "w": 72, "h": 76}, "c": {"src": "assets/personagens/lobo_corpo.png?6fd539c6", "w": 63, "h": 125}}, "arara": {"b": {"src": "assets/personagens/arara_busto.png?b36647b8", "w": 72, "h": 68}, "c": {"src": "assets/personagens/arara_corpo.png?1fc49450", "w": 85, "h": 124}}, "capivara": {"b": {"src": "assets/personagens/capivara_busto.png?328ef473", "w": 72, "h": 61}, "c": {"src": "assets/personagens/capivara_corpo.png?c5204a13", "w": 71, "h": 125}}, "purim": {"b": {"src": "assets/personagens/purim_busto.png?ece74768", "w": 72, "h": 72}, "c": {"src": "assets/personagens/purim_corpo.png?c6422cfb", "w": 74, "h": 125}}};
+
+// Personagens jogáveis: cada um com uma vantagem fixa na noitada. Os bloqueados abrem por conquista (guardada no aparelho).
+var PERSOS=[
+  {id:"purim",nome:"Purim",poder:"Faro de rua",desc:"Nas mesas, prata e ouro ficam 25% mais perto da meta."},
+  {id:"capivara",nome:"Capivara",poder:"Tranquilona",desc:"Nos duelos, a garrafa aguenta 10 pontos a mais de diferença antes de estourar.",trava:"Vença o Rival 1 para liberar."},
+  {id:"tamandua",nome:"Tamanduá",poder:"Língua comprida",desc:"Uma vez por mesa, rola de novo um dado sem gastar lance (botão Língua).",trava:"Faça 120 pontos na Mesa 1 para liberar."},
+  {id:"arara",nome:"Arara-azul",poder:"Olho vivo",desc:"A caça-níquel mostra sempre uma opção a mais para escolher.",trava:"Tire ouro em uma mesa para liberar."},
+  {id:"lobo",nome:"Lobo-guará",poder:"Notívago",desc:"Nas mesas com maldição, o desconto na meta é o dobro.",trava:"Chegue à Mesa 3 para liberar."},
+  {id:"onca",nome:"Onça-pintada",poder:"Rainha da noite",desc:"Começa a noitada com uma bênção rara.",trava:"Vença o Black Cat para liberar."}];
+function persoPor(id){for(var i=0;i<PERSOS.length;i++)if(PERSOS[i].id===id)return PERSOS[i];return null}
+function persoLib(){var o={};try{o=JSON.parse(localStorage.getItem("matraq-perso-v1"))||{}}catch(e){}if(typeof TESTE!=="undefined"&&TESTE){o.capivara=o.tamandua=o.arara=o.lobo=o.onca=1}return o}
+function persoLiberado(id){var p=persoPor(id);return p&&(!p.trava||!!persoLib()[id])}
+function persoLibera(id){   // devolve true se acabou de liberar
+  var o={};try{o=JSON.parse(localStorage.getItem("matraq-perso-v1"))||{}}catch(e){}
+  if(o[id])return false;o[id]=1;try{localStorage.setItem("matraq-perso-v1",JSON.stringify(o))}catch(e){}return true;
+}
+function liberaMeta(id,nome){if(persoLibera(id))setTimeout(function(){faixa("NOVO PERSONAGEM",nome+" liberado","o");somFim()},900)}
+function temPerso(id){return !!(R&&R.perso===id)}
+var PS={sel:null,cb:null,pisca:0,quadro:0};
+function psFundo(el,a,q,n,alt){   // quadro q de uma tira de n quadros, escalada para a altura alt
+  var k=alt/a.h;el.style.backgroundImage="url("+a.src+")";el.style.backgroundSize=(a.w*n*k)+"px "+alt+"px";
+  el.style.backgroundPosition=(-q*a.w*k)+"px 100%";return a.w*k;
+}
+function escolhePerso(cb){
+  PS.cb=cb;var ult=null;try{ult=localStorage.getItem("matraq-perso-ult")}catch(e){}
+  PS.sel=ult&&persoLiberado(ult)?ult:"purim";PS.quadro=0;
+  $("ps-fila").innerHTML=PERSOS.map(function(p){var lib=persoLiberado(p.id);
+    return '<span class="ps-fwrap"><button type="button" class="ps-card'+(lib?'':' trava')+'" data-p="'+p.id+'" aria-label="'+(lib?p.nome:"Bloqueado")+'" style="width:100%"></button>'+(lib?'':'<i class="ps-cad"></i>')+'</span>'}).join("");
+  psPerfil();$("perso").hidden=false;psFila().forEach(function(b){b.style.width="100%"});psDesenha();psPiscaLoop();
+}
+function psFila(){return Array.prototype.slice.call($("ps-fila").querySelectorAll(".ps-card"))}
+function psDesenha(){
+  var p=persoPor(PS.sel),lib=persoLiberado(PS.sel),a=PERSO_ARTE[PS.sel];
+  var w=psFundo($("ps-corpo"),a.c,PS.quadro,2,250);$("ps-corpo").style.width=Math.round(w)+"px";
+  $("ps-corpo").style.filter=lib?"":"brightness(0)";
+  $("ps-nome").textContent=lib?p.nome:"???";$("perso").classList.toggle("protag",PS.sel==="purim");$("ps-poder").textContent=lib?p.poder:"Bloqueado";
+  $("ps-desc").textContent=lib?p.desc:"";$("ps-tranca").textContent=lib?"":p.trava;
+  $("ps-ok").disabled=!lib;
+  psFila().forEach(function(b){
+    var id=b.getAttribute("data-p"),bb=PERSO_ARTE[id].b,lado=b.clientWidth||64;b.classList.toggle("sel",id===PS.sel);
+    psFundo(b,bb,id===PS.sel&&PS.pisca?1:0,4,lado*bb.h/bb.w*1.05);
+  });
+}
+function psPiscaLoop(){   // o escolhido pisca de vez em quando
+  if($("perso").hidden)return;
+  PS.pisca=1;psDesenha();setTimeout(function(){PS.pisca=0;if(!$("perso").hidden)psDesenha()},140);
+  setTimeout(psPiscaLoop,2200+Math.random()*2500);
+}
+$("ps-fila").addEventListener("click",function(e){
+  var b=e.target.closest("[data-p]");if(!b)return;PS.sel=b.getAttribute("data-p");PS.quadro=0;
+  if(persoLiberado(PS.sel)){somFica(true);var c=$("ps-corpo");c.classList.remove("pula");void c.offsetWidth;c.classList.add("pula")}else somAnota(0);
+  psDesenha();
+});
+$("ps-voltar").addEventListener("click",function(){$("perso").hidden=true;abrirInicio(false)});
+$("ps-ok").addEventListener("click",function(){
+  if(!persoLiberado(PS.sel)||PS.indo)return;PS.indo=1;
+  try{localStorage.setItem("matraq-perso-ult",PS.sel)}catch(e){}var dsv=lerSave();dsv.nome=$("ps-nomej").value.trim().slice(0,14);gravaSave(dsv);
+  PS.quadro=1;psDesenha();var c=$("ps-corpo");c.classList.remove("pula");void c.offsetWidth;c.classList.add("pula");somAnota(1);
+  var o=centro(c);particulas(o.x,o.y-40,30,["#e3b341","#fff6dc"],{v:260});
+  setTimeout(function(){PS.indo=0;$("perso").hidden=true;var cb=PS.cb;PS.cb=null;if(cb)cb(PS.sel)},750);
+});
+
+var nIni=1,podeFechar=false;
+function pintaInicio(){
+  $("ini-n").textContent=nIni;$("ini-linha2").hidden=nIni<2;$("ini-rot1").textContent=nIni<2?"Nome":"Nome 1";$("ini-nome1").placeholder=nIni<2?"Você":"Jogador 1";$("ini-menos").disabled=nIni<=1;$("ini-mais").disabled=nIni>=2;
+  $("ini-som-v").textContent=mudo?"desligado":"ligado";
+  $("ini-fx-v").textContent=fxOff?"desligados":"ligados";
+}
+function pintaPerfilInicio(){var d=lerSave(),l1=document.getElementById("nt-l1"),l2=document.getElementById("nt-l2");if(!l1)return;l1.textContent="Encare a noite na KAT4 House";l2.textContent="";return;
+  if(!d.st.noitadas){l1.textContent="3 mesas e 4 duelos";l2.textContent="até o Black Cat";return}
+  var rc=recorde();l1.textContent=(d.nome||"Jogador")+" • "+d.fichas+" Fichas";
+  l2.textContent=""}
+function abrirInicio(cont,soMenu){pintaPerfilInicio();   // soMenu: só Som, Efeitos, Regras e Voltar ao jogo (botão Menu); sem ele, a tela inicial completa (botão Sair)
+  nIni=1;$("inicio").classList.toggle("so-menu",!!soMenu);$("inicio").classList.remove("cfg");$("ini-voltar").textContent=soMenu?"VOLTAR AO JOGO":"VOLTAR";
+  var nm=(S&&S.nomes&&S.nomes.length)?S.nomes:lerNomes();
+  $("ini-nome1").value=nm[0]||"";$("ini-nome2").value=nm[1]||"";podeFechar=!!cont;pintaInicio();pintaCont();
+  $("inicio").hidden=false;$(soMenu?"ini-voltar":"ini-comecar").focus();
+}
+function fecharInicio(){$("inicio").hidden=true;$("regras").hidden=true}
+function alternaSom(){mudo=!mudo;try{localStorage.setItem("general5-mudo",mudo?"1":"0")}catch(e){}pintaInicio();if(!mudo)somFica(true)}
+function lerNomes(){try{return JSON.parse(localStorage.getItem("general5-nomes"))||[]}catch(e){return []}}
+$("ini-comecar").addEventListener("click",function(){
+  var nomes=[$("ini-nome1").value.trim().slice(0,12)];if(nIni>1)nomes.push($("ini-nome2").value.trim().slice(0,12));
+  try{localStorage.setItem("general5-nomes",JSON.stringify(nomes))}catch(e){}
+  cancelaCena();R=null;recalcMods();modoItem=-1;S=novoEstado(nIni,nomes);vendo=0;fecharInicio();desenha();window.scrollTo(0,0);somFica(true)});
+$("ini-menos").addEventListener("click",function(){if(nIni>1)nIni--;pintaInicio()});
+$("ini-mais").addEventListener("click",function(){if(nIni<2)nIni++;pintaInicio()});
+$("ini-som").addEventListener("click",function(){alternaSom()});
+$("ini-fx").addEventListener("click",function(){
+  fxOff=!fxOff;try{localStorage.setItem("general5-fx",fxOff?"0":"1")}catch(e){}
+  pintaInicio();if(S)desenha();
+  if(!fxOff){var o=centro(this);particulas(o.x,o.y,30,OURO);tremer(1)}
+});
+$("ini-regras").addEventListener("click",function(){$("regras").hidden=false;$("regras").scrollTop=0;$("regras-voltar").focus({preventScroll:true})});
+$("regras-voltar").addEventListener("click",function(){$("regras").hidden=true;$("ini-regras").focus()});
+
+$("btn-rolar").addEventListener("click",rolar);
+$("btn-copo").addEventListener("click",function(){
+  if(rolando)return;
+  var b=this;somCopo();b.classList.remove("balanco");void b.offsetWidth;b.classList.add("balanco");
+  setTimeout(function(){b.classList.remove("balanco")},520);
+});
+$("placas").addEventListener("click",function(e){if(e.target.closest("#btn-mald")&&R&&!rolando){painelMald();return}var b=e.target.closest("[data-j]");if(b&&!rolando){vendo=+b.getAttribute("data-j");desenha()}});
+$("btn-novo").addEventListener("click",function(){abrirInicio(true,true)});
+$("btn-sair").addEventListener("click",function(){abrirInicio(true,false)});
+$("ini-voltar").addEventListener("click",function(){
+  var ini=$("inicio");
+  if(ini.classList.contains("cfg")){ini.classList.remove("cfg");$("ini-cfg").focus()}   // veio da tela inicial: volta para ela
+  else fecharInicio();                                                                  // veio do botão Menu: volta ao jogo
+});
+$("ini-cfg").addEventListener("click",function(){$("inicio").classList.add("cfg");$("ini-voltar").textContent="VOLTAR";somFica(true);$("ini-voltar").focus()});
+$("dados").addEventListener("click",function(e){var b=e.target.closest("[data-i]");if(!b)return;if(modoLing&&R&&!rolando){linguaDado(+b.getAttribute("data-i"));return}if(modoItem>=0&&R&&!rolando){escolheDado(+b.getAttribute("data-i"));return}guardar(+b.getAttribute("data-i"))});
+$("tabela").addEventListener("click",function(e){var b=e.target.closest("[data-cat]");if(b)anotar(b.getAttribute("data-cat"))});
+
+
+/* painel genérico (avisos, escolhas) */
+var PAINEL_TEMA="";
+function abrePainel(titulo,linhas,botoes,grade){
+  var h='<div class="regras px pn'+(PAINEL_TEMA?' '+PAINEL_TEMA:'')+'"><h2>'+titulo+'</h2>';PAINEL_TEMA="";
+  linhas.forEach(function(l){h+='<p>'+l+'</p>'});
+  h+='<div class="'+(grade?'grade':'bts')+'">';
+  botoes.forEach(function(b,k){h+='<button type="button" class="'+(b.cls||'rolar')+' px" data-k="'+k+'"'+(b.dis?' disabled':'')+'>'+b.txt+'</button>'});
+  $("painel-col").innerHTML=h+'</div></div>';
+  painelCb=botoes;$("painel").hidden=false;
+}
+$("painel").addEventListener("click",function(e){
+  var b=e.target.closest("[data-k]");if(!b||b.disabled)return;
+  var bt=painelCb[+b.getAttribute("data-k")];$("painel").hidden=true;if(bt&&bt.cb)bt.cb();
+});
+
+
+/* ---------- tutorial ----------
+   Abre sozinho no primeiro acesso (marca "matraqueado-tutorial-v1" no localStorage ao fechar)
+   e pelo botão "Tutorial" da tela inicial. É só explicação: não mexe na partida em andamento. */
+var TUTO_CHAVE="matraqueado-tutorial-v1",tutoPasso=0,tutoDemo=null;
+function tutoVisto(){try{return localStorage.getItem(TUTO_CHAVE)==="1"}catch(e){return true}}
+function tutoDado(v,g,i){
+  var h='<'+(i!=null?'button type="button" data-t="'+i+'" aria-pressed="'+!!g+'" aria-label="Dado '+(i+1)+', valor '+v+(g?', guardado':'')+'"':'div aria-hidden="true"')+' class="dado'+(g?' guardado':'')+'" data-v="'+v+'">';
+  for(var p=0;p<9;p++)h+='<i'+(PINGOS[v].indexOf(p)>=0?' class="on"':'')+'></i>';
+  return h+(i!=null?'</button>':'</div>');
+}
+function tutoMini(ds){return '<span class="tuto-mini" aria-hidden="true">'+ds.map(function(v){return tutoDado(v)}).join("")+'</span>'}
+function tutoMesa(ds,g,pode){
+  var h='<div class="tuto-mesa'+(pode?' pode':'')+'"><div class="dados">',e='<div class="etiquetas">';
+  for(var i=0;i<5;i++){h+=pode?tutoDado(ds[i],g&&g[i],i):tutoDado(ds[i],g&&g[i]);e+='<span>'+(g&&g[i]?'fica':'')+'</span>'}
+  return h+'</div>'+e+'</div></div>';
+}
+// nome da melhor jogada especial na mão de exemplo (só para o texto do tutorial)
+function tutoJogada(d){
+  var c=[0,0,0,0,0,0,0],i,mx=0,fc=0;for(i=0;i<5;i++)c[d[i]]++;
+  for(i=1;i<=6;i++)if(c[i]>mx||(c[i]===mx&&i>fc)){mx=c[i];fc=i}
+  var tem=function(a){return a.every(function(f){return c[f]===1})};
+  if(mx===5)return "General! 5 dados iguais.";
+  if(mx===4)return "Quadrada! 4 dados iguais.";
+  if(mx===3&&c.indexOf(2)>0)return "Full! 3 iguais e 2 iguais.";
+  if(tem([1,2,3,4,5])||tem([2,3,4,5,6]))return "Seguida!";
+  return "Você tem "+mx+(mx>1?" dados ":" dado ")+fc+".";
+}
+function tutoDemoNovo(){tutoDemo={d:[6,3,6,1,6],g:[false,false,false,false,false],lance:1}}
+function tutoDemoPinta(){
+  var D=tutoDemo,resta=3-D.lance,msg;
+  if(D.lance===1&&!D.g.some(Boolean))msg="Experimente: toque nos três 6 para guardar e role o resto.";
+  else msg=tutoJogada(D.d)+(resta?"":" Acabaram os lances: agora você anotaria numa casa.");
+  $("tuto-demo").innerHTML=tutoMesa(D.d,D.g,resta>0)+
+    '<div class="tuto-acao"><button type="button" class="rolar px" id="tuto-rola">'+(resta?"ROLAR":"DE NOVO")+'</button>'+
+    '<div class="tuto-lances px"><span>Lance</span><b>'+D.lance+'/3</b></div></div>'+
+    '<p class="tuto-msg" aria-live="polite">'+msg+'</p>';
+}
+var TUTO=[
+  {t:"Bem-vindo ao Matraqueado",h:function(){return tutoMesa([5,5,5,2,2])+
+    '<p>Um jogo de dados de bar: cinco dados, uma cartela com 10 casas e uma jogada por rodada.</p>'+
+    '<p>Em cada rodada você tenta formar a melhor combinação e anota os pontos numa casa. Em um minuto dá para aprender.</p>'}},
+  {t:"Até 3 lances",h:function(){return '<p>Toque em JOGAR para lançar os dados. Depois, toque nos que quer <b>guardar</b>: eles ficam marcados com "fica" e não rolam de novo.</p><div id="tuto-demo"></div>'},
+   depois:function(){tutoDemoNovo();tutoDemoPinta()}},
+  {t:"Anote numa casa",h:function(){
+    var L=[[[6,6,6,2,4],"Ás a Sena","soma dos dados do número","18"],[[3,3,3,5,5],"Full","3 iguais + 2 iguais","15"],
+           [[2,3,4,5,6],"Seguida","1 a 5 ou 2 a 6","20"],[[4,4,4,4,1],"Quadrada","4 iguais","25"],[[1,1,1,1,1],"General","5 iguais","50"]];
+    return '<p>Quando terminar os lances, toque numa casa livre da cartela. Exemplos:</p><div class="tuto-lista">'+
+      L.map(function(x){return '<div class="tuto-linha">'+tutoMini(x[0])+'<strong>'+x[1]+'<small>'+x[2]+'</small></strong><em>'+x[3]+'</em></div>'}).join("")+
+      '</div><p>No primeiro exemplo, três 6 na Sena valem 18.</p>'}},
+  {t:"Cada casa, uma vez",h:function(){
+    var C=[["Ás","3"],["Duque","6"],["Terno","—"],["Quadra","12"],["Quina","X"],["Sena","18"],["Full","15"],["Seguida","—"],["Quadrada","25"],["General","—"]];
+    return '<div class="tuto-cartela" aria-hidden="true">'+C.map(function(x){return '<span class="'+(x[1]==="X"?"risc":x[1]==="—"?"livre":"")+'">'+x[0]+'<b>'+x[1]+'</b></span>'}).join("")+'</div>'+
+      '<p>São 10 rodadas para 10 casas, e cada casa só pode ser usada uma vez.</p>'+
+      '<p>Se nada servir, <b>risque</b> uma casa: ela vale zero e fica fechada até o fim. Vale mais riscar uma casa difícil, como o General, do que gastar a Sena com pouco.</p>'}},
+  {t:"De boca vale mais",h:function(){
+    return '<div class="tuto-boca"><span class="tuto-selo">5 dados<br>no copo</span>'+tutoMini([2,3,4,5,6])+'</div>'+
+      '<p>Se Full, Seguida ou Quadrada sair num lance em que você rolou os <b>5 dados juntos</b>, sem guardar nenhum, vale 5 pontos a mais. O General de boca vale 100.</p><p>Vale no primeiro lance e também no segundo ou no terceiro, se você rolar os 5 de novo.</p>'+
+      '<div class="tuto-lista">'+[["Full","20"],["Seguida","25"],["Quadrada","30"],["General","100"]].map(function(x){return '<div class="tuto-linha" style="grid-template-columns:1fr auto"><strong>'+x[0]+' de boca</strong><em>'+x[1]+'</em></div>'}).join("")+'</div>'}},
+  {t:"Dois modos",h:function(){
+    return '<div class="tuto-modos">'+
+      '<div class="tuto-modo px"><b>MODO CLÁSSICO</b>Uma cartela, 10 rodadas. Faça o máximo de pontos e tente bater seu recorde.</div>'+
+      '<div class="tuto-modo px"><b>MODO NOITADA</b>Uma noite no bar em 15 fases. Blocos de metas numa cartela que atravessa várias fases, com jogo da velha valendo pontos, e duelos contra os frequentadores, com uma garrafa que estoura em quem fica muito para trás. Bônus na caça-níquel pelo caminho.</div>'+
+      '</div>'}},
+  {t:"Pronto!",h:function(){return tutoMesa([6,6,6,6,6])+
+    '<p>É isso. Comece pelo Modo clássico para pegar o jeito.</p>'+
+    '<p>Para ver este tutorial de novo, toque em <b>Tutorial</b> na tela inicial. As regras completas ficam em <b>Configurações</b>, no botão Regras.</p>'}}
+];
+function tutoPinta(){
+  var P=TUTO[tutoPasso],ult=tutoPasso===TUTO.length-1,i,pt="";
+  $("tuto-n").textContent=(tutoPasso+1)+" de "+TUTO.length;
+  $("tuto-tit").textContent=P.t;$("tuto-corpo").innerHTML=P.h();if(P.depois)P.depois();
+  for(i=0;i<TUTO.length;i++)pt+='<i'+(i===tutoPasso?' class="on"':'')+'></i>';
+  $("tuto-pontos").innerHTML=pt;
+  $("tuto-volta").hidden=tutoPasso===0;$("tuto-prox").textContent=ult?"JOGAR":"PRÓXIMO";$("tuto-pular").hidden=ult;
+  $("tuto").scrollTop=0;
+}
+function abrirTuto(){tutoPasso=0;tutoPinta();$("tuto").hidden=false;$("tuto-prox").focus({preventScroll:true})}
+function fecharTuto(){
+  $("tuto").hidden=true;try{localStorage.setItem(TUTO_CHAVE,"1")}catch(e){}
+  if(!$("inicio").hidden)$("ini-tuto").focus({preventScroll:true});
+}
+$("ini-tuto").addEventListener("click",function(){somFica(true);abrirTuto()});
+$("tuto-pular").addEventListener("click",fecharTuto);
+$("tuto-volta").addEventListener("click",function(){if(tutoPasso>0){tutoPasso--;tutoPinta();somFica(false)}});
+$("tuto-prox").addEventListener("click",function(){
+  if(tutoPasso>=TUTO.length-1){fecharTuto();if(!$("inicio").hidden&&!$("inicio").classList.contains("so-menu"))$("ini-comecar").focus({preventScroll:true});return}
+  tutoPasso++;tutoPinta();somFica(true);
+});
+$("tuto-corpo").addEventListener("click",function(e){
+  if(!tutoDemo||!$("tuto-demo"))return;
+  var D=tutoDemo,b=e.target.closest("[data-t]");
+  if(b&&D.lance<3){var i=+b.getAttribute("data-t");D.g[i]=!D.g[i];somFica(D.g[i]);tutoDemoPinta();return}
+  if(e.target.closest("#tuto-rola")){
+    if(D.lance>=3){tutoDemoNovo();tutoDemoPinta();return}
+    for(var j=0;j<5;j++)if(!D.g[j])D.d[j]=1+Math.floor(Math.random()*6);
+    D.lance++;somPouso();
+    tutoDemoPinta();$("tuto-rola").focus({preventScroll:true});
+  }
+});
+
+function start(d){
+  var salvo=valido(d);
+  S=salvo?d:novoEstado(1);
+  R=salvo&&d.run&&d.run.fase?d.run:null;recalcMods();
+  if(!Array.isArray(S.nomes))S.nomes=[];
+  if(!R&&S.fim&&!S.scores.every(completo))S.fim=false;
+  if(!R&&!S.fim&&S.scores.every(completo))S=novoEstado(S.jogadores);
+  if(!Array.isArray(S.db)||S.db.length!==S.jogadores){S.db=S.scores.map(function(){return {}});S.boca=false}
+  if(!R)S.scores.forEach(function(sc){        // migração de partidas antigas (não vale para o survival: lá Full 25, Quadrada x2 etc. são válidos)
+    if(sc.quadra>0&&sc.quadra!==25&&sc.quadra!==30)sc.quadra=25;
+    if(sc.full===25)sc.full=10;else if(sc.full===30)sc.full=15;
+    if(sc.general===55)sc.general=100;
+    if(sc.seq===30)sc.seq=20;else if(sc.seq===35)sc.seq=25;
+  });
+  vendo=S.fim?0:S.vez;
+  desenha();pintaInicio();
+  if(R&&R.estado==="slot"&&R.slot)abrirSlot(true);
+  else if(!salvo)abrirInicio(false);
+  if(!tutoVisto()){if($("inicio").hidden&&!(R&&R.estado==="slot"))abrirInicio(false);setTimeout(function(){var v;try{v=localStorage.getItem("matraq-abertura-v1")}catch(e){v=1}void v},0)}   // primeiro acesso: abertura e depois tutorial
+}
+
+/* ---- tutorial da Noitada ---- */
+var TN_K="matraq-tuto-noite-v1",tnOn=false,tnCb=null,tnSalvo=null,tnPassa=false;
+function tnCarta(b,sel){if(!b)return "";var tipo=b.t==="rel"?"Bênção":b.t==="item"?"Item de uso único":"Pontos";
+  return '<div class="res" style="--rc:'+RAR_COR[b.r]+'"><small><b>'+RAR_NOME[b.r].toUpperCase()+'</b> · '+tipo+'</small><strong>'+b.nome+'</strong><span>'+b.desc+'</span></div>'}
+function tnMapa(f){return '<div class="tn-mapa">'+mapaNoite(f)+'</div>'}
+var TUTO_N=[
+  {t:"Modo Noitada",h:function(){return tnMapa(1)+
+    '<p>Uma noite inteira na KAT4 House: <b>3 mesas</b> e <b>4 duelos</b>, até o <b>Black Cat</b>.</p>'+
+    '<p>As jogadas e a cartela são as mesmas do clássico. Aqui vão só as novidades.</p>'}},
+  {t:"Mesas: bata a meta",h:function(){return tnMapa(1)+
+    '<div class="tn-metas"><span class="br"><small>Meta</small>90</span><span class="pr"><small>Prata</small>104</span><span class="ou"><small>Ouro</small>117</span></div>'+
+    '<p>Nas mesas você joga sozinho e precisa <b>passar da meta</b> nas 10 rodadas.</p>'+
+    '<p>Foi mais longe? <b>Prata</b> e <b>ouro</b> dão prêmios melhores.</p>'}},
+  {t:"Duelos: olho na garrafa",h:function(){return tnMapa(2)+
+    '<div class="tn-garrafa" aria-hidden="true"></div>'+
+    '<p>Nos duelos, você e o rival jogam rodada a rodada. A garrafa confere a <b>diferença de pontos</b>.</p>'+
+    '<p>Passou do limite, ela <b>estoura em quem está atrás</b>. Cada rival ainda tem um poder próprio.</p>'}},
+  {t:"Caça-níquel",h:function(){return '<div class="tn-cartas">'+tnCarta(bonusPor("as3"))+tnCarta(bonusPor("i_extra"))+tnCarta(bonusPor("full25"))+'</div>'+
+    '<p>Venceu uma mesa ou um duelo? Gire o caça-níquel e <b>escolha 1 bônus</b>.</p>'+
+    '<p><b>Bênçãos</b> valem até o fim da noite. <b>Itens</b> você usa uma vez, na hora certa.</p>'}},
+  {t:"Maldições",h:function(){var m=MALD.imposto;return '<div class="tn-cartas"><div class="res" style="--rc:#d94a5a"><small><b>MALDIÇÃO</b></small><strong>'+m.nome+'</strong><span>'+m.desc+'</span></div></div>'+
+    '<p>Algumas mesas chegam com uma <b>maldição</b> que atrapalha.</p>'+
+    '<p>Vença mesmo assim e o caça-níquel dá <b>uma opção extra</b>.</p>'}},
+  {t:"Fichas e personagens",h:function(){return tnMapa(7)+
+    '<p>Cada etapa vencida rende <b>fichas</b>. Gaste no <b>Balcão</b> e na <b>Mesa de treino</b> para ficar mais forte.</p>'+
+    '<p>Cumprindo metas, você libera <b>novos personagens</b>, cada um com sua habilidade.</p>'}},
+  {t:"Boa noitada!",h:function(){return tnMapa(1)+
+    '<p>Escolha seu personagem e sente na <b>Mesa 1</b>.</p><p>Para rever, toque em <b>Tutorial da Noitada</b> em Opções.</p>'}}
+];
+function abrirTutoNoite(cb){tnCb=cb||null;tnOn=true;tnSalvo=TUTO;TUTO=TUTO_N;$("tuto").classList.add("noite");abrirTuto()}
+function fimTutoNoite(seguir){$("tuto").hidden=true;$("tuto").classList.remove("noite");TUTO=tnSalvo||TUTO;tnOn=false;try{localStorage.setItem(TN_K,"1")}catch(e){}
+  var f=tnCb;tnCb=null;if(f&&seguir)f()}
+
 
 // ---------- música ambiente (jazz 8-bit original, gerado por código) ----------
 var MUS={on:true,vol:.16,tocando:false,ctx:null,saida:null,prox:0,passo:0,tema:0,volta:0,timer:null,ondas:{},ruido:null,frase:0};
-try{MUS.on=localStorage.getItem("matraq-musica")!=="0"}catch(e){}
 var TEMAS=[
   {nome:"Balcão",bpm:118,swing:.62,estilo:"swing",tom:53,   // Fá
    acordes:[["m7",7],["7",0],["maj7",0],["m7",9],["m7",7],["7",0],["maj7",0],["7",0],["maj7",5],["m6",5],["m7",4],["7",9],["m7",7],["7",0],["maj7",0],["7",7]]},
@@ -3519,13 +3716,6 @@ function musicaPara(){
 }
 function pintaMusica(){var v=$("ini-mus-v");if(v)v.textContent=MUS.on&&!mudo?"ligada":"desligada"}
 $("ini-mus").addEventListener("click",function(){MUS.on=!MUS.on;try{localStorage.setItem("matraq-musica",MUS.on?"1":"0")}catch(e){}if(MUS.on){if(mudo){mudo=false;try{localStorage.setItem("general5-mudo","0")}catch(e){}pintaInicio()}musicaToca()}else musicaPara();pintaMusica()});
-// o navegador só deixa tocar som depois de um toque
-document.addEventListener("pointerdown",function(){if(MUS.on&&!mudo)musicaToca()},true);
-document.addEventListener("keydown",function(){if(MUS.on&&!mudo)musicaToca()},true);
-document.addEventListener("visibilitychange",function(){if(document.hidden)musicaPara();else if(MUS.on&&!mudo)musicaToca()});
-(function(){var a0=alternaSom;alternaSom=function(){a0.apply(this,arguments);if(mudo)musicaPara();else musicaToca();pintaMusica()}})();
-pintaMusica();
-window.MUST={MUS:MUS,musMonta:musMonta,musCompasso:musCompasso,TEMAS:TEMAS};   // para gravar amostras nos testes
 // Ambiente de bar gerado por código: murmúrio de conversa e risadas (brindes e talheres removidos a pedido, 25/11/2026). Tudo Web Audio.
 var BAR={};
 function barMonta(c,saida){
@@ -3577,7 +3767,6 @@ function barAgenda(t0,dur){
 
 // ambiente do bar (conversa e risadas bem baixinhas), agendado em trechos de 10 s
 var AMB={on:true,vol:.46,tocando:false,ctx:null,prox:0,timer:null,ganho:null};
-try{AMB.on=localStorage.getItem("matraq-ambiente")!=="0"}catch(e){}
 function ambLaco(){if(!AMB.tocando)return;var c=AMB.ctx;if(AMB.prox<c.currentTime+.2)AMB.prox=c.currentTime+.3;while(AMB.prox<c.currentTime+8){barAgenda(AMB.prox,10);AMB.prox+=10}}
 function ambToca(){if(!AMB.on||mudo||AMB.tocando)return;var c=audio();if(!c)return;
   if(AMB.ctx!==c){AMB.ctx=c;AMB.ganho=c.createGain();AMB.ganho.gain.value=0;AMB.ganho.connect(c.destination);barMonta(c,AMB.ganho)}
@@ -3586,303 +3775,193 @@ function ambToca(){if(!AMB.on||mudo||AMB.tocando)return;var c=audio();if(!c)retu
 function ambPara(){if(!AMB.tocando)return;AMB.tocando=false;clearInterval(AMB.timer);try{var c=AMB.ctx;AMB.ganho.gain.cancelScheduledValues(c.currentTime);AMB.ganho.gain.setValueAtTime(AMB.ganho.gain.value,c.currentTime);AMB.ganho.gain.linearRampToValueAtTime(0,c.currentTime+.4)}catch(e){}}
 function pintaAmb(){var v=$("ini-amb-v");if(v)v.textContent=AMB.on&&!mudo?"ligado":"desligado"}
 $("ini-amb").addEventListener("click",function(){AMB.on=!AMB.on;try{localStorage.setItem("matraq-ambiente",AMB.on?"1":"0")}catch(e){}if(AMB.on){if(mudo){mudo=false;try{localStorage.setItem("general5-mudo","0")}catch(e){}pintaInicio();musicaToca()}ambToca()}else ambPara();pintaAmb();pintaMusica()});
-document.addEventListener("pointerdown",function(){if(AMB.on&&!mudo)ambToca()},true);
-document.addEventListener("keydown",function(){if(AMB.on&&!mudo)ambToca()},true);
-document.addEventListener("visibilitychange",function(){if(document.hidden)ambPara();else if(AMB.on&&!mudo)ambToca()});
-(function(){var a0=alternaSom;alternaSom=function(){a0.apply(this,arguments);if(mudo)ambPara();else ambToca();pintaAmb()}})();
-pintaAmb();
-// ganchos para os testes automáticos
-window.MQT={get R(){return R},get S(){return S},fimDeFase:function(){fimDeFase()},encerra:function(v,p){encerraRun(v,p)},nova:function(p){novaRunCom(p)},noite:function(){return pontosNoite()},recorde:function(){return recorde()}};
-// segunda chance: guarda a noitada no começo de cada fase
-function guardaInicioFase(){if(!R)return;var r=Object.assign({},R);delete r.snap;R.snap=JSON.stringify({R:r,S:S})}
-function usaSegundaChance(){
-  if(!R||!R.snap||R.chanceUsada||!nivel("chance"))return false;
-  var o=JSON.parse(R.snap);R=o.R;S=o.S;R.chanceUsada=true;R.snap=null;recalcMods();guardaInicioFase();R.snap=null;
-  vendo=0;modoItem=-1;desenha();salvaRun();
-  abrePainel("Segunda chance!",["Por conta da casa: "+(R.duelo?"o duelo":"a mesa")+" recomeça."],
-    [{txt:"JOGAR DE NOVO",cb:function(){abrePainelFase()}}]);
-  return true;
+
+function testeFase(f){
+  try{X1UI.fechar()}catch(e){}
+  cancelaCena();fecharInicio();$("painel").hidden=true;$("slot").hidden=true;$("tst").hidden=true;
+  var rel=R?R.relics:[],it=R?R.itens:[],pr=R&&R.perso||"capivara";
+  R={v:4,perso:pr,fase:f,k:0,relics:rel,itens:it,cred:0,credProx:0,alvo:0,chefe:false,rext:false,cedo:false,estado:"jogando",slot:null,hist:[],mald:null,maldAnt:null,maldCasa:null};
+  recalcMods();S=null;comecaFase(false);
+  var ka=R.duelo?0:kAnt();
+  if(ka){   // a cartela do bloco já vem andada até esta fase, com jogadas sorteadas
+    var livres=ORDEM.filter(function(id){return id!==R.maldCasa});
+    for(var n=0;n<ka;n++){
+      var id=livres.splice(Math.floor(Math.random()*livres.length),1)[0],c=CATS.filter(function(x){return x.id===id})[0],d=[0,0,0,0,0].map(function(){return 1+Math.floor(Math.random()*6)});
+      S.scores[0][id]=pontos(c,d,false);
+    }
+    S.rod=ka;R.base=brutoFase();R.alvo=calcMeta();R.alvoAnt=Math.round(R.alvo*ka/R.k);R.inicio=pontosFase();   // aproxima a meta anterior do bloco
+  }
+  desenha();salvaRun();abrePainelFase();
+}
+function testeAbre(){
+  var h='<button type="button" id="tst-x" style="float:right">FECHAR</button><b>MODO DE TESTE</b><br><small>'+(R?"Fase "+R.fase+" · "+(R.relics.length+R.itens.length)+" bônus":"Fora da noitada")+'</small>';
+  h+='<h3>Ir para a fase</h3><div class="gr">';
+  for(var f=1;f<=FASES;f++)h+='<button type="button" data-fase="'+f+'">'+f+(DUELOS[f]?"⚔":"")+'</button>';
+  h+='</div><small>⚔ = duelo. Nas fases do meio do bloco a cartela já vem com casas sorteadas.</small>';
+  h+='<h3>Dados do próximo lance</h3><div class="gr"><input id="tst-d" inputmode="numeric" maxlength="5" placeholder="66666"><button type="button" id="tst-dok">USAR</button>'+
+     [["66666","General 6"],["11111","General 1"],["33322","Full"],["12345","Seguida"],["44441","Quadrada"],["66612","Terno 6"]].map(function(x){return '<button type="button" data-dd="'+x[0]+'">'+x[1]+'</button>'}).join("")+'</div>'+
+     '<small>Vale só para o próximo lance (na meta ou no duelo). Dados com "fica" não mudam.</small>';
+  h+='<h3>Ações</h3><div class="gr"><button type="button" data-ac="pts">+50 pontos</button><button type="button" data-ac="slot">Caça-níquel agora</button><button type="button" data-ac="vence">Vencer duelo</button><button type="button" data-ac="perde">Perder duelo</button><button type="button" data-ac="limpa">Tirar bônus</button></div>';
+  h+='<h3>Ganhar bônus</h3><div class="gr">';
+  BONUS.forEach(function(b){var tem=R&&(R.relics.indexOf(b.id)>=0);h+='<button type="button" data-bn="'+b.id+'" class="'+(tem?"on":"")+'" style="border-color:'+RAR_COR[b.r]+'">'+b.nome+'</button>'});
+  h+='</div><small>Bênçãos ficam acesas quando já estão com você. Itens vão para a barra de itens. Precisa estar numa noitada.</small>';
+  $("tst").innerHTML=h;$("tst").hidden=false;
 }
 
-var PERSO_ARTE={"tamandua": {"b": {"src": "assets/personagens/tamandua_busto.png?3c7b83fe", "w": 72, "h": 66}, "c": {"src": "assets/personagens/tamandua_corpo.png?512787ba", "w": 82, "h": 124}}, "onca": {"b": {"src": "assets/personagens/onca_busto.png?4dd2c4bd", "w": 72, "h": 72}, "c": {"src": "assets/personagens/onca_corpo.png?1e25604d", "w": 64, "h": 124}}, "lobo": {"b": {"src": "assets/personagens/lobo_busto.png?05e6646b", "w": 72, "h": 76}, "c": {"src": "assets/personagens/lobo_corpo.png?6fd539c6", "w": 63, "h": 125}}, "arara": {"b": {"src": "assets/personagens/arara_busto.png?b36647b8", "w": 72, "h": 68}, "c": {"src": "assets/personagens/arara_corpo.png?1fc49450", "w": 85, "h": 124}}, "capivara": {"b": {"src": "assets/personagens/capivara_busto.png?328ef473", "w": 72, "h": 61}, "c": {"src": "assets/personagens/capivara_corpo.png?c5204a13", "w": 71, "h": 125}}, "purim": {"b": {"src": "assets/personagens/purim_busto.png?ece74768", "w": 72, "h": 72}, "c": {"src": "assets/personagens/purim_corpo.png?c6422cfb", "w": 74, "h": 125}}};
+/*[anim]*/ var LENTO=parseFloat((location.search.match(/[?&]lento=([\d.]+)/)||[])[1])||1;
+/*[anim]*/ Object.keys(PATAS_ARTE).forEach(function(k){PATAS_IMG[k]=PATAS_ARTE[k].map(function(a){var im=new Image();im.src=a.src;return im})});
+/*[arte]*/ try{document.documentElement.style.setProperty("--dados","url("+DADOS_ARTE.faces+")")}catch(e){}
+/*[arte]*/ window.DADOS_ARTE=DADOS_ARTE;   // o duelo usa as faces na previsão da coruja
+/*[som]*/ try{mudo=localStorage.getItem("general5-mudo")==="1"}catch(e){}/*[efeitos]*/ try{fxOff=localStorage.getItem("general5-fx")==="0"}catch(e){}
+/*[mesa]*/ window.addEventListener("resize",function(){if(R&&S&&!$("tabela").hidden)desenhaTabela()});
+/*[mesa]*/ document.addEventListener("click",function(e){var pl=$("placar");if(pl.classList.contains("on")&&!e.target.closest("#placar")&&S&&!S.fim)pl.classList.remove("on")},true);
 
-// Personagens jogáveis: cada um com uma vantagem fixa na noitada. Os bloqueados abrem por conquista (guardada no aparelho).
-var PERSOS=[
-  {id:"purim",nome:"Purim",poder:"Faro de rua",desc:"Nas mesas, prata e ouro ficam 25% mais perto da meta."},
-  {id:"capivara",nome:"Capivara",poder:"Tranquilona",desc:"Nos duelos, a garrafa aguenta 10 pontos a mais de diferença antes de estourar.",trava:"Vença o Rival 1 para liberar."},
-  {id:"tamandua",nome:"Tamanduá",poder:"Língua comprida",desc:"Uma vez por mesa, rola de novo um dado sem gastar lance (botão Língua).",trava:"Faça 120 pontos na Mesa 1 para liberar."},
-  {id:"arara",nome:"Arara-azul",poder:"Olho vivo",desc:"A caça-níquel mostra sempre uma opção a mais para escolher.",trava:"Tire ouro em uma mesa para liberar."},
-  {id:"lobo",nome:"Lobo-guará",poder:"Notívago",desc:"Nas mesas com maldição, o desconto na meta é o dobro.",trava:"Chegue à Mesa 3 para liberar."},
-  {id:"onca",nome:"Onça-pintada",poder:"Rainha da noite",desc:"Começa a noitada com uma bênção rara.",trava:"Vença o Black Cat para liberar."}];
-function persoPor(id){for(var i=0;i<PERSOS.length;i++)if(PERSOS[i].id===id)return PERSOS[i];return null}
-function persoLib(){var o={};try{o=JSON.parse(localStorage.getItem("matraq-perso-v1"))||{}}catch(e){}if(typeof TESTE!=="undefined"&&TESTE){o.capivara=o.tamandua=o.arara=o.lobo=o.onca=1}return o}
-function persoLiberado(id){var p=persoPor(id);return p&&(!p.trava||!!persoLib()[id])}
-function persoLibera(id){   // devolve true se acabou de liberar
-  var o={};try{o=JSON.parse(localStorage.getItem("matraq-perso-v1"))||{}}catch(e){}
-  if(o[id])return false;o[id]=1;try{localStorage.setItem("matraq-perso-v1",JSON.stringify(o))}catch(e){}return true;
-}
-function liberaMeta(id,nome){if(persoLibera(id))setTimeout(function(){faixa("NOVO PERSONAGEM",nome+" liberado","o");somFim()},900)}
-function temPerso(id){return !!(R&&R.perso===id)}
-var PS={sel:null,cb:null,pisca:0,quadro:0};
-function psFundo(el,a,q,n,alt){   // quadro q de uma tira de n quadros, escalada para a altura alt
-  var k=alt/a.h;el.style.backgroundImage="url("+a.src+")";el.style.backgroundSize=(a.w*n*k)+"px "+alt+"px";
-  el.style.backgroundPosition=(-q*a.w*k)+"px 100%";return a.w*k;
-}
-function escolhePerso(cb){
-  PS.cb=cb;var ult=null;try{ult=localStorage.getItem("matraq-perso-ult")}catch(e){}
-  PS.sel=ult&&persoLiberado(ult)?ult:"purim";PS.quadro=0;
-  $("ps-fila").innerHTML=PERSOS.map(function(p){var lib=persoLiberado(p.id);
-    return '<span class="ps-fwrap"><button type="button" class="ps-card'+(lib?'':' trava')+'" data-p="'+p.id+'" aria-label="'+(lib?p.nome:"Bloqueado")+'" style="width:100%"></button>'+(lib?'':'<i class="ps-cad"></i>')+'</span>'}).join("");
-  psPerfil();$("perso").hidden=false;psFila().forEach(function(b){b.style.width="100%"});psDesenha();psPiscaLoop();
-}
-function psFila(){return Array.prototype.slice.call($("ps-fila").querySelectorAll(".ps-card"))}
-function psDesenha(){
-  var p=persoPor(PS.sel),lib=persoLiberado(PS.sel),a=PERSO_ARTE[PS.sel];
-  var w=psFundo($("ps-corpo"),a.c,PS.quadro,2,250);$("ps-corpo").style.width=Math.round(w)+"px";
-  $("ps-corpo").style.filter=lib?"":"brightness(0)";
-  $("ps-nome").textContent=lib?p.nome:"???";$("perso").classList.toggle("protag",PS.sel==="purim");$("ps-poder").textContent=lib?p.poder:"Bloqueado";
-  $("ps-desc").textContent=lib?p.desc:"";$("ps-tranca").textContent=lib?"":p.trava;
-  $("ps-ok").disabled=!lib;
-  psFila().forEach(function(b){
-    var id=b.getAttribute("data-p"),bb=PERSO_ARTE[id].b,lado=b.clientWidth||64;b.classList.toggle("sel",id===PS.sel);
-    psFundo(b,bb,id===PS.sel&&PS.pisca?1:0,4,lado*bb.h/bb.w*1.05);
+
+/*[teste]*/ /* ---------- modo de teste (?teste no endereço) ---------- */
+var TESTE=/[?&#]teste/.test(location.search+location.hash);
+/*[teste]*/ if(TESTE){
+  document.body.insertAdjacentHTML("beforeend",'<button type="button" id="tst-bt">TESTE</button><div id="tst" hidden></div>');
+  $("tst-bt").onclick=testeAbre;
+  $("tst").addEventListener("click",function(e){
+    var b=e.target.closest("button");if(!b)return;
+    if(b.id==="tst-x"){$("tst").hidden=true;return}
+    if(b.dataset.fase){testeFase(+b.dataset.fase);return}
+    if(b.dataset.dd||b.id==="tst-dok"){
+      var v=(b.dataset.dd||$("tst-d").value).replace(/[^1-6]/g,"").slice(0,5);if(v.length<5)return;
+      window.TESTE_PROX=v.split("").map(Number);$("tst").hidden=true;return;
+    }
+    var ac=b.dataset.ac;
+    if(ac==="vence"||ac==="perde"){if(window.X1TESTE){X1TESTE[ac]();$("tst").hidden=true}return}
+    if(!R)return;
+    if(ac==="pts"){S.extraPts=(S.extraPts||0)+50;desenha();salvaRun();$("tst").hidden=true;return}
+    if(ac==="slot"){$("tst").hidden=true;$("painel").hidden=true;abrirSlot(false);return}
+    if(ac==="limpa"){R.relics=[];R.itens=[];recalcMods();desenha();salvaRun();testeAbre();return}
+    if(b.dataset.bn){var bn=bonusPor(b.dataset.bn);if(bn.t==="pts"){S.extraPts=(S.extraPts||0)+bn.v}else aplicaBonus(bn);desenha();salvaRun();testeAbre()}
   });
 }
-function psPiscaLoop(){   // o escolhido pisca de vez em quando
-  if($("perso").hidden)return;
-  PS.pisca=1;psDesenha();setTimeout(function(){PS.pisca=0;if(!$("perso").hidden)psDesenha()},140);
-  setTimeout(psPiscaLoop,2200+Math.random()*2500);
-}
-$("ps-fila").addEventListener("click",function(e){
-  var b=e.target.closest("[data-p]");if(!b)return;PS.sel=b.getAttribute("data-p");PS.quadro=0;
-  if(persoLiberado(PS.sel)){somFica(true);var c=$("ps-corpo");c.classList.remove("pula");void c.offsetWidth;c.classList.add("pula")}else somAnota(0);
-  psDesenha();
-});
-$("ps-voltar").addEventListener("click",function(){$("perso").hidden=true;abrirInicio(false)});
-$("ps-ok").addEventListener("click",function(){
-  if(!persoLiberado(PS.sel)||PS.indo)return;PS.indo=1;
-  try{localStorage.setItem("matraq-perso-ult",PS.sel)}catch(e){}var dsv=lerSave();dsv.nome=$("ps-nomej").value.trim().slice(0,14);gravaSave(dsv);
-  PS.quadro=1;psDesenha();var c=$("ps-corpo");c.classList.remove("pula");void c.offsetWidth;c.classList.add("pula");somAnota(1);
-  var o=centro(c);particulas(o.x,o.y-40,30,["#e3b341","#fff6dc"],{v:260});
-  setTimeout(function(){PS.indo=0;$("perso").hidden=true;var cb=PS.cb;PS.cb=null;if(cb)cb(PS.sel)},750);
-});
-window.addEventListener("resize",function(){if(!$("perso").hidden)psDesenha()});
 
+/*[save]*/ /* ---------- modo teste: opções extras ---------- */
+if(typeof TESTE!=="undefined"&&TESTE){
+  var _tAbre=testeAbre;
+  testeAbre=function(){_tAbre();
+    var sec=function(t,itens,nota){return '<h3>'+t+'</h3><div class="gr">'+itens.map(function(x){return '<button type="button" data-t2="'+x[0]+'">'+x[1]+'</button>'}).join("")+'</div>'+(nota?'<small>'+nota+'</small>':'')};
+    var h=sec("Duelo (use durante um duelo)",[["d_quaseele","Rival quase estourando"],["d_quaseeu","Eu quase estourando"],["d_press10","+10 pressão"],["d_press30","+30 pressão"],
+      ["d_eu20","Eu +20"],["d_ele20","Rival +20"],["d_eu-20","Eu −20"],["d_ele-20","Rival −20"],["d_zera","Zerar placar"],["d_inv","Inverter placar (gira)"],
+      ["d_rod1","Rodada 1"],["d_rod5","Rodada 5"],["d_ult","Última rodada"],["d_tent","Repor tentativas"],["d_queda","Ver queda do rival"],["d_plat","Plateia toda assistindo"],
+      ["d_estele","Estourar no rival"],["d_esteu","Estourar em mim"]],"Ganhar/perder agora também estão em Ações.");
+    h+=sec("Mesa",[["m_reset","Resetar mesa"],["m_p10","+10 pontos"],["m_p100","+100 pontos"],["m_m50","−50 pontos"],["m_meta","Bater a meta agora"],["m_ouro","Ir para o ouro"],
+      ["m_rod9","Ir para a rodada 10"],["m_fim","Encerrar a mesa"],["m_tent","Repor tentativas"],["m_quina","Preencher quase tudo"]]);
+    h+=sec("Maldição",[["x_nenhuma","Sem maldição"]].concat(Object.keys(MALD).map(function(k){return ["x_"+k,MALD[k].nome]})),"Aplica na mesa atual.");
+    h+=sec("Run e personagem",[["r_nova","Nova noitada"],["r_vencer","Vencer a noitada"],["r_perder","Perder a noitada"],["r_noite500","Pontos da noite +500"],["r_rec0","Zerar recorde"],["r_rec9","Recorde 9.999"],
+      ["r_itens","Encher itens"],["r_semitens","Limpar itens"],["r_capi","Virar capivara"],["r_tama","Virar tamanduá"],["r_arara","Virar arara"],["r_lobo","Virar lobo"],["r_onca","Virar onça"]]);
+    h+=sec("Perfil e Balcão",[["s_f100","+100 fichas"],["s_f0","Zerar fichas"],["s_lib","Liberar todos personagens"],["s_trava","Travar lobo e onça"],["s_max","Balcão no máximo"],["s_zera","Balcão do zero"],["s_balcao","Abrir Balcão"]]);
+    h+=sec("Visual e som",[["v_faixa","Faixa de teste"],["v_diabo","Efeito 666"],["v_mus","Ligar/desligar música"],["v_amb","Ligar/desligar ambiente"],["v_lento","Recarregar em câmera lenta"],["v_tudo","Apagar todo o save"]]);
+    document.getElementById("tst").insertAdjacentHTML("beforeend",h);
+  };
+  document.getElementById("tst-bt").onclick=testeAbre;
+  var _x1=function(){return window.X1DBG};
+  document.addEventListener("click",function(e){
+    var b=e.target.closest&&e.target.closest("[data-t2]");if(!b)return;
+    var a=b.getAttribute("data-t2"),X=_x1(),fecha=true,msg="";
+    try{
+    if(a.indexOf("d_")===0){if(!X||!document.getElementById("x1")||document.getElementById("x1").hidden){msg="Abra um duelo primeiro.";fecha=false}else{
+      ({d_quaseele:function(){X.quase("ele")},d_quaseeu:function(){X.quase("eu")},d_press10:function(){X.pressao(10)},d_press30:function(){X.pressao(30)},
+        d_eu20:function(){X.eu(20)},d_ele20:function(){X.ele(20)},"d_eu-20":function(){X.eu(-20)},"d_ele-20":function(){X.ele(-20)},d_zera:X.zera,d_inv:X.giro,
+        d_rod1:function(){X.rodada(0)},d_rod5:function(){X.rodada(4)},d_ult:X.ultima,d_tent:X.tentativas,d_queda:X.queda,d_plat:X.plateia,
+        d_estele:function(){X.boom("ele")},d_esteu:function(){X.boom("eu")}})[a]()}}
+    else if(a.indexOf("m_")===0){if(!R||!S||R.duelo){msg="Abra uma mesa primeiro.";fecha=false}else{
+      if(a==="m_reset"){testeFase(R.fase);return}
+      if(a==="m_p10")S.extraPts=(S.extraPts||0)+10;
+      if(a==="m_p100")S.extraPts=(S.extraPts||0)+100;
+      if(a==="m_m50")S.extraPts=(S.extraPts||0)-50;
+      if(a==="m_meta")S.extraPts=(S.extraPts||0)+Math.max(0,R.alvo-pontosFase());
+      if(a==="m_ouro")S.extraPts=(S.extraPts||0)+Math.max(0,Math.ceil(R.alvo*1.6)-pontosFase());
+      if(a==="m_tent"){S.jogadas=0;}
+      if(a==="m_rod9"||a==="m_quina"){var livres=ORDEM.filter(function(id){return S.scores[0][id]==null&&id!==R.maldCasa});var deixa=a==="m_rod9"?1:2;
+        while(livres.length>deixa){var id=livres.shift(),c=CATS.filter(function(x){return x.id===id})[0],d=[0,0,0,0,0].map(function(){return 1+Math.floor(Math.random()*6)});S.scores[0][id]=pontos(c,d,false);S.rod=(S.rod||0)+1}}
+      if(a==="m_fim"){fimDeFase();document.getElementById("tst").hidden=true;return}
+      desenha();salvaRun()}}
+    else if(a.indexOf("x_")===0){if(!R||R.duelo){msg="Abra uma mesa primeiro.";fecha=false}else{var k=a.slice(2);R.mald=k==="nenhuma"?null:k;R.maldCasa=k==="casa"?trancaveis()[0]:null;recalcMods&&recalcMods();desenha();salvaRun()}}
+    else if(a.indexOf("r_")===0){
+      if(a==="r_nova"){novaRunCom(R&&R.perso||"capivara");document.getElementById("tst").hidden=true;return}
+      if(!R){msg="Comece uma noitada primeiro.";fecha=false}
+      else if(a==="r_vencer")encerraRun(true,0);
+      else if(a==="r_perder"){R.segunda=1;encerraRun(false,0)}
+      else if(a==="r_noite500"){R.hist.push({f:R.fase,pts:500,alvo:500});desenha()}
+      else if(a==="r_itens"){var its=BONUS.filter(function(x){return x.t==="item"});R.itens=its.slice(0,3).map(function(x){return x.id});desenha();salvaRun()}
+      else if(a==="r_semitens"){R.itens=[];desenha();salvaRun()}
+      else {var pid={r_capi:"capivara",r_tama:"tamandua",r_arara:"arara",r_lobo:"lobo",r_onca:"onca"}[a];if(pid){R.perso=pid;recalcMods&&recalcMods();desenha();salvaRun()}}
+      if(a==="r_rec0"||a==="r_rec9"){localStorage.setItem(RECORDE_K,a==="r_rec0"?"0":"9999");msg="Recorde alterado.";fecha=false}}
+    else if(a.indexOf("s_")===0){var d=lerSave();
+      if(a==="s_f100")d.fichas=(d.fichas||0)+100;if(a==="s_f0")d.fichas=0;
+      if(a==="s_max"){d.nv=d.nv||{};Object.keys(UPG).forEach(function(k){d.nv[k]=(UPG[k].max||UPG[k].preco&&UPG[k].preco.length)||5})}
+      if(a==="s_zera")d.nv={};
+      gravaSave(d);
+      if(a==="s_lib")localStorage.setItem("matraq-perso-v1",JSON.stringify({capivara:1,tamandua:1,arara:1,lobo:1,onca:1}));
+      if(a==="s_trava")localStorage.setItem("matraq-perso-v1",JSON.stringify({capivara:1,tamandua:1,arara:1}));
+      if(a==="s_balcao"){document.getElementById("tst").hidden=true;abreBalcao();return}
+      try{pintaPerfilInicio()}catch(_){}msg="Feito.";fecha=false}
+    else if(a.indexOf("v_")===0){
+      if(a==="v_faixa")faixa("TESTE","faixa de teste","o");
+      if(a==="v_diabo")diabo();
+      if(a==="v_mus"){var bm=document.getElementById("ini-mus");bm&&bm.click()}
+      if(a==="v_amb"){var ba=document.getElementById("ini-amb");ba&&ba.click()}
+      if(a==="v_lento"){location.href=location.pathname+"?teste&lento=3";return}
+      if(a==="v_tudo"){if(confirm("Apagar todo o save?")){Object.keys(localStorage).filter(function(k){return /^(matraq|general5)/.test(k)}).forEach(function(k){localStorage.removeItem(k)});location.reload()}return}}
+    }catch(err){msg="Erro: "+err.message;fecha=false}
+    if(msg){b.textContent=msg;setTimeout(function(){testeAbre()},1200)}
+    if(fecha)document.getElementById("tst").hidden=true;
+  },true);
+}
+/*[save]*/ // caça-níquel em bronze, prata e ouro (gabinete e placa da alavanca recoloridos de maq_gabinete/maq_alavanca); gerado em /home/claude/arte
+maqMetais("assets/caca_niquel/metais_0.png?c72684a7","assets/caca_niquel/metais_1.png?e04eadc8","assets/caca_niquel/metais_2.png?8670db52","assets/caca_niquel/metais_3.png?cb11c117","assets/caca_niquel/metais_4.png?ed86e3dd","assets/caca_niquel/metais_5.png?585a0b5d");
+/*[save]*/ maqCarrega("assets/caca_niquel/maquina.png?eeaad57f","assets/caca_niquel/carrega_1.png?585a0b5d","assets/caca_niquel/carrega_2.png?4576c714");/*[save]*/ window.addEventListener("resize",setaSlot);
+/*[save]*/ window.MQ={arte:function(){return PERSO_ARTE},abrirTuto:function(){abrirTuto()}};
+/*[tutoN]*/ addEventListener("click",function(e){
+  var t=e.target;if(!t.closest)return;
+  if(tnOn){if(t.closest("#tuto-pular")){e.stopPropagation();e.preventDefault();fimTutoNoite(true);return}
+    if(t.closest("#tuto-prox")&&tutoPasso>=TUTO.length-1){e.stopPropagation();e.preventDefault();fimTutoNoite(true);return}return}
+  if(t.closest("#ini-survival")&&!tnPassa){var v=null;try{v=localStorage.getItem(TN_K)}catch(x){}
+    if(!v){e.stopPropagation();e.preventDefault();abrirTutoNoite(function(){tnPassa=true;$("ini-survival").click();tnPassa=false})}}
+},true);
+/*[hud]*/ (function(){var d0=desenha;desenha=function(){var r=d0.apply(this,arguments);try{pintaLadoPC()}catch(e){}return r}})();
+/*[hud]*/ window.addEventListener("resize",function(){try{pintaLadoPC()}catch(e){}});
+/*[hud]*/ var HUDN={els:[],mostra:0,alvo:0,anim:0,run:undefined};
+/*[hud]*/ setInterval(function(){try{hudNoite()}catch(e){}},250);
 
-/* ---------- ações ---------- */
-function sorteia(){   // carta de dados viciados (uma rodada): 9 em 10 saem do grupo da carta (ouro: sempre)
-  var c=S&&S.carta,g=c==="par"?[2,4,6]:c==="alto"?[4,5,6]:c==="ouro"?[5,6]:null;
-  if(g){
-    if(Math.random()<(c==="ouro"?1:0.9))return g[Math.floor(Math.random()*g.length)];
-    var fora=[1,2,3,4,5,6].filter(function(x){return g.indexOf(x)<0});
-    return fora[Math.floor(Math.random()*fora.length)];
-  }
-  return 1+Math.floor(Math.random()*6);
-}
-function rolar(){
-  if(S.fim){abrirInicio(true);return}
-  if(rolando||S.jogadas>=maxJog())return;
-  modoItem=-1;
-  var todos=S.guardado.every(function(g){return !g}),haDados=S.jogadas>0;
-  var antigos=S.dados.slice(),novos=S.dados.slice(),guard=S.guardado.slice(),i;
-  for(i=0;i<5;i++)if(!guard[i])novos[i]=sorteia();   // o sorteio sai antes; a animação só revela o resultado
-  if(window.TESTE_PROX){for(i=0;i<5;i++)if(!guard[i])novos[i]=window.TESTE_PROX[i]||novos[i];window.TESTE_PROX=null}   // modo de teste
-  function conclui(){var ant=haDados?antigos:[0,0,0,0,0];S.dados=novos;S.jogadas++;S.boca=todos&&!(R&&R.mald==="seca");desenha();if(R)salvaRun();else salvaClassico();efeitoRolagem();checa666(ant)}
-  if(semMovimento()||guard.every(function(g){return g})){conclui();return}   // sem movimento, ou nada para rolar: sem animação
-  rolando=true;cenaAtiva=true;
-  $("btn-copo").classList.remove("balanco");
-  if(!haDados){var h="";for(i=0;i<5;i++)h+=htmlDado(i,1,false,true);$("dados").innerHTML=h}   // dados escondidos, prontos para sair do copo
-  desenhaMesa();desenhaTabela();
-  var g=geoCena(),p=planoRolagem(antigos,novos,guard,haDados);
-  mostraAtor(g);
-  rodaCena(p.dur,function(t){
-    aplicaDados(t,p,g);
-    if(!p.sc&&t>=p.chac){p.sc=true;somCopo()}
-    desenhaAtor(poseAtor(t,p),g);
-  },function(){rolando=false;cenaAtiva=false;escondeAtor();conclui()});
-}
-function guardar(i){
-  if(S.fim||rolando||S.jogadas===0||S.jogadas>=maxJog())return;
-  if(R&&R.mald==="mao3"&&!S.guardado[i]&&S.guardado.filter(Boolean).length>=3){   // maldição Mão curta
-    somAnota(0);tremer(1);$("dica-t").textContent='Mão curta: só 3 dados no "fica". Solte um para trocar.';return;
-  }
-  S.guardado[i]=!S.guardado[i];somFica(S.guardado[i]);desenhaDados();
-  if(S.guardado[i]){var cg=centro($("dados").children[i]);particulas(cg.x,cg.y,8,["#ff252d","#ff8a8f","#fff6dc"],{v:150,vida:.35})}
-}
-function anotar(id){
-  if(S.fim||rolando||S.jogadas===0)return;
-  var cat=CATS.filter(function(c){return c.id===id})[0],sc=S.scores[S.vez];
-  if(!cat||sc[id]!=null)return;
-  if(R&&R.mald==="casa"&&id===R.maldCasa&&(S.rod||0)<8)return;                // maldição Casa trancada
-  var antigos=S.dados.slice();
-  var elCasa=$("tabela").querySelector('[data-cat="'+id+'"]'),ori=elCasa?centro(elCasa):null,antesPts=R?pontosFase():0,eraBoca=S.boca&&!cat.n,embGanho=0;
-  sc[id]=pontos(cat,S.dados,S.boca);
-  if(R&&M&&M.consol&&sc[id]===0)S.extraPts=(S.extraPts||0)+5;   // Consolação: riscar dá +5
-  if(R){
-    if(sc[id]===0&&R.mald==="pedagio")S.extraPts=(S.extraPts||0)-10;   // maldição Pedágio
-    S.cheia=S.cheia||{};if(casaCheia(id,antigos,sc[id]))S.cheia[id]=true;embGanho=velhaGanho(S.cheia,id);if(embGanho)S.velha=(S.velha||0)+embGanho;   // jogo da velha
-  }
-  var combo=R&&sc[id]>0?comboCores(antigos):0;if(combo)S.extraPts=(S.extraPts||0)+combo;   // combo de cores
-  if(S.boca&&!cat.n&&sc[id]>0)S.db[S.vez][id]=true;
-  S.boca=false;
-  if(id==="general"&&sc[id]>0)somGeneral();else somAnota(sc[id]);
-  S.guardado=[false,false,false,false,false];S.jogadas=0;S.extra=0;S.carta=null;modoItem=-1;if(R)S.rod=(S.rod||0)+1;
-  S.vez=(S.vez+1)%S.jogadores;
-  if(R?S.rod>=R.k:S.scores.every(completo)){
-    S.fim=true;S.vez=0;
-    var max=Math.max.apply(null,S.scores.map(total));
-    if(!R&&max>lerRecorde())gravarRecorde(max);
-    vendo=S.scores.map(total).indexOf(max);
-    if(!R)setTimeout(somFim,700);
-    if(!R&&S.jogadores===1)setTimeout(mostraPlacar,1400);
-  }
-  else vendo=S.vez;
-  ultCasa=id;
-  efeitoAnotar(cat,sc[id],eraBoca&&sc[id]>0,ori,embGanho,antesPts);
-  if(combo&&ori)setTimeout(function(){pop(ori.x,ori.y-58,"+"+combo+" combo de cores","f");particulas(ori.x,ori.y,26,["#5fb36a","#e8685a","#4aa3e0","#fff6dc"],{v:300})},420);
-  if(semMovimento()){desenha();posAnotar();return}
-  rolando=true;cenaAtiva=true;           // os dados voltam ao copo enquanto o resto da tela já mostra a nova rodada
-  desenha();
-  var g=geoCena(),p=planoRetorno(antigos,g);
-  $("etiquetas").innerHTML="<span></span><span></span><span></span><span></span><span></span>";
-  rodaCena(p.dur,function(t){aplicaDados(t,p,g)},function(){cenaAtiva=false;rolando=false;desenha();posAnotar()});
-}
-function posAnotar(){
-  if(!R){salvaClassico();return}
-  salvaRun();
-  if(S.fim)fimDeFase();
-  else if(S.rod===R.k-1&&pontosFase()<R.alvo){          // última rodada com a meta em aberto: avisa
-    var falta=R.alvo-pontosFase();
-    setTimeout(function(){if(R&&!S.fim&&S.jogadas===0){faixa("ÚLTIMA RODADA","faltam "+falta+" pontos","m");tremer(1);somDiabo()}},900);
-  }
-}
-var nIni=1,podeFechar=false;
-function pintaInicio(){
-  $("ini-n").textContent=nIni;$("ini-linha2").hidden=nIni<2;$("ini-rot1").textContent=nIni<2?"Nome":"Nome 1";$("ini-nome1").placeholder=nIni<2?"Você":"Jogador 1";$("ini-menos").disabled=nIni<=1;$("ini-mais").disabled=nIni>=2;
-  $("ini-som-v").textContent=mudo?"desligado":"ligado";
-  $("ini-fx-v").textContent=fxOff?"desligados":"ligados";
-}
-function pintaPerfilInicio(){var d=lerSave(),l1=document.getElementById("nt-l1"),l2=document.getElementById("nt-l2");if(!l1)return;l1.textContent="Encare a noite na KAT4 House";l2.textContent="";return;
-  if(!d.st.noitadas){l1.textContent="3 mesas e 4 duelos";l2.textContent="até o Black Cat";return}
-  var rc=recorde();l1.textContent=(d.nome||"Jogador")+" • "+d.fichas+" Fichas";
-  l2.textContent=""}
-function abrirInicio(cont,soMenu){pintaPerfilInicio();   // soMenu: só Som, Efeitos, Regras e Voltar ao jogo (botão Menu); sem ele, a tela inicial completa (botão Sair)
-  nIni=1;$("inicio").classList.toggle("so-menu",!!soMenu);$("inicio").classList.remove("cfg");$("ini-voltar").textContent=soMenu?"VOLTAR AO JOGO":"VOLTAR";
-  var nm=(S&&S.nomes&&S.nomes.length)?S.nomes:lerNomes();
-  $("ini-nome1").value=nm[0]||"";$("ini-nome2").value=nm[1]||"";podeFechar=!!cont;pintaInicio();pintaCont();
-  $("inicio").hidden=false;$(soMenu?"ini-voltar":"ini-comecar").focus();
-}
-function fecharInicio(){$("inicio").hidden=true;$("regras").hidden=true}
-function alternaSom(){mudo=!mudo;try{localStorage.setItem("general5-mudo",mudo?"1":"0")}catch(e){}pintaInicio();if(!mudo)somFica(true)}
-function lerNomes(){try{return JSON.parse(localStorage.getItem("general5-nomes"))||[]}catch(e){return []}}
-$("ini-comecar").addEventListener("click",function(){
-  var nomes=[$("ini-nome1").value.trim().slice(0,12)];if(nIni>1)nomes.push($("ini-nome2").value.trim().slice(0,12));
-  try{localStorage.setItem("general5-nomes",JSON.stringify(nomes))}catch(e){}
-  cancelaCena();R=null;recalcMods();modoItem=-1;S=novoEstado(nIni,nomes);vendo=0;fecharInicio();desenha();window.scrollTo(0,0);somFica(true)});
-$("ini-menos").addEventListener("click",function(){if(nIni>1)nIni--;pintaInicio()});
-$("ini-mais").addEventListener("click",function(){if(nIni<2)nIni++;pintaInicio()});
-$("ini-som").addEventListener("click",function(){alternaSom()});
-$("ini-fx").addEventListener("click",function(){
-  fxOff=!fxOff;try{localStorage.setItem("general5-fx",fxOff?"0":"1")}catch(e){}
-  pintaInicio();if(S)desenha();
-  if(!fxOff){var o=centro(this);particulas(o.x,o.y,30,OURO);tremer(1)}
+/*[hud]*/ document.addEventListener("keydown",function(e){
+  if(e.ctrlKey||e.metaKey||e.altKey)return;var t=e.target;if(t&&(t.tagName==="INPUT"||t.tagName==="TEXTAREA"))return;
+  var x1=document.getElementById("x1");if(x1&&!x1.hidden)return;   // o duelo tem os atalhos dele
+  var pn=$("painel");if(pn&&!pn.hidden){if(e.key===" "||e.key==="Enter"){var b=pn.querySelector("button[data-k='0']");if(b){e.preventDefault();b.click()}}return}
+  if(!$("inicio").hidden||!$("perso").hidden||!$("balcao").hidden)return;
+  if(e.key===" "||e.key==="Enter"){var r=$("btn-rolar");if(r&&!r.disabled){e.preventDefault();r.click()}return}
+  var n="12345".indexOf(e.key);if(n>=0){var dd=$("dados").children[n];if(dd){e.preventDefault();dd.click()}}
 });
-$("ini-regras").addEventListener("click",function(){$("regras").hidden=false;$("regras").scrollTop=0;$("regras-voltar").focus({preventScroll:true})});
-$("regras-voltar").addEventListener("click",function(){$("regras").hidden=true;$("ini-regras").focus()});
-
-$("btn-rolar").addEventListener("click",rolar);
-$("btn-copo").addEventListener("click",function(){
-  if(rolando)return;
-  var b=this;somCopo();b.classList.remove("balanco");void b.offsetWidth;b.classList.add("balanco");
-  setTimeout(function(){b.classList.remove("balanco")},520);
-});
-$("placas").addEventListener("click",function(e){if(e.target.closest("#btn-mald")&&R&&!rolando){painelMald();return}var b=e.target.closest("[data-j]");if(b&&!rolando){vendo=+b.getAttribute("data-j");desenha()}});
-$("btn-novo").addEventListener("click",function(){abrirInicio(true,true)});
-$("btn-sair").addEventListener("click",function(){abrirInicio(true,false)});
-$("ini-voltar").addEventListener("click",function(){
-  var ini=$("inicio");
-  if(ini.classList.contains("cfg")){ini.classList.remove("cfg");$("ini-cfg").focus()}   // veio da tela inicial: volta para ela
-  else fecharInicio();                                                                  // veio do botão Menu: volta ao jogo
-});
-$("ini-cfg").addEventListener("click",function(){$("inicio").classList.add("cfg");$("ini-voltar").textContent="VOLTAR";somFica(true);$("ini-voltar").focus()});
-$("dados").addEventListener("click",function(e){var b=e.target.closest("[data-i]");if(!b)return;if(modoLing&&R&&!rolando){linguaDado(+b.getAttribute("data-i"));return}if(modoItem>=0&&R&&!rolando){escolheDado(+b.getAttribute("data-i"));return}guardar(+b.getAttribute("data-i"))});
-$("tabela").addEventListener("click",function(e){var b=e.target.closest("[data-cat]");if(b)anotar(b.getAttribute("data-cat"))});
-document.addEventListener("keydown",function(e){
+/*[musica]*/ try{MUS.on=localStorage.getItem("matraq-musica")!=="0"}catch(e){}
+/*[musica]*/ // o navegador só deixa tocar som depois de um toque
+document.addEventListener("pointerdown",function(){if(MUS.on&&!mudo)musicaToca()},true);
+/*[musica]*/ document.addEventListener("keydown",function(){if(MUS.on&&!mudo)musicaToca()},true);
+/*[musica]*/ document.addEventListener("visibilitychange",function(){if(document.hidden)musicaPara();else if(MUS.on&&!mudo)musicaToca()});
+/*[musica]*/ (function(){var a0=alternaSom;alternaSom=function(){a0.apply(this,arguments);if(mudo)musicaPara();else musicaToca();pintaMusica()}})();
+/*[musica]*/ pintaMusica();
+/*[musica]*/ window.MUST={MUS:MUS,musMonta:musMonta,musCompasso:musCompasso,TEMAS:TEMAS};   // para gravar amostras nos testes
+/*[musica]*/ try{AMB.on=localStorage.getItem("matraq-ambiente")!=="0"}catch(e){}
+/*[musica]*/ document.addEventListener("pointerdown",function(){if(AMB.on&&!mudo)ambToca()},true);
+/*[musica]*/ document.addEventListener("keydown",function(){if(AMB.on&&!mudo)ambToca()},true);
+/*[musica]*/ document.addEventListener("visibilitychange",function(){if(document.hidden)ambPara();else if(AMB.on&&!mudo)ambToca()});
+/*[musica]*/ (function(){var a0=alternaSom;alternaSom=function(){a0.apply(this,arguments);if(mudo)ambPara();else ambToca();pintaAmb()}})();
+/*[musica]*/ pintaAmb();
+/*[musica]*/ // ganchos para os testes automáticos
+window.MQT={get R(){return R},get S(){return S},fimDeFase:function(){fimDeFase()},encerra:function(v,p){encerraRun(v,p)},nova:function(p){novaRunCom(p)},noite:function(){return pontosNoite()},recorde:function(){return recorde()}};
+/*[musica]*/ window.addEventListener("resize",function(){if(!$("perso").hidden)psDesenha()});
+/*[menu]*/ document.addEventListener("keydown",function(e){
   if(e.key!=="Escape")return;
   if(!$("tuto").hidden){fecharTuto();return}
   if(!$("regras").hidden)$("regras").hidden=true;
   else if(podeFechar)fecharInicio();
 });
 
-/* ---------- tutorial ----------
-   Abre sozinho no primeiro acesso (marca "matraqueado-tutorial-v1" no localStorage ao fechar)
-   e pelo botão "Tutorial" da tela inicial. É só explicação: não mexe na partida em andamento. */
-var TUTO_CHAVE="matraqueado-tutorial-v1",tutoPasso=0,tutoDemo=null;
-function tutoVisto(){try{return localStorage.getItem(TUTO_CHAVE)==="1"}catch(e){return true}}
-function tutoDado(v,g,i){
-  var h='<'+(i!=null?'button type="button" data-t="'+i+'" aria-pressed="'+!!g+'" aria-label="Dado '+(i+1)+', valor '+v+(g?', guardado':'')+'"':'div aria-hidden="true"')+' class="dado'+(g?' guardado':'')+'" data-v="'+v+'">';
-  for(var p=0;p<9;p++)h+='<i'+(PINGOS[v].indexOf(p)>=0?' class="on"':'')+'></i>';
-  return h+(i!=null?'</button>':'</div>');
-}
-function tutoMini(ds){return '<span class="tuto-mini" aria-hidden="true">'+ds.map(function(v){return tutoDado(v)}).join("")+'</span>'}
-function tutoMesa(ds,g,pode){
-  var h='<div class="tuto-mesa'+(pode?' pode':'')+'"><div class="dados">',e='<div class="etiquetas">';
-  for(var i=0;i<5;i++){h+=pode?tutoDado(ds[i],g&&g[i],i):tutoDado(ds[i],g&&g[i]);e+='<span>'+(g&&g[i]?'fica':'')+'</span>'}
-  return h+'</div>'+e+'</div></div>';
-}
-// nome da melhor jogada especial na mão de exemplo (só para o texto do tutorial)
-function tutoJogada(d){
-  var c=[0,0,0,0,0,0,0],i,mx=0,fc=0;for(i=0;i<5;i++)c[d[i]]++;
-  for(i=1;i<=6;i++)if(c[i]>mx||(c[i]===mx&&i>fc)){mx=c[i];fc=i}
-  var tem=function(a){return a.every(function(f){return c[f]===1})};
-  if(mx===5)return "General! 5 dados iguais.";
-  if(mx===4)return "Quadrada! 4 dados iguais.";
-  if(mx===3&&c.indexOf(2)>0)return "Full! 3 iguais e 2 iguais.";
-  if(tem([1,2,3,4,5])||tem([2,3,4,5,6]))return "Seguida!";
-  return "Você tem "+mx+(mx>1?" dados ":" dado ")+fc+".";
-}
-function tutoDemoNovo(){tutoDemo={d:[6,3,6,1,6],g:[false,false,false,false,false],lance:1}}
-function tutoDemoPinta(){
-  var D=tutoDemo,resta=3-D.lance,msg;
-  if(D.lance===1&&!D.g.some(Boolean))msg="Experimente: toque nos três 6 para guardar e role o resto.";
-  else msg=tutoJogada(D.d)+(resta?"":" Acabaram os lances: agora você anotaria numa casa.");
-  $("tuto-demo").innerHTML=tutoMesa(D.d,D.g,resta>0)+
-    '<div class="tuto-acao"><button type="button" class="rolar px" id="tuto-rola">'+(resta?"ROLAR":"DE NOVO")+'</button>'+
-    '<div class="tuto-lances px"><span>Lance</span><b>'+D.lance+'/3</b></div></div>'+
-    '<p class="tuto-msg" aria-live="polite">'+msg+'</p>';
-}
-var TUTO=[
-  {t:"Bem-vindo ao Matraqueado",h:function(){return tutoMesa([5,5,5,2,2])+
-    '<p>Um jogo de dados de bar: cinco dados, uma cartela com 10 casas e uma jogada por rodada.</p>'+
-    '<p>Em cada rodada você tenta formar a melhor combinação e anota os pontos numa casa. Em um minuto dá para aprender.</p>'}},
-  {t:"Até 3 lances",h:function(){return '<p>Toque em JOGAR para lançar os dados. Depois, toque nos que quer <b>guardar</b>: eles ficam marcados com "fica" e não rolam de novo.</p><div id="tuto-demo"></div>'},
-   depois:function(){tutoDemoNovo();tutoDemoPinta()}},
-  {t:"Anote numa casa",h:function(){
-    var L=[[[6,6,6,2,4],"Ás a Sena","soma dos dados do número","18"],[[3,3,3,5,5],"Full","3 iguais + 2 iguais","15"],
-           [[2,3,4,5,6],"Seguida","1 a 5 ou 2 a 6","20"],[[4,4,4,4,1],"Quadrada","4 iguais","25"],[[1,1,1,1,1],"General","5 iguais","50"]];
-    return '<p>Quando terminar os lances, toque numa casa livre da cartela. Exemplos:</p><div class="tuto-lista">'+
-      L.map(function(x){return '<div class="tuto-linha">'+tutoMini(x[0])+'<strong>'+x[1]+'<small>'+x[2]+'</small></strong><em>'+x[3]+'</em></div>'}).join("")+
-      '</div><p>No primeiro exemplo, três 6 na Sena valem 18.</p>'}},
-  {t:"Cada casa, uma vez",h:function(){
-    var C=[["Ás","3"],["Duque","6"],["Terno","—"],["Quadra","12"],["Quina","X"],["Sena","18"],["Full","15"],["Seguida","—"],["Quadrada","25"],["General","—"]];
-    return '<div class="tuto-cartela" aria-hidden="true">'+C.map(function(x){return '<span class="'+(x[1]==="X"?"risc":x[1]==="—"?"livre":"")+'">'+x[0]+'<b>'+x[1]+'</b></span>'}).join("")+'</div>'+
-      '<p>São 10 rodadas para 10 casas, e cada casa só pode ser usada uma vez.</p>'+
-      '<p>Se nada servir, <b>risque</b> uma casa: ela vale zero e fica fechada até o fim. Vale mais riscar uma casa difícil, como o General, do que gastar a Sena com pouco.</p>'}},
-  {t:"De boca vale mais",h:function(){
-    return '<div class="tuto-boca"><span class="tuto-selo">5 dados<br>no copo</span>'+tutoMini([2,3,4,5,6])+'</div>'+
-      '<p>Se Full, Seguida ou Quadrada sair num lance em que você rolou os <b>5 dados juntos</b>, sem guardar nenhum, vale 5 pontos a mais. O General de boca vale 100.</p><p>Vale no primeiro lance e também no segundo ou no terceiro, se você rolar os 5 de novo.</p>'+
-      '<div class="tuto-lista">'+[["Full","20"],["Seguida","25"],["Quadrada","30"],["General","100"]].map(function(x){return '<div class="tuto-linha" style="grid-template-columns:1fr auto"><strong>'+x[0]+' de boca</strong><em>'+x[1]+'</em></div>'}).join("")+'</div>'}},
-  {t:"Dois modos",h:function(){
-    return '<div class="tuto-modos">'+
-      '<div class="tuto-modo px"><b>MODO CLÁSSICO</b>Uma cartela, 10 rodadas. Faça o máximo de pontos e tente bater seu recorde.</div>'+
-      '<div class="tuto-modo px"><b>MODO NOITADA</b>Uma noite no bar em 15 fases. Blocos de metas numa cartela que atravessa várias fases, com jogo da velha valendo pontos, e duelos contra os frequentadores, com uma garrafa que estoura em quem fica muito para trás. Bônus na caça-níquel pelo caminho.</div>'+
-      '</div>'}},
-  {t:"Pronto!",h:function(){return tutoMesa([6,6,6,6,6])+
-    '<p>É isso. Comece pelo Modo clássico para pegar o jeito.</p>'+
-    '<p>Para ver este tutorial de novo, toque em <b>Tutorial</b> na tela inicial. As regras completas ficam em <b>Configurações</b>, no botão Regras.</p>'}}
-];
-
-/* tutorial (clássico) — passos novos */
+/*[tuto]*/ /* tutorial (clássico) — passos novos */
 (function(){
   function feltro(ds,g,pode){return '<div class="tm-feltro">'+tutoMesa(ds,g,pode)+'</div>'}
   var ORD=[["Ás"],["Full"],["Quadra"],["Duque"],["Seguida"],["Quina"],["Terno"],["Quadrada"],["Sena"],["General"]];
@@ -3923,59 +4002,7 @@ var TUTO=[
   $("tuto-corpo").addEventListener("click",function(e){if(e.target.closest("#tuto-reset")){e.stopPropagation();tutoDemoNovo();tutoDemoPinta()}},true);
   $("tuto-prox").addEventListener("click",function(){if(tutoPasso>=TUTO.length-1)setTimeout(function(){var c=$("ini-comecar");if(c&&$("tuto").hidden)c.click()},60)},true);
 })();
-function tutoPinta(){
-  var P=TUTO[tutoPasso],ult=tutoPasso===TUTO.length-1,i,pt="";
-  $("tuto-n").textContent=(tutoPasso+1)+" de "+TUTO.length;
-  $("tuto-tit").textContent=P.t;$("tuto-corpo").innerHTML=P.h();if(P.depois)P.depois();
-  for(i=0;i<TUTO.length;i++)pt+='<i'+(i===tutoPasso?' class="on"':'')+'></i>';
-  $("tuto-pontos").innerHTML=pt;
-  $("tuto-volta").hidden=tutoPasso===0;$("tuto-prox").textContent=ult?"JOGAR":"PRÓXIMO";$("tuto-pular").hidden=ult;
-  $("tuto").scrollTop=0;
-}
-function abrirTuto(){tutoPasso=0;tutoPinta();$("tuto").hidden=false;$("tuto-prox").focus({preventScroll:true})}
-function fecharTuto(){
-  $("tuto").hidden=true;try{localStorage.setItem(TUTO_CHAVE,"1")}catch(e){}
-  if(!$("inicio").hidden)$("ini-tuto").focus({preventScroll:true});
-}
-$("ini-tuto").addEventListener("click",function(){somFica(true);abrirTuto()});
-$("tuto-pular").addEventListener("click",fecharTuto);
-$("tuto-volta").addEventListener("click",function(){if(tutoPasso>0){tutoPasso--;tutoPinta();somFica(false)}});
-$("tuto-prox").addEventListener("click",function(){
-  if(tutoPasso>=TUTO.length-1){fecharTuto();if(!$("inicio").hidden&&!$("inicio").classList.contains("so-menu"))$("ini-comecar").focus({preventScroll:true});return}
-  tutoPasso++;tutoPinta();somFica(true);
-});
-$("tuto-corpo").addEventListener("click",function(e){
-  if(!tutoDemo||!$("tuto-demo"))return;
-  var D=tutoDemo,b=e.target.closest("[data-t]");
-  if(b&&D.lance<3){var i=+b.getAttribute("data-t");D.g[i]=!D.g[i];somFica(D.g[i]);tutoDemoPinta();return}
-  if(e.target.closest("#tuto-rola")){
-    if(D.lance>=3){tutoDemoNovo();tutoDemoPinta();return}
-    for(var j=0;j<5;j++)if(!D.g[j])D.d[j]=1+Math.floor(Math.random()*6);
-    D.lance++;somPouso();
-    tutoDemoPinta();$("tuto-rola").focus({preventScroll:true});
-  }
-});
 
-function start(d){
-  var salvo=valido(d);
-  S=salvo?d:novoEstado(1);
-  R=salvo&&d.run&&d.run.fase?d.run:null;recalcMods();
-  if(!Array.isArray(S.nomes))S.nomes=[];
-  if(!R&&S.fim&&!S.scores.every(completo))S.fim=false;
-  if(!R&&!S.fim&&S.scores.every(completo))S=novoEstado(S.jogadores);
-  if(!Array.isArray(S.db)||S.db.length!==S.jogadores){S.db=S.scores.map(function(){return {}});S.boca=false}
-  if(!R)S.scores.forEach(function(sc){        // migração de partidas antigas (não vale para o survival: lá Full 25, Quadrada x2 etc. são válidos)
-    if(sc.quadra>0&&sc.quadra!==25&&sc.quadra!==30)sc.quadra=25;
-    if(sc.full===25)sc.full=10;else if(sc.full===30)sc.full=15;
-    if(sc.general===55)sc.general=100;
-    if(sc.seq===30)sc.seq=20;else if(sc.seq===35)sc.seq=25;
-  });
-  vendo=S.fim?0:S.vez;
-  desenha();pintaInicio();
-  if(R&&R.estado==="slot"&&R.slot)abrirSlot(true);
-  else if(!salvo)abrirInicio(false);
-  if(!tutoVisto()){if($("inicio").hidden&&!(R&&R.estado==="slot"))abrirInicio(false);setTimeout(function(){var v;try{v=localStorage.getItem("matraq-abertura-v1")}catch(e){v=1}void v},0)}   // primeiro acesso: abertura e depois tutorial
-}
 /* ---------- MODO X1 (duelo com bomba) ----------
    Vive numa tela própria, isolada do resto do jogo (shadow DOM): o visual e os nomes daqui não se misturam com os do jogo.
    Regras: cada um com a sua cartela; um joga, dá o tapa e a bomba gira para o outro. Depois que os dois jogam, a bomba confere
@@ -4930,10 +4957,11 @@ document.addEventListener("keydown",function(e){
 });
 })(audio,fxOk);
 
-pintaPano();pintaEnfeites();faixaInicia();
-var hot=window.claude&&window.claude.hot;
-if(hot&&hot.snapshot)hot.snapshot(function(){if(R)S.run=R;else delete S.run;return S});
-if(hot&&hot.ready)hot.ready(start);else start((hot&&hot.data)||{});
+
+/*[inicio]*/ pintaPano();/*[inicio]*/ pintaEnfeites();/*[inicio]*/ faixaInicia();
+/*[inicio]*/ var hot=window.claude&&window.claude.hot;
+/*[inicio]*/ if(hot&&hot.snapshot)hot.snapshot(function(){if(R)S.run=R;else delete S.run;return S});
+/*[inicio]*/ if(hot&&hot.ready)hot.ready(start);else start((hot&&hot.data)||{});
 })();
 
 (function(raiz){   // clique nos botões: afunda no toque e dá um pulinho ao soltar
