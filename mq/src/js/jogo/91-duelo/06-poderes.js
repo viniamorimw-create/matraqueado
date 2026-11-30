@@ -2,13 +2,13 @@
 
 /* ---------- poderes dos adversários ---------- */
 var PODERES={
-  1:{nome:"Previsão e Neblina",desc:"Uma vez a coruja prevê uma mão ruim, e o seu primeiro lance da rodada cai exatamente nela. Em duas rodadas ela solta neblina: a sua cartela esconde quanto cada casa vale."},
+  1:{nome:"Previsão e Neblina",desc:"Uma vez a coruja prevê uma mão ruim, e o seu primeiro lance da rodada cai exatamente nela. Duas vezes ela solta neblina, que dura 2 rodadas: a sua cartela esconde quanto cada casa vale."},
   2:{nome:"Mão leve",desc:"Em algumas rodadas o guaxinim fica de olho: no primeiro lance com 2 ou mais dados guardados, ele rouba um deles ao acaso e o dado volta a rolar."},
   4:{nome:"Dono da casa",desc:"O Black Cat usa a previsão da coruja e a mão leve do guaxinim, alternando nas rodadas, e uma vez por duelo fecha a conta: tranca uma casa da sua cartela naquela rodada."}
 };
 // o que o Black Cat faz em cada rodada (10 rodadas): previsão, mão leve, fecha a conta, previsão, mão leve; nunca na 1ª nem na última
 var GATO_ROD={1:"prev",3:"olho",5:"tranca",7:"prev",8:"olho"};
-var CORUJA_ROD={2:"nevoa",4:"prev",7:"nevoa"};
+var CORUJA_ROD={2:"nevoa",3:"nevoa2",5:"prev",7:"nevoa",8:"nevoa2"};   // Chefe 1: previsão 1 vez; neblina 2 vezes, cada uma por 2 rodadas
 var NEVOA_SPR=null;function nevoaSpr(){if(!NEVOA_SPR){var im=new Image();NEVOA_SPR={img:im,w:170,h:128,ok:false};im.onload=function(){NEVOA_SPR.ok=true};im.src="assets/rivais/coruja_nevoa_2.png?00000000"}return NEVOA_SPR}   // Chefe 1: previsão só 1 vez, neblina 2
 function poder(){return PODERES[CFG.look]?CFG.look:0}
 function rodadaPoder(){var n=RODADAS,r=J.rod;return r>0&&r<n-1&&(r===1||r===Math.round(n/2)||r===n-2)}   // 3 vezes por duelo, nunca na 1ª nem na última rodada
@@ -26,6 +26,7 @@ function poderInicioRodada(){   // chamado quando volta a vez do jogador
   J.prev=null;J.olho=false;J.tranca=-1;J.nevoa=false;
   if(CFG.look===1){var oc=CORUJA_ROD[J.rod];if(!oc||J.rod>=RODADAS-1)return;
     if(oc==="prev"){J.prev=maoRuim();balao(["As estrelas me dizem que...","Vejo nas cartas: seus dados serão","Os astros não mentem..."][Math.floor(Math.random()*3)],J.prev);aviso("PREVISÃO: "+J.prev.join(" "),"p");bip(990,.3,.04,"triangle");bip(1320,.4,.03,"triangle",.15)}
+    if(oc==="nevoa2"){J.nevoa=true;aviso("A NEBLINA CONTINUA: MAIS UMA RODADA SEM OS VALORES","p");bip(200,.4,.03,"sine")}
     if(oc==="nevoa"){J.nevoa=true;balao("Uma névoa sobe da mesa...",null,3);CENA.balao.retrato=nevoaSpr();aviso("NEBLINA: A CARTELA NÃO MOSTRA OS VALORES NESTA RODADA","p");bip(220,.4,.03,"sine");bip(180,.5,.03,"sine",.2)}
     return;}
   if(CFG.look===4){var o=GATO_ROD[J.rod];if(!o||J.rod>=RODADAS-1)return;
