@@ -6,7 +6,9 @@
 var SF_OFF=100,SF_SALAS=12,SF_VIDAS=3,SF_CRESCE=1.06,SF_CRESCE_AC=.008,SF_CRESCE_MAX=1.26,SF_META=.6,SF_RIVAL=.85;   // calibrado por simulação: jogador médio cai na noite 2-3, bom chega à 3-4
 var SF_RIVAL_CH=[0,.2,.45,.8,1];   // chance de um rival sentar na mesa: 0 logo depois de um duelo, sobe a cada mesa jogada
 var SF_ICONE={mesa:0,duelo:0,slot:1,balcao:2,blackcat:3,treino:4,evento:5,chefe:6};
-var SF_PRECO={c:4,i:6,r:9,l:14},SF_VIDA_PRECO=8;
+var SF_PRECO={c:7,i:12,r:18,l:28},SF_PRECO_MULT={c:10,i:18,r:26,l:40},SF_VIDA_PRECO=20;   // dez/2026: ~3-4 compras por noite (o caixa rende ~85 na noite 1)
+function sfPreco(b){return Math.round((b.t==="mult"?SF_PRECO_MULT:SF_PRECO)[b.r]*Math.pow(1.15,R.noite-1))}   // sobe junto com o que as mesas pagam
+function sfPrecoVida(){return Math.round(SF_VIDA_PRECO*Math.pow(1.15,R.noite-1))}
 var SF_NOMES={0:["Caco","Toco","Bolinha","Rex","Tico","Pipoca"],2:["Lalau","Ligeiro","Dedé","Gatuno"]};
 var SF_CHEFES={4:{look:1,nome:"Madame Oracular",curto:"Sra.Oracular",pod:"Previsão · Neblina"},8:{look:2,nome:"Lalau, o Ligeiro",curto:"Lalau",pod:"Mão leve"},12:{look:4,nome:"Black Cat",pod:"Previsão · Mão leve · Tranca"}};
 var SF_PORTA={mesa:{t:"MESA",d:""},duelo:{t:"DUELO",d:""},balcao:{t:"BALCÃO DO JASPER",d:"gastar o caixa"},blackcat:{t:"BALCÃO DO BLACK CAT",d:"melhorias fixas com fichas"},slot:{t:"CAÇA-NÍQUEL",d:""},treino:{t:"MESA DE TREINO",d:"o Jasper ensina macetes (fichas)"},evento:{t:"EVENTO DO BAR",d:"escolha com risco"},chefe:{t:"CHEFE",d:""}};
@@ -86,13 +88,13 @@ function sfPerdeVida(){
 function sfBalcao(ok){
   if(!R.loja||R.loja.f!==R.fase){var esc=[];for(var i=0;i<4;i++)esc.push(pegaBonus(sorteiaRar(MAQ_PESOS[1]),esc));R.loja={f:R.fase,ids:esc.map(function(b){return b.id}),feito:[],vida:false};salvaRun()}
   var L=R.loja,cx=R.caixa||0,h="";
-  L.ids.forEach(function(id,k){var b=bonusPor(id),p=SF_PRECO[b.r],feito=L.feito.indexOf(k)>=0,cheio=b.t==="item"&&R.itens.length>=MAX_ITENS,
+  L.ids.forEach(function(id,k){var b=bonusPor(id),p=sfPreco(b),feito=L.feito.indexOf(k)>=0,cheio=b.t==="item"&&R.itens.length>=MAX_ITENS,
       tipo=b.t==="mult"?"Multiplicador":b.t==="rel"?"Bênção":b.t==="item"?"Item":"Pontos";
     h+='<div class="bc-item lj-item'+(feito?' feito':'')+(ok===k?' comprou':'')+'"><i class="lj-ic" style="--k:'+simbolo(b)+';--rc:'+RAR_COR[b.r]+'"></i>'+
       '<div class="bc-nome px">'+b.nome+'</div><div class="bc-desc">'+b.desc+' <span class="lj-rar" style="color:'+RAR_COR[b.r]+'">'+RAR_NOME[b.r]+' · '+tipo+'</span></div><div class="bc-nv"></div>'+
       (feito?'<button type="button" class="rolar px" disabled>LEVOU</button>':'<button type="button" class="rolar px" data-lj="'+k+'"'+(cx<p||cheio?' disabled':'')+'>'+(cheio?'BOLSO CHEIO':'<i style="font-style:normal">'+p+'</i> caixa')+'</button>')+'</div>'});
   h+='<div class="bc-item lj-item'+(L.vida?' feito':'')+(ok==="v"?' comprou':'')+'"><i class="lj-ic vida">♥</i><div class="bc-nome px">Uma vida</div><div class="bc-desc">Recupera 1 vida.</div><div class="bc-nv"></div>'+
-    (L.vida?'<button type="button" class="rolar px" disabled>LEVOU</button>':'<button type="button" class="rolar px" data-lj="v"'+(cx<SF_VIDA_PRECO?' disabled':'')+'><i style="font-style:normal">'+SF_VIDA_PRECO+'</i> caixa</button>')+'</div>';
+    (L.vida?'<button type="button" class="rolar px" disabled>LEVOU</button>':'<button type="button" class="rolar px" data-lj="v"'+(cx<sfPrecoVida()?' disabled':'')+'><i style="font-style:normal">'+sfPrecoVida()+'</i> caixa</button>')+'</div>';
   $("lj-lista").innerHTML=h;$("lj-caixa").innerHTML='<i></i>'+cx;
   $("lj-info").innerHTML=sfLinha();
   var lj=$("loja");if(lj.hidden){lj.hidden=false;lj.scrollTop=0}
@@ -100,8 +102,8 @@ function sfBalcao(ok){
 $("lj-lista").addEventListener("click",function(e){
   var bt=e.target.closest("[data-lj]");if(!bt||bt.disabled||!R||!R.loja)return;
   var L=R.loja,k=bt.getAttribute("data-lj"),o=centro(bt);
-  if(k==="v"){if(L.vida||R.caixa<SF_VIDA_PRECO)return;R.caixa-=SF_VIDA_PRECO;R.vidas++;L.vida=true}
-  else{k=+k;var b=bonusPor(L.ids[k]),p=SF_PRECO[b.r];if(L.feito.indexOf(k)>=0||R.caixa<p)return;R.caixa-=p;aplicaBonus(b);L.feito.push(k)}
+  if(k==="v"){if(L.vida||R.caixa<sfPrecoVida())return;R.caixa-=sfPrecoVida();R.vidas++;L.vida=true}
+  else{k=+k;var b=bonusPor(L.ids[k]),p=sfPreco(b);if(L.feito.indexOf(k)>=0||R.caixa<p)return;R.caixa-=p;aplicaBonus(b);L.feito.push(k)}
   salvaRun();somAnota(1);particulas(o.x,o.y,22,["#e3b341","#fff6dc"],{v:220});sfBalcao(k);
 });
 $("lj-sair").addEventListener("click",function(){$("loja").hidden=true;if(R&&R.semfim)sfSegue()});

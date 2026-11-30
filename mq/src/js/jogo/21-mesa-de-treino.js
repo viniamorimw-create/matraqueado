@@ -1,13 +1,13 @@
 
 /* mesa de treino */
 var TREINO_K="matraq-treino-v1";
-var TREINO={
-  purim:{precos:[15,25],efeito:function(n){return "Prata e ouro "+(25+10*n)+"% mais perto"}},
-  capivara:{precos:[10,18,28],efeito:function(n){return "Garrafa aguenta +"+(10+5*n)+" pontos"}},
-  tamandua:{precos:[20,35],efeito:function(n){return "Língua "+(1+n)+"× por mesa"}},
-  arara:{precos:[25],efeito:function(n){return "Caça-níquel com +"+(1+n)+" opç"+(n?"ões":"ão")}},
-  lobo:{precos:[15,25],efeito:function(n){return "Desconto da maldição "+(2+.5*n).toString().replace(".",",")+"×"}},
-  onca:{precos:[30],efeito:function(n){return n?"Bênção rara + item incomum":"Começa com 1 bênção rara"}}
+var TREINO={   // dez/2026: 1º nível mais barato (fisga), os seguintes mais caros (~100 fichas numa boa run do sem fim)
+  purim:{precos:[12,30],efeito:function(n){return "Prata e ouro "+(25+10*n)+"% mais perto"}},
+  capivara:{precos:[10,20,35],efeito:function(n){return "Garrafa aguenta +"+(10+5*n)+" pontos"}},
+  tamandua:{precos:[18,40],efeito:function(n){return "Língua "+(1+n)+"× por mesa"}},
+  arara:{precos:[30],efeito:function(n){return "Caça-níquel com +"+(1+n)+" opç"+(n?"ões":"ão")}},
+  lobo:{precos:[12,30],efeito:function(n){return "Desconto da maldição "+(2+.5*n).toString().replace(".",",")+"×"}},
+  onca:{precos:[35],efeito:function(n){return n?"Bênção rara + item incomum":"Começa com 1 bênção rara"}}
 };
 function lerTreino(){try{return JSON.parse(localStorage.getItem(TREINO_K))||{}}catch(e){return {}}}
 function nivHab(id){if(R&&!R.semfim)return 0;return lerTreino()[id]|0}   // treino só vale na Noitada sem fim

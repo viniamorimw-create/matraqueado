@@ -3,12 +3,12 @@
 /* ---------- animação da jogada (copo, mão e dados) ---------- */
 // Tudo aqui é função do tempo t (ms desde o início da animação): poseAtor(t) e estadoDado(t) dizem onde cada
 // coisa está naquele instante, e rodaCena() só redesenha a cada "quadro" (T.quadro ms), no ritmo da pixel art.
-var T={quadro:60,                    // ms por quadro (~16 quadros/s)
-  volta:300,voltaEsc:50,             // dado voltando ao copo / atraso entre um dado e o seguinte
-  entra:240,chac:480,incl:180,       // mão entra, chacoalha, tomba o copo
-  saida:80,voo:440,                  // atraso entre dados saindo (cascata) / duração do voo de cada dado
-  desinc:220,maoSai:240,             // copo volta a ficar em pé / mão sai
-  voltaTodos:240,voltaTodosEsc:40};  // ao anotar: todos os dados voltam ao copo
+var T={quadro:60,                    // ms por quadro (~16 quadros/s) · dez/2026: tempos ~40% menores (rolagem mais rápida)
+  volta:180,voltaEsc:30,             // dado voltando ao copo / atraso entre um dado e o seguinte
+  entra:140,chac:300,incl:110,       // mão entra, chacoalha, tomba o copo
+  saida:50,voo:300,                  // atraso entre dados saindo (cascata) / duração do voo de cada dado
+  desinc:130,maoSai:140,             // copo volta a ficar em pé / mão sai
+  voltaTodos:160,voltaTodosEsc:25};  // ao anotar: todos os dados voltam ao copo
 var AW=72,AH=72;                     // tamanho do quadro do ator (copo + mão), em pixels da pixel art
 var AO={x:23,y:18};                  // onde o copo (26x28) é colado dentro desse quadro
 var PIV={x:36,y:36};                 // pivô da rotação (centro do quadro, na altura do punho)
