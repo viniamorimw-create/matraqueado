@@ -1,9 +1,11 @@
 
 
 /* ---------- pixel art ---------- */
-function pintaPano(){
+var panoTema=null;
+function pintaPano(tema){   // tema "sf": tons de aquário da verdadeira KAT4 House (Noitada sem fim)
+  tema=tema||"";if(panoTema===tema)return;panoTema=tema;
   var c=$("pano"),g=c.getContext("2d"),W=c.width,H=c.height;
-  var cores=["#3b1320","#4a141f","#5d161d","#6e181e","#7d1b20","#8a1f23"];
+  var cores=tema==="sf"?["#06161d","#082029","#0b2c35","#0f3a42","#134950","#18575d"]:["#3b1320","#4a141f","#5d161d","#6e181e","#7d1b20","#8a1f23"];
   for(var y=0;y<H;y++)for(var x=0;x<W;x++){
     var u=x/W,v=y/H*1.8;
     var a=Math.sin(u*6+2*Math.sin(v*5+1))+Math.sin(v*7+2.5*Math.sin(u*4-.5))+.6*Math.sin((u+v)*9+Math.sin(u*8));
@@ -15,7 +17,7 @@ function pintaPano(){
   try{
     var m=document.createElement("canvas");m.width=96;m.height=60;
     m.getContext("2d").drawImage(c,0,40,96,60,0,0,96,60);
-    var mg=m.getContext("2d");mg.fillStyle="rgba(120,16,20,.45)";mg.fillRect(0,0,96,60);
+    var mg=m.getContext("2d");mg.fillStyle=tema==="sf"?"rgba(10,70,80,.45)":"rgba(120,16,20,.45)";mg.fillRect(0,0,96,60);
     $("mesa").style.backgroundImage="url("+m.toDataURL()+")";
     var u="url("+c.toDataURL()+")";$("inicio").style.backgroundImage=u;$("regras").style.backgroundImage=u;$("painel").style.backgroundImage=u;$("slot").style.backgroundImage=u;
   }catch(e){}

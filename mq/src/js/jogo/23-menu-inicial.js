@@ -13,7 +13,7 @@ function pintaPerfilInicio(){var d=lerSave(),l1=document.getElementById("nt-l1")
   if(!d.st.noitadas){l1.textContent="2 mesas e 3 duelos";l2.textContent="até o Black Cat";return}
   var rc=recorde();l1.textContent=(d.nome||"Jogador")+" • "+d.fichas+" Fichas";
   l2.textContent=""}
-function abrirInicio(cont,soMenu){pintaPerfilInicio();   // soMenu: só Som, Efeitos, Regras e Voltar ao jogo (botão Menu); sem ele, a tela inicial completa (botão Sair)
+function abrirInicio(cont,soMenu){pintaPerfilInicio();if(!soMenu){document.body.classList.remove("sf");pintaPano("")}   // soMenu: só Som, Efeitos, Regras e Voltar ao jogo (botão Menu); sem ele, a tela inicial completa (botão Sair)
   nIni=1;$("inicio").classList.toggle("so-menu",!!soMenu);$("inicio").classList.remove("cfg");$("ini-voltar").textContent=soMenu?"VOLTAR AO JOGO":"VOLTAR";
   var nm=(S&&S.nomes&&S.nomes.length)?S.nomes:lerNomes();
   $("ini-nome1").value=nm[0]||"";$("ini-nome2").value=nm[1]||"";podeFechar=!!cont;pintaInicio();pintaCont();

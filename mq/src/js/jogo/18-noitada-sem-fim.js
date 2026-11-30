@@ -178,8 +178,13 @@ function sfLento(){   // General: a tela desacelera, aproxima e treme
   setTimeout(function(){tremer(3)},500);setTimeout(function(){tremer(3);clarao("#fff6dc")},1100);setTimeout(function(){b.classList.remove("sf-lento")},1700);
 }
 /* medidor no canto da cena da mesa */
+function sfAgua(c,pai){   // luz de aquário por cima da cena do bar
+  var a=pai.querySelector(":scope>.sf-agua");if(!a){a=document.createElement("div");a.className="sf-agua";a.setAttribute("aria-hidden","true");pai.insertBefore(a,c.nextSibling)}
+  var on=R&&R.semfim&&c.offsetParent!==null&&!c.hidden;a.hidden=!on;if(!on)return;
+  var cr=c.getBoundingClientRect(),pr=pai.getBoundingClientRect();a.style.top=(cr.top-pr.top)+"px";a.style.left=(cr.left-pr.left)+"px";a.style.width=cr.width+"px";a.style.height=cr.height+"px";
+}
 function sfHud(){
-  var c=$("cena-n");if(!c)return;var pai=c.parentNode,el=pai.querySelector(":scope>.sf-mat");
+  var c=$("cena-n");if(!c)return;var pai=c.parentNode,el=pai.querySelector(":scope>.sf-mat");sfAgua(c,pai);
   if(!R||!R.semfim||R.duelo||c.offsetParent===null||c.hidden){if(el)el.hidden=true;return}
   if(!el){el=document.createElement("div");el.className="sf-mat";el.innerHTML='<i><b></b></i><em></em>';pai.appendChild(el)}
   var cr=c.getBoundingClientRect(),pr=pai.getBoundingClientRect(),w=Math.min(cr.width,cr.height*2.075),dir=cr.left+(cr.width+w)/2;

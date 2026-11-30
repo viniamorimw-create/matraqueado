@@ -265,3 +265,28 @@ body.sf-lento .pagina{animation:sfLento 1.7s ease-in-out}
 .sf-faixa.noite b{position:absolute;left:62%;top:42%;transform:translate(-50%,-50%);font-size:clamp(22px,8vw,34px);filter:drop-shadow(0 0 4px #ff4a8a)}
 .sf-faixa.vida{aspect-ratio:400/91;background-image:url(assets/semfim/faixa_vida.png?00000000)}
 #painel .pn button.sf-porta>span{font-size:19px;letter-spacing:1px;line-height:1.05;min-width:0}
+
+/* Noitada sem fim: HUD nas cores de aquário da verdadeira KAT4 House (artes *_sf.png, vermelho trocado por verde-azulado) */
+body.sf{--placa:url(assets/ui/placa_sf.png?00000000)}
+body.surv.sf #btn-sair,body.surv.sf #btn-novo{border-image:url(assets/ui/bt_menu_sf.png?00000000) 13 fill/10px stretch!important}
+body.surv.sf #dica{border-image:url(assets/ui/barra_dica_sf.png?00000000) 12 fill/9px stretch!important}
+body.surv.sf #placas{border-image:url(assets/ui/painel_sf.png?00000000) 23 fill/17px stretch!important}
+body.surv.sf #placas .placa>span{border-image:url(assets/ui/painel_2_sf.png?00000000) 0 23 fill/0 15px stretch!important}
+body.surv.sf #placas .placa>span::before{background:url(assets/ui/painel_icone_sf.png?00000000) center/contain no-repeat!important}
+body.surv.sf #placas .placa.rodada>span::before{background-image:url(assets/ui/painel_icone_2_sf.png?00000000)!important}
+body.surv.sf #btn-rolar{border-image:url(assets/ui/bt_rolar_sf.png?00000000) 26 fill/18px 20px stretch!important}
+body.surv.sf #btn-rolar:active{border-image-source:url(assets/ui/bt_rolar_apertado_sf.png?00000000)!important}
+body.surv.sf .acao .tent{border-image:url(assets/ui/caixa_tentativas_sf.png?00000000) 14 fill/11px stretch!important}
+body.surv.sf #bonus .chip,body.surv.sf #bonus [data-ling]{border-image:url(assets/ui/bt_menu_sf.png?00000000) 13 fill/10px stretch!important}
+body.surv.sf #placas .placa.fase>span::after{background:url(assets/ui/painel_icone_sf.png?00000000) center/contain no-repeat!important}
+body.surv.sf .cartela{border-image:url(assets/ui/cartela_sf.png?00000000) 32 fill/16px 18px stretch!important}
+body.surv.sf .cartela .total{border-image:url(assets/ui/cartela_2_sf.png?00000000) 15 fill/12px stretch!important}
+body.sf #placar{border-image:url(assets/ui/cartela_sf.png?00000000) 32 fill/14px 16px stretch!important}
+body.sf #tuto .tuto-card{border-image:url(assets/ui/cartela_sf.png?00000000) 32 fill/16px 18px stretch!important}
+body.surv.sf #slots .slot.b4.hab{border-image-source:url(assets/ui/body_surv_slots_slot_b4_hab_sf.png?00000000)!important}
+body.sf .pt-noite{border-image-source:url(assets/ui/quadro_noite_sf.png?00000000)!important}
+.sf-agua{position:absolute;z-index:2;pointer-events:none;mix-blend-mode:color;opacity:.3;background:radial-gradient(ellipse at 20% 30%,#3fe0e8,transparent 50%),radial-gradient(ellipse at 80% 35%,#36c8dc,transparent 50%),linear-gradient(180deg,#178fa0,#0b5566)}
+.sf-agua::after{content:"";position:absolute;inset:0;opacity:.8;mix-blend-mode:normal;background:repeating-radial-gradient(circle at 30% 20%,rgba(140,255,255,.0) 0 14px,rgba(140,255,255,.35) 15px,rgba(140,255,255,0) 18px 30px),repeating-radial-gradient(circle at 75% 60%,rgba(140,255,255,0) 0 18px,rgba(140,255,255,.3) 19px,rgba(140,255,255,0) 22px 36px);animation:sfOnda 6s ease-in-out infinite alternate}
+.sf-agua[hidden]{display:none!important}
+@keyframes sfOnda{0%{transform:translate(0,0) scale(1)}100%{transform:translate(-6px,4px) scale(1.04)}}
+body.sf .pt-bonus{filter:hue-rotate(170deg) saturate(.8)}
