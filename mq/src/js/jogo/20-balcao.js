@@ -36,7 +36,9 @@ function ganhaFichas(n,motivo){   // credita na hora (sair no meio da noitada n�
 function contaSt(k,n){var d=lerSave();d.st[k]=(d.st[k]|0)+(n||1);gravaSave(d)}
 function fichasTxt(n){return '<i></i>'+n}
 $("ps-nomej").addEventListener("change",function(){var d=lerSave();d.nome=this.value.trim().slice(0,14);gravaSave(d)});
-$("ps-balcao").addEventListener("click",abreBalcao);
+var SO_VER=false;   // seleção de personagem: Balcão e Mesa de treino só mostram; comprar, só nas portas da Noitada sem fim
+function avisoVer(){return SO_VER?'<div class="bc-ver px">Só dá para comprar durante a Noitada sem fim, quando aparecer a mesa dele.</div>':""}
+$("ps-balcao").addEventListener("click",function(){SO_VER=true;abreBalcao()});
 function abreBalcao(){pintaBalcao();$("balcao").hidden=false;$("balcao").scrollTop=0}
 function pintaBalcao(ok){
   var d=lerSave();$("bc-fichas").innerHTML=fichasTxt(d.fichas);
@@ -44,15 +46,16 @@ function pintaBalcao(ok){
     var n=d.nv[u.id]|0,max=u.preco.length,pr=u.preco[n],pips="";
     for(var k=0;k<max;k++)pips+='<b'+(k<n?' class="on"':'')+'></b>';
     return '<div class="bc-item'+(n>=max?' max':'')+(ok===u.id?' comprou':'')+'"><i class="bc-ic" style="background-image:var(--vt-'+u.id+')"></i><div class="bc-nome px">'+u.nome+'</div><div class="bc-desc">'+u.desc(n)+'</div><div class="bc-nv">'+pips+'</div>'+
-      (n>=max?'<button type="button" class="rolar px opc" disabled>MÁX.</button>':'<button type="button" class="rolar px" data-upg="'+u.id+'"'+(d.fichas<pr?' disabled':'')+'><i style="font-style:normal">'+pr+'</i> fichas</button>')+'</div>';
+      (n>=max?'<button type="button" class="rolar px opc" disabled>MÁX.</button>':'<button type="button" class="rolar px" data-upg="'+u.id+'"'+(d.fichas<pr||SO_VER?' disabled':'')+'><i style="font-style:normal">'+pr+'</i> fichas</button>')+'</div>';
   }).join("");
+  $("bc-lista").insertAdjacentHTML("afterbegin",avisoVer());
 }
 $("bc-lista").addEventListener("click",function(e){
-  var b=e.target.closest("[data-upg]");if(!b||b.disabled)return;
+  var b=e.target.closest("[data-upg]");if(!b||b.disabled||SO_VER)return;
   var id=b.getAttribute("data-upg"),u=UPG.filter(function(x){return x.id===id})[0],d=lerSave(),n=d.nv[id]|0,pr=u.preco[n];
   if(pr==null||d.fichas<pr)return;
   d.fichas-=pr;d.nv[id]=n+1;gravaSave(d);somAnota(1);
   var o=centro(b);particulas(o.x,o.y,22,["#e3b341","#fff6dc"],{v:220});pintaBalcao(id);psPerfil();
 });
-$("bc-voltar").addEventListener("click",function(){$("balcao").hidden=true;psPerfil();this.textContent="VOLTAR";
+$("bc-voltar").addEventListener("click",function(){$("balcao").hidden=true;SO_VER=false;psPerfil();this.textContent="VOLTAR";
   if(R&&R.semfim&&R.estado==="blackcat"&&R.salas[R.fase]&&R.salas[R.fase].tipo==="blackcat"){recalcMods();sfSegue()}});   // porta do Black Cat na Noitada sem fim

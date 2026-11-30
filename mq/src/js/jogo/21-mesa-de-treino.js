@@ -19,18 +19,20 @@ function pintaTreino(ok){
     for(var k=0;k<max;k++)pips+='<b class="'+(k<n?"on":"")+'"></b>';
     var bt=!lib?'<button type="button" class="rolar px" disabled>🔒</button>':
       n>=max?'<button type="button" class="rolar px" disabled>MÁX</button>':
-      '<button type="button" class="rolar px" data-tr="'+p.id+'"'+(d.fichas<pr?" disabled":"")+'><i style="font-style:normal">'+pr+'</i> fichas</button>';
+      '<button type="button" class="rolar px" data-tr="'+p.id+'"'+(d.fichas<pr||SO_VER?" disabled":"")+'><i style="font-style:normal">'+pr+'</i> fichas</button>';
     return '<div class="bc-item tr-item'+(lib?"":" trava")+(ok===p.id?" ok":"")+'"><i class="tr-ic" data-p="'+p.id+'"></i>'+
       '<div class="bc-nome px">'+(lib?p.nome+" · "+p.poder:"Bloqueado")+'</div>'+
       '<div class="bc-desc">'+(lib?T.efeito(n)+(n<max?' <span class="tr-prox">→ '+T.efeito(n+1)+'</span>':""):"Libere o personagem para treinar.")+'</div>'+
       '<div class="bc-nv">'+pips+'</div>'+bt+'</div>'}).join("");
+  $("tr-lista").insertAdjacentHTML("afterbegin",avisoVer());
   [].forEach.call($("tr-lista").querySelectorAll(".tr-ic"),function(el){var a=PERSO_ARTE&&PERSO_ARTE[el.dataset.p];if(a&&a.b){el.style.backgroundImage="url("+a.b.src+")";el.style.backgroundSize="400% 100%"}});
 }
 $("tr-lista").addEventListener("click",function(e){
-  var b=e.target.closest("[data-tr]");if(!b||b.disabled)return;
+  var b=e.target.closest("[data-tr]");if(!b||b.disabled||SO_VER)return;
   var id=b.dataset.tr,T=TREINO[id],t=lerTreino(),n=t[id]|0,pr=T.precos[n],d=lerSave();if(pr==null||d.fichas<pr)return;
   d.fichas-=pr;gravaSave(d);t[id]=n+1;try{localStorage.setItem(TREINO_K,JSON.stringify(t))}catch(x){}
   somFica(true);pintaTreino(id);psPerfil();
 });
-$("tr-voltar").addEventListener("click",function(){$("treino").hidden=true;psPerfil()});
-$("ps-treino").addEventListener("click",abreTreino);
+$("tr-voltar").addEventListener("click",function(){$("treino").hidden=true;SO_VER=false;psPerfil();this.textContent="VOLTAR";
+  if(R&&R.semfim&&R.estado==="treino"&&R.salas[R.fase]&&R.salas[R.fase].tipo==="treino")sfSegue()});   // porta da Mesa de treino na Noitada sem fim
+$("ps-treino").addEventListener("click",function(){SO_VER=true;abreTreino()});

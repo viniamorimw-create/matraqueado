@@ -200,3 +200,4 @@ html body #inicio #ini-survival#ini-survival.trava{filter:grayscale(.85) brightn
 #loja .rolar[data-lj]{border-image-source:var(--ui-bto)!important;color:#2a1208!important}
 #loja .rolar[data-lj]:active{border-image-source:var(--ui-bto2)!important}
 #loja .bc-item.feito{opacity:.55}
+.bc-ver{grid-column:1/-1;text-align:center;color:#ffcf4a;font-size:15px;line-height:1.3;padding:8px 10px;border:2px dashed #c9952e;border-radius:4px;background:rgba(0,0,0,.25)}
