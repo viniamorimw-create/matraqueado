@@ -3,7 +3,7 @@
    Pontos × multiplicador: cada jogada vale a base × multAtual(). A meta e os rivais crescem com sfEscala().
    Vidas: perder uma mesa ou um duelo gasta 1 vida e repete a sala. Caixa (💰): moedas da run, gastas no Balcão do Jasper.
    As salas usam o motor da Noitada: cada sala ganha um índice próprio (a partir de SF_OFF) nas tabelas RODADAS/DUELOS/CHEFES. */
-var SF_OFF=100,SF_SALAS=12,SF_VIDAS=3,SF_CRESCE=1.16,SF_META=.6,SF_RIVAL=.85;   // calibrado por simulação: jogador médio cai na noite 2-3, bom chega à 3-4
+var SF_OFF=100,SF_SALAS=12,SF_VIDAS=3,SF_CRESCE=1.06,SF_CRESCE_AC=.008,SF_CRESCE_MAX=1.26,SF_META=.6,SF_RIVAL=.85;   // calibrado por simulação: jogador médio cai na noite 2-3, bom chega à 3-4
 var SF_RIVAL_CH=[0,.2,.45,.8,1];   // chance de um rival sentar na mesa: 0 logo depois de um duelo, sobe a cada mesa jogada
 var SF_ICONE={mesa:0,duelo:0,slot:1,balcao:2,blackcat:3,treino:4,evento:5,chefe:6};
 var SF_PRECO={c:4,i:6,r:9,l:14},SF_VIDA_PRECO=8;
@@ -13,7 +13,7 @@ var SF_PORTA={mesa:{t:"MESA",d:""},duelo:{t:"DUELO",d:""},balcao:{t:"BALCÃO DO 
 
 function multAtual(){return R&&R.semfim?Math.round((1+(R.multAdd||0))*(R.multX||1)*10)/10:1}
 function sfG(){return (R.noite-1)*SF_SALAS+Math.max(1,R.sala)}               // salas jogadas desde o começo da run
-function sfEscala(){return Math.pow(SF_CRESCE,sfG()-1)}   // quanto a meta e os rivais cresceram: +16% por sala (simulação dez/2026)
+function sfEscala(){var e=1,g=sfG();for(var k=1;k<g;k++)e*=Math.min(SF_CRESCE_MAX,SF_CRESCE+SF_CRESCE_AC*(k-1));return e}   // meta e rivais: +6% na 1ª sala, +0,8 ponto a cada sala, até +26% (começo leve, depois acelera)
 function sfVidas(){var h="";for(var i=0;i<Math.max(R.vidas,SF_VIDAS);i++)h+=sfIc(i<R.vidas?0:1);return '<span class="sf-vids">'+h+'</span>'}
 function sfLinha(){return '<span class="sf-info"><span>'+sfIc(8)+'Noite <b>'+R.noite+'</b></span><span>'+sfIc(9)+'Sala <b>'+Math.max(1,R.sala)+'</b>/'+SF_SALAS+'</span>'+sfVidas()+'<br><span>'+sfIc(5)+'<b>'+(R.caixa||0)+'</b></span><span>'+sfIc(7)+'<b>×'+String(multAtual()).replace(".",",")+'</b></span></span>'}
 
