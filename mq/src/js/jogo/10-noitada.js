@@ -7,7 +7,7 @@
 var FASES=5,TAXA=1,MAX_ITENS=3;   // dez/2026: Noitada curta (introdução à Noitada sem fim): Mesa 1, Rival 1, Mesa 2, Chefe 1, Black Cat
 // a cartela atravessa o bloco: RODADAS = rodadas acumuladas do bloco ao fim de cada fase (0 nas fases de duelo)
 var RODADAS=[10,0,10,0,0];
-var INI_BLOCO={1:1,3:1},SLOT_FASES={1:1,3:1};
+var INI_BLOCO={1:1,3:1},SLOT_FASES={};   // dez/2026: sem caça-níquel na Noitada (ele é uma das mesas da Noitada sem fim)
 var GORJ_CASA=[3,5,10];   // prêmio das fases sem caça-níquel: bronze, prata, ouro
 // prata e ouro contam os pontos feitos NESTA fase (a folga que veio da fase anterior e os pontos da caça-níquel não valem)
 function precisa(){return Math.max(1,R.alvo-(R.alvoAnt||0))}
@@ -87,7 +87,7 @@ function fimDeFase(){
   setTimeout(function(){
     if(!R)return;
     if(pts<R.alvo){encerraRun(false,pts);return}
-    if(R.semfim&&R.caixaF!==R.fase){R.caixaF=R.fase;var cxg=sfPremio(false,false,Math.max(0,nivelMaq(pts)));faixa("+"+cxg+" NO CAIXA","","o")}
+    if(R.semfim&&R.caixaF!==R.fase){R.caixaF=R.fase;var nvm=Math.max(0,nivelMaq(pts)),cxg=sfPremio(false,false,nvm);R.maqNiv=Math.min(2,Math.max(R.maqNiv||0,nvm+(R.mald?1:0)));faixa("+"+cxg+" NO CAIXA","","o")}
     if(R.fichaFase!==R.fase){R.fichaFase=R.fase;ganhaFichas(3);contaSt("fases")}
    // mesa vencida: 3 fichas
     if(R.fase>=FASES)encerraRun(true,pts);

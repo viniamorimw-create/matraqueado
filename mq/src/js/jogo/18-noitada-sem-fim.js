@@ -8,7 +8,7 @@ var SF_RIVAL_CH=[0,.2,.45,.8,1];   // chance de um rival sentar na mesa: 0 logo 
 var SF_PRECO={c:4,i:6,r:9,l:14},SF_VIDA_PRECO=8;
 var SF_NOMES={0:["Caco","Toco","Bolinha","Rex","Tico","Pipoca"],2:["Lalau","Ligeiro","Dedé","Gatuno"]};
 var SF_CHEFES={4:{look:1,nome:"Madame Oracular",curto:"Sra.Oracular",pod:"Previsão · Neblina"},8:{look:2,nome:"Lalau, o Ligeiro",curto:"Lalau",pod:"Mão leve"},12:{look:4,nome:"Black Cat",pod:"Previsão · Mão leve · Tranca"}};
-var SF_PORTA={mesa:{t:"MESA",d:""},duelo:{t:"DUELO",d:""},balcao:{t:"BALCÃO DO JASPER",d:"gastar o caixa"},blackcat:{t:"BALCÃO DO BLACK CAT",d:"melhorias fixas com fichas"},evento:{t:"EVENTO DO BAR",d:"escolha com risco"},chefe:{t:"CHEFE",d:""}};
+var SF_PORTA={mesa:{t:"MESA",d:""},duelo:{t:"DUELO",d:""},balcao:{t:"BALCÃO DO JASPER",d:"gastar o caixa"},blackcat:{t:"BALCÃO DO BLACK CAT",d:"melhorias fixas com fichas"},slot:{t:"CAÇA-NÍQUEL",d:""},evento:{t:"EVENTO DO BAR",d:"escolha com risco"},chefe:{t:"CHEFE",d:""}};
 
 function multAtual(){return R&&R.semfim?Math.round((1+(R.multAdd||0))*(R.multX||1)*10)/10:1}
 function sfG(){return (R.noite-1)*SF_SALAS+Math.max(1,R.sala)}               // salas jogadas desde o começo da run
@@ -22,7 +22,7 @@ function sfInicia(){   // chamado por novaRunCom quando sf
 }
 function sfAplica(f){
   var s=R.salas[f];if(!s)return;
-  if(s.tipo==="mesa"){RODADAS[f-1]=10;INI_BLOCO[f]=1;SLOT_FASES[f]=1;delete DUELOS[f];delete CHEFES[f]}
+  if(s.tipo==="mesa"){RODADAS[f-1]=10;INI_BLOCO[f]=1;delete SLOT_FASES[f];delete DUELOS[f];delete CHEFES[f]}
   else if(s.rival){DUELOS[f]=s.rival;RODADAS[f-1]=0;delete INI_BLOCO[f];delete SLOT_FASES[f];if(s.tipo==="chefe")CHEFES[f]=1;else delete CHEFES[f]}
 }
 function sfAplicaTudo(){FASES=R&&R.semfim?99999:5;if(R&&R.semfim)Object.keys(R.salas||{}).forEach(function(f){sfAplica(+f)})}
@@ -45,12 +45,12 @@ function sfPortas(){
   }
   var ops;
   if(ns%4===0)ops=["chefe"];
-  else{var ant=R.salas[R.fase-1],pool=["mesa","balcao","evento","blackcat"].filter(function(t){return !ant||ant.tipo!==t||t==="mesa"||t==="duelo"});mistura(pool);ops=pool.slice(0,3);
+  else{var ant=R.salas[R.fase-1],pool=["mesa","slot","balcao","evento","blackcat"].filter(function(t){return !ant||ant.tipo!==t||t==="mesa"||t==="duelo"});mistura(pool);ops=pool.slice(0,3);
     if(ops.indexOf("mesa")<0)ops[0]="mesa"}
   R.estado="portas";salvaRun();
   PAINEL_TEMA="sf-portas";
   abrePainel(ns%4===0?"Sala "+ns+": o chefe":"Escolha a mesa",[sfLinha()],ops.map(function(t){
-    var p=SF_PORTA[t],d=t==="chefe"?(SF_CHEFES[ns]||SF_CHEFES[12]).nome:t==="mesa"?"chance de rival: "+Math.round(sfChanceRival()*100)+"%":p.d;
+    var p=SF_PORTA[t],d=t==="chefe"?(SF_CHEFES[ns]||SF_CHEFES[12]).nome:t==="mesa"?"chance de rival: "+Math.round(sfChanceRival()*100)+"%":t==="slot"?"máquina de "+MAQ_NOME[Math.min(2,R.maqNiv||0)]:p.d;
     return {txt:p.t+"<small>"+d+"</small>",cls:"rolar sf-porta sf-"+t,cb:function(){sfEntra(t)}}}));
 }
 function sfChanceRival(){return SF_RIVAL_CH[Math.min(R.semDuelo||0,SF_RIVAL_CH.length-1)]}
@@ -63,11 +63,12 @@ function sfEntra(tipo){
   R.salas[R.fase]=s;sfAplica(R.fase);
   if(tipo==="balcao"){R.estado="balcao";salvaRun();sfBalcao();return}
   if(tipo==="evento"){R.estado="evento";salvaRun();sfEvento();return}
+  if(tipo==="slot"){R.duelo=null;R.mald=null;R.slotPorta=1;abrirSlot(false);return}
   if(tipo==="blackcat"){R.estado="blackcat";salvaRun();$("bc-voltar").textContent="SAIR";abreBalcao();return}
   comecaFase(true);
   if(emboscada)setTimeout(function(){faixa("UM RIVAL SENTOU NA MESA!",s.rival.nome,"m");tremer(2);somDiabo()},250);
 }
-function sfSegue(){R.loja=null;R.ev=null;R.fase++;comecaFase(true)}   // sala sem jogo (balcão, evento) terminada
+function sfSegue(){R.loja=null;R.ev=null;R.slotPorta=0;R.fase++;comecaFase(true)}   // sala sem jogo (balcão, evento) terminada
 function sfPremio(chefe,duelo,nv){var v=chefe?10:duelo?5:4+2*(nv||0);v=Math.round(v*Math.pow(1.15,R.noite-1));R.caixa=(R.caixa||0)+v;return v}
 
 /* perder: gasta uma vida e repete a sala */

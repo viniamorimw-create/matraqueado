@@ -59,7 +59,11 @@ function fimDuelo(res){
     if(nivel("garcom")&&R.itens.length<MAX_ITENS){var ic=BONUS.filter(function(b){return b.t==="item"&&b.r==="c"});if(ic.length){R.itens.push(ic[Math.floor(Math.random()*ic.length)].id);salvaRun()}}}
   if(!res.vence)encerraRun(false,res.eu);
   else if(R.fase>=FASES)encerraRun(true,res.eu);
-  else abrirSlot(false);
+  else{   // venceu: segue para a próxima etapa (o caça-níquel agora é uma das mesas da Noitada sem fim)
+    if(R.semfim)R.maqNiv=Math.min(2,Math.max(R.maqNiv||0,res.bomba?1:0));
+    var D=DUELOS[R.fase],prox=DUELOS[R.fase+1];R.fase++;R.estado="entre";salvaRun();somFim();clarao("#e3b341");
+    abrePainel("Venceu "+D.nome+"!",['<span class="pn-meta"><b>'+res.eu+'</b> × '+res.ele+'</span>'+(res.bomba?"A garrafa estourou do outro lado!":""),!R.semfim&&prox?"Agora: "+(CHEFES[R.fase]?"chefe ":"duelo com ")+"<b>"+prox.nome+"</b>.":""].filter(Boolean),[{txt:"CONTINUAR",cb:function(){if(R)comecaFase(true)}}]);
+  }
 }
 
 // ---------- noitada em mesas: nomes das etapas ----------

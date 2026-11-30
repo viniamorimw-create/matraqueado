@@ -13,6 +13,7 @@ function retomarRun(){
   cancelaCena();R=d.R;S=d.S;sfAplicaTudo();recalcMods();modoItem=-1;vendo=0;fecharInicio();desenha();marca("s");
   if(R.semfim&&sfRetoma())return;
   if(R.estado==="slot"&&R.slot)abrirSlot(true);
+  else if(R.estado==="entre")comecaFase(true);
   else if(R.estado==="duelo")abrePainelDuelo();
   else if(R.estado==="passou")passaFase(pontosFase());
   else if(S.fim)fimDeFase();

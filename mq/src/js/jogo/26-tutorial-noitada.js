@@ -11,17 +11,14 @@ var TUTO_N=[
   {t:"Mesas: bata a meta",h:function(){return tnMapa(1)+
     '<div class="tn-metas"><span class="br"><small>Meta</small>90</span><span class="pr"><small>Prata</small>104</span><span class="ou"><small>Ouro</small>117</span></div>'+
     '<p>Nas mesas você joga sozinho e precisa <b>passar da meta</b> nas 10 rodadas.</p>'+
-    '<p>Foi mais longe? <b>Prata</b> e <b>ouro</b> dão prêmios melhores.</p>'}},
+    '<p>Foi mais longe? <b>Prata</b> e <b>ouro</b> dão uma gorjeta maior na mesa seguinte.</p>'}},
   {t:"Duelos: olho na garrafa",h:function(){return tnMapa(2)+
     '<div class="tn-garrafa" aria-hidden="true"></div>'+
     '<p>Nos duelos, você e o rival jogam rodada a rodada. A garrafa confere a <b>diferença de pontos</b>.</p>'+
     '<p>Passou do limite, ela <b>estoura em quem está atrás</b>. Cada rival ainda tem um poder próprio.</p>'}},
-  {t:"Caça-níquel",h:function(){return '<div class="tn-cartas">'+tnCarta(bonusPor("as3"))+tnCarta(bonusPor("i_extra"))+tnCarta(bonusPor("full25"))+'</div>'+
-    '<p>Venceu uma mesa ou um duelo? Gire o caça-níquel e <b>escolha 1 bônus</b>.</p>'+
-    '<p><b>Bênçãos</b> valem até o fim da noite. <b>Itens</b> você usa uma vez, na hora certa.</p>'}},
   {t:"Maldições",h:function(){var m=MALD.imposto;return '<div class="tn-cartas"><div class="res" style="--rc:#d94a5a"><small><b>MALDIÇÃO</b></small><strong>'+m.nome+'</strong><span>'+m.desc+'</span></div></div>'+
     '<p>Algumas mesas chegam com uma <b>maldição</b> que atrapalha.</p>'+
-    '<p>Vença mesmo assim e o caça-níquel dá <b>uma opção extra</b>.</p>'}},
+    '<p>Toque na placa vermelha para ler o que ela faz. A meta fica um pouco menor.</p>'}},
   {t:"Fichas e personagens",h:function(){return tnMapa(5)+
     '<p>Cada etapa vencida rende <b>fichas</b>. Gaste no <b>Balcão</b> e na <b>Mesa de treino</b> para ficar mais forte.</p>'+
     '<p>Cumprindo metas, você libera <b>novos personagens</b>, cada um com sua habilidade.</p>'}},

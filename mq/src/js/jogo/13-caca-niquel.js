@@ -124,6 +124,7 @@ function preparaSlot(){
 function abrirSlot(retomar){
   if(!retomar){
     var du=R.duelo&&R.duelo.res,pts=du?du.eu:pontosFase(),niv=du?(du.bomba?1:0):Math.max(0,nivelMaq(pts)),turbo=niv>0,w=MAQ_PESOS[niv],esc=[],rs=[],i;
+    if(R.slotPorta){du=null;niv=Math.min(2,R.maqNiv||0);turbo=niv>0;w=MAQ_PESOS[niv];R.maqNiv=0}   // sem fim: a máquina é uma das mesas; prata/ouro vêm da última mesa
     for(i=0;i<3;i++){var r=sorteiaRar(w);rs.push(r);esc.push(pegaBonus(r,esc))}
     var jack=rs[0]===rs[1]&&rs[1]===rs[2]&&rs[0]!=="c";
     if(jack)esc.push(pegaBonus(PROX[rs[0]],esc));
@@ -131,13 +132,13 @@ function abrirSlot(retomar){
     if(temPerso("arara"))for(var ka=0;ka<1+nivHab("arara");ka++)esc.push(pegaBonus(sorteiaRar(w),esc));   // arara: olho vivo   // maldição vencida: uma opção a mais
     for(var kf=0;kf<nivel("ficha");kf++)esc.push(pegaBonus(sorteiaRar(w),esc));   // balcão: ficha extra
     R.estado="slot";
-    R.slot={ids:esc.map(function(b){return b.id}),jack:jack,cx:cx,turbo:turbo,nivel:niv,pts:pts,alvo:du?du.ele:R.alvo,duelo:!!du,pick:null};
+    R.slot={ids:esc.map(function(b){return b.id}),jack:jack,cx:cx,turbo:turbo,nivel:niv,pts:pts,alvo:du?du.ele:R.alvo,duelo:!!du,porta:!!R.slotPorta,pick:null};
     salvaRun();
   }
   var s=R.slot;
   preparaSlot();
-  $("sl-tit").textContent=(function(){var e=etapa(R.fase);return e.duelo?"Venceu "+e.nome+"!":e.conf>=e.n?"Mesa "+e.mesa+" fechada":"Conferência "+e.conf+" superada"})();
-  $("sl-sub").innerHTML=subSlot()+(function(){var h=R.hist[R.hist.length-1];return h&&R.semfim?'<br><span class="sl-noite">+'+pontosEtapa(h)+' · Noite: <b>'+pontosNoite().toLocaleString("pt-BR")+'</b> pts</span>':""})();
+  $("sl-tit").textContent=s.porta?"Caça-níquel":(function(){var e=etapa(R.fase);return e.duelo?"Venceu "+e.nome+"!":e.conf>=e.n?"Mesa "+e.mesa+" fechada":"Conferência "+e.conf+" superada"})();
+  $("sl-sub").innerHTML=subSlot()+(function(){var h=R.hist[R.hist.length-1];return h&&R.semfim&&!s.porta?'<br><span class="sl-noite">+'+pontosEtapa(h)+' · Noite: <b>'+pontosNoite().toLocaleString("pt-BR")+'</b> pts</span>':""})();
   $("sl-res").hidden=true;$("sl-res").innerHTML="";$("slot").classList.remove("com-res");$("sl-ok").hidden=true;$("sl-girar").hidden=false;$("sl-girar").disabled=false;
   pintaSlot(0,false);
   $("slot").hidden=false;$("slot").scrollTop=0;requestAnimationFrame(setaSlot);
@@ -146,6 +147,7 @@ function abrirSlot(retomar){
 function setaSlot(){var sl=$("slot"),b=$("sl-seta");b.hidden=sl.hidden||sl.scrollHeight-sl.clientHeight-sl.scrollTop<12}
 $("sl-seta").addEventListener("click",function(){$("slot").scrollTo({top:$("slot").scrollHeight,behavior:"smooth"})});
 function subSlot(){var s=R.slot;
+  if(s.porta)return "<b>Máquina de "+MAQ_NOME[nivelSlot(s)]+(nivelSlot(s)?"!":".")+"</b>"+(nivelSlot(s)?"":" Bata prata ou ouro numa mesa para turbinar a próxima.");
   if(s.duelo)return "Duelo vencido: <b>"+s.pts+" × "+s.alvo+"</b>. "+(nivelSlot(s)===1?"A garrafa estourou do outro lado: <b>máquina de PRATA!</b>":"<b>Máquina de BRONZE.</b>");
   return "Você fez <b>"+s.pts+"</b> de "+s.alvo+" ("+(s.pts>=s.alvo?"+":"")+Math.round((s.pts/s.alvo-1)*100)+"%)."+" <b>Máquina de "+MAQ_NOME[nivelSlot(s)]+(nivelSlot(s)===2?"!":nivelSlot(s)===1?": mais raras.":".")+"</b>"}
 function somParo(i){toca([196-i*18],0,.07)}
@@ -202,5 +204,5 @@ $("sl-res").addEventListener("click",function(e){
   aplicaBonus(o);R.slot.pick=o.id;salvaRun();somAnota(1);mostraSlot(false);
 });
 $("sl-girar").addEventListener("click",giraSlot);
-$("sl-ok").addEventListener("click",function(){$("slot").hidden=true;R.fase++;comecaFase(true)});
+$("sl-ok").addEventListener("click",function(){$("slot").hidden=true;R.slotPorta=0;R.fase++;comecaFase(true)});
 function somTick(){toca([1900],0,.02)}

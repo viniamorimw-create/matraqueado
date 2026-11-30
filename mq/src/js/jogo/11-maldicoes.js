@@ -25,7 +25,7 @@ function painelMald(){
   var m=MALD[R.mald];if(!m)return;
   var l=[m.desc];
   if(R.mald==="casa")l.push("Casa trancada: <b>"+CATS.filter(function(c){return c.id===R.maldCasa})[0].nome+"</b>.");
-  l.push("Vencer a mesa dá uma opção a mais na caça-níquel.");
+  if(R.semfim)l.push("Vencer a mesa turbina o próximo caça-níquel.");
   abrePainel("Maldição: "+m.nome,l,[{txt:"OK"}]);
 }
 
