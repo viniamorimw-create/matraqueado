@@ -2878,7 +2878,7 @@ function velhaGanho(ch,id){   // linhas que a casa id acabou de fechar
 // pensa = quanto o adversário guarda casas boas para depois (0 = só pensa na rodada); forca = bônus nos pontos dele.
 // Nomes genéricos e números provisórios (a simulação de balanceamento ainda vai ajustar). O visual de cada um: rivalPinta(), no bloco do X1.
 var DUELOS={2:{look:0,nome:"Rival 1",rod:10,l0:75,pensa:0,erro:.95,forca:-.2,pod:""},   // dez/2026: iniciante — escolhas ruins e pontos 20% menores
-            4:{look:1,nome:"Chefe 1",rod:10,l0:60,pensa:1,erro:.2,forca:0,pod:"Previsão · Neblina"},   // previsão 1x, neblina 2x
+            4:{look:1,nome:"Madame Oracular",curto:"Madame",rod:10,l0:60,pensa:1,erro:.2,forca:0,pod:"Previsão · Neblina"},   // previsão 1x, neblina 2x
             5:{look:4,nome:"Black Cat",rod:10,l0:50,pensa:1,erro:0,forca:.1,pod:"Previsão · Mão leve · Tranca"}};   // chefe final, um pouco mais duro
 function limitesDuelo(D){var out=[],i,x=(temPerso("capivara")?10+5*nivHab("capivara"):0)+5*nivel("pavio")+(CHEFES[R.fase]?8*nivel("frio"):0),g=1+.1*nivel("gelo");for(i=0;i<D.rod;i++)out.push(Math.round((Math.round((D.l0-(D.l0-25)*i/(D.rod-1))/5)*5+x)*g));return out}   // capivara: +10                          // chefe: 1 lance a menos; a meta cai na proporção do valor esperado desse lance
 function abrePainelDuelo(){
@@ -2887,7 +2887,7 @@ function abrePainelDuelo(){
 }
 function abrirDuelo(){
   var D=DUELOS[R.fase];
-  X1UI.abrir({tag:"D"+(DU_ORD.indexOf(R.fase)+1),rodadas:D.rod,limites:limitesDuelo(D),look:D.look,nome:D.nome,pensa:D.pensa,forca:D.forca,erro:D.erro,podTxt:D.pod,
+  X1UI.abrir({tag:"D"+(DU_ORD.indexOf(R.fase)+1),rodadas:D.rod,limites:limitesDuelo(D),look:D.look,nome:D.nome,curto:D.curto,pensa:D.pensa,forca:D.forca,erro:D.erro,podTxt:D.pod,
     pontosEu:function(id,d,boca){var p=pontos(CATS.filter(function(c){return c.id===id})[0],d,boca);return M&&M.gor&&p>0?Math.round(p*(1+M.gor)):p},   // relíquias e gorjeta valem no duelo
     ext:extDuelo(),
     aoFim:fimDuelo,aoSair:function(){abrirInicio(false)}});
@@ -4004,7 +4004,7 @@ function desenhaPlacas(){
   $("placas").innerHTML=
     '<button type="button" class="placa px'+(joga&&J.vez==="eu"?' vez':'')+(vendo==="eu"?' vendo':'')+'" data-v="eu" aria-label="Você, '+J.eu.tot+' pontos. Ver a sua cartela"><span>Você</span><b>'+J.eu.tot+'</b></button>'+
     '<div class="placa px bomba'+(d>=.8*L?' perigo':'')+'" aria-label="Diferença de '+d+' pontos. A garrafa estoura acima de '+L+'"><span>Pressão</span><b>'+d+'/'+L+'</b><i class="barra"><i style="width:'+Math.min(100,100*d/L)+'%"></i></i></div>'+
-    '<button type="button" class="placa px'+(joga&&J.vez==="ele"?' vez':'')+(vendo==="ele"?' vendo':'')+'" data-v="ele" aria-label="'+nomeR()+', '+J.ele.tot+' pontos. Ver a cartela de '+nomeR()+'"><span>'+nomeR()+'</span><b>'+J.ele.tot+'</b></button>'+
+    '<button type="button" class="placa px'+(joga&&J.vez==="ele"?' vez':'')+(vendo==="ele"?' vendo':'')+'" data-v="ele" aria-label="'+nomeR()+', '+J.ele.tot+' pontos. Ver a cartela de '+nomeR()+'"><span>'+(CFG.curto||nomeR())+'</span><b>'+J.ele.tot+'</b></button>'+
     '<div class="placa rodada px"><span>Rodada</span><b>'+Math.min(J.rod+1,RODADAS)+'/'+RODADAS+'</b></div>';
 }
 function desenha(rolando){if(typeof desenhaLado==="function")setTimeout(desenhaLado,0);
@@ -4231,7 +4231,7 @@ function posBomba(){var a=GAR.fim==null?0:GAR.fim;return {x:GAR.cx+Math.sin(a)*G
    Os nomes são provisórios (genéricos); o visual também é um ponto de partida para o Ariel redesenhar. */
 var RIVAIS=[
   {nome:"Rival 1",pele:"#b5805a",sombra:"#7c5138"},        // fase 4: boné virado, bigode, regata
-  {nome:"Chefe 1",pele:"#c99272",sombra:"#8a5e46"},        // fase 5: lenço, brincos de argola, xale
+  {nome:"Madame Oracular",pele:"#c99272",sombra:"#8a5e46"},        // fase 5: lenço, brincos de argola, xale
   {nome:"Rival 2",pele:"#a8775a",sombra:"#6e4b38"},        // fase 8: gorro, máscara, camisa listrada
   {nome:"Rival 3",pele:"#c97c5e",sombra:"#8a4f3a"},        // fase 9: careca, nariz vermelho, camisa florida
   {nome:"Chefe final",pele:"#3a3540",sombra:"#24212a"}     // fase 10: o gato dono do bar, de gravata, corrente de ouro e charuto
@@ -4822,7 +4822,7 @@ function introCena(dt){
 
 // abrir(cfg): cfg = {tag (texto ao lado da placa), rodadas, limites, look, nome, pensa, forca, pontosEu(id,dados,boca), aoFim(res), aoSair()}; sem cfg = duelo avulso padrão
 function abrir(cfg){
-  cfg=cfg||{};CFG={look:cfg.look||0,nome:cfg.nome||"Rival",pensa:cfg.pensa==null?1:cfg.pensa,forca:cfg.forca||0,erro:cfg.erro||0,podTxt:cfg.podTxt||"",pontosEu:cfg.pontosEu||null,aoFim:cfg.aoFim||null,aoSair:cfg.aoSair||null,ext:cfg.ext||null};
+  cfg=cfg||{};CFG={look:cfg.look||0,nome:cfg.nome||"Rival",curto:cfg.curto||"",pensa:cfg.pensa==null?1:cfg.pensa,forca:cfg.forca||0,erro:cfg.erro||0,podTxt:cfg.podTxt||"",pontosEu:cfg.pontosEu||null,aoFim:cfg.aoFim||null,aoSair:cfg.aoSair||null,ext:cfg.ext||null};
   RODADAS=cfg.rodadas||8;LIMITES=cfg.limites||[60,55,50,45,40,35,30,25];
   $("tag-fase").textContent=cfg.tag||"X1";
   host.hidden=false;X1.prepara();tema();novo();if(!rodando){rodando=true;CENA.ult=0;requestAnimationFrame(desenhaCena)}}
