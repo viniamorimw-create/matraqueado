@@ -155,7 +155,7 @@ html body #tuto .tn-cartas .res strong{font-size:22px!important;color:#fff6dc!im
 html body #tuto .tn-cartas .res span{font-size:13px!important;color:#d9ccac!important;line-height:1.2}
 html body #tuto .tn-cartas .res small{font-size:11px!important;color:#b9ad92!important}
 html body #tuto .tn-cartas .res small b{color:var(--rc)!important}
-#ini-semfim{display:flex;align-items:center;justify-content:center;flex-direction:column;width:100%;aspect-ratio:740/152;margin:0;padding:0;font-size:21px;letter-spacing:2px;line-height:1.05;color:#fff2d6;text-shadow:2px 2px 0 #000,0 0 6px #000;background:url(assets/home/bt_semfim_trava.png?00000000) center/100% 100% no-repeat;border:0;border-radius:0;image-rendering:pixelated;cursor:pointer}
+#ini-semfim{display:flex;align-items:center;justify-content:center;flex-direction:column;width:100%;aspect-ratio:740/128;margin:0;padding:0;font-size:21px;letter-spacing:2px;line-height:1.05;color:#fff2d6;text-shadow:2px 2px 0 #000,0 0 6px #000;background:url(assets/home/bt_semfim_trava.png?00000000) center/100% 100% no-repeat;border:0;border-radius:0;image-rendering:pixelated;cursor:pointer}
 #ini-semfim i{font-style:normal}
 #ini-semfim.livre{background-image:url(assets/home/bt_semfim_livre.png?00000000);color:#ffe7a8;box-shadow:none;filter:drop-shadow(0 0 8px rgba(255,190,80,.45))}
 #ini-semfim small{font-size:12px;color:#e8d3a8;letter-spacing:1px}
