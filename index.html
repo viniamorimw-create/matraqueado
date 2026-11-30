@@ -3156,10 +3156,11 @@ $("ini-cont").addEventListener("click",continuar);$("ini-tuton").addEventListene
    Vidas: perder uma mesa ou um duelo gasta 1 vida e repete a sala. Caixa (💰): moedas da run, gastas no Balcão do Jasper.
    As salas usam o motor da Noitada: cada sala ganha um índice próprio (a partir de SF_OFF) nas tabelas RODADAS/DUELOS/CHEFES. */
 var SF_OFF=100,SF_SALAS=12,SF_VIDAS=3,SF_CRESCE=1.16,SF_META=.6,SF_RIVAL=.85;   // calibrado por simulação: jogador médio cai na noite 2-3, bom chega à 3-4
+var SF_RIVAL_CH=[0,.2,.45,.8,1];   // chance de um rival sentar na mesa: 0 logo depois de um duelo, sobe a cada mesa jogada
 var SF_PRECO={c:4,i:6,r:9,l:14},SF_VIDA_PRECO=8;
 var SF_NOMES={0:["Caco","Toco","Bolinha","Rex","Tico","Pipoca"],2:["Lalau","Ligeiro","Dedé","Gatuno"]};
 var SF_CHEFES={4:{look:1,nome:"Madame Oracular",curto:"Sra.Oracular",pod:"Previsão · Neblina"},8:{look:2,nome:"Lalau, o Ligeiro",curto:"Lalau",pod:"Mão leve"},12:{look:4,nome:"Black Cat",pod:"Previsão · Mão leve · Tranca"}};
-var SF_PORTA={mesa:{t:"MESA",d:"bater a meta"},duelo:{t:"DUELO",d:"rival com a garrafa"},balcao:{t:"BALCÃO DO JASPER",d:"gastar o caixa"},blackcat:{t:"BALCÃO DO BLACK CAT",d:"melhorias fixas com fichas"},evento:{t:"EVENTO DO BAR",d:"escolha com risco"},chefe:{t:"CHEFE",d:""}};
+var SF_PORTA={mesa:{t:"MESA",d:""},duelo:{t:"DUELO",d:""},balcao:{t:"BALCÃO DO JASPER",d:"gastar o caixa"},blackcat:{t:"BALCÃO DO BLACK CAT",d:"melhorias fixas com fichas"},evento:{t:"EVENTO DO BAR",d:"escolha com risco"},chefe:{t:"CHEFE",d:""}};
 
 function multAtual(){return R&&R.semfim?Math.round((1+(R.multAdd||0))*(R.multX||1)*10)/10:1}
 function sfG(){return (R.noite-1)*SF_SALAS+Math.max(1,R.sala)}               // salas jogadas desde o começo da run
@@ -3168,7 +3169,7 @@ function sfVidas(){var h="";for(var i=0;i<Math.max(R.vidas,SF_VIDAS);i++)h+=i<R.
 function sfLinha(){return '<span class="sf-info">Noite <b>'+R.noite+'</b> · Sala <b>'+Math.max(1,R.sala)+'</b>/'+SF_SALAS+' · <b class="sf-vid">'+sfVidas()+'</b><br>Caixa <b>'+(R.caixa||0)+'</b> · Mult <b>×'+multAtual()+'</b></span>'}
 
 function sfInicia(){   // chamado por novaRunCom quando sf
-  R.fase=SF_OFF+1;R.noite=1;R.sala=1;R.vidas=SF_VIDAS;R.caixa=0;R.multAdd=0;R.multX=1;R.salas={};
+  R.fase=SF_OFF+1;R.noite=1;R.sala=1;R.vidas=SF_VIDAS;R.caixa=0;R.multAdd=0;R.multX=1;R.salas={};R.semDuelo=1;
   R.salas[R.fase]={tipo:"mesa",sala:1,noite:1};sfAplicaTudo();
 }
 function sfAplica(f){
@@ -3196,15 +3197,19 @@ function sfPortas(){
   }
   var ops;
   if(ns%4===0)ops=["chefe"];
-  else{var ant=R.salas[R.fase-1],pool=["mesa","duelo","balcao","evento","blackcat"].filter(function(t){return !ant||ant.tipo!==t||t==="mesa"||t==="duelo"});mistura(pool);ops=pool.slice(0,3);
-    if(ops.indexOf("mesa")<0&&ops.indexOf("duelo")<0)ops[0]=Math.random()<.5?"mesa":"duelo"}
+  else{var ant=R.salas[R.fase-1],pool=["mesa","balcao","evento","blackcat"].filter(function(t){return !ant||ant.tipo!==t||t==="mesa"||t==="duelo"});mistura(pool);ops=pool.slice(0,3);
+    if(ops.indexOf("mesa")<0)ops[0]="mesa"}
   R.estado="portas";salvaRun();
   PAINEL_TEMA="sf-portas";
-  abrePainel(ns%4===0?"Sala "+ns+": o chefe":"Escolha a porta",[sfLinha()],ops.map(function(t){
-    var p=SF_PORTA[t],d=t==="chefe"?(SF_CHEFES[ns]||SF_CHEFES[12]).nome:p.d;
+  abrePainel(ns%4===0?"Sala "+ns+": o chefe":"Escolha a mesa",[sfLinha()],ops.map(function(t){
+    var p=SF_PORTA[t],d=t==="chefe"?(SF_CHEFES[ns]||SF_CHEFES[12]).nome:t==="mesa"?"chance de rival: "+Math.round(sfChanceRival()*100)+"%":p.d;
     return {txt:p.t+"<small>"+d+"</small>",cls:"rolar sf-porta sf-"+t,cb:function(){sfEntra(t)}}}));
 }
+function sfChanceRival(){return SF_RIVAL_CH[Math.min(R.semDuelo||0,SF_RIVAL_CH.length-1)]}
 function sfEntra(tipo){
+  var emboscada=false;
+  if(tipo==="mesa"){if(Math.random()<sfChanceRival()){tipo="duelo";emboscada=true}else R.semDuelo=(R.semDuelo||0)+1}
+  if(tipo==="duelo"||tipo==="chefe")R.semDuelo=0;
   R.sala++;var s={tipo:tipo,sala:R.sala,noite:R.noite};
   if(tipo==="duelo"||tipo==="chefe")s.rival=sfRival(tipo==="chefe");
   R.salas[R.fase]=s;sfAplica(R.fase);
@@ -3212,6 +3217,7 @@ function sfEntra(tipo){
   if(tipo==="evento"){R.estado="evento";salvaRun();sfEvento();return}
   if(tipo==="blackcat"){R.estado="blackcat";salvaRun();$("bc-voltar").textContent="SAIR";abreBalcao();return}
   comecaFase(true);
+  if(emboscada)setTimeout(function(){faixa("UM RIVAL SENTOU NA MESA!",s.rival.nome,"m");tremer(2);somDiabo()},250);
 }
 function sfSegue(){R.loja=null;R.ev=null;R.fase++;comecaFase(true)}   // sala sem jogo (balcão, evento) terminada
 function sfPremio(chefe,duelo,nv){var v=chefe?10:duelo?5:4+2*(nv||0);v=Math.round(v*Math.pow(1.15,R.noite-1));R.caixa=(R.caixa||0)+v;return v}
@@ -3508,7 +3514,7 @@ $("ini-cfg").addEventListener("click",function(){$("inicio").classList.add("cfg"
 $("dados").addEventListener("click",function(e){var b=e.target.closest("[data-i]");if(!b)return;if(modoLing&&R&&!rolando){linguaDado(+b.getAttribute("data-i"));return}if(modoItem>=0&&R&&!rolando){escolheDado(+b.getAttribute("data-i"));return}guardar(+b.getAttribute("data-i"))});
 $("tabela").addEventListener("click",function(e){var b=e.target.closest("[data-cat]");if(b)anotar(b.getAttribute("data-cat"))});
 $("ini-semfim").addEventListener("click",function(){
-  if(semFimLiberado())abrePainel("Noitada sem fim",["Noites de 12 salas, um chefe a cada 4. Depois de cada sala, você escolhe a porta.","Seus pontos são multiplicados pelo <b>Mult</b>, que cresce com as bênçãos. Você tem <b>3 vidas</b>: perder gasta uma e repete a sala.","<small>Versão de teste: os números ainda vão ser ajustados.</small>"],[{txt:"JOGAR",cb:function(){iniciaNoitada(true)}},{txt:"VOLTAR",cls:"opc"}]);
+  if(semFimLiberado())abrePainel("Noitada sem fim",["Noites de 12 salas, um chefe a cada 4. Depois de cada sala, você escolhe a próxima mesa. Quanto mais mesas sem duelo, maior a chance de um rival sentar na sua.","Seus pontos são multiplicados pelo <b>Mult</b>, que cresce com as bênçãos. Você tem <b>3 vidas</b>: perder gasta uma e repete a sala.","<small>Versão de teste: os números ainda vão ser ajustados.</small>"],[{txt:"JOGAR",cb:function(){iniciaNoitada(true)}},{txt:"VOLTAR",cls:"opc"}]);
   else abrePainel("Noitada sem fim",["Vença a <b>Noitada</b> com o <b>Purim</b> para liberar a Noitada sem fim e os outros personagens."],[{txt:"OK"}]);
 });
 // Noitada só abre depois de uma partida no Clássico (vem antes do aviso do tutorial da Noitada)
