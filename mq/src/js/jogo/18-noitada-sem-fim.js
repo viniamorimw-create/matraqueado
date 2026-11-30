@@ -3,7 +3,7 @@
    Pontos × multiplicador: cada jogada vale a base × multAtual(). A meta e os rivais crescem com sfEscala().
    Vidas: perder uma mesa ou um duelo gasta 1 vida e repete a sala. Caixa (💰): moedas da run, gastas no Balcão do Jasper.
    As salas usam o motor da Noitada: cada sala ganha um índice próprio (a partir de SF_OFF) nas tabelas RODADAS/DUELOS/CHEFES. */
-var SF_OFF=100,SF_SALAS=12,SF_VIDAS=3;
+var SF_OFF=100,SF_SALAS=12,SF_VIDAS=3,SF_CRESCE=1.16,SF_META=.6,SF_RIVAL=.85;   // calibrado por simulação: jogador médio cai na noite 2-3, bom chega à 3-4
 var SF_PRECO={c:4,i:6,r:9,l:14},SF_VIDA_PRECO=8;
 var SF_NOMES={0:["Caco","Toco","Bolinha","Rex","Tico","Pipoca"],2:["Lalau","Ligeiro","Dedé","Gatuno"]};
 var SF_CHEFES={4:{look:1,nome:"Madame Oracular",curto:"Sra.Oracular",pod:"Previsão · Neblina"},8:{look:2,nome:"Lalau, o Ligeiro",curto:"Lalau",pod:"Mão leve"},12:{look:4,nome:"Black Cat",pod:"Previsão · Mão leve · Tranca"}};
@@ -11,7 +11,7 @@ var SF_PORTA={mesa:{t:"MESA",d:"bater a meta"},duelo:{t:"DUELO",d:"rival com a g
 
 function multAtual(){return R&&R.semfim?Math.round((1+(R.multAdd||0))*(R.multX||1)*10)/10:1}
 function sfG(){return (R.noite-1)*SF_SALAS+Math.max(1,R.sala)}               // salas jogadas desde o começo da run
-function sfEscala(){return (1+.4*(sfG()-1))*Math.pow(1.1,R.noite-1)}          // quanto a meta e os rivais cresceram
+function sfEscala(){return Math.pow(SF_CRESCE,sfG()-1)}   // quanto a meta e os rivais cresceram: +16% por sala (simulação dez/2026)
 function sfVidas(){var h="";for(var i=0;i<Math.max(R.vidas,SF_VIDAS);i++)h+=i<R.vidas?"♥":"♡";return h}
 function sfLinha(){return '<span class="sf-info">Noite <b>'+R.noite+'</b> · Sala <b>'+Math.max(1,R.sala)+'</b>/'+SF_SALAS+' · <b class="sf-vid">'+sfVidas()+'</b><br>Caixa <b>'+(R.caixa||0)+'</b> · Mult <b>×'+multAtual()+'</b></span>'}
 
@@ -31,7 +31,7 @@ function sfRival(chefe){
   else{var look=g>8&&Math.random()<.4?2:0,nm=SF_NOMES[look];b={look:look,nome:nm[Math.floor(Math.random()*nm.length)],pod:look===2?"Mão leve":""}}
   return {look:b.look,nome:b.nome,curto:b.curto,pod:b.pod,rod:10,
     l0:Math.max(45,(chefe?62:75)-2*g),pensa:chefe||g>5?1:0,erro:chefe?0:Math.max(0,.7-.06*g),
-    forca:Math.round((esc*(chefe?1.05:.9)-1)*100)/100,escL:esc};
+    forca:Math.round((esc*(chefe?1.05:.9)*SF_RIVAL-1)*100)/100,escL:esc};
 }
 
 /* portas: depois de cada sala */
