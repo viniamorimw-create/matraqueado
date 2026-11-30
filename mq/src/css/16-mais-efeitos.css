@@ -6,4 +6,3 @@
 .placa .barra i.perto{animation:perto .5s steps(1) infinite}
 @keyframes perto{0%{background:var(--borda)}50%{background:#fff6dc}}
 @media (prefers-reduced-motion:reduce){.placa .barra i.perto{animation:none}}
-

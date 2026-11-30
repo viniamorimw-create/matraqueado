@@ -3,7 +3,7 @@
 .cena-n[hidden]{display:none}
 .surv .banner{display:none}
 /* mesmos tamanhos do duelo, para a tela não pular de uma fase para a outra */
-.surv .dados{max-width:312px;margin:0 auto;gap:8px;padding-top:4px}
+.surv .dados{max-width:312px;margin:0 auto;gap:8px}
 .surv .acao{height:50px}.surv .acao .rolar{font-size:26px;padding:2px 8px 4px}.surv .acao .tent{padding:2px 10px 0}.surv .acao .tent b{font-size:24px}
 .surv .copo-btn canvas{height:46px;width:auto}
 .surv .pata{display:none}
@@ -34,13 +34,13 @@
 #tst button.on{background:#e3b341;color:#000}
 #tst input{font:16px monospace;width:90px;padding:4px}
 #tst small{color:#cfc8b2}
-.surv .etiquetas{max-width:312px;gap:8px;height:17px;line-height:17px;margin:3px auto 0}   /* FICA alinhado embaixo de cada dado */
+.surv .etiquetas{max-width:312px;gap:8px;height:17px;line-height:17px;margin:3px auto 0}/* FICA alinhado embaixo de cada dado */
 .surv .dados{padding-top:8px}
 .surv .bonus{justify-content:center;gap:14px}
 @media (max-height:650px){.surv .etiquetas{max-width:262px}}
 @media (max-height:720px){.surv .mesa{gap:3px}.surv .casa{min-height:33px;padding-top:1px}.surv .casa.general{min-height:31px}.surv .casa strong{font-size:16px}.surv .casa b{font-size:19px;min-height:16px}.surv .bonus,.surv .chip,.surv .slot{min-height:24px}.surv .acao{height:42px}}
 .dica.fora{margin:0 12px}
-@media (max-height:800px) and (min-height:651px){.cena-n{height:min(calc(min(100vw,430px)*.472),18vh)}}   /* mesma altura da cena do duelo */
+@media (max-height:800px) and (min-height:651px){.cena-n{height:min(calc(min(100vw,430px)*.472),18vh)}}/* mesma altura da cena do duelo */
 
 .placa.fase.trilhada{padding-bottom:15px}
 .placa .bat{position:absolute;left:8px;right:8px;bottom:4px;height:9px;display:flex;gap:2px}
@@ -62,4 +62,3 @@
 .placa .cart i{flex:1;display:block;background:#0a0f1c;border:1px solid #3a4560}
 .placa .cart i.u{background:#8a6a3a;border-color:#8a6a3a}.placa .cart i.a{background:#ffd75a;border-color:#ffd75a}.placa .cart i.f{background:#2a3550;border-color:#2a3550}
 .surv .placa.rodada .selo{display:inline-block;background:#d9a54a;color:#121a2c;font-size:11px;line-height:13px;padding:0 4px;margin-bottom:1px;opacity:1}
-

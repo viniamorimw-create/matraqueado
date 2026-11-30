@@ -5,7 +5,7 @@
 #tuto .tuto-topo{font-size:15px!important;color:#7a4a28!important;letter-spacing:1px}
 #tuto .tuto-pular{color:#7a1420!important;font-size:16px!important}
 #tuto h2{font-size:32px!important;line-height:1!important;color:#8a1420!important;text-shadow:none!important;margin:0!important}
-html body #tuto #tuto-corpo p{font-size:19px!important;line-height:1.22!important;margin:6px 0!important;color:#2a1208!important}
+html body #tuto #tuto-corpo p{font-size:19px!important;line-height:1.22;margin:6px 0!important;color:#2a1208!important}
 #tuto .tuto-corpo b{color:#8a1420!important}
 /* feltro vinho com os dados, igual à mesa */
 #tuto .tm-feltro{border-style:solid!important;border-width:14px!important;border-image:url(assets/ui/igual_a_mesa_tuto_tm-feltro.png?21ade33e) 23 fill/14px stretch!important;background:none!important;box-shadow:none!important;padding:4px 2px!important;margin:4px 0!important}
@@ -35,14 +35,13 @@ html body #tuto .tm-cart span{border-right:2px solid #3a1a0c;border-bottom:2px s
 #tuto .tm-linha em{font-style:normal;color:#ffcf4a;font-size:24px}
 /* navegação com os botões do jogo */
 #tuto .tuto-nav{gap:8px!important}
-#tuto #tuto-prox{border-style:solid!important;border-width:16px 18px!important;border-image:url(assets/ui/tuto_tm-rolar.png?74ffc0ec) 26 fill/16px 18px stretch!important;background:none!important;box-shadow:none!important;font-size:26px!important;color:#fff2d6!important;text-shadow:2px 2px 0 #4a0606!important;min-height:48px!important}
-#tuto #tuto-volta{border-style:solid!important;border-width:10px!important;border-image:url(assets/ui/tuto_tuto-volta.png?1048d5ff) 13 fill/10px stretch!important;background:none!important;box-shadow:none!important;color:#fff2d6!important;font-size:18px!important;min-height:48px!important}
+#tuto #tuto-prox{border-style:solid!important;border-width:16px 18px!important;border-image:url(assets/ui/tuto_tm-rolar.png?74ffc0ec) 26 fill/16px 18px stretch!important;background:none!important;box-shadow:none!important;font-size:26px!important;color:#fff2d6!important;text-shadow:2px 2px 0 #4a0606;min-height:48px}
+#tuto #tuto-volta{border-style:solid!important;border-width:10px!important;border-image:url(assets/ui/tuto_tuto-volta.png?1048d5ff) 13 fill/10px stretch!important;background:none!important;box-shadow:none!important;color:#fff2d6!important;font-size:18px!important;min-height:48px}
 #tuto .tuto-pontos i{background:#d8b98a!important}
 #tuto .tuto-pontos i.on{background:#8a1420!important}
 #abertura-hq{position:fixed;inset:0;z-index:9500;border:0;width:100%;height:100%;background:#0b0507}
 #ini-logo{display:none}
-#inicio:not(.cfg):not(.so-menu) #ini-logo{display:block;flex:none;width:min(80vw,416px);aspect-ratio:640/434;margin:0 auto 2px;
-  max-height:max(150px,calc(100dvh - 430px - min(100vw,520px)*.42));background:url(assets/home/fundo.png?ad627060) center top/contain no-repeat;filter:drop-shadow(2px 4px 4px rgba(10,0,0,.6))}
+#inicio:not(.cfg):not(.so-menu) #ini-logo{display:block;flex:none;width:min(80vw,416px);aspect-ratio:640/434;margin:0 auto 2px;max-height:max(150px,calc(100dvh - 430px - min(100vw,520px)*.42));background:url(assets/home/fundo.png?ad627060) center top/contain no-repeat;filter:drop-shadow(2px 4px 4px rgba(10,0,0,.6))}
 #inicio:not(.cfg):not(.so-menu) .col{justify-content:flex-start!important;padding-top:calc(min(100vw,520px)*.31)!important}
 
 .pn:has(.mapa){display:flex!important;flex-direction:column;align-items:center}
@@ -56,8 +55,7 @@ body.surv #slots .slot.b4.hab{border-image-source:url(assets/ui/body_surv_slots_
 .mapa .mp.ag{animation:mpPulso 1.2s ease-in-out infinite;z-index:1}
 .pn:has(.mapa)>h2{display:block;animation:mpPulsoT 1.2s ease-in-out infinite;transform-origin:center}
 #perso .ps-card[data-p="purim"]{border-color:#e3b341;background-color:#4a2412;background-image:none;box-shadow:inset 0 0 0 2px #000,0 0 10px 2px rgba(227,179,65,.55),0 3px 0 #000}
-#perso .ps-fwrap:has(.ps-card[data-p="purim"])::before{content:"";position:absolute;left:-3px;top:-5px;width:16px;height:16px;z-index:3;pointer-events:none;
-  background:#ffd34d;clip-path:polygon(50% 0,63% 35%,100% 38%,71% 60%,80% 100%,50% 77%,20% 100%,29% 60%,0 38%,37% 35%);filter:drop-shadow(0 1px 0 #000)}
+#perso .ps-fwrap:has(.ps-card[data-p="purim"])::before{content:"";position:absolute;left:-3px;top:-5px;width:16px;height:16px;z-index:3;pointer-events:none;background:#ffd34d;clip-path:polygon(50% 0,63% 35%,100% 38%,71% 60%,80% 100%,50% 77%,20% 100%,29% 60%,0 38%,37% 35%);filter:drop-shadow(0 1px 0 #000)}
 #perso .ps-card[data-p="purim"].sel{border-color:#ffe08a;box-shadow:inset 0 0 0 2px #000,0 0 0 2px #ffd34d,0 0 16px 4px rgba(255,211,77,.7),0 3px 0 #000}
 #perso.protag .ps-palco{box-shadow:inset 0 0 0 2px #e3b341,inset 0 0 40px rgba(255,200,90,.25)}
 :root{--ui-treino:url(assets/ui/ui-treino.png?7b4ca291)}
@@ -69,7 +67,7 @@ body.surv #slots .slot.b4.hab{border-image-source:url(assets/ui/body_surv_slots_
 :root{--vt-pavio:url(assets/ui/vt-pavio_2.png?2e9c303b)}
 
 #inicio label[for="ini-nome1"]{display:none!important}
-@media not all and (min-width:960px) and (min-aspect-ratio:4/3){#inicio{inset:0!important;left:0!important;right:0!important;top:0!important;bottom:0!important;width:auto!important;max-width:none!important;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important}}
+@media not all and (min-width:960px) and (min-aspect-ratio:4/3){#inicio{inset:0!important;left:0!important;right:0!important;top:0!important;bottom:0!important;width:auto!important;max-width:none;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important}}
 #inicio.cfg #ini-survival,#inicio.cfg #ini-cont{display:none!important}
 
 #perso .ps-card.trava,#perso .ps-card.trava.bt-aperta,#perso .ps-card.trava.bt-solta{filter:brightness(0) drop-shadow(0 0 0 #000)!important}
@@ -92,7 +90,7 @@ body.surv #slots .slot.b4.hab{border-image-source:url(assets/ui/body_surv_slots_
 #inicio.titulo .col>*:not(#ini-logo):not(#ini-titulo):not(.capa){display:none!important}
 #inicio:not(.titulo) #ini-titulo{display:none!important}
 #ini-titulo{display:flex;flex-direction:column;gap:12px;margin-top:6px}
-#inicio #tt-novo{background:linear-gradient(#a8262f,#6a1016)!important;color:#ffe7a8!important;border:3px solid #e3b341!important;box-shadow:inset 0 0 0 2px #000,0 0 12px rgba(227,179,65,.35),0 4px 0 #000!important;text-shadow:2px 2px 0 #000;width:100%!important;height:62px!important;min-height:62px!important;margin:0!important;font-size:30px!important;letter-spacing:2px;display:flex!important;align-items:center;justify-content:center}
+#inicio #tt-novo{background:linear-gradient(#a8262f,#6a1016)!important;color:#ffe7a8!important;border:3px solid #e3b341!important;box-shadow:inset 0 0 0 2px #000,0 0 12px rgba(227,179,65,.35),0 4px 0 #000!important;text-shadow:2px 2px 0 #000;width:100%!important;height:62px!important;min-height:62px;margin:0!important;font-size:30px!important;letter-spacing:2px;display:flex!important;align-items:center;justify-content:center}
 #inicio #tt-novo::after{display:none!important}
 .tt-bt{width:100%;height:46px;font-size:21px;letter-spacing:2px;color:#f3e3c3;background:rgba(20,6,8,.82);border:3px solid #a8782e;border-radius:4px;box-shadow:inset 0 0 0 2px #000,0 3px 0 #000;cursor:pointer}
 .tt-bt:active{transform:translateY(2px)}

@@ -16,4 +16,3 @@
 .faixa.o small{color:var(--tinta)}
 .surv .banner{height:64px}
 @media (max-height:700px){.surv .banner{height:44px;object-fit:cover}}
-

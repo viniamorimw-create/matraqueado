@@ -10,4 +10,3 @@
 .copo-btn canvas,#copo{image-rendering:auto}
 .rolar:active::after{background-image:var(--pata2,var(--pata))}
 #copo{scale:1.15;transform-origin:50% 60%}
-

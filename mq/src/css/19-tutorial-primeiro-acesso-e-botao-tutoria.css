@@ -1,7 +1,7 @@
 /* ---------- tutorial (primeiro acesso e botão "Tutorial" da tela inicial) ---------- */
-.ini-dupla{display:flex;gap:12px}
+
 .ini-dupla .opc{flex:1;justify-content:center;padding:8px 6px}
-.inicio.cfg .ini-dupla{display:none}
+
 .inicio.tuto{z-index:45;background:rgba(5,5,7,.86)}
 .tuto-card{gap:10px;padding:14px 14px 16px}
 .tuto-topo{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:700;color:var(--vinho);letter-spacing:1px;text-transform:uppercase}
@@ -47,4 +47,3 @@
 .tuto-nav .rolar{flex:1;font-size:28px}
 .tuto-nav .opc[hidden]{display:none}
 @media (max-height:640px){.tuto-card h2{font-size:28px}.tuto-corpo{min-height:0;gap:8px}.tuto-card{gap:8px}.inicio.tuto{padding:12px 12px}}
-

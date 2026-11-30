@@ -5,8 +5,8 @@
 .cenario::after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 40%,rgba(0,0,0,0) 45%,rgba(40,4,8,.55) 100%)}
 
 .pagina{padding:0 0 6px;gap:6px}
-.banner{display:block;width:100%;height:auto;flex:none;image-rendering:auto;border-bottom:3px solid var(--preto)}
-.topo{background:var(--pergaminho);border:4px solid var(--vinho);box-shadow:inset 0 0 0 2px #c9a970;padding:3px 5px}
+.banner{display:block;width:100%;flex:none;image-rendering:auto;border-bottom:3px solid var(--preto)}
+.topo{border:4px solid var(--vinho);padding:3px 5px}
 .tit{flex:1;text-align:center;color:var(--vermelho);font-size:31px;line-height:1;letter-spacing:1px}
 .mini-btn{background:var(--marinho);color:var(--osso);border:3px solid var(--preto);min-height:36px;font-size:15px}
 .mesa{background:none!important;border:0;padding:2px 12px 4px}
@@ -18,7 +18,7 @@
 .dado.guardado{box-shadow:inset -3px -3px 0 #d9bb8a,inset 2px 2px 0 #fff,0 0 0 3px var(--neon),0 0 14px 4px rgba(255,37,45,.6)}
 .etiquetas{margin-top:6px}
 .rolar{background:var(--pergaminho);color:var(--tinta);border-color:#3a0d12;box-shadow:inset 0 0 0 3px #c9a970;text-shadow:none}
-.rolar::after{content:"";display:inline-block;width:27px;height:24px;margin-left:10px;vertical-align:-3px;background:var(--pata) center/contain no-repeat;image-rendering:pixelated}
+.rolar::after{content:"";display:inline-block;margin-left:10px;vertical-align:-3px;background:var(--pata) center/contain no-repeat}
 .rolar:not(:disabled){animation:brilho2 1.4s steps(4) infinite alternate}
 @keyframes brilho2{from{box-shadow:inset 0 0 0 3px #c9a970}to{box-shadow:inset 0 0 0 3px #ff6a70,inset 0 0 16px rgba(255,37,45,.35)}}
 .rolar:disabled{background:#8c7c66;color:#4a3f36;box-shadow:none}
@@ -26,8 +26,8 @@
 .dica{text-align:center;border-color:#2a3550}
 .cartela{border:4px solid #3a0d12;box-shadow:none}
 .casa{border-color:#2a0a0e}
-.capa{background:var(--pergaminho);border:4px solid var(--vinho);margin-bottom:8px}
-.capa .tit{padding:6px 0 8px;font-size:40px}
+.capa{border:4px solid var(--vinho);margin-bottom:8px}
+
 .inicio.so-menu .capa{display:none}
 .banner{height:92px;object-fit:cover}
 .mesa{gap:6px}
@@ -43,4 +43,3 @@
 @media (max-height:700px){.pata{display:none}}
 @media (max-height:650px){.banner{height:60px;object-fit:contain;background:#12060a}.casa{min-height:42px;padding-top:3px;justify-content:flex-start}.casa.general{min-height:40px}.casa strong{font-size:19px}.casa b{font-size:23px;min-height:19px}.casa.pode b.x{font-size:14px}.bozo{padding-top:2px}}
 @media (prefers-reduced-motion:reduce){.rolar:not(:disabled){animation:none}}
-

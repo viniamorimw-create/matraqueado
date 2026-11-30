@@ -17,4 +17,3 @@ button.res:active{background:#1e2942}
 .res.out{opacity:.35}
 @keyframes resEntra{0%{transform:translateX(-28px);opacity:0}100%{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){.res{animation:none}}
-

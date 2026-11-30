@@ -3,4 +3,3 @@
 .dado.m-azul{background:#b9d8f6;border-color:#12305a;box-shadow:inset -4px -4px 0 #7aa9d8,inset 2px 2px 0 #e3f1ff,0 4px 0 #1a0508}
 .dado.guardado.m-verm,.dado.guardado.m-azul{border-color:var(--ouro)}
 .dado.vale6::after{content:"ou 6";position:absolute;right:1px;top:-1px;font-family:var(--f-display);font-size:16px;line-height:1;color:#5e0f0c;background:#fff6dc;padding:0 3px}
-

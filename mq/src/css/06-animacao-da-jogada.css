@@ -4,4 +4,3 @@
 #ator{position:absolute;left:0;top:0;display:none;transform-origin:0 0}
 .dado{position:relative;z-index:20}
 .dado.vazio{visibility:hidden}
-

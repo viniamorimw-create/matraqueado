@@ -11,4 +11,3 @@
 .dado.v666 i.on{background:#2a0606}
 .dado.guardado.m-gem,.dado.guardado.carta-par,.dado.guardado.carta-alto,.dado.guardado.carta-ouro,.dado.guardado.v666{border-color:var(--ouro)}
 .dado.dup::after{content:"×2";position:absolute;right:1px;top:-1px;font-family:var(--f-display);font-size:16px;line-height:1;color:#14502c;background:#fff6dc;padding:0 3px}
-
