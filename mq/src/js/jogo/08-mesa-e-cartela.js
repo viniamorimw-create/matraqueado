@@ -124,7 +124,7 @@ function textoFim(){
   return "Fim de jogo: "+venc[0]+" venceu com "+max+" pontos.";
 }
 function desenha(){
-  document.body.classList.toggle("surv",true);document.body.classList.toggle("classico",!R);var sfT=!!(R&&R.semfim);document.body.classList.toggle("sf",sfT);velocidadeDados();var x1h=document.getElementById("x1");if(x1h)x1h.classList.toggle("sf",sfT);pintaPano(sfT?"sf":"");cenaNoite();
+  document.body.classList.toggle("surv",true);document.body.classList.toggle("classico",!R);var sfT=!!(R&&R.semfim);document.body.classList.toggle("sf",sfT);velocidadeDados();var x1h=document.getElementById("x1");if(x1h)x1h.classList.toggle("sf",sfT);cenaNoite();
   document.body.classList.toggle("mald",!!(R&&R.mald));
   document.querySelector(".cartela").classList.toggle("neb",!!(R&&R.mald==="neblina"&&!S.fim));
   desenhaMesa();desenhaTabela();desenhaBonus();
