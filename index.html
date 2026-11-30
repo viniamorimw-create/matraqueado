@@ -1265,12 +1265,20 @@ html body #inicio #ini-survival#ini-survival.trava{filter:grayscale(.85) brightn
     if(e.data!=="abertura-fim"||!fr)return;
     fr.remove();fr=null;try{localStorage.setItem("matraq-abertura-v1","1")}catch(x){}var f=cb;cb=null;if(f)f();
   });
+  /* outras cenas em HQ (ex.: cutscene-gato.html, depois do Black Cat) */
+  var cbC=null,frC=null;
+  window.MQCena=function(arq,fim){cbC=fim||null;if(frC)frC.remove();
+    frC=document.createElement("iframe");frC.id="abertura-hq";frC.title="Cena";frC.src=arq+"?embed";document.body.appendChild(frC)};
+  addEventListener("message",function(e){if(e.data!=="cena-fim"||!frC)return;frC.remove();frC=null;var f=cbC;cbC=null;if(f)f()});
   addEventListener("DOMContentLoaded",function(){
     var ab=document.getElementById("ini-abertura");if(ab)ab.onclick=function(){MQAbertura()};
     var tst=document.getElementById("tst");if(!tst)return;
     var bt=document.createElement("button");bt.type="button";bt.textContent="Ver abertura";
     bt.onclick=function(){tst.hidden=true;MQAbertura(function(){var t=document.getElementById("ini-tuto");if(t)t.click()})};
     (tst.querySelector("section,div")||tst).appendChild(bt);
+    var bt2=document.createElement("button");bt2.type="button";bt2.textContent="Ver cena do Black Cat";
+    bt2.onclick=function(){tst.hidden=true;MQCena("cutscene-gato.html")};
+    (tst.querySelector("section,div")||tst).appendChild(bt2);
   });
 })();
 </script><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1a0508"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Matraqueado"></head>
@@ -2391,6 +2399,7 @@ function passaFase(pts){
 function pontosEtapa(h){return h.pts+(h.pts>=h.alvo?h.pts-h.alvo:0)}   // cartela inteira + sobra (acima da meta / vantagem sobre o rival) conta em dobro
 function pontosNoite(){var t=0;if(!R)return 0;(R.hist||[]).forEach(function(h){t+=pontosEtapa(h)});return t+(R.bcBonus?BONUS_BC:0)}
 function encerraRun(venceu,pts){
+  if(venceu&&R&&!R.semfim&&!R.viuCena&&window.MQCena){R.viuCena=1;MQCena("cutscene-gato.html",function(){encerraRun(venceu,pts)});return}   // cena: a verdadeira KAT4 House
   if(!venceu&&usaSegundaChance()){somAnota(0);clarao("#4a0c0c");tremer(2);return}
   if(venceu){ganhaFichas(10);contaSt("vitorias")}
   var feitas=venceu?FASES:R.fase-1;
