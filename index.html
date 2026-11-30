@@ -1783,12 +1783,12 @@ function posAnotar(){
 /* ---------- animação da jogada (copo, mão e dados) ---------- */
 // Tudo aqui é função do tempo t (ms desde o início da animação): poseAtor(t) e estadoDado(t) dizem onde cada
 // coisa está naquele instante, e rodaCena() só redesenha a cada "quadro" (T.quadro ms), no ritmo da pixel art.
-var T={quadro:60,                    // ms por quadro (~16 quadros/s)
-  volta:300,voltaEsc:50,             // dado voltando ao copo / atraso entre um dado e o seguinte
-  entra:240,chac:480,incl:180,       // mão entra, chacoalha, tomba o copo
-  saida:80,voo:440,                  // atraso entre dados saindo (cascata) / duração do voo de cada dado
-  desinc:220,maoSai:240,             // copo volta a ficar em pé / mão sai
-  voltaTodos:240,voltaTodosEsc:40};  // ao anotar: todos os dados voltam ao copo
+var T={quadro:60,                    // ms por quadro (~16 quadros/s) · dez/2026: tempos ~40% menores (rolagem mais rápida)
+  volta:180,voltaEsc:30,             // dado voltando ao copo / atraso entre um dado e o seguinte
+  entra:140,chac:300,incl:110,       // mão entra, chacoalha, tomba o copo
+  saida:50,voo:300,                  // atraso entre dados saindo (cascata) / duração do voo de cada dado
+  desinc:130,maoSai:140,             // copo volta a ficar em pé / mão sai
+  voltaTodos:160,voltaTodosEsc:25};  // ao anotar: todos os dados voltam ao copo
 var AW=72,AH=72;                     // tamanho do quadro do ator (copo + mão), em pixels da pixel art
 var AO={x:23,y:18};                  // onde o copo (26x28) é colado dentro desse quadro
 var PIV={x:36,y:36};                 // pivô da rotação (centro do quadro, na altura do punho)
@@ -3232,7 +3232,9 @@ $("ini-cont").addEventListener("click",continuar);$("ini-tuton").addEventListene
 var SF_OFF=100,SF_SALAS=12,SF_VIDAS=3,SF_CRESCE=1.06,SF_CRESCE_AC=.008,SF_CRESCE_MAX=1.26,SF_META=.6,SF_RIVAL=.85;   // calibrado por simulação: jogador médio cai na noite 2-3, bom chega à 3-4
 var SF_RIVAL_CH=[0,.2,.45,.8,1];   // chance de um rival sentar na mesa: 0 logo depois de um duelo, sobe a cada mesa jogada
 var SF_ICONE={mesa:0,duelo:0,slot:1,balcao:2,blackcat:3,treino:4,evento:5,chefe:6};
-var SF_PRECO={c:4,i:6,r:9,l:14},SF_VIDA_PRECO=8;
+var SF_PRECO={c:7,i:12,r:18,l:28},SF_PRECO_MULT={c:10,i:18,r:26,l:40},SF_VIDA_PRECO=20;   // dez/2026: ~3-4 compras por noite (o caixa rende ~85 na noite 1)
+function sfPreco(b){return Math.round((b.t==="mult"?SF_PRECO_MULT:SF_PRECO)[b.r]*Math.pow(1.15,R.noite-1))}   // sobe junto com o que as mesas pagam
+function sfPrecoVida(){return Math.round(SF_VIDA_PRECO*Math.pow(1.15,R.noite-1))}
 var SF_NOMES={0:["Caco","Toco","Bolinha","Rex","Tico","Pipoca"],2:["Lalau","Ligeiro","Dedé","Gatuno"]};
 var SF_CHEFES={4:{look:1,nome:"Madame Oracular",curto:"Sra.Oracular",pod:"Previsão · Neblina"},8:{look:2,nome:"Lalau, o Ligeiro",curto:"Lalau",pod:"Mão leve"},12:{look:4,nome:"Black Cat",pod:"Previsão · Mão leve · Tranca"}};
 var SF_PORTA={mesa:{t:"MESA",d:""},duelo:{t:"DUELO",d:""},balcao:{t:"BALCÃO DO JASPER",d:"gastar o caixa"},blackcat:{t:"BALCÃO DO BLACK CAT",d:"melhorias fixas com fichas"},slot:{t:"CAÇA-NÍQUEL",d:""},treino:{t:"MESA DE TREINO",d:"o Jasper ensina macetes (fichas)"},evento:{t:"EVENTO DO BAR",d:"escolha com risco"},chefe:{t:"CHEFE",d:""}};
@@ -3312,13 +3314,13 @@ function sfPerdeVida(){
 function sfBalcao(ok){
   if(!R.loja||R.loja.f!==R.fase){var esc=[];for(var i=0;i<4;i++)esc.push(pegaBonus(sorteiaRar(MAQ_PESOS[1]),esc));R.loja={f:R.fase,ids:esc.map(function(b){return b.id}),feito:[],vida:false};salvaRun()}
   var L=R.loja,cx=R.caixa||0,h="";
-  L.ids.forEach(function(id,k){var b=bonusPor(id),p=SF_PRECO[b.r],feito=L.feito.indexOf(k)>=0,cheio=b.t==="item"&&R.itens.length>=MAX_ITENS,
+  L.ids.forEach(function(id,k){var b=bonusPor(id),p=sfPreco(b),feito=L.feito.indexOf(k)>=0,cheio=b.t==="item"&&R.itens.length>=MAX_ITENS,
       tipo=b.t==="mult"?"Multiplicador":b.t==="rel"?"Bênção":b.t==="item"?"Item":"Pontos";
     h+='<div class="bc-item lj-item'+(feito?' feito':'')+(ok===k?' comprou':'')+'"><i class="lj-ic" style="--k:'+simbolo(b)+';--rc:'+RAR_COR[b.r]+'"></i>'+
       '<div class="bc-nome px">'+b.nome+'</div><div class="bc-desc">'+b.desc+' <span class="lj-rar" style="color:'+RAR_COR[b.r]+'">'+RAR_NOME[b.r]+' · '+tipo+'</span></div><div class="bc-nv"></div>'+
       (feito?'<button type="button" class="rolar px" disabled>LEVOU</button>':'<button type="button" class="rolar px" data-lj="'+k+'"'+(cx<p||cheio?' disabled':'')+'>'+(cheio?'BOLSO CHEIO':'<i style="font-style:normal">'+p+'</i> caixa')+'</button>')+'</div>'});
   h+='<div class="bc-item lj-item'+(L.vida?' feito':'')+(ok==="v"?' comprou':'')+'"><i class="lj-ic vida">♥</i><div class="bc-nome px">Uma vida</div><div class="bc-desc">Recupera 1 vida.</div><div class="bc-nv"></div>'+
-    (L.vida?'<button type="button" class="rolar px" disabled>LEVOU</button>':'<button type="button" class="rolar px" data-lj="v"'+(cx<SF_VIDA_PRECO?' disabled':'')+'><i style="font-style:normal">'+SF_VIDA_PRECO+'</i> caixa</button>')+'</div>';
+    (L.vida?'<button type="button" class="rolar px" disabled>LEVOU</button>':'<button type="button" class="rolar px" data-lj="v"'+(cx<sfPrecoVida()?' disabled':'')+'><i style="font-style:normal">'+sfPrecoVida()+'</i> caixa</button>')+'</div>';
   $("lj-lista").innerHTML=h;$("lj-caixa").innerHTML='<i></i>'+cx;
   $("lj-info").innerHTML=sfLinha();
   var lj=$("loja");if(lj.hidden){lj.hidden=false;lj.scrollTop=0}
@@ -3326,8 +3328,8 @@ function sfBalcao(ok){
 $("lj-lista").addEventListener("click",function(e){
   var bt=e.target.closest("[data-lj]");if(!bt||bt.disabled||!R||!R.loja)return;
   var L=R.loja,k=bt.getAttribute("data-lj"),o=centro(bt);
-  if(k==="v"){if(L.vida||R.caixa<SF_VIDA_PRECO)return;R.caixa-=SF_VIDA_PRECO;R.vidas++;L.vida=true}
-  else{k=+k;var b=bonusPor(L.ids[k]),p=SF_PRECO[b.r];if(L.feito.indexOf(k)>=0||R.caixa<p)return;R.caixa-=p;aplicaBonus(b);L.feito.push(k)}
+  if(k==="v"){if(L.vida||R.caixa<sfPrecoVida())return;R.caixa-=sfPrecoVida();R.vidas++;L.vida=true}
+  else{k=+k;var b=bonusPor(L.ids[k]),p=sfPreco(b);if(L.feito.indexOf(k)>=0||R.caixa<p)return;R.caixa-=p;aplicaBonus(b);L.feito.push(k)}
   salvaRun();somAnota(1);particulas(o.x,o.y,22,["#e3b341","#fff6dc"],{v:220});sfBalcao(k);
 });
 $("lj-sair").addEventListener("click",function(){$("loja").hidden=true;if(R&&R.semfim)sfSegue()});
@@ -3489,13 +3491,13 @@ $("bc-voltar").addEventListener("click",function(){$("balcao").hidden=true;SO_VE
 
 /* mesa de treino */
 var TREINO_K="matraq-treino-v1";
-var TREINO={
-  purim:{precos:[15,25],efeito:function(n){return "Prata e ouro "+(25+10*n)+"% mais perto"}},
-  capivara:{precos:[10,18,28],efeito:function(n){return "Garrafa aguenta +"+(10+5*n)+" pontos"}},
-  tamandua:{precos:[20,35],efeito:function(n){return "Língua "+(1+n)+"× por mesa"}},
-  arara:{precos:[25],efeito:function(n){return "Caça-níquel com +"+(1+n)+" opç"+(n?"ões":"ão")}},
-  lobo:{precos:[15,25],efeito:function(n){return "Desconto da maldição "+(2+.5*n).toString().replace(".",",")+"×"}},
-  onca:{precos:[30],efeito:function(n){return n?"Bênção rara + item incomum":"Começa com 1 bênção rara"}}
+var TREINO={   // dez/2026: 1º nível mais barato (fisga), os seguintes mais caros (~100 fichas numa boa run do sem fim)
+  purim:{precos:[12,30],efeito:function(n){return "Prata e ouro "+(25+10*n)+"% mais perto"}},
+  capivara:{precos:[10,20,35],efeito:function(n){return "Garrafa aguenta +"+(10+5*n)+" pontos"}},
+  tamandua:{precos:[18,40],efeito:function(n){return "Língua "+(1+n)+"× por mesa"}},
+  arara:{precos:[30],efeito:function(n){return "Caça-níquel com +"+(1+n)+" opç"+(n?"ões":"ão")}},
+  lobo:{precos:[12,30],efeito:function(n){return "Desconto da maldição "+(2+.5*n).toString().replace(".",",")+"×"}},
+  onca:{precos:[35],efeito:function(n){return n?"Bênção rara + item incomum":"Começa com 1 bênção rara"}}
 };
 function lerTreino(){try{return JSON.parse(localStorage.getItem(TREINO_K))||{}}catch(e){return {}}}
 function nivHab(id){if(R&&!R.semfim)return 0;return lerTreino()[id]|0}   // treino só vale na Noitada sem fim
@@ -4917,7 +4919,7 @@ async function rolar(){
   if(J.vez!=="eu"||ocupado||J.lances>=maxL()||J.fim)return;
   ocupado=true;somRola();J.modo=-1;poderRouba();
   var todos=J.lances===0||J.guard.every(function(g){return !g});   // de boca: os 5 dados rolados juntos
-  for(var k=0;k<5;k++){for(var i=0;i<5;i++)if(!J.guard[i])J.dados[i]=sorteiaEu();desenha(true);await espera(90);if(f!==ficha)return}
+  for(var k=0;k<5;k++){for(var i=0;i<5;i++)if(!J.guard[i])J.dados[i]=sorteiaEu();desenha(true);await espera(60);if(f!==ficha)return}
   if(J.prev&&J.lances===0){J.dados=J.prev.slice();J.prev=null;balao(CFG.look===4?"Eu avisei.":"Eu disse.",null,1.6)}   // a previsão da coruja se cumpre
   if(window.TESTE_PROX){for(i=0;i<5;i++)if(!J.guard[i])J.dados[i]=window.TESTE_PROX[i]||J.dados[i];window.TESTE_PROX=null}   // modo de teste
   J.boca=todos;J.lances++;ocupado=false;desenha();
@@ -4972,19 +4974,19 @@ async function vezDele(){
   for(;;){
     somRola();
     var todos=J.guard.every(function(g){return !g});
-    for(var k=0;k<5;k++){for(i=0;i<5;i++)if(!J.guard[i])J.dados[i]=sorteia();CENA.dadosDele=J.dados.slice();desenha(true);await espera(90);if(f!==ficha)return}
+    for(var k=0;k<5;k++){for(i=0;i<5;i++)if(!J.guard[i])J.dados[i]=sorteia();CENA.dadosDele=J.dados.slice();desenha(true);await espera(60);if(f!==ficha)return}
     J.boca=todos;desenha();falaJogada(J.dados,J.boca);
-    await espera(850);if(f!==ficha)return;
+    await espera(560);if(f!==ficha)return;
     r=X1.decide(mask(J.ele),J.dados,J.boca,rest,alpha);
     if(r.fica&&CFG.erro&&Math.random()<CFG.erro)r={fica:guardaIngenuo(J.dados)};   // erro de iniciante
     if(!r.fica)break;
     J.guard=r.fica;desenha();somTique();
-    await espera(750);if(f!==ficha)return;
+    await espera(480);if(f!==ficha)return;
     rest--;
   }
   var p=anota("ele",r.casa);aviso((p?"+"+p+" ":"riscou ")+CATS[r.casa].nome+(J.velha?" +"+J.velha+" velha!":""),"p");
   desenha();
-  await espera(1100);if(f!==ficha)return;
+  await espera(800);if(f!==ficha)return;
   J.dados=[0,0,0,0,0];J.guard=[false,false,false,false,false];CENA.dadosDele=null;
   if(J.primeiro==="ele"){J.vez="eu";vendo="eu";giraBomba();J.nova=null;ocupado=false;poderInicioRodada();desenha();return}
   confere();
