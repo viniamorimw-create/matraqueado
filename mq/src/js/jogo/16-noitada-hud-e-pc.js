@@ -34,7 +34,7 @@ function hudPoe(el,cena){
   if(!R||cena.offsetParent===null||cena.hidden){el.hidden=true;if(bo0)bo0.hidden=true;if(ml0)ml0.hidden=true;return}
   var cr=cena.getBoundingClientRect();if(cr.height<20){el.hidden=true;return}
   var pr=el.parentNode.getBoundingClientRect(),w=Math.min(cr.width,cr.height*2.075),dir=cr.left+(cr.width+w)/2;
-  el.hidden=false;
+  el.hidden=!R.semfim;   // pontos da noite: só na Noitada sem fim
   el.style.top=Math.round(cr.bottom-pr.top-el.offsetHeight-6)+"px";el.style.left=Math.round(dir-pr.left-el.offsetWidth-6)+"px";
   var ml=el.parentNode.querySelector(":scope>.pt-mald"),mm=R&&!R.duelo&&R.mald&&MALD[R.mald];
   if(ml){ml.hidden=!mm;if(mm){ml.querySelector("b").textContent=mm.curto;var e2=cr.left+(cr.width-w)/2;ml.style.top=Math.round(cr.top-pr.top+6)+"px";ml.style.left=Math.round(e2-pr.left+6)+"px"}}

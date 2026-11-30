@@ -109,7 +109,7 @@ function encerraRun(venceu,pts){
   var feitas=venceu?FASES:R.fase-1;
   R.estado="fim";if(venceu)R.bcBonus=1;
   var noite=pontosNoite(),recAnt=recorde(),novoRec=noite>recAnt;
-  try{if(novoRec)localStorage.setItem(RECORDE_K,String(noite))}catch(e){}
+  try{if(novoRec&&R.semfim)localStorage.setItem(RECORDE_K,String(noite))}catch(e){}
   try{if(feitas>melhor())localStorage.setItem("matraq-melhor-v7",String(feitas))}catch(e){}
   limpaRun();
   if(venceu){somFim();clarao("#e3b341");chuva(OURO,160);setTimeout(function(){chuva(OURO,120)},500)}
@@ -120,7 +120,7 @@ function encerraRun(venceu,pts){
     venceu?'<span class="pn-meta">Você venceu o <b>Black Cat</b>!</span>':
       du?'<span class="pn-meta"><b>'+du.eu+'</b> × '+du.ele+'</span>'+(du.bomba?"A garrafa estourou na sua cara.":D.nome+" venceu."):
       '<span class="pn-meta"><b>'+pts+'</b> de '+R.alvo+'</span>Faltaram '+(R.alvo-pts)+'.',
-    'Pontos da noite: <b style="font-size:1.35em;color:#8a1414">'+noite.toLocaleString("pt-BR")+'</b>'+(novoRec?' <b style="color:#a8560e">· Novo recorde!</b>':'<span class="pn-pouco">Recorde: '+recAnt.toLocaleString("pt-BR")+'</span>'),
+    R.semfim&&'Pontos da noite: <b style="font-size:1.35em;color:#8a1414">'+noite.toLocaleString("pt-BR")+'</b>'+(novoRec?' <b style="color:#a8560e">· Novo recorde!</b>':'<span class="pn-pouco">Recorde: '+recAnt.toLocaleString("pt-BR")+'</span>'),
     "Chegou até: <b>"+melhorTxt(feitas)+"</b>",
     '<b style="color:#c98a1a">+'+(R.fichas||0)+' fichas</b> <span class="pn-pouco">(total '+lerSave().fichas+')</span>'].filter(Boolean),
     [{txt:"NOVA NOITADA",cb:R.semfim?novaRunSemFim:novaRun},{txt:"MENU",cls:"opc",cb:function(){abrirInicio(false)}}]);

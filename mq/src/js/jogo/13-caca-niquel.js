@@ -136,7 +136,7 @@ function abrirSlot(retomar){
   var s=R.slot;
   preparaSlot();
   $("sl-tit").textContent=(function(){var e=etapa(R.fase);return e.duelo?"Venceu "+e.nome+"!":e.conf>=e.n?"Mesa "+e.mesa+" fechada":"Conferência "+e.conf+" superada"})();
-  $("sl-sub").innerHTML=subSlot()+(function(){var h=R.hist[R.hist.length-1];return h?'<br><span class="sl-noite">+'+pontosEtapa(h)+' · Noite: <b>'+pontosNoite().toLocaleString("pt-BR")+'</b> pts</span>':""})();
+  $("sl-sub").innerHTML=subSlot()+(function(){var h=R.hist[R.hist.length-1];return h&&R.semfim?'<br><span class="sl-noite">+'+pontosEtapa(h)+' · Noite: <b>'+pontosNoite().toLocaleString("pt-BR")+'</b> pts</span>':""})();
   $("sl-res").hidden=true;$("sl-res").innerHTML="";$("slot").classList.remove("com-res");$("sl-ok").hidden=true;$("sl-girar").hidden=false;$("sl-girar").disabled=false;
   pintaSlot(0,false);
   $("slot").hidden=false;$("slot").scrollTop=0;requestAnimationFrame(setaSlot);
