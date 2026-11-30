@@ -2405,7 +2405,7 @@ function encerraRun(venceu,pts){
   var feitas=venceu?FASES:R.fase-1;
   R.estado="fim";if(venceu)R.bcBonus=1;
   var noite=pontosNoite(),recAnt=recorde(),novoRec=noite>recAnt;
-  try{if(novoRec)localStorage.setItem(RECORDE_K,String(noite))}catch(e){}
+  try{if(novoRec&&R.semfim)localStorage.setItem(RECORDE_K,String(noite))}catch(e){}
   try{if(feitas>melhor())localStorage.setItem("matraq-melhor-v7",String(feitas))}catch(e){}
   limpaRun();
   if(venceu){somFim();clarao("#e3b341");chuva(OURO,160);setTimeout(function(){chuva(OURO,120)},500)}
@@ -2416,7 +2416,7 @@ function encerraRun(venceu,pts){
     venceu?'<span class="pn-meta">Você venceu o <b>Black Cat</b>!</span>':
       du?'<span class="pn-meta"><b>'+du.eu+'</b> × '+du.ele+'</span>'+(du.bomba?"A garrafa estourou na sua cara.":D.nome+" venceu."):
       '<span class="pn-meta"><b>'+pts+'</b> de '+R.alvo+'</span>Faltaram '+(R.alvo-pts)+'.',
-    'Pontos da noite: <b style="font-size:1.35em;color:#8a1414">'+noite.toLocaleString("pt-BR")+'</b>'+(novoRec?' <b style="color:#a8560e">· Novo recorde!</b>':'<span class="pn-pouco">Recorde: '+recAnt.toLocaleString("pt-BR")+'</span>'),
+    R.semfim&&'Pontos da noite: <b style="font-size:1.35em;color:#8a1414">'+noite.toLocaleString("pt-BR")+'</b>'+(novoRec?' <b style="color:#a8560e">· Novo recorde!</b>':'<span class="pn-pouco">Recorde: '+recAnt.toLocaleString("pt-BR")+'</span>'),
     "Chegou até: <b>"+melhorTxt(feitas)+"</b>",
     '<b style="color:#c98a1a">+'+(R.fichas||0)+' fichas</b> <span class="pn-pouco">(total '+lerSave().fichas+')</span>'].filter(Boolean),
     [{txt:"NOVA NOITADA",cb:R.semfim?novaRunSemFim:novaRun},{txt:"MENU",cls:"opc",cb:function(){abrirInicio(false)}}]);
@@ -2805,7 +2805,7 @@ function abrirSlot(retomar){
   var s=R.slot;
   preparaSlot();
   $("sl-tit").textContent=(function(){var e=etapa(R.fase);return e.duelo?"Venceu "+e.nome+"!":e.conf>=e.n?"Mesa "+e.mesa+" fechada":"Conferência "+e.conf+" superada"})();
-  $("sl-sub").innerHTML=subSlot()+(function(){var h=R.hist[R.hist.length-1];return h?'<br><span class="sl-noite">+'+pontosEtapa(h)+' · Noite: <b>'+pontosNoite().toLocaleString("pt-BR")+'</b> pts</span>':""})();
+  $("sl-sub").innerHTML=subSlot()+(function(){var h=R.hist[R.hist.length-1];return h&&R.semfim?'<br><span class="sl-noite">+'+pontosEtapa(h)+' · Noite: <b>'+pontosNoite().toLocaleString("pt-BR")+'</b> pts</span>':""})();
   $("sl-res").hidden=true;$("sl-res").innerHTML="";$("slot").classList.remove("com-res");$("sl-ok").hidden=true;$("sl-girar").hidden=false;$("sl-girar").disabled=false;
   pintaSlot(0,false);
   $("slot").hidden=false;$("slot").scrollTop=0;requestAnimationFrame(setaSlot);
@@ -3000,7 +3000,7 @@ function hudPoe(el,cena){
   if(!R||cena.offsetParent===null||cena.hidden){el.hidden=true;if(bo0)bo0.hidden=true;if(ml0)ml0.hidden=true;return}
   var cr=cena.getBoundingClientRect();if(cr.height<20){el.hidden=true;return}
   var pr=el.parentNode.getBoundingClientRect(),w=Math.min(cr.width,cr.height*2.075),dir=cr.left+(cr.width+w)/2;
-  el.hidden=false;
+  el.hidden=!R.semfim;   // pontos da noite: só na Noitada sem fim
   el.style.top=Math.round(cr.bottom-pr.top-el.offsetHeight-6)+"px";el.style.left=Math.round(dir-pr.left-el.offsetWidth-6)+"px";
   var ml=el.parentNode.querySelector(":scope>.pt-mald"),mm=R&&!R.duelo&&R.mald&&MALD[R.mald];
   if(ml){ml.hidden=!mm;if(mm){ml.querySelector("b").textContent=mm.curto;var e2=cr.left+(cr.width-w)/2;ml.style.top=Math.round(cr.top-pr.top+6)+"px";ml.style.left=Math.round(e2-pr.left+6)+"px"}}
