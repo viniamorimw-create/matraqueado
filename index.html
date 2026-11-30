@@ -1808,12 +1808,14 @@ function posAnotar(){
 /* ---------- animação da jogada (copo, mão e dados) ---------- */
 // Tudo aqui é função do tempo t (ms desde o início da animação): poseAtor(t) e estadoDado(t) dizem onde cada
 // coisa está naquele instante, e rodaCena() só redesenha a cada "quadro" (T.quadro ms), no ritmo da pixel art.
-var T={quadro:60,                    // ms por quadro (~16 quadros/s) · dez/2026: tempos ~40% menores (rolagem mais rápida)
-  volta:180,voltaEsc:30,             // dado voltando ao copo / atraso entre um dado e o seguinte
-  entra:140,chac:300,incl:110,       // mão entra, chacoalha, tomba o copo
-  saida:50,voo:300,                  // atraso entre dados saindo (cascata) / duração do voo de cada dado
-  desinc:130,maoSai:140,             // copo volta a ficar em pé / mão sai
-  voltaTodos:160,voltaTodosEsc:25};  // ao anotar: todos os dados voltam ao copo
+var T_NORMAL={quadro:60,              // ms por quadro (~16 quadros/s)
+  volta:300,voltaEsc:50,             // dado voltando ao copo / atraso entre um dado e o seguinte
+  entra:240,chac:480,incl:180,       // mão entra, chacoalha, tomba o copo
+  saida:80,voo:440,                  // atraso entre dados saindo (cascata) / duração do voo de cada dado
+  desinc:220,maoSai:240,             // copo volta a ficar em pé / mão sai
+  voltaTodos:240,voltaTodosEsc:40};  // ao anotar: todos os dados voltam ao copo
+var T_RAPIDO={quadro:60,volta:180,voltaEsc:30,entra:140,chac:300,incl:110,saida:50,voo:300,desinc:130,maoSai:140,voltaTodos:160,voltaTodosEsc:25};   // Noitada sem fim: ~40% mais rápido
+var T={};function velocidadeDados(){var v=R&&R.semfim?T_RAPIDO:T_NORMAL;for(var k in v)T[k]=v[k]}velocidadeDados();
 var AW=72,AH=72;                     // tamanho do quadro do ator (copo + mão), em pixels da pixel art
 var AO={x:23,y:18};                  // onde o copo (26x28) é colado dentro desse quadro
 var PIV={x:36,y:36};                 // pivô da rotação (centro do quadro, na altura do punho)
@@ -2419,7 +2421,7 @@ function textoFim(){
   return "Fim de jogo: "+venc[0]+" venceu com "+max+" pontos.";
 }
 function desenha(){
-  document.body.classList.toggle("surv",true);document.body.classList.toggle("classico",!R);var sfT=!!(R&&R.semfim);document.body.classList.toggle("sf",sfT);var x1h=document.getElementById("x1");if(x1h)x1h.classList.toggle("sf",sfT);pintaPano(sfT?"sf":"");cenaNoite();
+  document.body.classList.toggle("surv",true);document.body.classList.toggle("classico",!R);var sfT=!!(R&&R.semfim);document.body.classList.toggle("sf",sfT);velocidadeDados();var x1h=document.getElementById("x1");if(x1h)x1h.classList.toggle("sf",sfT);pintaPano(sfT?"sf":"");cenaNoite();
   document.body.classList.toggle("mald",!!(R&&R.mald));
   document.querySelector(".cartela").classList.toggle("neb",!!(R&&R.mald==="neblina"&&!S.fim));
   desenhaMesa();desenhaTabela();desenhaBonus();
@@ -4943,6 +4945,7 @@ function regras(){
 
 /* ---------- turno do jogador ---------- */
 function espera(ms){return new Promise(function(r){setTimeout(r,ms)})}
+function rapido(){return document.body.classList.contains("sf")}   // Noitada sem fim: dados e rival mais rápidos
 function sorteia(){return 1+Math.floor(Math.random()*6)}
 function sorteiaEu(){   // carta de dados viciados (uma rodada): 9 em 10 saem do grupo da carta (ouro: sempre)
   var c=J.carta,g=c==="par"?[2,4,6]:c==="alto"?[4,5,6]:c==="ouro"?[5,6]:null;
@@ -4956,7 +4959,7 @@ async function rolar(){
   if(J.vez!=="eu"||ocupado||J.lances>=maxL()||J.fim)return;
   ocupado=true;somRola();J.modo=-1;poderRouba();
   var todos=J.lances===0||J.guard.every(function(g){return !g});   // de boca: os 5 dados rolados juntos
-  for(var k=0;k<5;k++){for(var i=0;i<5;i++)if(!J.guard[i])J.dados[i]=sorteiaEu();desenha(true);await espera(60);if(f!==ficha)return}
+  for(var k=0;k<5;k++){for(var i=0;i<5;i++)if(!J.guard[i])J.dados[i]=sorteiaEu();desenha(true);await espera(rapido()?60:90);if(f!==ficha)return}
   if(J.prev&&J.lances===0){J.dados=J.prev.slice();J.prev=null;balao(CFG.look===4?"Eu avisei.":"Eu disse.",null,1.6)}   // a previsão da coruja se cumpre
   if(window.TESTE_PROX){for(i=0;i<5;i++)if(!J.guard[i])J.dados[i]=window.TESTE_PROX[i]||J.dados[i];window.TESTE_PROX=null}   // modo de teste
   J.boca=todos;J.lances++;ocupado=false;desenha();
@@ -5011,19 +5014,19 @@ async function vezDele(){
   for(;;){
     somRola();
     var todos=J.guard.every(function(g){return !g});
-    for(var k=0;k<5;k++){for(i=0;i<5;i++)if(!J.guard[i])J.dados[i]=sorteia();CENA.dadosDele=J.dados.slice();desenha(true);await espera(60);if(f!==ficha)return}
+    for(var k=0;k<5;k++){for(i=0;i<5;i++)if(!J.guard[i])J.dados[i]=sorteia();CENA.dadosDele=J.dados.slice();desenha(true);await espera(rapido()?60:90);if(f!==ficha)return}
     J.boca=todos;desenha();falaJogada(J.dados,J.boca);
-    await espera(560);if(f!==ficha)return;
+    await espera(rapido()?560:850);if(f!==ficha)return;
     r=X1.decide(mask(J.ele),J.dados,J.boca,rest,alpha);
     if(r.fica&&CFG.erro&&Math.random()<CFG.erro)r={fica:guardaIngenuo(J.dados)};   // erro de iniciante
     if(!r.fica)break;
     J.guard=r.fica;desenha();somTique();
-    await espera(480);if(f!==ficha)return;
+    await espera(rapido()?480:750);if(f!==ficha)return;
     rest--;
   }
   var p=anota("ele",r.casa);aviso((p?"+"+p+" ":"riscou ")+CATS[r.casa].nome+(J.velha?" +"+J.velha+" velha!":""),"p");
   desenha();
-  await espera(800);if(f!==ficha)return;
+  await espera(rapido()?800:1100);if(f!==ficha)return;
   J.dados=[0,0,0,0,0];J.guard=[false,false,false,false,false];CENA.dadosDele=null;
   if(J.primeiro==="ele"){J.vez="eu";vendo="eu";giraBomba();J.nova=null;ocupado=false;poderInicioRodada();desenha();return}
   confere();
