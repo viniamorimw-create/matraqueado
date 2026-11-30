@@ -32,8 +32,13 @@ function fundoDetalhes(t){   // parede do bar: o centro (x 64–130) fica livre 
 }
 var FUNDO_ARTE=null;   // arte da parede (fundo_arte.js); sem ela, a parede desenhada por código
 function fundoCarrega(src){var im=new Image();im.onload=function(){FUNDO_ARTE=im};im.src=src}
+var FUNDO_SF=null;function fundoSfCarrega(src){var im=new Image();im.onload=function(){FUNDO_SF=im};im.src=src}   // salão com aquários da verdadeira KAT4 House (Noitada sem fim)
 function cenaFundo(t,pisc){
   var i;
+  var sf=FUNDO_SF&&document.body.classList.contains("sf");
+  if(sf){g.imageSmoothingEnabled=false;g.drawImage(FUNDO_SF,0,-8,195,Math.round(FUNDO_SF.height*195/FUNDO_SF.width));
+    for(i=0;i<4;i++){g.fillStyle="rgba(80,230,240,"+(.025*pisc)+")";g.beginPath();g.moveTo(97-14,-4);g.lineTo(97+14,-4);g.lineTo(97+44+i*9,92);g.lineTo(97-44-i*9,92);g.fill()}
+    return;}
   if(FUNDO_ARTE){
     g.imageSmoothingEnabled=false;g.drawImage(FUNDO_ARTE,0,-8,195,Math.round(FUNDO_ARTE.height*195/FUNDO_ARTE.width));   // os quadros-negros ficam inteiros acima do tampo
     for(i=0;i<4;i++){g.fillStyle="rgba(255,70,40,"+(.03*pisc)+")";g.beginPath();g.moveTo(97-14,-4);g.lineTo(97+14,-4);g.lineTo(97+44+i*9,92);g.lineTo(97-44-i*9,92);g.fill()}   // luz de cima no centro

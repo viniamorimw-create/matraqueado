@@ -180,7 +180,7 @@ function sfLento(){   // General: a tela desacelera, aproxima e treme
 /* medidor no canto da cena da mesa */
 function sfAgua(c,pai){   // luz de aquário por cima da cena do bar
   var a=pai.querySelector(":scope>.sf-agua");if(!a){a=document.createElement("div");a.className="sf-agua";a.setAttribute("aria-hidden","true");pai.insertBefore(a,c.nextSibling)}
-  var on=R&&R.semfim&&c.offsetParent!==null&&!c.hidden;a.hidden=!on;if(!on)return;
+  var on=false;   // a cena agora tem a arte do salão com aquários; a luz por cima não é mais necessáriaa.hidden=!on;if(!on)return;
   var cr=c.getBoundingClientRect(),pr=pai.getBoundingClientRect();a.style.top=(cr.top-pr.top)+"px";a.style.left=(cr.left-pr.left)+"px";a.style.width=cr.width+"px";a.style.height=cr.height+"px";
 }
 function sfHud(){

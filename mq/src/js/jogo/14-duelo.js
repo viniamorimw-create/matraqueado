@@ -24,7 +24,7 @@ function abrePainelDuelo(){
   abrePainel(R.fase>=FASES?"Chefe final: "+D.nome:R.chefe?"Chefe: "+D.nome:"Duelo: "+D.nome,l,[{txt:"COMEÇAR DUELO",cb:abrirDuelo}]);
 }
 function abrirDuelo(){
-  var D=DUELOS[R.fase];
+  var D=DUELOS[R.fase];var x1h=document.getElementById("x1");if(x1h)x1h.classList.toggle("sf",!!R.semfim);
   X1UI.abrir({tag:R.semfim?"N"+R.noite+"·"+R.sala:"D"+(DU_ORD.indexOf(R.fase)+1),rodadas:D.rod,limites:limitesDuelo(D),look:D.look,nome:D.nome,curto:D.curto,pensa:D.pensa,forca:D.forca,erro:D.erro,podTxt:D.pod,
     pontosEu:function(id,d,boca){var p=pontos(CATS.filter(function(c){return c.id===id})[0],d,boca);return M&&M.gor&&p>0?Math.round(p*(1+M.gor)):p},   // relíquias e gorjeta valem no duelo
     ext:extDuelo(),

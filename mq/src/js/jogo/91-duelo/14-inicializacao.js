@@ -42,7 +42,7 @@ chegaCarrega(4,"assets/rivais/chegada_chefe_final_black-cat.png?c1d059c2",{"aw":
 /*[cena]*/ // mesa em primeiro plano (arte do ChatGPT, 195×130, tampo em y≈91); gerado em /home/claude/arte
 mesaCarrega("assets/cenario/mesa.png?636b7461");
 /*[cena]*/ // salão do bar ao fundo (arte do ChatGPT, 390x195 = 2x da cena, escurecida); gerado em /home/claude/arte/salao2.py
-fundoCarrega("assets/cenario/salao.png?fce9cc22");
+fundoCarrega("assets/cenario/salao.png?fce9cc22");fundoSfCarrega("assets/cenario/salao_sf.png?00000000");
 
 /*[garrafa]*/ window.X1TESTE={vence:function(){if(!J.fim)explode("ele")},perde:function(){if(!J.fim)explode("eu")}};   // modo de teste
 /*[itens]*/ $("itens").addEventListener("click",function(e){var b=e.target.closest("[data-it],[data-rext],[data-benc]");if(!b)return;if(b.hasAttribute("data-benc"))verBencaos();else if(b.hasAttribute("data-rext"))usaRext();else usaItem(+b.getAttribute("data-it"))});
