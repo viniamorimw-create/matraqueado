@@ -78,7 +78,8 @@ function fumaca(t){   // fumaça do cigarro no cinzeiro (a ponta acesa fica em x
 function cenaLuz(pisc){}   // a luminária saiu da cena: a luz vem de cima, de fora do quadro
 // mesa vazia: o topo das fases de meta (canvas de 195×92 do jogo; t em segundos)
 var AND=null;   // folha dos figurantes: 6 linhas (0 Rival 1, 1 cartomante, 2 ladrão, 3 garçom, 4 frequentadora, 5 senhor) x 6 quadros, andando para a direita
-function andCarrega(src,fw,fh,k){var im=new Image();im.onload=function(){AND={img:im,fw:fw,fh:fh,k:k||1}};im.src=src}   // k = densidade da folha (2 = o dobro de pixels, desenhada no mesmo tamanho)
+function andCarrega(src,fw,fh,k){var im=new Image();im.onload=function(){AND=AND_N={img:im,fw:fw,fh:fh,k:k||1}};im.src=src}
+var AND_N=null,AND_SF=null;function andSfCarrega(src,fw,fh,k){var im=new Image();im.onload=function(){AND_SF={img:im,fw:fw,fh:fh,k:k||1}};im.src=src}   // clientes do salão dos aquários (Noitada sem fim)   // k = densidade da folha (2 = o dobro de pixels, desenhada no mesmo tamanho)
 var PASS_ST=[{l:[],t:0,prox:1.5},{l:[],t:0,prox:1.5}],PASS_PE=62;   // um estado para a mesa vazia (jogo) e outro para o duelo: cada cena tem o seu relógio   // pés escondidos atrás do tampo (y 57)
 function andaQuadro(tp,q,x,dir,esc){   // desenha o quadro q da linha tp com o canto esquerdo em x (dir -1 = espelhado; esc = escala, para quem vem chegando perto)
   var fw=AND.fw,fh=AND.fh,d=AND.k,k=esc||1,W=Math.round(fw*k),H=Math.round(fh*k);x=Math.round(x);g.imageSmoothingEnabled=false;
@@ -88,7 +89,9 @@ function andaQuadro(tp,q,x,dir,esc){   // desenha o quadro q da linha tp com o c
 // duelo = true: alguns param para assistir (de 2 a 4 s ou de 8 a 15 s), de frente para a mesa, nas laterais (o meio fica atrás do adversário).
 // Se a folha tiver 8 colunas, as colunas 6 e 7 são "olhando" (parado de frente) e "reagindo"; senão, usa o 1º quadro da caminhada.
 function passantes(t,fora,duelo){   // gente passando no salão, atrás da mesa. fora = linha que não pode aparecer (o rival que está sentado)
+  var sf=AND_SF&&document.body.classList.contains("sf");AND=sf?AND_SF:AND_N;if(sf)fora=-1;
   if(!AND)return;
+  var st0=PASS_ST[duelo?1:0];if(st0.sf!==!!sf){st0.sf=!!sf;st0.l=[]}   // trocou de salão: começa sem ninguém
   var st=PASS_ST[duelo?1:0],PASS=st.l,dt=t-st.t;st.t=t;if(!(dt>0)||dt>.1)dt=0;
   st.prox-=dt;
   if(st.prox<=0){

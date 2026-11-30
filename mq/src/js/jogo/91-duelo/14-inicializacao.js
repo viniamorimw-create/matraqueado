@@ -30,7 +30,7 @@ sprCarrega(0,"assets/rivais/expressoes_rival1_vira-lata.png?9a1dc129",56,57);
 /*[adversarios]*/ sprCarrega(1,"assets/rivais/expressoes_chefe1_coruja.png?5f9e3dd3",56,62);
 /*[cena]*/ // figurantes (arte do ChatGPT): 6 linhas x 8 quadros de 25x37; colunas 0-5 andando para a direita, 6 olhando de frente, 7 reagindo.
 // linhas: 0 vira-lata (Rival 1), 1 coruja (Chefe 1), 2 guaxinim (Rival 2), 3 lontra garçom, 4 raposa, 5 jabuti; gerado em /home/claude/arte/anda2.py
-andCarrega("assets/cenario/figurantes.png?dd3787a5",25,37,2);
+andCarrega("assets/cenario/figurantes.png?dd3787a5",25,37,2);andSfCarrega("assets/cenario/figurantes_sf.png?00000000",25,37,2);
 /*[cena]*/ // chegada do Rival 1 (vira-lata, arte do ChatGPT): caminhada para a esquerda e sentada; gerado em /home/claude/arte/rival1_cao.py
 chegaCarrega(0,"assets/rivais/chegada_rival1_vira-lata.png?e30907b8",{"aw": 56, "ah": 103, "senta": [[0, 103, 50, 105, 72, -20], [69, 103, 51, 105, 72, -20], [138, 103, 69, 106, 62, -20]]});
 /*[cena]*/ // chegada de Rival 2 (guaxinim)
