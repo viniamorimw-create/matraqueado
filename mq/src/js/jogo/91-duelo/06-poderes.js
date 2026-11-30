@@ -8,7 +8,8 @@ var PODERES={
 };
 // o que o Black Cat faz em cada rodada (10 rodadas): previsão, mão leve, fecha a conta, previsão, mão leve; nunca na 1ª nem na última
 var GATO_ROD={1:"prev",3:"olho",5:"tranca",7:"prev",8:"olho"};
-var CORUJA_ROD={2:"nevoa",4:"prev",7:"nevoa"};   // Chefe 1: previsão só 1 vez, neblina 2
+var CORUJA_ROD={2:"nevoa",4:"prev",7:"nevoa"};
+var NEVOA_SPR=null;function nevoaSpr(){if(!NEVOA_SPR){var im=new Image();NEVOA_SPR={img:im,w:170,h:128,ok:false};im.onload=function(){NEVOA_SPR.ok=true};im.src="assets/rivais/coruja_nevoa_2.png?00000000"}return NEVOA_SPR}   // Chefe 1: previsão só 1 vez, neblina 2
 function poder(){return PODERES[CFG.look]?CFG.look:0}
 function rodadaPoder(){var n=RODADAS,r=J.rod;return r>0&&r<n-1&&(r===1||r===Math.round(n/2)||r===n-2)}   // 3 vezes por duelo, nunca na 1ª nem na última rodada
 function maoRuim(){   // sem Full, Seguida, Quadrada ou General, sem trinca, soma baixa
@@ -25,7 +26,7 @@ function poderInicioRodada(){   // chamado quando volta a vez do jogador
   J.prev=null;J.olho=false;J.tranca=-1;J.nevoa=false;
   if(CFG.look===1){var oc=CORUJA_ROD[J.rod];if(!oc||J.rod>=RODADAS-1)return;
     if(oc==="prev"){J.prev=maoRuim();balao(["As estrelas me dizem que...","Vejo nas cartas: seus dados serão","Os astros não mentem..."][Math.floor(Math.random()*3)],J.prev);aviso("PREVISÃO: "+J.prev.join(" "),"p");bip(990,.3,.04,"triangle");bip(1320,.4,.03,"triangle",.15)}
-    if(oc==="nevoa"){J.nevoa=true;balao("Uma névoa sobe da mesa...",null,3);aviso("NEBLINA: A CARTELA NÃO MOSTRA OS VALORES NESTA RODADA","p");bip(220,.4,.03,"sine");bip(180,.5,.03,"sine",.2)}
+    if(oc==="nevoa"){J.nevoa=true;balao("Uma névoa sobe da mesa...",null,3);CENA.balao.retrato=nevoaSpr();aviso("NEBLINA: A CARTELA NÃO MOSTRA OS VALORES NESTA RODADA","p");bip(220,.4,.03,"sine");bip(180,.5,.03,"sine",.2)}
     return;}
   if(CFG.look===4){var o=GATO_ROD[J.rod];if(!o||J.rod>=RODADAS-1)return;
     if(o==="prev"){J.prev=maoRuim();balao("Conheço esse jogo. Vai cair:",J.prev);aviso("PREVISÃO: "+J.prev.join(" "),"p");bip(990,.3,.04,"triangle");bip(1320,.4,.03,"triangle",.15)}
@@ -62,7 +63,7 @@ function poderCena(){   // fala do adversário na mesma caixa de diálogo da abe
   var b=CENA.balao;if(!b)return;
   if((b.dur&&CENA.t-b.t0>b.dur)||J.fim||INTRO){CENA.balao=null;return}
   var c0=Math.floor(b.car||0);b.car=Math.min(b.txt.length,(CENA.t-b.t0)*34);if(Math.floor(b.car)>c0&&b.txt[c0]&&b.txt[c0]!==" ")bip(520+Math.random()*80,.025,.022,"square");
-  var bx=4,by=58,bw=187,bh=30,sp=SPR[CFG.look],a=Math.min(1,(CENA.t-b.t0)/.12);
+  var bx=4,by=58,bw=187,bh=30,sp=(b.retrato&&b.retrato.ok)?b.retrato:SPR[CFG.look],a=Math.min(1,(CENA.t-b.t0)/.12);
   g.save();g.globalAlpha=a;
   g.fillStyle="rgba(8,5,10,.95)";g.fillRect(bx,by,bw,bh);g.strokeStyle="#fff6dc";g.lineWidth=1;g.strokeRect(bx+1.5,by+1.5,bw-3,bh-3);
   if(sp&&sp.ok){   // retrato sem zoom: o busto inteiro cabe no quadrinho

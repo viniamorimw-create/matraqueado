@@ -2,7 +2,7 @@
 var nIni=1,podeFechar=false;
 function classicoOk(){try{if(localStorage.getItem("matraq-classico-ok"))return true}catch(e){}return lerRecorde()>0}
 function pintaSemFim(){var n=$("ini-survival");if(n)n.classList.toggle("trava",!classicoOk());
-  var b=$("ini-semfim");if(!b)return;var ok=semFimLiberado();b.classList.toggle("livre",ok);b.innerHTML=ok?"NOITADA SEM FIM <small>prévia</small>":'<i aria-hidden="true">🔒</i> NOITADA SEM FIM <small>vença a Noitada</small>'}
+  var b=$("ini-semfim");if(!b)return;var ok=semFimLiberado();b.classList.toggle("livre",ok);b.innerHTML=ok?"NOITADA SEM FIM<small>prévia</small>":"NOITADA SEM FIM<small>vença a Noitada para abrir</small>"}
 function pintaInicio(){pintaSemFim();
   $("ini-n").textContent=nIni;$("ini-linha2").hidden=nIni<2;$("ini-rot1").textContent=nIni<2?"Nome":"Nome 1";$("ini-nome1").placeholder=nIni<2?"Você":"Jogador 1";$("ini-menos").disabled=nIni<=1;$("ini-mais").disabled=nIni>=2;
   $("ini-som-v").textContent=mudo?"desligado":"ligado";

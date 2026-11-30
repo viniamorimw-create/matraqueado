@@ -41,6 +41,7 @@ function desenhaCartela(){
   var vc='<button type="button" class="ver-cart" id="btn-vercart">'+(meu?"Ver "+nomeR()+"<i>▶</i>":"<i>◀</i>Minha cartela")+'</button>';
   $("cartela").innerHTML=h+'</div><div class="total"><span>'+"Total"+'</span>'+(J.fim?'':vc)+'<b>'+q.tot+'</b></div>';
   if(E().velha)riscaVelha($("cartela").querySelector(".bozo"),q.ch||{});
+  if(J.nevoa&&meu&&!J.fim)nevoaCartela();
   $("cartela").className="cartela px"+(meu?"":" dele");
 }
 // placas: você, a bomba (diferença / limite, com a barra enchendo), ele e a rodada. Tocar em "Você" ou "Ele" troca a cartela à mostra
@@ -81,4 +82,17 @@ function desenhaLado(){
   var txt="A garrafa confere a diferença depois de cada rodada: passou de "+limite()+", estoura em quem está atrás. No fim, vence quem tiver mais pontos.";
   el.innerHTML='<h3>'+nomeR()+'</h3>'+(CFG.podTxt?'<div class="ld-pod">'+CFG.podTxt.split(" · ").map(function(x){return '<i>'+x+'</i>'}).join("")+'</div>':'<small>Sem poderes.</small>')+
     '<div class="ld-casas">Você <b>'+J.eu.tot+'</b> × <em>'+J.ele.tot+'</em></div><div>'+txt+'</div><small>Atalhos: Espaço joga · 1 a 5 guardam os dados.</small>';
+}
+// neblina do Chefe 1: três faixas de névoa passando por cima da cartela
+function nevoaCartela(){
+  var c=$("cartela");if(!c||c.querySelector(".nevoa-fx"))return;
+  if(!raiz.getElementById("nevoa-css")){var st=document.createElement("style");st.id="nevoa-css";
+    st.textContent="#cartela{position:relative}.nevoa-fx{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:4}"+
+      ".nevoa-fx i{position:absolute;left:-30%;width:160%;height:30%;background-repeat:repeat-x;background-size:auto 100%;background-position:0 50%;image-rendering:pixelated;opacity:.92;animation:nvPassa 7s linear infinite}"+
+      ".nevoa-fx i:nth-child(1){top:4%;background-image:url(assets/rivais/nevoa_0.png?00000000)}"+
+      ".nevoa-fx i:nth-child(2){top:34%;background-image:url(assets/rivais/nevoa_1.png?00000000);animation-duration:9s;animation-direction:reverse}"+
+      ".nevoa-fx i:nth-child(3){top:64%;background-image:url(assets/rivais/nevoa_2.png?00000000);animation-duration:8s}"+
+      "@keyframes nvPassa{0%{transform:translateX(-12%)}50%{transform:translateX(12%)}100%{transform:translateX(-12%)}}";
+    raiz.appendChild(st)}
+  var d=document.createElement("div");d.className="nevoa-fx";d.setAttribute("aria-hidden","true");d.innerHTML="<i></i><i></i><i></i>";c.appendChild(d);
 }
