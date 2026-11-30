@@ -67,7 +67,7 @@ function anotar(id){
     if(!R&&max>lerRecorde())gravarRecorde(max);
     vendo=S.scores.map(total).indexOf(max);
     if(!R)setTimeout(somFim,700);
-    if(!R&&S.jogadores===1){setTimeout(mostraPlacar,1400);try{if(!jaOk){if(max>=MIN_NOITADA){localStorage.setItem("matraq-classico-ok","70");setTimeout(function(){faixa("NOITADA LIBERADA","Encare a noite na KAT4 House","o")},2600)}else setTimeout(function(){faixa("QUASE LÁ","Faça "+MIN_NOITADA+" pontos para liberar a Noitada","o")},2600)}}catch(x){}}
+    if(!R&&S.jogadores===1){setTimeout(mostraPlacar,1400);try{if(!jaOk){if(max>=MIN_NOITADA){localStorage.setItem("matraq-classico-ok","70");faixaMenu=["NOITADA LIBERADA","Encare a noite na KAT4 House","o"]}else faixaMenu=["QUASE LÁ","Faça "+MIN_NOITADA+" pontos para liberar a Noitada","o"]}}catch(x){}}
   }
   else vendo=S.vez;
   ultCasa=id;

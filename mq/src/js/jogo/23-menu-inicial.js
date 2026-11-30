@@ -1,6 +1,6 @@
 
 var nIni=1,podeFechar=false;
-var MIN_NOITADA=70;
+var MIN_NOITADA=70,faixaMenu=null;   // faixaMenu: aviso guardado para quando voltar ao menu
 function classicoOk(){try{if(localStorage.getItem("matraq-classico-ok")==="70")return true}catch(e){}return lerRecorde()>=MIN_NOITADA}
 function pintaSemFim(){var n=$("ini-survival");if(n)n.classList.toggle("trava",!classicoOk());
   var b=$("ini-semfim");if(!b)return;var ok=semFimLiberado();b.classList.toggle("livre",ok);b.innerHTML=ok?"NOITADA SEM FIM<small>prévia</small>":"NOITADA SEM FIM<small>vença a Noitada para abrir</small>"}
@@ -18,6 +18,7 @@ function abrirInicio(cont,soMenu){pintaPerfilInicio();   // soMenu: só Som, Efe
   var nm=(S&&S.nomes&&S.nomes.length)?S.nomes:lerNomes();
   $("ini-nome1").value=nm[0]||"";$("ini-nome2").value=nm[1]||"";podeFechar=!!cont;pintaInicio();pintaCont();
   $("inicio").hidden=false;$(soMenu?"ini-voltar":"ini-comecar").focus();
+  if(faixaMenu&&!soMenu){var fm=faixaMenu;faixaMenu=null;setTimeout(function(){faixa(fm[0],fm[1],fm[2])},500)}
 }
 function fecharInicio(){$("inicio").hidden=true;$("regras").hidden=true}
 function alternaSom(){mudo=!mudo;try{localStorage.setItem("general5-mudo",mudo?"1":"0")}catch(e){}pintaInicio();if(!mudo)somFica(true)}
