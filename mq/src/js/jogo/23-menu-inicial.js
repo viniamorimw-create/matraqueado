@@ -1,6 +1,7 @@
 
 var nIni=1,podeFechar=false;
-function classicoOk(){try{if(localStorage.getItem("matraq-classico-ok"))return true}catch(e){}return lerRecorde()>0}
+var MIN_NOITADA=70;
+function classicoOk(){try{if(localStorage.getItem("matraq-classico-ok")==="70")return true}catch(e){}return lerRecorde()>=MIN_NOITADA}
 function pintaSemFim(){var n=$("ini-survival");if(n)n.classList.toggle("trava",!classicoOk());
   var b=$("ini-semfim");if(!b)return;var ok=semFimLiberado();b.classList.toggle("livre",ok);b.innerHTML=ok?"NOITADA SEM FIM<small>prévia</small>":"NOITADA SEM FIM<small>vença a Noitada para abrir</small>"}
 function pintaInicio(){pintaSemFim();
@@ -8,7 +9,7 @@ function pintaInicio(){pintaSemFim();
   $("ini-som-v").textContent=mudo?"desligado":"ligado";
   $("ini-fx-v").textContent=fxOff?"desligados":"ligados";
 }
-function pintaPerfilInicio(){var d=lerSave(),l1=document.getElementById("nt-l1"),l2=document.getElementById("nt-l2");if(!l1)return;l1.textContent=classicoOk()?"Encare a noite na KAT4 House":"🔒 Termine uma partida no Clássico";l2.textContent="";return;
+function pintaPerfilInicio(){var d=lerSave(),l1=document.getElementById("nt-l1"),l2=document.getElementById("nt-l2");if(!l1)return;l1.textContent=classicoOk()?"Encare a noite na KAT4 House":"🔒 Faça "+MIN_NOITADA+" pontos no Clássico";l2.textContent="";return;
   if(!d.st.noitadas){l1.textContent="2 mesas e 3 duelos";l2.textContent="até o Black Cat";return}
   var rc=recorde();l1.textContent=(d.nome||"Jogador")+" • "+d.fichas+" Fichas";
   l2.textContent=""}
@@ -59,4 +60,4 @@ $("ini-semfim").addEventListener("click",function(){
 });
 // Noitada só abre depois de uma partida no Clássico (vem antes do aviso do tutorial da Noitada)
 addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("#ini-survival");if(!t||classicoOk())return;
-  e.stopImmediatePropagation();e.preventDefault();abrePainel("Noitada",["Termine uma partida no <b>Modo Clássico</b> para liberar a Noitada."],[{txt:"JOGAR CLÁSSICO",cb:function(){$("ini-comecar").click()}},{txt:"VOLTAR",cls:"opc"}])},true);
+  e.stopImmediatePropagation();e.preventDefault();abrePainel("Noitada",["Faça <b>"+MIN_NOITADA+" pontos</b> numa partida do <b>Modo Clássico</b> para liberar a Noitada.","Seu recorde: <b>"+lerRecorde()+"</b>"],[{txt:"JOGAR CLÁSSICO",cb:function(){$("ini-comecar").click()}},{txt:"VOLTAR",cls:"opc"}])},true);
