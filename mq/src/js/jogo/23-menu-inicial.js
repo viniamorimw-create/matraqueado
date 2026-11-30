@@ -1,0 +1,52 @@
+
+var nIni=1,podeFechar=false;
+function pintaInicio(){
+  $("ini-n").textContent=nIni;$("ini-linha2").hidden=nIni<2;$("ini-rot1").textContent=nIni<2?"Nome":"Nome 1";$("ini-nome1").placeholder=nIni<2?"Você":"Jogador 1";$("ini-menos").disabled=nIni<=1;$("ini-mais").disabled=nIni>=2;
+  $("ini-som-v").textContent=mudo?"desligado":"ligado";
+  $("ini-fx-v").textContent=fxOff?"desligados":"ligados";
+}
+function pintaPerfilInicio(){var d=lerSave(),l1=document.getElementById("nt-l1"),l2=document.getElementById("nt-l2");if(!l1)return;l1.textContent="Encare a noite na KAT4 House";l2.textContent="";return;
+  if(!d.st.noitadas){l1.textContent="3 mesas e 4 duelos";l2.textContent="até o Black Cat";return}
+  var rc=recorde();l1.textContent=(d.nome||"Jogador")+" • "+d.fichas+" Fichas";
+  l2.textContent=""}
+function abrirInicio(cont,soMenu){pintaPerfilInicio();   // soMenu: só Som, Efeitos, Regras e Voltar ao jogo (botão Menu); sem ele, a tela inicial completa (botão Sair)
+  nIni=1;$("inicio").classList.toggle("so-menu",!!soMenu);$("inicio").classList.remove("cfg");$("ini-voltar").textContent=soMenu?"VOLTAR AO JOGO":"VOLTAR";
+  var nm=(S&&S.nomes&&S.nomes.length)?S.nomes:lerNomes();
+  $("ini-nome1").value=nm[0]||"";$("ini-nome2").value=nm[1]||"";podeFechar=!!cont;pintaInicio();pintaCont();
+  $("inicio").hidden=false;$(soMenu?"ini-voltar":"ini-comecar").focus();
+}
+function fecharInicio(){$("inicio").hidden=true;$("regras").hidden=true}
+function alternaSom(){mudo=!mudo;try{localStorage.setItem("general5-mudo",mudo?"1":"0")}catch(e){}pintaInicio();if(!mudo)somFica(true)}
+function lerNomes(){try{return JSON.parse(localStorage.getItem("general5-nomes"))||[]}catch(e){return []}}
+$("ini-comecar").addEventListener("click",function(){
+  var nomes=[$("ini-nome1").value.trim().slice(0,12)];if(nIni>1)nomes.push($("ini-nome2").value.trim().slice(0,12));
+  try{localStorage.setItem("general5-nomes",JSON.stringify(nomes))}catch(e){}
+  cancelaCena();R=null;recalcMods();modoItem=-1;S=novoEstado(nIni,nomes);vendo=0;fecharInicio();desenha();window.scrollTo(0,0);somFica(true)});
+$("ini-menos").addEventListener("click",function(){if(nIni>1)nIni--;pintaInicio()});
+$("ini-mais").addEventListener("click",function(){if(nIni<2)nIni++;pintaInicio()});
+$("ini-som").addEventListener("click",function(){alternaSom()});
+$("ini-fx").addEventListener("click",function(){
+  fxOff=!fxOff;try{localStorage.setItem("general5-fx",fxOff?"0":"1")}catch(e){}
+  pintaInicio();if(S)desenha();
+  if(!fxOff){var o=centro(this);particulas(o.x,o.y,30,OURO);tremer(1)}
+});
+$("ini-regras").addEventListener("click",function(){$("regras").hidden=false;$("regras").scrollTop=0;$("regras-voltar").focus({preventScroll:true})});
+$("regras-voltar").addEventListener("click",function(){$("regras").hidden=true;$("ini-regras").focus()});
+
+$("btn-rolar").addEventListener("click",rolar);
+$("btn-copo").addEventListener("click",function(){
+  if(rolando)return;
+  var b=this;somCopo();b.classList.remove("balanco");void b.offsetWidth;b.classList.add("balanco");
+  setTimeout(function(){b.classList.remove("balanco")},520);
+});
+$("placas").addEventListener("click",function(e){if(e.target.closest("#btn-mald")&&R&&!rolando){painelMald();return}var b=e.target.closest("[data-j]");if(b&&!rolando){vendo=+b.getAttribute("data-j");desenha()}});
+$("btn-novo").addEventListener("click",function(){abrirInicio(true,true)});
+$("btn-sair").addEventListener("click",function(){abrirInicio(true,false)});
+$("ini-voltar").addEventListener("click",function(){
+  var ini=$("inicio");
+  if(ini.classList.contains("cfg")){ini.classList.remove("cfg");$("ini-cfg").focus()}   // veio da tela inicial: volta para ela
+  else fecharInicio();                                                                  // veio do botão Menu: volta ao jogo
+});
+$("ini-cfg").addEventListener("click",function(){$("inicio").classList.add("cfg");$("ini-voltar").textContent="VOLTAR";somFica(true);$("ini-voltar").focus()});
+$("dados").addEventListener("click",function(e){var b=e.target.closest("[data-i]");if(!b)return;if(modoLing&&R&&!rolando){linguaDado(+b.getAttribute("data-i"));return}if(modoItem>=0&&R&&!rolando){escolheDado(+b.getAttribute("data-i"));return}guardar(+b.getAttribute("data-i"))});
+$("tabela").addEventListener("click",function(e){var b=e.target.closest("[data-cat]");if(b)anotar(b.getAttribute("data-cat"))});
