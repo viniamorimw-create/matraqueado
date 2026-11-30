@@ -125,7 +125,7 @@ button:focus-visible{outline:3px solid var(--ouro);outline-offset:2px}
 }
 .titulo canvas{width:36px;height:36px;flex:none}
 .titulo .nome{display:flex;flex-direction:column;align-items:center}
-.titulo .coroa{width:36px;height:16px}
+
 .logo{font-family:var(--f-display);font-weight:400;font-size:44px;line-height:.8;margin:2px 0 0;text-align:center;letter-spacing:1px}
 .logo small{display:block;font-size:26px;letter-spacing:4px;line-height:1}
 
@@ -213,7 +213,7 @@ button.casa:active{background:var(--ouro)}
 .total span{font-family:var(--f-display);font-size:30px}
 .total b{font-family:var(--f-display);font-weight:400;font-size:42px;line-height:1.1}
 .placa.vendo{box-shadow:inset 0 -4px 0 var(--ouro)}
-.rodape{margin:0 16px;font-size:13px;background:var(--marinho);border:3px solid var(--marinho-claro);padding:8px 10px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+
 .link{background:none;border:0;padding:6px 0;font-weight:700;font-size:14px;color:var(--ouro);text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
 
 /* ---------- tela inicial e regras ---------- */
@@ -788,17 +788,17 @@ button.bt-solta:not(.dado){animation:bt-pop .2s ease-out!important}
 .bc-nv b{width:12px;height:8px;background:#3a2018;box-shadow:inset 0 0 0 1px #000}
 .bc-nv b.on{background:#e3b341}
 .bc-item button{grid-row:1/4;grid-column:2;min-width:78px;font-size:18px!important;padding:8px 8px!important}
-.bc-item button::after,#perso #ps-balcao::after,.bc-bk button::after,#bc-voltar::after{display:none!important}
+.bc-item button::after,#perso #ps-balcao::after,#bc-voltar::after{display:none!important}
 .bc-item button{min-width:0!important;width:auto!important;white-space:nowrap}
 .bc-item button[disabled]{opacity:.45;filter:grayscale(.6)}
-.bc-caixa{background:#160b0e;border:3px solid #4a2a1a;box-shadow:inset 0 0 0 2px #000;padding:8px 10px;color:#e8d6b0;font-size:16px;line-height:1.3}
-.bc-caixa h3{margin:0 0 4px;font-size:18px;color:#f1d9a8}
-.bc-stats{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px}
-.bc-stats b{color:#fff2c8}
-.bc-bk{display:flex;gap:6px;margin-top:6px}
-.bc-bk button{flex:1 1 0;width:auto!important;min-width:0!important;font-size:15px!important;padding:8px 4px!important;margin:0!important}
-#bc-cod{width:100%;min-height:70px;margin-top:6px;font:12px/1.2 monospace;background:#0d0709;color:#f1d9a8;border:2px solid #6b3a22;word-break:break-all}
-#bc-msg{min-height:18px;color:#e3b341;font-size:15px;margin-top:4px}
+
+
+
+
+
+
+
+
 @keyframes bc-ok{0%{transform:scale(1)}40%{transform:scale(1.05);border-color:#e3b341}100%{transform:scale(1)}}
 .bc-item.comprou{animation:bc-ok .45s ease-out}
 
@@ -811,14 +811,14 @@ h1.tit{flex:1;min-width:0;height:36px;font-size:0;background:var(--placa) center
 /* a barra do cabeçalho fica escura, para a placa de madeira aparecer */
 .topo{background:var(--preto);box-shadow:inset 0 0 0 2px #3a0d12}
 .topo .mini-btn{border-color:var(--ouro)}
-:root{--ui-jan:url(assets/ui/ui-jan.png?6faf2835);--ui-jan-azul:url(assets/ui/ui-jan-azul.png?ce849ad8);--ui-jan-vinho:url(assets/ui/ui-jan-vinho.png?dbe853c6);--ui-bt:url(assets/ui/ui-bt.png?95d70669);--ui-bt2:url(assets/ui/ui-bt2.png?bc49e47d);--ui-bta:url(assets/ui/ui-bta.png?7f511357);--ui-bta2:url(assets/ui/ui-bta2.png?a34e28c3);--ui-bto:url(assets/ui/ui-bto.png?c39f4eec);--ui-bto2:url(assets/ui/ui-bto2.png?d1544006);--ui-btc:url(assets/ui/ui-btc.png?2b38fee7);--ui-btc2:url(assets/ui/ui-btc2.png?d7e9b831);--ui-ficha:url(assets/ui/ui-ficha.png?5c63e881);--ui-cad:url(assets/ui/ui-cad.png?bb120381);--ui-palco:url(assets/ui/ui-palco.png?62a334b5);--ui-mold:url(assets/ui/ui-mold.png?4a1b7ef7);--ui-mold-sel:url(assets/ui/ui-mold-sel.png?8b2d52ce);--ui-balcao:url(assets/ui/ui-balcao.png?c51fb63b);--mp-ouro:url(assets/ui/mp-ouro.png?9bbad209);--mp-x:url(assets/ui/mp-x.png?a6b439d3);--mp-seta:url(assets/ui/mp-seta.png?9d927e68);--mp-mesa1:url(assets/ui/mp-mesa1.png?fa3094b0);--mp-duelo1:url(assets/ui/mp-duelo1.png?8641b597);--mp-mesa2:url(assets/ui/mp-mesa2.png?3ac9ada5);--mp-duelo2:url(assets/ui/mp-duelo2.png?eb5d23fc);--mp-mesa3:url(assets/ui/mp-mesa3.png?711d0100);--mp-chefe:url(assets/ui/mp-chefe.png?d2cdc62d);--mp-gato:url(assets/ui/mp-gato.png?fb592daf);--vt-meta:url(assets/ui/vt-meta.png?b86061ff);--vt-pavio:url(assets/ui/vt-pavio.png?2ffb9f75);--vt-gorj:url(assets/ui/vt-gorj.png?4951daf8);--vt-benc:url(assets/ui/vt-benc.png?b97f65e8);--vt-item:url(assets/ui/vt-item.png?428a4804);--vt-chance:url(assets/ui/vt-chance.png?15b3ba37);--ic-tomada:url(assets/ui/ic-tomada.png?29c3d2eb);--ic-escudo:url(assets/ui/ic-escudo.png?13a755fd);--ic-roubo:url(assets/ui/ic-roubo.png?d8564aaa);--ic-perdida:url(assets/ui/ic-perdida.png?54723aba)}
+:root{--ui-jan:url(assets/ui/ui-jan.png?6faf2835);--ui-jan-azul:url(assets/ui/ui-jan-azul.png?ce849ad8);--ui-jan-vinho:url(assets/ui/ui-jan-vinho.png?dbe853c6);--ui-bt:url(assets/ui/ui-bt.png?95d70669);--ui-bt2:url(assets/ui/ui-bt2.png?bc49e47d);--ui-bta:url(assets/ui/ui-bta.png?7f511357);--ui-bta2:url(assets/ui/ui-bta2.png?a34e28c3);--ui-bto:url(assets/ui/ui-bto.png?c39f4eec);--ui-bto2:url(assets/ui/ui-bto2.png?d1544006);--ui-btc:url(assets/ui/ui-btc.png?2b38fee7);--ui-btc2:url(assets/ui/ui-btc2.png?d7e9b831);--ui-ficha:url(assets/ui/ui-ficha.png?5c63e881);--ui-cad:url(assets/ui/ui-cad.png?bb120381);--ui-palco:url(assets/ui/ui-palco.png?62a334b5);--ui-mold:url(assets/ui/ui-mold.png?4a1b7ef7);--ui-mold-sel:url(assets/ui/ui-mold-sel.png?8b2d52ce);--ui-balcao:url(assets/ui/ui-balcao.png?c51fb63b);--mp-ouro:url(assets/ui/mp-ouro.png?9bbad209);--mp-x:url(assets/ui/mp-x.png?a6b439d3);--mp-seta:url(assets/ui/mp-seta.png?9d927e68);--mp-mesa1:url(assets/ui/mp-mesa1.png?fa3094b0);--mp-duelo1:url(assets/ui/mp-duelo1.png?8641b597);--mp-mesa2:url(assets/ui/mp-mesa2.png?3ac9ada5);--mp-duelo2:url(assets/ui/mp-duelo2.png?eb5d23fc);--mp-mesa3:url(assets/ui/mp-mesa3.png?711d0100);--mp-chefe:url(assets/ui/mp-chefe.png?d2cdc62d);--mp-gato:url(assets/ui/mp-gato.png?fb592daf);--vt-meta:url(assets/ui/vt-meta.png?b86061ff);--vt-gorj:url(assets/ui/vt-gorj.png?4951daf8);--vt-benc:url(assets/ui/vt-benc.png?b97f65e8);--vt-item:url(assets/ui/vt-item.png?428a4804);--vt-chance:url(assets/ui/vt-chance.png?15b3ba37);--ic-tomada:url(assets/ui/ic-tomada.png?29c3d2eb);--ic-escudo:url(assets/ui/ic-escudo.png?13a755fd);--ic-roubo:url(assets/ui/ic-roubo.png?d8564aaa);--ic-perdida:url(assets/ui/ic-perdida.png?54723aba)}
 /* janelas */
 #painel .regras.pn{clip-path:none!important;background:none!important;border:0!important;box-shadow:none!important;
   border-image:var(--ui-jan) 26 fill / 18px stretch!important;padding:24px 22px 22px!important}
-#painel .regras.pn.t-azul{border-image:var(--ui-jan-azul) 22 fill / 16px stretch!important;color:#f1d9a8}
-#painel .regras.pn.t-vinho{border-image:var(--ui-jan-vinho) 22 fill / 16px stretch!important;color:#f6e3bd}
-#painel .regras.pn.t-azul h2{color:#e3a33a}#painel .regras.pn.t-vinho h2{color:#ffcf6a}
-#painel .regras.pn.t-azul b,#painel .regras.pn.t-vinho b{color:#fff2c8}
+
+
+
+
 /* botões */
 #painel .pn button.rolar,#perso .rolar,#balcao .rolar,#sl button.rolar{clip-path:none!important;background:none!important;border:0!important;box-shadow:none!important;outline:0;
   border-image:var(--ui-bt) 14 fill / 10px stretch!important;color:#2a0d10!important;text-shadow:none!important}
@@ -861,7 +861,7 @@ h1.tit{flex:1;min-width:0;height:36px;font-size:0;background:var(--placa) center
 
 .pn-meta{display:block;font-family:var(--f-display);font-size:24px;line-height:1.1}
 .pn-meta b{font-size:34px;color:#a81720}
-.t-azul .pn-meta b,.t-vinho .pn-meta b{color:#ffcf6a}
+
 .pn-mald{display:inline-block;font-family:var(--f-display);font-size:20px;letter-spacing:1px;color:#ffcf6a;background:#3a0a10;border:2px solid #d49a48;padding:2px 8px;margin-right:4px}
 .pn-pouco{font-size:14px;opacity:.85}
 
@@ -1129,11 +1129,11 @@ body.surv #slots .slot.b4.usado{filter:grayscale(.7) brightness(.7)}
 body.surv #slots .slot.b4.ativo{filter:brightness(1.3) drop-shadow(0 0 4px #ffd75a)}
 @media (max-width:380px){body.surv #slots .slot.b4{font-size:13px!important;height:32px!important;letter-spacing:0!important}}
 
-#balcao:not(.stats) .bc-caixa{display:none!important}
-#balcao.stats .bc-banner,#balcao.stats .bc-topo,#balcao.stats .bc-lista{display:none!important}
-#balcao.stats .col{justify-content:center}
-#ps-stats{display:block;width:100%;margin:6px 0 2px;padding:7px 0;font-size:17px;letter-spacing:1px;color:#e8d3a8;background:rgba(20,6,8,.75);border:2px solid #7a5a2e;border-radius:4px;cursor:pointer}
-#ps-stats:active{transform:translateY(1px)}
+
+
+
+
+
 #treino{background:radial-gradient(ellipse at 50% 20%,#2c1a12 0%,#140b0b 65%,#0b0607 100%)!important;z-index:32}
 #treino .col{gap:10px;max-width:420px}
 /* botões */
@@ -1147,12 +1147,12 @@ body.surv #slots .slot.b4.ativo{filter:brightness(1.3) drop-shadow(0 0 4px #ffd7
 #painel .pn button.rolar[disabled],#perso .rolar[disabled],#treino .rolar[disabled]{border-image-source:var(--ui-btc)!important;color:#3a3a40!important;opacity:1!important;filter:none!important}
 #treino .bc-item button.rolar{padding:9px 14px 10px!important;font-size:17px!important}
 #treino .bc-nome{font-size:17px!important}
-#treino:not(.stats) .bc-caixa{display:none!important}
-#treino.stats .bc-banner,#treino.stats .bc-topo,#treino.stats .bc-lista{display:none!important}
-#treino.stats .col{justify-content:center}
-.ps-extras{display:flex;gap:6px;width:100%}
-.ps-extras #ps-stats,.ps-extras #ps-treino{flex:1;display:block;margin:6px 0 2px;padding:7px 0;font-size:17px;letter-spacing:1px;color:#e8d3a8;background:rgba(20,6,8,.75);border:2px solid #7a5a2e;border-radius:4px;cursor:pointer}
-.ps-extras #ps-treino{color:#ffd75a;border-color:#a8782e}
+
+
+
+
+
+
 #treino .tr-ic{width:46px;height:46px;border:2px solid #c9952e;border-radius:4px;background:#2a0c10 0 0/400% 100% no-repeat;image-rendering:pixelated}
 #treino .tr-item.trava .tr-ic{filter:brightness(0) opacity(.6)}
 #treino .tr-prox{color:#7ad07a}
@@ -1193,9 +1193,9 @@ body.surv.classico #placas .placa.vez b{font-size:36px!important;line-height:1!i
 #placar .pl-data{font-size:13px;color:#9a7a58;margin-top:3px}
 #placar .pl-bts{display:flex;gap:8px;justify-content:center;margin-top:6px}
 #placar .pl-bts button{font-size:16px;padding:5px 14px;color:#fff2d6;background:#3a0c10;border:2px solid #c9952e;border-radius:4px;cursor:pointer}
-#placar .pl-nomeform{display:flex;gap:6px;justify-content:center;margin:4px 0 2px}
-#placar .pl-nomeform input{width:60%;font-size:20px;padding:4px 8px;border:2px solid #c9952e;background:#fff8e6;color:#2a1208;border-radius:3px;text-align:center}
-#placar .pl-nomeform button{font-size:16px;padding:4px 12px;color:#fff2d6;background:#8a1420;border:2px solid #c9952e;border-radius:3px}
+
+
+
 #placar .pl-x{position:absolute;right:6px;top:2px;background:none;border:0;color:#7a4a28;font-size:20px;cursor:pointer}
 
 /* ===== tutorial (clássico) no visual da mesa ===== */
@@ -1216,7 +1216,7 @@ html body #tuto #tuto-corpo p{font-size:19px!important;line-height:1.22!importan
 #tuto .tm-tent{border-style:solid!important;border-width:9px!important;border-image:url(assets/ui/tuto_tm-tent.png?b059a037) 14 fill/9px stretch!important;background:none!important;box-shadow:none!important;min-width:80px;text-align:center;color:#fff2d6!important;line-height:1}
 #tuto .tm-tent small{display:block;font-size:12px!important;color:#e8d3a8!important}
 #tuto .tm-tent b{font-size:24px!important;color:#fff2d6!important}
-#tuto .tm-reset{display:block;margin:6px auto 0;padding:4px 14px;font-size:17px!important;color:#7a1420!important;background:#f3e2bd;border:2px solid #c9952e;border-radius:4px;cursor:pointer}
+
 html body #tuto #tuto-corpo .tuto-msg{font-size:18px!important;color:#7a1420!important;min-height:2.4em;margin:4px 0 0!important}
 /* cartela igual à da mesa */
 #tuto .tm-cart{display:grid;grid-template-columns:repeat(3,1fr);border:3px solid #3a1a0c;background:#fbf0d6;margin:4px 0}
@@ -1271,7 +1271,7 @@ body.surv #slots .slot.b4.hab{border-image-source:url(assets/ui/body_surv_slots_
 #inicio label[for="ini-nome1"]{display:none!important}
 @media not all and (min-width:960px) and (min-aspect-ratio:4/3){#inicio{inset:0!important;left:0!important;right:0!important;top:0!important;bottom:0!important;width:auto!important;max-width:none!important;margin:0!important;border:0!important;border-radius:0!important;box-shadow:none!important}}
 #inicio.cfg #ini-survival,#inicio.cfg #ini-cont{display:none!important}
-#perso .ps-extras{display:none!important}
+
 #perso .ps-card.trava,#perso .ps-card.trava.bt-aperta,#perso .ps-card.trava.bt-solta{filter:brightness(0) drop-shadow(0 0 0 #000)!important}
 #inicio #ini-survival{min-height:84px!important;height:84px!important}
 #inicio #ini-survival .nt-tit{font-size:28px!important}
@@ -1524,8 +1524,8 @@ html body #tuto .tn-cartas .res small b{color:var(--rc)!important}
 <div class="bc-topo"><h2 class="bc-tit px">MESA DE TREINO<small>Puxa uma cadeira. O Jasper vai te mostrar uns macetes.</small></h2><span class="bc-fichas px" id="tr-fichas"><i></i>0</span></div>
 <div class="bc-lista" id="tr-lista"></div>
 <button type="button" id="tr-voltar" class="rolar px">VOLTAR</button></div></div>
-<div class="inicio" id="balcao" hidden><div class="col"><div class="bc-banner" role="img" aria-label="Black Cat no balcão"></div><div class="bc-topo"><h2 class="bc-tit px">BALCÃO DO BLACK CAT<small>Vantagens fixas, para todas as noitadas.</small></h2><span class="bc-fichas px" id="bc-fichas"></span></div><div class="bc-lista" id="bc-lista"></div><div class="bc-caixa"><h3 class="px" id="bc-nome"></h3><div class="bc-stats" id="bc-stats"></div></div><div class="bc-caixa"><h3 class="px">Levar para outro aparelho</h3>O progresso fica salvo neste navegador. Copie o código e cole no outro aparelho.<div class="bc-bk"><button class="rolar px opc" id="bc-copia" type="button">COPIAR CÓDIGO</button><button class="rolar px opc" id="bc-cola" type="button">COLAR CÓDIGO</button></div><div id="bc-colar" hidden><textarea id="bc-cod" placeholder="Cole aqui o código"></textarea><div class="bc-bk"><button class="rolar px" id="bc-importa" type="button">CARREGAR</button></div></div><div id="bc-msg"></div></div><button class="rolar px" id="bc-voltar" type="button">VOLTAR</button></div></div>
-<div class="inicio" id="perso" hidden><div class="col"><h2 class="ps-tit px">ESCOLHA SEU PERSONAGEM</h2><div class="ps-perfil"><label class="px" for="ps-nomej">Jogador</label><input id="ps-nomej" maxlength="14" autocomplete="off" placeholder="Seu nome"><span class="ps-fichas px" id="ps-fichas"></span></div><div class="ps-palco"><div class="ps-corpo" id="ps-corpo"></div><div class="ps-info"><div class="ps-nome px" id="ps-nome"></div><div class="ps-poder px" id="ps-poder"></div><div class="ps-desc" id="ps-desc"></div><div class="ps-tranca px" id="ps-tranca"></div></div></div><div class="ps-fila" id="ps-fila"></div><div class="ps-grandes"><button class="rolar px opc" id="ps-treino" type="button">MESA DE TREINO</button><button class="rolar px opc" id="ps-balcao" type="button">BALCÃO</button></div><div class="ps-extras"><button class="px" id="ps-stats" type="button">Suas noitadas</button></div><div class="ps-bts"><button class="rolar px opc" id="ps-voltar" type="button">VOLTAR</button><button class="rolar px" id="ps-ok" type="button">COMEÇAR</button></div></div></div>
+<div class="inicio" id="balcao" hidden><div class="col"><div class="bc-banner" role="img" aria-label="Black Cat no balcão"></div><div class="bc-topo"><h2 class="bc-tit px">BALCÃO DO BLACK CAT<small>Vantagens fixas, para todas as noitadas.</small></h2><span class="bc-fichas px" id="bc-fichas"></span></div><div class="bc-lista" id="bc-lista"></div><button class="rolar px" id="bc-voltar" type="button">VOLTAR</button></div></div>
+<div class="inicio" id="perso" hidden><div class="col"><h2 class="ps-tit px">ESCOLHA SEU PERSONAGEM</h2><div class="ps-perfil"><label class="px" for="ps-nomej">Jogador</label><input id="ps-nomej" maxlength="14" autocomplete="off" placeholder="Seu nome"><span class="ps-fichas px" id="ps-fichas"></span></div><div class="ps-palco"><div class="ps-corpo" id="ps-corpo"></div><div class="ps-info"><div class="ps-nome px" id="ps-nome"></div><div class="ps-poder px" id="ps-poder"></div><div class="ps-desc" id="ps-desc"></div><div class="ps-tranca px" id="ps-tranca"></div></div></div><div class="ps-fila" id="ps-fila"></div><div class="ps-grandes"><button class="rolar px opc" id="ps-treino" type="button">MESA DE TREINO</button><button class="rolar px opc" id="ps-balcao" type="button">BALCÃO</button></div><div class="ps-bts"><button class="rolar px opc" id="ps-voltar" type="button">VOLTAR</button><button class="rolar px" id="ps-ok" type="button">COMEÇAR</button></div></div></div>
 
 <div class="inicio" id="slot" hidden>
   <button type="button" id="sl-seta" hidden aria-label="Ver mais opções abaixo">▼</button>
@@ -1845,10 +1845,6 @@ function pintaPano(){
     var u="url("+c.toDataURL()+")";$("inicio").style.backgroundImage=u;$("regras").style.backgroundImage=u;$("painel").style.backgroundImage=u;$("slot").style.backgroundImage=u;
   }catch(e){}
 }
-function mapa(cv,linhas,pal){
-  var g=cv.getContext("2d");
-  linhas.forEach(function(l,y){for(var x=0;x<l.length;x++){var p=pal[l[x]];if(p){g.fillStyle=p;g.fillRect(x,y,1,1)}}});
-}
 function pintaGatos(){
   var gato=[
     "..k..........k..",
@@ -1872,50 +1868,12 @@ function mapa(cv,linhas,pal){
   var g=cv.getContext("2d");
   linhas.forEach(function(l,y){for(var x=0;x<l.length;x++){var p=pal[l[x]];if(p){g.fillStyle=p;g.fillRect(x,y,1,1)}}});
 }
-function pintaPata(){
-  var c=document.createElement("canvas");c.width=11;c.height=8;
-  mapa(c,["...##.##...","...##.##...","##.......##","##..###..##","...#####...","..#######..","..#######..","...#####..."],{"#":"#d3212c"});
-  try{document.documentElement.style.setProperty("--pata","url("+c.toDataURL()+")")}catch(e){}
-}
 function pintaFeltro(){
   var c=document.createElement("canvas"),g=c.getContext("2d"),cores=["#8f131a","#941520","#8a1118","#99161f","#8f131a"],x,y;c.width=48;c.height=48;
   for(y=0;y<48;y++)for(x=0;x<48;x++){g.fillStyle=cores[Math.floor(Math.random()*cores.length)];g.fillRect(x,y,1,1)}
   try{document.documentElement.style.setProperty("--fundo","url("+c.toDataURL()+")")}catch(e){}
 }
 function pintaEnfeites(){pintaGatos();pintaCopo();pintaPata();pintaFeltro()}
-function pintaCopo(){
-  var W=26,H=28,G=[],x,y,w,r,c,cx=13;
-  for(y=0;y<H;y++)G.push([]);
-  function set(x,y,c){if(x>=0&&x<W&&y>=0&&y<H)G[y][x]=c}
-  function larg(y){return Math.round(10-(y-4)*0.11)-(y===25?1:0)}
-  for(y=4;y<=25;y++){
-    w=larg(y);
-    for(x=cx-w;x<cx+w;x++){
-      r=(x-(cx-w))/(2*w-1);
-      c=r<.1?"#6b3416":r<.28?"#bd6e31":r<.4?"#a35c29":r<.74?"#8a4a22":r<.9?"#71391a":"#552810";
-      if(c==="#8a4a22"&&(x*7+y*13)%11===0)c="#7c411d";
-      if(c==="#bd6e31"&&(x+y)%5===0)c="#d08442";
-      set(x,y,c);
-    }
-  }
-  for(y=5;y<=7;y++)for(x=cx-10;x<cx+10;x++){r=(x-(cx-10))/19;set(x,y,r<.1?"#8a4a22":r<.35?"#e3a765":r<.8?"#c98442":"#9a5f2c")}
-  for(x=cx-9;x<cx+9;x+=2)set(x,9,"#ecd29a");
-  for(y=22;y<=23;y++){w=larg(y);for(x=cx-w;x<cx+w;x++){r=(x-(cx-w))/(2*w-1);set(x,y,r<.3?"#7a3f1c":r<.8?"#5f2f14":"#43200c")}}
-  for(x=cx-7;x<cx+7;x+=2)set(x,20,"#ecd29a");
-  for(y=1;y<=6;y++)for(x=cx-10;x<cx+10;x++){
-    var dx=(x+.5-cx)/10,dy=(y+.5-4)/3,d=dx*dx+dy*dy;
-    if(d<=1)set(x,y,d>.6?(x<cx-3?"#e3a765":"#c98442"):(dy<-.1?"#1f0e07":"#3d1c0e"));
-  }
-  ["#.......#","##.....##","#########","#.##.##.#","#########",".###.###."].forEach(function(l,j){
-    for(var i=0;i<l.length;i++)if(l[i]==="#")set(cx-5+i+1,11+j,j===5?"#d9bb8a":"#f1d9a8");
-  });
-  var g=$("copo").getContext("2d");
-  for(y=0;y<H;y++)for(x=0;x<W;x++){
-    c=G[y][x];
-    if(!c){var viz=(G[y][x-1]||G[y][x+1]||(G[y-1]&&G[y-1][x])||(G[y+1]&&G[y+1][x]));if(viz)c="#1a0d06"}
-    if(c){g.fillStyle=c;g.fillRect(x,y,1,1)}
-  }
-}
 
 var DADOS_ARTE={"faces": "assets/dados/faces.png?1ccf404a", "copo": "assets/home/bt_classico_icone_2.png?481aae1c", "copoN": 1, "pata": "assets/dados/pata.png?a72c7871", "pataN": 2};
 var ARTE_COPO=null;
@@ -1982,7 +1940,7 @@ function somFim(){toca([392,523,659,784,659,784,1047],.13,.2)}
 // Tudo aqui é enfeite: nenhum efeito muda regra ou pontuação. fxOk() desliga tudo (menu "Efeitos" ou "reduzir movimento").
 var fxOff=false;try{fxOff=localStorage.getItem("general5-fx")==="0"}catch(e){}
 function fxOk(){return !fxOff&&!semMovimento()}
-var OURO=["#e3b341","#f6d77a","#fff6dc","#a87a1f"],VERM=["#d63a2a","#8f1b14","#ff8a7a"],OSSO=["#f3e8cf","#cbb994"],FOGO=["#ff9a2e","#ffd23e","#d63a2a"];
+var OURO=["#e3b341","#f6d77a","#fff6dc","#a87a1f"],VERM=["#d63a2a","#8f1b14","#ff8a7a"],OSSO=["#f3e8cf","#cbb994"];
 var FX={p:[],raf:0,ult:0,fogo:0};
 function fxPasso(now){
   var c=$("fx"),g=c.getContext("2d"),dt=Math.min(50,now-FX.ult)/1000,i,p,vivos=[];FX.ult=now;
@@ -2162,7 +2120,6 @@ function faixaInicia(){
 }
 
 /* ---------- regras ---------- */
-function esc(t){return String(t).replace(/[&<>"']/g,function(c){return "&#"+c.charCodeAt(0)+";"})}
 function novoEstado(n,nomes){
   var scores=[],db=[];for(var i=0;i<n;i++){scores.push({});db.push({})}
   return {jogadores:n,nomes:nomes||[],scores:scores,db:db,boca:false,vez:0,dados:[1,2,3,4,5],guardado:[false,false,false,false,false],jogadas:0,fim:false,extra:0,carta:null,rod:0,extraPts:0};
@@ -2328,7 +2285,6 @@ function mostraPlacar(){
   var pts=total(S.scores[0]),rec=lerRecorde(),novo=pts>0&&pts>=rec,d=new Date();
   var dt=("0"+d.getDate()).slice(-2)+"/"+("0"+(d.getMonth()+1)).slice(-2)+"/"+d.getFullYear();
   var el=$("placar");
-  var temNome=!!(S.nomes&&S.nomes[0]);
   el.innerHTML='<button type="button" class="pl-x" aria-label="Fechar">✕</button><div class="pl-modo">MODO CLÁSSICO</div>'+
     '<div class="pl-nome">'+esc(nomeJog(0))+'</div>'+
     '<div class="pl-pts">'+pts+'<small>pts</small></div>'+
@@ -2338,11 +2294,6 @@ function mostraPlacar(){
   el.classList.add("on");
 }
 function esc(t){return String(t).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
-$("placar").addEventListener("submit",function(e){
-  e.preventDefault();var v=$("pl-nome-in").value.trim().slice(0,12);if(!v)return;
-  try{var n=lerNomes();n[0]=v;localStorage.setItem("general5-nomes",JSON.stringify(n))}catch(x){}
-  $("ini-nome1").value=v;if(S){S.nomes=S.nomes||[];S.nomes[0]=v}desenha();mostraPlacar();
-});
 $("placar").addEventListener("click",function(e){
   if(e.target.closest(".pl-x")){this.classList.remove("on");return}
   if(e.target.closest(".pl-nova")){this.classList.remove("on");$("ini-comecar").click()}
@@ -2366,7 +2317,7 @@ function desenha(){
 // Uma run são FASES fases. Cada fase é uma cartela com RODADAS[n] rodadas e uma meta mínima: bateu, pode avançar na hora (ou seguir
 // jogando para sobrar pontos) e escolhe 1 de 3 bônus sorteados numa caça-níquel; errou, a run acaba.
 // Os números abaixo (rodadas, metas, taxa, raridades) foram calibrados por simulação com o cálculo exato das regras do jogo.
-var FASES=7,TAXA=1,F1=0.5,F10=1.0,MARGEM_TURBO=0.6,MAX_ITENS=3;
+var FASES=7,TAXA=1,MAX_ITENS=3;
 // a cartela atravessa o bloco: RODADAS = rodadas acumuladas do bloco ao fim de cada fase (0 nas fases de duelo)
 var RODADAS=[10,0,10,0,10,0,0];
 var INI_BLOCO={1:1,3:1,5:1},SLOT_FASES={1:1,3:1,5:1};
@@ -2390,7 +2341,6 @@ var DUELOS={2:{look:0,nome:"Rival 1",rod:10,l0:70,pensa:0,erro:.75,forca:0,pod:"
             6:{look:1,nome:"Chefe 1",rod:10,l0:55,pensa:1,erro:.1,forca:0,pod:"Previsão"},
             7:{look:4,nome:"Black Cat",rod:10,l0:50,pensa:1,erro:0,forca:0,pod:"Previsão · Mão leve · Tranca"}};
 function limitesDuelo(D){var out=[],i,x=(temPerso("capivara")?10+5*nivHab("capivara"):0)+5*nivel("pavio")+(CHEFES[R.fase]?8*nivel("frio"):0),g=1+.1*nivel("gelo");for(i=0;i<D.rod;i++)out.push(Math.round((Math.round((D.l0-(D.l0-25)*i/(D.rod-1))/5)*5+x)*g));return out}   // capivara: +10                          // chefe: 1 lance a menos; a meta cai na proporção do valor esperado desse lance
-var SLOT_PESOS={n:{c:.50,i:.30,r:.15,l:.05},t:{c:.25,i:.35,r:.28,l:.12}};
 var MAQ_PESOS=[{c:.60,i:.30,r:.09,l:.01},{c:.35,i:.40,r:.20,l:.05},{c:.15,i:.40,r:.33,l:.12}];   // bronze, prata, ouro (nov/2026: menos raras, a noitada estava fácil)
 var GORJ_CASA=[3,5,10];   // prêmio das fases sem caça-níquel: bronze, prata, ouro
 var MAQ_NOME=["BRONZE","PRATA","OURO"],MAQ_PRATA=1.2,MAQ_OURO=1.4;
@@ -2418,7 +2368,7 @@ function trilhoMaq(pf){return '<i class="bat" id="fase-bat" aria-hidden="true">'
 function nivelSlot(s){return s&&s.nivel!=null?s.nivel:(s&&s.turbo?1:0)}   // raridade de cada rolo: normal / turbinada (folga >= MARGEM_TURBO)
 var RAR_COR={c:"#cfc8b2",i:"#5fb36a",r:"#4aa3e0",l:"#e3b341"},RAR_NOME={c:"Comum",i:"Incomum",r:"Rara",l:"Lendária"},RAR_ORDEM=["c","i","r","l"],PROX={c:"i",i:"r",r:"l",l:"l"};
 var E3=[17.6,34.3,49.8,64.4,77.6,89.5,100.2,109.5,117.0,122.0];
-var EL={2:[13.6,26.4,38.4,49.5,59.5,68.4,76.1,82.8,88.1,91.7],3:E3,4:[21.4,41.5,60.3,77.6,93.4,107.7,120.6,132.1,141.5,148.1]};   // pontos esperados (jogador perfeito) em k rodadas, por número de lances
+   // pontos esperados (jogador perfeito) em k rodadas, por número de lances
 // preço de cada bônus em pontos esperados na fase, por número de rodadas k=1..10 (programação dinâmica; dados gêmeos por Monte Carlo)
 var PRECO={
   as3:[0.1,0.2,0.4,0.8,1.3,2,2.7,3.5,4.1,4.3],
@@ -2570,7 +2520,6 @@ function pontosFase(){
   return t+(S.velha||0)+(R?R.cred:0);
 }
 function nomeCasa(c){if(!M)return c.nome;if(c.id==="u1"&&M.as>1)return c.nome+" ×"+M.as;return M.dobra[c.id]?c.nome+" ×2":c.nome}
-function listaBonus(){return R.relics.length?R.relics.map(function(id){return bonusPor(id).nome}).join(", "):"nenhum bônus"}
 function seis(a){var n=0;for(var i=0;i<5;i++)if(a[i]===6)n++;return n}
 function tem666(a){   // exatamente três seis, lado a lado: dados 1-2-3, 2-3-4 ou 3-4-5
   return seis(a)===3&&((a[0]===6&&a[1]===6&&a[2]===6)||(a[1]===6&&a[2]===6&&a[3]===6)||(a[2]===6&&a[3]===6&&a[4]===6));
@@ -2634,7 +2583,6 @@ function abrePainelFase(){
     if(m&&iniMesa)setTimeout(function(){if(!R)return;faixa(m.nome.toUpperCase(),"","m");clarao("#4a0c0c");tremer(2);somDiabo()},1250);
   }}]);
 }
-function faseDoBloco(){var b=R.fase<6?1:R.fase<11?2:3,i0=b===1?1:b===2?6:11,n=b===3?3:4;return {b:b,i:R.fase-i0+1,n:n}}
 var cenaN=false;
 function cenaNoite(){   // anima a mesa vazia (X1UI.pintaVazia, no bloco do X1) enquanto a noitada está na tela
   var c=$("cena-n");c.hidden=false;
@@ -3022,12 +2970,6 @@ function escolheDado(i){
 // geometria da máquina nova (MAQ_GEO, em maq_arte.js): janelas de 28×54 px, um símbolo inteiro no centro e meio em cima e embaixo
 var SL_W=161,SL_H=175,TH=27,REEL_X=[21,57,93],REEL_W=28,REEL_Y=53,REEL_H=54;
 var SL={tiles:[[],[],[]],ini:[0,0,0],F:[18,26,36],stop:[1500,2300,3200],esc:[]};   // tiles: o cilindro de cada rolo · ini: casa em que ele começa · F: quantas casas ele gira
-var GL={
-  rel:[".....k...","....kwk..","...kwwwk.","..kwwwwwk",".kwwwwwwwk","..kwwwwwk.","...kwwwk..","....kwk...",".....k..."],
-  dado:["kkkkkkkkk","kwwwwwwwk","kwkwwwkwk","kwwwwwwwk","kwwwkwwwk","kwwwwwwwk","kwkwwwkwk","kwwwwwwwk","kkkkkkkkk"],
-  item:[".kkkkkkk.",".kwwwwwk.",".kwwkwwk.",".kwwkwwk.",".kwwkwwk.",".kwwwwwk.",".kwwkwwk.",".kwwwwwk.",".kkkkkkk."],
-  pts:["....k....","....k....","...kwk...","kkkkwkkkk",".kwwwwwk.","..kwwwk..","..kwkwk..",".kwk.kwk.",".kk...kk."]
-};
 function sorteiaRar(w){var x=Math.random(),acc=0;for(var i=0;i<4;i++){acc+=w[RAR_ORDEM[i]];if(x<acc)return RAR_ORDEM[i]}return "l"}
 function pegaBonus(r,esc){
   var ordem=[r].concat(RAR_ORDEM.slice(0,RAR_ORDEM.indexOf(r)).reverse(),RAR_ORDEM.slice(RAR_ORDEM.indexOf(r)+1)),k,pool;
@@ -3038,15 +2980,8 @@ function pegaBonus(r,esc){
   }
   return bonusPor("pt10");
 }
-function glifo(b){return b.t==="rel"?((b.gem||b.verm||b.azul)?GL.dado:GL.rel):b.t==="item"?GL.item:GL.pts}
 // letrinhas 3x5 para o letreiro da máquina
 var F35={A:"010101111101101",B:"110101110101110",C:"011100100100011",E:"111100110100111",J:"001001001101010",K:"101101110101101",L:"100100100100111",O:"111101101101111",P:"110101110100100",Q:"111101101111001",R:"110101110101101",S:"011100010001110",T:"111010010010010",U:"101101101101111","4":"101101111001001"};
-function txtLarg(s){var w=0,i;for(i=0;i<s.length;i++)w+=s[i]===" "?2:4;return w-1}
-function txtPx(g,s,x,y,cor){
-  var i,k,f;g.fillStyle=cor;
-  for(i=0;i<s.length;i++){f=F35[s[i]];if(f){for(k=0;k<15;k++)if(f[k]==="1")g.fillRect(x+k%3,y+Math.floor(k/3),1,1);x+=4}else x+=2}
-}
-var PATA_PX=["...##.##...","...##.##...","##.......##","##..###..##","...#####...","..#######..","..#######..","...#####..."];
 // peças da máquina (imagens em maq_arte.js)
 var MAQ={gab:null,alav:null,sim:null,ok:false};
 function maqMetais(){var a=arguments;MAQ.met={g:[],a:[]};for(var i=0;i<3;i++){var g=new Image();g.src=a[i];MAQ.met.g.push(g);var v=new Image();v.src=a[3+i];MAQ.met.a.push(v)}}
@@ -3311,8 +3246,8 @@ function contaSt(k,n){var d=lerSave();d.st[k]=(d.st[k]|0)+(n||1);gravaSave(d)}
 function fichasTxt(n){return '<i></i>'+n}
 function psPerfil(){var d=lerSave();$("ps-nomej").value=d.nome;$("ps-fichas").innerHTML=fichasTxt(d.fichas)}
 $("ps-nomej").addEventListener("change",function(){var d=lerSave();d.nome=this.value.trim().slice(0,14);gravaSave(d)});
-$("ps-balcao").addEventListener("click",function(){$("balcao").classList.remove("stats");abreBalcao()});
-function abreBalcao(){$("bc-colar").hidden=true;$("bc-msg").textContent="";pintaBalcao();$("balcao").hidden=false;$("balcao").scrollTop=0}
+$("ps-balcao").addEventListener("click",abreBalcao);
+function abreBalcao(){pintaBalcao();$("balcao").hidden=false;$("balcao").scrollTop=0}
 function pintaBalcao(ok){
   var d=lerSave();$("bc-fichas").innerHTML=fichasTxt(d.fichas);
   $("bc-lista").innerHTML=UPG.slice().sort(function(a,b){var pa=a.preco[d.nv[a.id]|0],pb=b.preco[d.nv[b.id]|0];return (pa==null?1e9:pa)-(pb==null?1e9:pb)}).map(function(u){
@@ -3321,11 +3256,6 @@ function pintaBalcao(ok){
     return '<div class="bc-item'+(n>=max?' max':'')+(ok===u.id?' comprou':'')+'"><i class="bc-ic" style="background-image:var(--vt-'+u.id+')"></i><div class="bc-nome px">'+u.nome+'</div><div class="bc-desc">'+u.desc(n)+'</div><div class="bc-nv">'+pips+'</div>'+
       (n>=max?'<button type="button" class="rolar px opc" disabled>MÁX.</button>':'<button type="button" class="rolar px" data-upg="'+u.id+'"'+(d.fichas<pr?' disabled':'')+'><i style="font-style:normal">'+pr+'</i> fichas</button>')+'</div>';
   }).join("");
-  $("bc-nome").textContent=(d.nome||"Jogador")+": suas noitadas";
-  var st=d.st;
-  $("bc-stats").innerHTML='<span>Noitadas: <b>'+st.noitadas+'</b></span><span>Vitórias: <b>'+st.vitorias+'</b></span>'+
-    '<span>Melhor: <b>'+melhorTxt(melhor())+'</b></span><span>Duelos vencidos: <b>'+st.duelos+'</b></span>'+
-    '<span>Mesas e duelos: <b>'+st.fases+'</b></span><span>Fichas ganhas: <b>'+st.ganhas+'</b></span>';
 }
 $("bc-lista").addEventListener("click",function(e){
   var b=e.target.closest("[data-upg]");if(!b||b.disabled)return;
@@ -3335,7 +3265,6 @@ $("bc-lista").addEventListener("click",function(e){
   var o=centro(b);particulas(o.x,o.y,22,["#e3b341","#fff6dc"],{v:220});pintaBalcao(id);psPerfil();
 });
 $("bc-voltar").addEventListener("click",function(){$("balcao").hidden=true;psPerfil()});
-$("ps-stats").addEventListener("click",function(){$("balcao").classList.add("stats");abreBalcao()});
 /* mesa de treino */
 var TREINO_K="matraq-treino-v1";
 var TREINO={
@@ -3371,28 +3300,6 @@ $("tr-lista").addEventListener("click",function(e){
 });
 $("tr-voltar").addEventListener("click",function(){$("treino").hidden=true;psPerfil()});
 $("ps-treino").addEventListener("click",abreTreino);
-// código de backup: save + personagens liberados + melhor noitada
-function codigoSave(){
-  var o={s:lerSave(),p:null,m:melhor()};try{o.p=JSON.parse(localStorage.getItem("matraq-perso-v1"))}catch(e){}
-  o.rc=recorde();return "MTQ1-"+btoa(unescape(encodeURIComponent(JSON.stringify(o))));
-}
-$("bc-copia").addEventListener("click",function(){
-  var c=codigoSave(),msg=$("bc-msg");
-  function mostra(){$("bc-colar").hidden=false;$("bc-cod").value=c;$("bc-cod").select();msg.textContent="Copie o código acima."}
-  mostra();
-  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(c).then(function(){msg.textContent="Código copiado. No outro aparelho, toque em COLAR CÓDIGO."},function(){});
-});
-$("bc-cola").addEventListener("click",function(){$("bc-colar").hidden=false;$("bc-cod").value="";$("bc-cod").focus();$("bc-msg").textContent=""});
-$("bc-importa").addEventListener("click",function(){
-  var t=$("bc-cod").value.trim().replace(/\s+/g,""),msg=$("bc-msg");
-  try{
-    if(t.indexOf("MTQ1-")!==0)throw 0;
-    var o=JSON.parse(decodeURIComponent(escape(atob(t.slice(5)))));if(!o||!o.s||typeof o.s!=="object")throw 0;
-    gravaSave(o.s);if(o.p)localStorage.setItem("matraq-perso-v1",JSON.stringify(o.p));
-    if(o.m>melhor())localStorage.setItem("matraq-melhor-v7",String(o.m));if(o.rc>recorde())localStorage.setItem(RECORDE_K,String(o.rc));
-    msg.textContent="Progresso carregado!";somFim();pintaBalcao();psPerfil();
-  }catch(e){msg.textContent="Código inválido. Confira se copiou inteiro.";somAnota(0)}
-});
 
 // ---------- noitada em mesas: nomes das etapas ----------
 var DU_ORD=[2,4,6,7];
@@ -3492,8 +3399,6 @@ var TEMAS=[
    acordes:[["maj7",0],["maj7",0],["7",2],["7",2],["m7",2],["7",7],["maj7",0],["7",7],["m7",4],["7",9],["m7",2],["7",7],["maj7",0],["m7",9],["m7",2],["7",7]]}];
 var TIPOS={maj7:[0,4,7,11],m7:[0,3,7,10],"7":[0,4,7,10],m6:[0,3,7,9]};
 function mHz(m){return 440*Math.pow(2,(m-69)/12)}
-function musOnda(c,duty){var k="p"+duty;if(MUS.ondas[k])return MUS.ondas[k];var n=32,re=new Float32Array(n),im=new Float32Array(n);
-  for(var i=1;i<n;i++)im[i]=2/(i*Math.PI)*Math.sin(i*Math.PI*duty);return MUS.ondas[k]=c.createPeriodicWave(re,im)}
 function musMonta(c){
   var ent=c.createGain(),lp=c.createBiquadFilter(),g=c.createGain(),conv=c.createConvolver(),seco=c.createGain(),mol=c.createGain();
   lp.type="lowpass";lp.frequency.value=2200;lp.Q.value=.4;
@@ -3505,8 +3410,6 @@ function musMonta(c){
   var rb=c.createBuffer(1,c.sampleRate*.3,c.sampleRate),rd=rb.getChannelData(0);for(var j=0;j<rd.length;j++)rd[j]=Math.random()*2-1;MUS.ruido=rb;
 }
 function musPan(no,pan){var c=MUS.ctx;if(c.createStereoPanner&&pan){var p=c.createStereoPanner();p.pan.value=pan;no.connect(p);p.connect(MUS.saida)}else no.connect(MUS.saida)}
-function musNota(t,m,dur,vol,tipo,duty){   // (mantido para compatibilidade) — agora tudo vai para os instrumentos abaixo
-  if(tipo==="tri")return musBaixo(t,m,dur,vol);return musPiano(t,m,dur,vol)}
 function musBaixo(t,m,dur,vol){   // contrabaixo: senoide + harmônico, beliscado, abafado
   var c=MUS.ctx,f=mHz(m),o1=c.createOscillator(),o2=c.createOscillator(),g2=c.createGain(),lp=c.createBiquadFilter(),g=c.createGain();
   o1.type="sine";o2.type="triangle";o1.frequency.value=f;o2.frequency.value=f*2;g2.gain.value=.35;
@@ -3657,12 +3560,6 @@ function barFala(t0,dur,f0,pan,vol){
   g.gain.setTargetAtTime(0,t,.05);o.start(t0);ns.start(t0,Math.random());o.stop(t+.3);ns.stop(t+.3);
 }
 // copo: parciais de sino, curtos
-function barCopo(t,vol,pan){var c=BAR.c,f=1700+Math.random()*1300,g=c.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0005,t+.9);
-  [[1,1],[2.32,.5],[4.25,.3],[6.63,.15]].forEach(function(p){var o=c.createOscillator();o.type="sine";o.frequency.value=f*p[0]*(1+Math.random()*.004);
-    var og=c.createGain();og.gain.setValueAtTime(p[1],t);og.gain.exponentialRampToValueAtTime(.001,t+.9/p[0]+.05);o.connect(og);og.connect(g);o.start(t);o.stop(t+1)});
-  var ns=c.createBufferSource(),hp=c.createBiquadFilter(),ng=c.createGain();ns.buffer=BAR.ruido;hp.type="highpass";hp.frequency.value=4000;ng.gain.setValueAtTime(vol*.6,t);ng.gain.exponentialRampToValueAtTime(.0005,t+.03);
-  ns.connect(hp);hp.connect(ng);ng.connect(g);ns.start(t,Math.random());ns.stop(t+.05);barPan(g,pan)}
-function barBrinde(t,pan){var n=2+Math.floor(Math.random()*3);for(var i=0;i<n;i++)barCopo(t+i*(.03+Math.random()*.07),.12+Math.random()*.08,pan+(Math.random()-.5)*.3)}
 // risada: "ha ha ha" caindo
 function barRisada(t,f0,pan,vol){var c=BAR.c,o=c.createOscillator(),f1=c.createBiquadFilter(),f2=c.createBiquadFilter(),g=c.createGain(),ns=c.createBufferSource(),ng=c.createGain(),n=4+Math.floor(Math.random()*4),i,tt=t;
   o.type="sawtooth";f1.type="bandpass";f1.frequency.value=800;f1.Q.value=5;f2.type="bandpass";f2.frequency.value=1250;f2.Q.value=7;ns.buffer=BAR.ruido;ng.gain.value=.5;
@@ -3671,7 +3568,6 @@ function barRisada(t,f0,pan,vol){var c=BAR.c,o=c.createOscillator(),f1=c.createB
     g.gain.setTargetAtTime(a,tt,.01);g.gain.setTargetAtTime(0,tt+.09,.025);tt+=.15+Math.random()*.05}
   o.start(t);ns.start(t,Math.random());o.stop(tt+.3);ns.stop(tt+.3)}
 // talher no prato
-function barTalher(t,pan){var c=BAR.c,o=c.createOscillator(),g=c.createGain();o.type="triangle";o.frequency.value=3200+Math.random()*1500;g.gain.setValueAtTime(.05,t);g.gain.exponentialRampToValueAtTime(.0005,t+.15);o.connect(g);barPan(g,pan);o.start(t);o.stop(t+.2)}
 // agenda um trecho [t0, t0+dur)
 function barAgenda(t0,dur){
   var vozes=7,i;
@@ -4336,7 +4232,7 @@ function aviso(txt,cls){var e=document.createElement("div");e.className="aviso"+
 function treme(c){if(!efeitosOk())return;var a=$("app");a.classList.remove("treme","tapa");void a.offsetWidth;a.classList.add(c)}
 
 /* ---------- a cena (pixel art, 195 x 92) ---------- */
-var CENA={ang:Math.PI,alvo:Math.PI,vel:0,t:0,pisca:0,proxPisca:2,boom:null,morto:null,dadosDele:null,olha:0,fag:[]};
+var CENA={ang:Math.PI,alvo:Math.PI,vel:0,t:0,pisca:0,proxPisca:2,boom:null,morto:null,dadosDele:null,olha:0};
 var cv=$("cena"),g=cv.getContext("2d");g.setTransform(2,0,0,2,0,0);   // cena em 2x: coordenadas continuam 195x92
 
 /* ---------- garrafa no lugar da bomba ---------- */
@@ -4643,11 +4539,6 @@ function fumaca(t){   // fumaça do cigarro no cinzeiro (a ponta acesa fica em x
   if(Math.floor(t*3)%2)px(166,56,1,1,"#ffb347");                     // a brasa respira
 }
 function cenaLuz(pisc){}   // a luminária saiu da cena: a luz vem de cima, de fora do quadro
-function cadeiraVazia(){   // a cadeira do adversário, esperando o próximo duelo
-  var c="#4a2414",e="#2c140c";
-  px(83,12,29,4,c);px(83,12,29,1,"#6a3a22");px(83,12,3,46,c);px(109,12,3,46,c);px(86,15,1,43,e);px(108,15,1,43,e);
-  px(91,18,3,39,c);px(101,18,3,39,c);px(83,32,29,2,e);
-}
 // mesa vazia: o topo das fases de meta (canvas de 195×92 do jogo; t em segundos)
 var AND=null;   // folha dos figurantes: 6 linhas (0 Rival 1, 1 cartomante, 2 ladrão, 3 garçom, 4 frequentadora, 5 senhor) x 6 quadros, andando para a direita
 function andCarrega(src,fw,fh,k){var im=new Image();im.onload=function(){AND={img:im,fw:fw,fh:fh,k:k||1}};im.src=src}   // k = densidade da folha (2 = o dobro de pixels, desenhada no mesmo tamanho)
@@ -4693,11 +4584,10 @@ function passantes(t,fora,duelo){   // gente passando no salão, atrás da mesa.
 // figurantes (arte do ChatGPT): 6 linhas x 8 quadros de 25x37; colunas 0-5 andando para a direita, 6 olhando de frente, 7 reagindo.
 // linhas: 0 vira-lata (Rival 1), 1 coruja (Chefe 1), 2 guaxinim (Rival 2), 3 lontra garçom, 4 raposa, 5 jabuti; gerado em /home/claude/arte/anda2.py
 andCarrega("assets/cenario/figurantes.png?d4b4a2a6",25,37,2);
-var CAD=null;function cadeiraCarrega(src){var im=new Image();im.onload=function(){CAD=im};im.src=src}
+var CAD=null;
 function cadeira(){if(CAD){g.imageSmoothingEnabled=false;g.drawImage(CAD,97-CAD.width/2,36)}}   // a cadeira do outro lado do balcão: encosto baixo, na altura dos ombros
 var CHG={};   // chegada de cada rival ao duelo: caminhada (linha 0) e quadros da sentada (cfg.senta: sx,sy,w,h,x,y na cena)
 function chegaCarrega(look,src,cfg){var im=new Image();im.onload=function(){CHG[look]={img:im,c:cfg}};im.src=src}
-function C_N(C){return C?C.c.senta.length:0}
 // chegada do Rival 1 (vira-lata, arte do ChatGPT): caminhada para a esquerda e sentada; gerado em /home/claude/arte/rival1_cao.py
 chegaCarrega(0,"assets/rivais/chegada_rival1_vira-lata.png?6fd15603",{"aw": 56, "ah": 103, "senta": [[0, 103, 50, 105, 72, -20], [69, 103, 51, 105, 72, -20], [138, 103, 69, 106, 62, -20]]});
 // chegada de Rival 2 (guaxinim)
@@ -4753,8 +4643,6 @@ function desenhaCena(now){
   // mecanismo: base, haste, braço e bomba. ang = 0 aponta para ele (longe), PI aponta para você (perto)
   var a=CENA.ang,prof=(1-Math.cos(a))/2,tx=97+40*Math.sin(a),ty=60-8*Math.cos(a)+8*prof,rb=4+6*prof,frente=prof>.5;
   garrafaCena(t,now);
-  // faíscas do pavio
-  for(i=CENA.fag.length-1;i>=0;i--){var f=CENA.fag[i];f.v-=dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=60*dt;if(f.v<=0){CENA.fag.splice(i,1);continue}px(f.x,f.y,1,1,f.v>.2?"#ffd23e":"#ff7a1e")}
   cenaLuz(pisc);
   espumaCena(now,dt);
   if(CENA.morto==="eu"){g.fillStyle="rgba(168,23,32,.35)";g.fillRect(0,0,195,92)}
@@ -5233,5 +5121,5 @@ if(hot&&hot.ready)hot.ready(start);else start((hot&&hot.data)||{});
     else{try{history.back()}catch(e){}}
   });
 })();
-</script><script>(function(){var L=["assets/caca_niquel/carrega_1.png?585a0b5d", "assets/caca_niquel/carrega_2.png?4576c714", "assets/caca_niquel/maquina.png?eeaad57f", "assets/caca_niquel/metais_0.png?c72684a7", "assets/caca_niquel/metais_1.png?e04eadc8", "assets/caca_niquel/metais_2.png?8670db52", "assets/caca_niquel/metais_3.png?cb11c117", "assets/caca_niquel/metais_4.png?ed86e3dd", "assets/caca_niquel/metais_5.png?585a0b5d", "assets/cenario/figurantes.png?d4b4a2a6", "assets/cenario/mesa.png?c4e5656a", "assets/cenario/salao.png?e7bc6058", "assets/dados/faces.png?1ccf404a", "assets/dados/pata.png?a72c7871", "assets/garrafa/giro_aberta/000.png?fd9bdca8", "assets/garrafa/giro_aberta/025.png?78a592f2", "assets/garrafa/giro_aberta/050.png?245a7d46", "assets/garrafa/giro_aberta/070.png?15661af8", "assets/garrafa/giro_aberta/090.png?c6e9e313", "assets/garrafa/giro_aberta/110.png?4a40b66b", "assets/garrafa/giro_aberta/130.png?8abf0d97", "assets/garrafa/giro_aberta/155.png?e7d3d74a", "assets/garrafa/giro_aberta/180.png?bf945d72", "assets/garrafa/giro_aberta/195.png?0781b06f", "assets/garrafa/giro_aberta/215.png?6cce9f2c", "assets/garrafa/giro_aberta/235.png?1ee0431f", "assets/garrafa/giro_aberta/240.png?d575d393", "assets/garrafa/giro_aberta/260.png?767a1795", "assets/garrafa/giro_aberta/270.png?ad031d2f", "assets/garrafa/giro_aberta/280.png?e6638a7f", "assets/garrafa/giro_aberta/300.png?4ac58259", "assets/garrafa/giro_aberta/305.png?254b9a66", "assets/garrafa/giro_aberta/320.png?87d6170f", "assets/garrafa/giro_aberta/325.png?e5a618bd", "assets/garrafa/giro_aberta/345.png?ba869885", "assets/garrafa/giro_fechada/000.png?104528bb", "assets/garrafa/giro_fechada/025.png?2d90ffc6", "assets/garrafa/giro_fechada/050.png?40e7e008", "assets/garrafa/giro_fechada/070.png?1afe0443", "assets/garrafa/giro_fechada/090.png?9490c059", "assets/garrafa/giro_fechada/110.png?85a28440", "assets/garrafa/giro_fechada/130.png?36b1e583", "assets/garrafa/giro_fechada/155.png?8a6e1932", "assets/garrafa/giro_fechada/180.png?f2895254", "assets/garrafa/giro_fechada/195.png?ad3bdc36", "assets/garrafa/giro_fechada/215.png?2207c6c5", "assets/garrafa/giro_fechada/235.png?fe44936d", "assets/garrafa/giro_fechada/240.png?f89b49d8", "assets/garrafa/giro_fechada/260.png?7d2bd589", "assets/garrafa/giro_fechada/270.png?385e485f", "assets/garrafa/giro_fechada/280.png?45960e5e", "assets/garrafa/giro_fechada/300.png?f0ac91ff", "assets/garrafa/giro_fechada/305.png?e662e734", "assets/garrafa/giro_fechada/320.png?8c73eccf", "assets/garrafa/giro_fechada/325.png?f481ad80", "assets/garrafa/giro_fechada/345.png?483fe981", "assets/garrafa/pressao_1.png?8f4f5ddb", "assets/garrafa/pressao_2.png?97f19b88", "assets/garrafa/pressao_3.png?49feb17d", "assets/garrafa/pressao_4.png?efa79b8c", "assets/garrafa/pressao_5.png?7ac67be5", "assets/garrafa/pressao_6.png?659308f4", "assets/home/bt_classico.png?60981919", "assets/home/bt_classico_2.png?f43c6bba", "assets/home/bt_classico_icone.png?1cf55fbd", "assets/home/bt_classico_icone_2.png?481aae1c", "assets/home/bt_config.png?251e08c4", "assets/home/bt_config_2.png?14b3abf0", "assets/home/bt_config_3.png?37763a11", "assets/home/bt_config_icone.png?c07ecbda", "assets/home/bt_continuar.png?0ceb4833", "assets/home/bt_continuar_2.png?ec1eb68b", "assets/home/bt_continuar_3.png?4aac3779", "assets/home/bt_continuar_4.png?5af43863", "assets/home/bt_continuar_icone.png?ef909718", "assets/home/bt_noitada.png?63c44668", "assets/home/bt_noitada_2.png?03d62823", "assets/home/bt_noitada_3.png?63f3898c", "assets/home/bt_noitada_apertado.png?50a5acbd", "assets/home/bt_noitada_icone.png?9397fb99", "assets/home/bt_noitada_icone_2.png?aa6b4175", "assets/home/bt_noitada_icone_3.png?dbd835a7", "assets/home/bt_tutorial.png?d3fcf007", "assets/home/bt_tutorial_icone.png?e712f5e8", "assets/home/fundo.png?f3e90ff4", "assets/home/fundo_icone.png?cd07f19e", "assets/home/fundo_icone_2.png?3230f3a5", "assets/home/fundo_icone_3.png?2fdccbfe", "assets/patas/arara_aberta.png?4165d3d6", "assets/patas/arara_fechada.png?0c742b7a", "assets/patas/capivara_aberta.png?5a3876e7", "assets/patas/capivara_fechada.png?7b332d6e", "assets/patas/lobo_aberta.png?00c0b4b8", "assets/patas/lobo_fechada.png?dfdc372b", "assets/patas/onca_aberta.png?7c646fb5", "assets/patas/onca_fechada.png?ecaa4da0", "assets/patas/purim_aberta.png?5732ee80", "assets/patas/purim_fechada.png?9d77cfbb", "assets/patas/tamandua_aberta.png?e6e91434", "assets/patas/tamandua_fechada.png?7bbeeb77", "assets/personagens/arara_busto.png?b36647b8", "assets/personagens/arara_corpo.png?1fc49450", "assets/personagens/capivara_busto.png?328ef473", "assets/personagens/capivara_corpo.png?c5204a13", "assets/personagens/lobo_busto.png?05e6646b", "assets/personagens/lobo_corpo.png?6fd539c6", "assets/personagens/onca_busto.png?4dd2c4bd", "assets/personagens/onca_corpo.png?1e25604d", "assets/personagens/purim_busto.png?ece74768", "assets/personagens/purim_corpo.png?c6422cfb", "assets/personagens/tamandua_busto.png?3c7b83fe", "assets/personagens/tamandua_corpo.png?512787ba", "assets/rivais/chegada_chefe1_coruja.png?2efa1a07", "assets/rivais/chegada_chefe_final_black-cat.png?656aec86", "assets/rivais/chegada_rival1_vira-lata.png?6fd15603", "assets/rivais/chegada_rival2_guaxinim.png?639893ec", "assets/rivais/expressoes_chefe1_coruja.png?a0ee1c50", "assets/rivais/expressoes_chefe_final_black-cat.png?7f5a2701", "assets/rivais/expressoes_rival1_vira-lata.png?0c9bc7b9", "assets/rivais/expressoes_rival2_guaxinim.png?1a23bea7", "assets/rivais/queda_chefe1_coruja/01.png?87177225", "assets/rivais/queda_chefe1_coruja/02.png?eafed3a5", "assets/rivais/queda_chefe1_coruja/03.png?f576f87a", "assets/rivais/queda_chefe1_coruja/04.png?2a36e9f8", "assets/rivais/queda_chefe1_coruja/05.png?155c9e85", "assets/rivais/queda_chefe1_coruja/06.png?4165082c", "assets/rivais/queda_chefe1_coruja/07.png?1cc61be2", "assets/rivais/queda_chefe_final_black-cat/01.png?d8d38afb", "assets/rivais/queda_chefe_final_black-cat/02.png?b2d7ce69", "assets/rivais/queda_chefe_final_black-cat/03.png?afae65a0", "assets/rivais/queda_chefe_final_black-cat/04.png?01cc8349", "assets/rivais/queda_chefe_final_black-cat/05.png?3205b555", "assets/rivais/queda_chefe_final_black-cat/06.png?a09491a6", "assets/rivais/queda_chefe_final_black-cat/07.png?5c8d62f6", "assets/rivais/queda_rival1_vira-lata/01.png?95ce9e3f", "assets/rivais/queda_rival1_vira-lata/02.png?bbe15a18", "assets/rivais/queda_rival1_vira-lata/03.png?b87cb62b", "assets/rivais/queda_rival1_vira-lata/04.png?6c746b36", "assets/rivais/queda_rival1_vira-lata/05.png?1432de52", "assets/rivais/queda_rival1_vira-lata/06.png?b9028fe8", "assets/rivais/queda_rival1_vira-lata/07.png?e3325b97", "assets/rivais/queda_rival1_vira-lata/08.png?0ba0576e", "assets/rivais/queda_rival2_guaxinim/01.png?b44ddd01", "assets/rivais/queda_rival2_guaxinim/02.png?4410a0ac", "assets/rivais/queda_rival2_guaxinim/03.png?53b6ac2a", "assets/rivais/queda_rival2_guaxinim/04.png?1e456dfe", "assets/rivais/queda_rival2_guaxinim/05.png?45e88130", "assets/rivais/queda_rival2_guaxinim/06.png?294c631b", "assets/rivais/queda_rival2_guaxinim/07.png?9321a67d", "assets/ui/banner-src.png?8cab8679", "assets/ui/barra_dica.png?94dc2f7d", "assets/ui/barra_dica_2.png?71273d21", "assets/ui/body_surv_slots_slot_b4_hab.png?5884520d", "assets/ui/bt_menu.png?fdccab61", "assets/ui/bt_menu_icone.png?170485b1", "assets/ui/bt_menu_icone_2.png?833d95e2", "assets/ui/bt_rolar.png?75a22123", "assets/ui/bt_rolar_apertado.png?72203b43", "assets/ui/bt_rolar_icone.png?79d0629c", "assets/ui/caixa_tentativas.png?7c04804d", "assets/ui/caixa_tentativas_2.png?2cc46c67", "assets/ui/caixa_tentativas_icone.png?8bfa2480", "assets/ui/cartela.png?873f47cd", "assets/ui/cartela_2.png?37185197", "assets/ui/cartela_3.png?4ed6354a", "assets/ui/cartela_icone.png?e5d88a6a", "assets/ui/cartela_icone_2.png?8ce388a4", "assets/ui/dy_surv_bonus_data-ling_before.png?e71b231a", "assets/ui/fita.png?810fd0f9", "assets/ui/ic-escudo.png?13a755fd", "assets/ui/ic-perdida.png?54723aba", "assets/ui/ic-roubo.png?d8564aaa", "assets/ui/ic-tomada.png?29c3d2eb", "assets/ui/igual_a_mesa_tuto_tm-feltro.png?131d1fcb", "assets/ui/mp-chefe.png?d2cdc62d", "assets/ui/mp-duelo1.png?8641b597", "assets/ui/mp-duelo2.png?eb5d23fc", "assets/ui/mp-gato.png?fb592daf", "assets/ui/mp-mesa1.png?fa3094b0", "assets/ui/mp-mesa2.png?3ac9ada5", "assets/ui/mp-mesa3.png?711d0100", "assets/ui/mp-ouro.png?9bbad209", "assets/ui/mp-seta.png?9d927e68", "assets/ui/mp-x.png?a6b439d3", "assets/ui/painel.png?4bea8a74", "assets/ui/painel_2.png?51429f0d", "assets/ui/painel_icone.png?a717a763", "assets/ui/painel_icone_2.png?5bc16cb1", "assets/ui/placa.png?f5e9b59e", "assets/ui/placa_matraqueado.png?24e5c604", "assets/ui/placa_matraqueado_2.png?72e277e6", "assets/ui/quadro_noite.png?bc25bbda", "assets/ui/quem_comeca_icone.svg?40a23b73", "assets/ui/quem_comeca_icone_2.svg?d8e48bdc", "assets/ui/quem_comeca_icone_3.svg?888bb92b", "assets/ui/quem_comeca_icone_4.svg?d8c609f8", "assets/ui/quem_comeca_icone_5.svg?37dfd816", "assets/ui/tuto_tm-rolar.png?d68be893", "assets/ui/tuto_tm-tent.png?b059a037", "assets/ui/tuto_tuto-volta.png?50e358e0", "assets/ui/ui-balcao.png?c51fb63b", "assets/ui/ui-bt.png?95d70669", "assets/ui/ui-bt2.png?bc49e47d", "assets/ui/ui-bta.png?7f511357", "assets/ui/ui-bta2.png?a34e28c3", "assets/ui/ui-btc.png?2b38fee7", "assets/ui/ui-btc2.png?d7e9b831", "assets/ui/ui-bto.png?c39f4eec", "assets/ui/ui-bto2.png?d1544006", "assets/ui/ui-cad.png?bb120381", "assets/ui/ui-ficha.png?5c63e881", "assets/ui/ui-jan-azul.png?ce849ad8", "assets/ui/ui-jan-vinho.png?dbe853c6", "assets/ui/ui-jan.png?6faf2835", "assets/ui/ui-mold-sel.png?8b2d52ce", "assets/ui/ui-mold.png?4a1b7ef7", "assets/ui/ui-palco.png?62a334b5", "assets/ui/ui-treino.png?423038c5", "assets/ui/vt-benc.png?b97f65e8", "assets/ui/vt-bocab.png?1219c1ae", "assets/ui/vt-bolso.png?edbe7c53", "assets/ui/vt-chance.png?15b3ba37", "assets/ui/vt-ficha.png?d9df6587", "assets/ui/vt-fregues.png?7b68917e", "assets/ui/vt-frio.png?5482a2a5", "assets/ui/vt-garcom.png?a777d79d", "assets/ui/vt-gelo.png?d046b121", "assets/ui/vt-gorj.png?4951daf8", "assets/ui/vt-gorjeta.png?725d6a18", "assets/ui/vt-item.png?428a4804", "assets/ui/vt-mao.png?94229fc0", "assets/ui/vt-meta.png?b86061ff", "assets/ui/vt-pavio.png?2ffb9f75", "assets/ui/vt-pavio_2.png?066cff4b", "assets/ui/vt-risco.png?52051724", "assets/ui/vt-saca.png?f2c97dd1", "assets/ui/vt-sena.png?c6fca8a7", "assets/ui/vt-sorte.png?1ef6d641", "assets/ui/vt-tampa.png?b1db8d97"],P=window.__PRE=[];function vai(){L.forEach(function(u){var i=new Image();i.decoding="async";i.src=u;P.push(i)})}if(document.readyState==="complete")vai();else addEventListener("load",vai)})();</script><script>if("serviceWorker"in navigator&&location.protocol==="https:")addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})});</script></body>
+</script><script>(function(){var L=["assets/caca_niquel/carrega_1.png?585a0b5d", "assets/caca_niquel/carrega_2.png?4576c714", "assets/caca_niquel/maquina.png?eeaad57f", "assets/caca_niquel/metais_0.png?c72684a7", "assets/caca_niquel/metais_1.png?e04eadc8", "assets/caca_niquel/metais_2.png?8670db52", "assets/caca_niquel/metais_3.png?cb11c117", "assets/caca_niquel/metais_4.png?ed86e3dd", "assets/caca_niquel/metais_5.png?585a0b5d", "assets/cenario/figurantes.png?d4b4a2a6", "assets/cenario/mesa.png?c4e5656a", "assets/cenario/salao.png?e7bc6058", "assets/dados/faces.png?1ccf404a", "assets/dados/pata.png?a72c7871", "assets/garrafa/giro_aberta/000.png?fd9bdca8", "assets/garrafa/giro_aberta/025.png?78a592f2", "assets/garrafa/giro_aberta/050.png?245a7d46", "assets/garrafa/giro_aberta/070.png?15661af8", "assets/garrafa/giro_aberta/090.png?c6e9e313", "assets/garrafa/giro_aberta/110.png?4a40b66b", "assets/garrafa/giro_aberta/130.png?8abf0d97", "assets/garrafa/giro_aberta/155.png?e7d3d74a", "assets/garrafa/giro_aberta/180.png?bf945d72", "assets/garrafa/giro_aberta/195.png?0781b06f", "assets/garrafa/giro_aberta/215.png?6cce9f2c", "assets/garrafa/giro_aberta/235.png?1ee0431f", "assets/garrafa/giro_aberta/240.png?d575d393", "assets/garrafa/giro_aberta/260.png?767a1795", "assets/garrafa/giro_aberta/270.png?ad031d2f", "assets/garrafa/giro_aberta/280.png?e6638a7f", "assets/garrafa/giro_aberta/300.png?4ac58259", "assets/garrafa/giro_aberta/305.png?254b9a66", "assets/garrafa/giro_aberta/320.png?87d6170f", "assets/garrafa/giro_aberta/325.png?e5a618bd", "assets/garrafa/giro_aberta/345.png?ba869885", "assets/garrafa/giro_fechada/000.png?104528bb", "assets/garrafa/giro_fechada/025.png?2d90ffc6", "assets/garrafa/giro_fechada/050.png?40e7e008", "assets/garrafa/giro_fechada/070.png?1afe0443", "assets/garrafa/giro_fechada/090.png?9490c059", "assets/garrafa/giro_fechada/110.png?85a28440", "assets/garrafa/giro_fechada/130.png?36b1e583", "assets/garrafa/giro_fechada/155.png?8a6e1932", "assets/garrafa/giro_fechada/180.png?f2895254", "assets/garrafa/giro_fechada/195.png?ad3bdc36", "assets/garrafa/giro_fechada/215.png?2207c6c5", "assets/garrafa/giro_fechada/235.png?fe44936d", "assets/garrafa/giro_fechada/240.png?f89b49d8", "assets/garrafa/giro_fechada/260.png?7d2bd589", "assets/garrafa/giro_fechada/270.png?385e485f", "assets/garrafa/giro_fechada/280.png?45960e5e", "assets/garrafa/giro_fechada/300.png?f0ac91ff", "assets/garrafa/giro_fechada/305.png?e662e734", "assets/garrafa/giro_fechada/320.png?8c73eccf", "assets/garrafa/giro_fechada/325.png?f481ad80", "assets/garrafa/giro_fechada/345.png?483fe981", "assets/garrafa/pressao_1.png?8f4f5ddb", "assets/garrafa/pressao_2.png?97f19b88", "assets/garrafa/pressao_3.png?49feb17d", "assets/garrafa/pressao_4.png?efa79b8c", "assets/garrafa/pressao_5.png?7ac67be5", "assets/garrafa/pressao_6.png?659308f4", "assets/home/bt_classico.png?60981919", "assets/home/bt_classico_2.png?f43c6bba", "assets/home/bt_classico_icone.png?1cf55fbd", "assets/home/bt_classico_icone_2.png?481aae1c", "assets/home/bt_config.png?251e08c4", "assets/home/bt_config_2.png?14b3abf0", "assets/home/bt_config_3.png?37763a11", "assets/home/bt_config_icone.png?c07ecbda", "assets/home/bt_continuar.png?0ceb4833", "assets/home/bt_continuar_2.png?ec1eb68b", "assets/home/bt_continuar_3.png?4aac3779", "assets/home/bt_continuar_4.png?5af43863", "assets/home/bt_continuar_icone.png?ef909718", "assets/home/bt_noitada.png?63c44668", "assets/home/bt_noitada_2.png?03d62823", "assets/home/bt_noitada_3.png?63f3898c", "assets/home/bt_noitada_apertado.png?50a5acbd", "assets/home/bt_noitada_icone.png?9397fb99", "assets/home/bt_noitada_icone_2.png?aa6b4175", "assets/home/bt_noitada_icone_3.png?dbd835a7", "assets/home/bt_tutorial.png?d3fcf007", "assets/home/bt_tutorial_icone.png?e712f5e8", "assets/home/fundo.png?f3e90ff4", "assets/home/fundo_icone.png?cd07f19e", "assets/home/fundo_icone_2.png?3230f3a5", "assets/home/fundo_icone_3.png?2fdccbfe", "assets/patas/arara_aberta.png?4165d3d6", "assets/patas/arara_fechada.png?0c742b7a", "assets/patas/capivara_aberta.png?5a3876e7", "assets/patas/capivara_fechada.png?7b332d6e", "assets/patas/lobo_aberta.png?00c0b4b8", "assets/patas/lobo_fechada.png?dfdc372b", "assets/patas/onca_aberta.png?7c646fb5", "assets/patas/onca_fechada.png?ecaa4da0", "assets/patas/purim_aberta.png?5732ee80", "assets/patas/purim_fechada.png?9d77cfbb", "assets/patas/tamandua_aberta.png?e6e91434", "assets/patas/tamandua_fechada.png?7bbeeb77", "assets/personagens/arara_busto.png?b36647b8", "assets/personagens/arara_corpo.png?1fc49450", "assets/personagens/capivara_busto.png?328ef473", "assets/personagens/capivara_corpo.png?c5204a13", "assets/personagens/lobo_busto.png?05e6646b", "assets/personagens/lobo_corpo.png?6fd539c6", "assets/personagens/onca_busto.png?4dd2c4bd", "assets/personagens/onca_corpo.png?1e25604d", "assets/personagens/purim_busto.png?ece74768", "assets/personagens/purim_corpo.png?c6422cfb", "assets/personagens/tamandua_busto.png?3c7b83fe", "assets/personagens/tamandua_corpo.png?512787ba", "assets/rivais/chegada_chefe1_coruja.png?2efa1a07", "assets/rivais/chegada_chefe_final_black-cat.png?656aec86", "assets/rivais/chegada_rival1_vira-lata.png?6fd15603", "assets/rivais/chegada_rival2_guaxinim.png?639893ec", "assets/rivais/expressoes_chefe1_coruja.png?a0ee1c50", "assets/rivais/expressoes_chefe_final_black-cat.png?7f5a2701", "assets/rivais/expressoes_rival1_vira-lata.png?0c9bc7b9", "assets/rivais/expressoes_rival2_guaxinim.png?1a23bea7", "assets/rivais/queda_chefe1_coruja/01.png?87177225", "assets/rivais/queda_chefe1_coruja/02.png?eafed3a5", "assets/rivais/queda_chefe1_coruja/03.png?f576f87a", "assets/rivais/queda_chefe1_coruja/04.png?2a36e9f8", "assets/rivais/queda_chefe1_coruja/05.png?155c9e85", "assets/rivais/queda_chefe1_coruja/06.png?4165082c", "assets/rivais/queda_chefe1_coruja/07.png?1cc61be2", "assets/rivais/queda_chefe_final_black-cat/01.png?d8d38afb", "assets/rivais/queda_chefe_final_black-cat/02.png?b2d7ce69", "assets/rivais/queda_chefe_final_black-cat/03.png?afae65a0", "assets/rivais/queda_chefe_final_black-cat/04.png?01cc8349", "assets/rivais/queda_chefe_final_black-cat/05.png?3205b555", "assets/rivais/queda_chefe_final_black-cat/06.png?a09491a6", "assets/rivais/queda_chefe_final_black-cat/07.png?5c8d62f6", "assets/rivais/queda_rival1_vira-lata/01.png?95ce9e3f", "assets/rivais/queda_rival1_vira-lata/02.png?bbe15a18", "assets/rivais/queda_rival1_vira-lata/03.png?b87cb62b", "assets/rivais/queda_rival1_vira-lata/04.png?6c746b36", "assets/rivais/queda_rival1_vira-lata/05.png?1432de52", "assets/rivais/queda_rival1_vira-lata/06.png?b9028fe8", "assets/rivais/queda_rival1_vira-lata/07.png?e3325b97", "assets/rivais/queda_rival1_vira-lata/08.png?0ba0576e", "assets/rivais/queda_rival2_guaxinim/01.png?b44ddd01", "assets/rivais/queda_rival2_guaxinim/02.png?4410a0ac", "assets/rivais/queda_rival2_guaxinim/03.png?53b6ac2a", "assets/rivais/queda_rival2_guaxinim/04.png?1e456dfe", "assets/rivais/queda_rival2_guaxinim/05.png?45e88130", "assets/rivais/queda_rival2_guaxinim/06.png?294c631b", "assets/rivais/queda_rival2_guaxinim/07.png?9321a67d", "assets/ui/banner-src.png?8cab8679", "assets/ui/barra_dica.png?94dc2f7d", "assets/ui/barra_dica_2.png?71273d21", "assets/ui/body_surv_slots_slot_b4_hab.png?5884520d", "assets/ui/bt_menu.png?fdccab61", "assets/ui/bt_menu_icone.png?170485b1", "assets/ui/bt_menu_icone_2.png?833d95e2", "assets/ui/bt_rolar.png?75a22123", "assets/ui/bt_rolar_apertado.png?72203b43", "assets/ui/bt_rolar_icone.png?79d0629c", "assets/ui/caixa_tentativas.png?7c04804d", "assets/ui/caixa_tentativas_2.png?2cc46c67", "assets/ui/caixa_tentativas_icone.png?8bfa2480", "assets/ui/cartela.png?873f47cd", "assets/ui/cartela_2.png?37185197", "assets/ui/cartela_3.png?4ed6354a", "assets/ui/cartela_icone.png?e5d88a6a", "assets/ui/cartela_icone_2.png?8ce388a4", "assets/ui/dy_surv_bonus_data-ling_before.png?e71b231a", "assets/ui/fita.png?810fd0f9", "assets/ui/ic-escudo.png?13a755fd", "assets/ui/ic-perdida.png?54723aba", "assets/ui/ic-roubo.png?d8564aaa", "assets/ui/ic-tomada.png?29c3d2eb", "assets/ui/igual_a_mesa_tuto_tm-feltro.png?131d1fcb", "assets/ui/mp-chefe.png?d2cdc62d", "assets/ui/mp-duelo1.png?8641b597", "assets/ui/mp-duelo2.png?eb5d23fc", "assets/ui/mp-gato.png?fb592daf", "assets/ui/mp-mesa1.png?fa3094b0", "assets/ui/mp-mesa2.png?3ac9ada5", "assets/ui/mp-mesa3.png?711d0100", "assets/ui/mp-ouro.png?9bbad209", "assets/ui/mp-seta.png?9d927e68", "assets/ui/mp-x.png?a6b439d3", "assets/ui/painel.png?4bea8a74", "assets/ui/painel_2.png?51429f0d", "assets/ui/painel_icone.png?a717a763", "assets/ui/painel_icone_2.png?5bc16cb1", "assets/ui/placa.png?f5e9b59e", "assets/ui/placa_matraqueado.png?24e5c604", "assets/ui/placa_matraqueado_2.png?72e277e6", "assets/ui/quadro_noite.png?bc25bbda", "assets/ui/quem_comeca_icone.svg?40a23b73", "assets/ui/quem_comeca_icone_2.svg?d8e48bdc", "assets/ui/quem_comeca_icone_3.svg?888bb92b", "assets/ui/quem_comeca_icone_4.svg?d8c609f8", "assets/ui/quem_comeca_icone_5.svg?37dfd816", "assets/ui/tuto_tm-rolar.png?d68be893", "assets/ui/tuto_tm-tent.png?b059a037", "assets/ui/tuto_tuto-volta.png?50e358e0", "assets/ui/ui-balcao.png?c51fb63b", "assets/ui/ui-bt.png?95d70669", "assets/ui/ui-bt2.png?bc49e47d", "assets/ui/ui-bta.png?7f511357", "assets/ui/ui-bta2.png?a34e28c3", "assets/ui/ui-btc.png?2b38fee7", "assets/ui/ui-btc2.png?d7e9b831", "assets/ui/ui-bto.png?c39f4eec", "assets/ui/ui-bto2.png?d1544006", "assets/ui/ui-cad.png?bb120381", "assets/ui/ui-ficha.png?5c63e881", "assets/ui/ui-jan-azul.png?ce849ad8", "assets/ui/ui-jan-vinho.png?dbe853c6", "assets/ui/ui-jan.png?6faf2835", "assets/ui/ui-mold-sel.png?8b2d52ce", "assets/ui/ui-mold.png?4a1b7ef7", "assets/ui/ui-palco.png?62a334b5", "assets/ui/ui-treino.png?423038c5", "assets/ui/vt-benc.png?b97f65e8", "assets/ui/vt-bocab.png?1219c1ae", "assets/ui/vt-bolso.png?edbe7c53", "assets/ui/vt-chance.png?15b3ba37", "assets/ui/vt-ficha.png?d9df6587", "assets/ui/vt-fregues.png?7b68917e", "assets/ui/vt-frio.png?5482a2a5", "assets/ui/vt-garcom.png?a777d79d", "assets/ui/vt-gelo.png?d046b121", "assets/ui/vt-gorj.png?4951daf8", "assets/ui/vt-gorjeta.png?725d6a18", "assets/ui/vt-item.png?428a4804", "assets/ui/vt-mao.png?94229fc0", "assets/ui/vt-meta.png?b86061ff", "assets/ui/vt-pavio_2.png?066cff4b", "assets/ui/vt-risco.png?52051724", "assets/ui/vt-saca.png?f2c97dd1", "assets/ui/vt-sena.png?c6fca8a7", "assets/ui/vt-sorte.png?1ef6d641", "assets/ui/vt-tampa.png?b1db8d97"],P=window.__PRE=[];function vai(){L.forEach(function(u){var i=new Image();i.decoding="async";i.src=u;P.push(i)})}if(document.readyState==="complete")vai();else addEventListener("load",vai)})();</script><script>if("serviceWorker"in navigator&&location.protocol==="https:")addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})});</script></body>
 </html>
