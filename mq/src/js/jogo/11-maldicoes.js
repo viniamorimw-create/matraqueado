@@ -14,8 +14,9 @@ var CASAS_TRANCA=["u6","u5","quadra","seq","full"];
 function trancaveis(){return CASAS_TRANCA.filter(function(id){return !S||S.scores[0][id]==null})}
 function sorteiaMald(){
   if(R.fase<FASE_MALD)return null;
+  if(R.semfim&&(R.sala<2||Math.random()<.45))return null;   // sem fim: nem toda mesa tem maldição
   var ids=Object.keys(MALD).filter(function(id){
-    return (id==="neblina"||id==="casa")&&id!==R.maldUlt&&!(id==="casa"&&!trancaveis().length);   // Noitada curta: só maldições simples   // uma por mesa; não repete a da mesa anterior
+    return (R.semfim||id==="neblina"||id==="casa")&&id!==R.maldUlt&&!(id==="casa"&&!trancaveis().length);   // Noitada curta: só maldições simples   // uma por mesa; não repete a da mesa anterior
   });
   return ids[Math.floor(Math.random()*ids.length)];
 }

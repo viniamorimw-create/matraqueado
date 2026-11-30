@@ -26,6 +26,7 @@ function calcMeta(){   // meta = total do bloco ao fim desta fase; a maldição 
   m-=COMP*custoMald()*(temPerso("lobo")?2+.5*nivHab("lobo"):1)*f*(espBloco(R.k)-espBloco(kAnt()));   // lobo-guará: dobro
   m*=AJ_META[R.fase-1]||1;
   m*=1-.02*nivel("meta");   // balcão: meta mais leve
+  if(R.semfim){m*=sfEscala();if(R.metaProx)m*=R.metaProx}   // sem fim: a meta cresce a cada sala
   return Math.max(5,Math.round(m/5)*5);
 }
 function brutoFase(){var t=total(S.scores[0])+(S.extraPts||0),f=1+((M&&M.gor)||0);return f!==1?Math.round(t*f):t}
@@ -46,10 +47,11 @@ function novaRunCom(perso,sf){try{if(arguments[0])localStorage.setItem("matraq-p
     for(var k=0;k<nb&&com.length;k++){var j=Math.floor(Math.random()*com.length);R.relics.push(com[j].id);com.splice(j,1)}
     if(nivel("item")){var its=BONUS.filter(function(b){return b.t==="item"&&(b.r==="c"||b.r==="i")});R.itens.push(its[Math.floor(Math.random()*its.length)].id)}})();
   if(R.perso==="onca"){var raras=BONUS.filter(function(b){return b.t==="rel"&&b.r==="r"});R.relics.push(raras[Math.floor(Math.random()*raras.length)].id);if(nivHab("onca")>=1){var ii=BONUS.filter(function(b){return b.t==="item"&&b.r==="i"});if(ii.length)R.itens.push(ii[Math.floor(Math.random()*ii.length)].id)}}   // onça: começa com uma bênção rara
+  if(R.semfim)sfInicia();else{FASES=5;R.fase=1}
   recalcMods();comecaFase(true);
 }
-function marcaIni(){if(R&&!R.ini&&R.fase===1)R.ini=R.relics.concat(R.itens)}
-function comecaFase(mostra){marcaIni();
+function marcaIni(){if(R&&!R.ini&&R.fase===(R.semfim?SF_OFF+1:1))R.ini=R.relics.concat(R.itens)}
+function comecaFase(mostra){if(R.semfim&&!R.salas[R.fase]){sfPortas();return}marcaIni();
   R.chefe=!!CHEFES[R.fase];R.k=RODADAS[R.fase-1];R.duelo=DUELOS[R.fase]?{res:null}:null;
   var novo=!S||R.duelo||INI_BLOCO[R.fase];
   if(novo)S=novoEstado(1,[]);
@@ -59,14 +61,14 @@ function comecaFase(mostra){marcaIni();
   else if(INI_BLOCO[R.fase]||(R.fase>=FASE_MALD&&R.maldMesa!==etapa(R.fase).mesa)){R.maldMesa=etapa(R.fase).mesa;R.mald=sorteiaMald();if(R.mald)R.maldUlt=R.mald;var tv=trancaveis();R.maldCasa=R.mald==="casa"?tv[Math.floor(Math.random()*tv.length)]:null}   // maldição da mesa
   R.cred=novo?R.credProx:(R.cred||0)+R.credProx;R.credProx=0;if(novo&&!R.duelo)R.cred+=3*nivel("gorj");   // balcão: couvertR.base=R.duelo?null:brutoFase();
   var aAnt=novo?0:(R.alvo||0);R.alvo=R.duelo?0:calcMeta();R.alvoAnt=aAnt;R.inicio=R.duelo?0:pontosFase();R.rext=false;R.lingua=false;R.lingN=0;modoLing=false;R.estado=R.duelo?"duelo":"jogando";R.slot=null;
-  vendo=0;modoItem=-1;guardaInicioFase();
+  if(R.semfim&&!R.duelo)R.metaProx=0;vendo=0;modoItem=-1;guardaInicioFase();
   desenha();salvaRun();
   if(mostra)abrePainelFase();
 }
 function abrePainelFase(){
   if(R.duelo){abrePainelDuelo();return}
-  var m=R.mald&&MALD[R.mald],et=etapa(R.fase),iniMesa=!!INI_BLOCO[R.fase],l=[mapaNoite(R.fase)];
-  abrePainel("Mesa "+et.mesa,l,[{txt:iniMesa?"SENTAR NA MESA":"CONTINUAR",cb:function(){
+  var m=R.mald&&MALD[R.mald],et=etapa(R.fase),iniMesa=!!INI_BLOCO[R.fase],l=[mapaNoite(R.fase)];if(R.semfim)l.push('Meta: <b>'+R.alvo+'</b>'+(multAtual()>1?' · seus pontos valem <b>×'+multAtual()+'</b>':''));
+  abrePainel((R.semfim?"Sala ":"Mesa ")+et.mesa,l,[{txt:iniMesa?"SENTAR NA MESA":"CONTINUAR",cb:function(){
     faixa(iniMesa?"MESA "+et.mesa:"CONFERÊNCIA "+et.conf,iniMesa?"":"até a rodada "+R.k);tremer(1);
     if(m&&iniMesa)setTimeout(function(){if(!R)return;faixa(m.nome.toUpperCase(),"","m");clarao("#4a0c0c");tremer(2);somDiabo()},1250);
   }}]);
@@ -85,6 +87,7 @@ function fimDeFase(){
   setTimeout(function(){
     if(!R)return;
     if(pts<R.alvo){encerraRun(false,pts);return}
+    if(R.semfim&&R.caixaF!==R.fase){R.caixaF=R.fase;var cxg=sfPremio(false,false,Math.max(0,nivelMaq(pts)));faixa("+"+cxg+" NO CAIXA","","o")}
     if(R.fichaFase!==R.fase){R.fichaFase=R.fase;ganhaFichas(3);contaSt("fases")}
    // mesa vencida: 3 fichas
     if(R.fase>=FASES)encerraRun(true,pts);
@@ -104,34 +107,36 @@ function pontosEtapa(h){return h.pts+(h.pts>=h.alvo?h.pts-h.alvo:0)}   // cartel
 function pontosNoite(){var t=0;if(!R)return 0;(R.hist||[]).forEach(function(h){t+=pontosEtapa(h)});return t+(R.bcBonus?BONUS_BC:0)}
 function encerraRun(venceu,pts){
   if(venceu&&R&&!R.semfim&&!R.viuCena&&window.MQCena){R.viuCena=1;MQCena("cutscene-gato.html",function(){encerraRun(venceu,pts)});return}   // cena: a verdadeira KAT4 House
+  if(!venceu&&R&&R.semfim&&R.vidas>1){sfPerdeVida();return}
   if(!venceu&&usaSegundaChance()){somAnota(0);clarao("#4a0c0c");tremer(2);return}
   if(venceu){ganhaFichas(10);contaSt("vitorias")}
   var feitas=venceu?FASES:R.fase-1;
   R.estado="fim";if(venceu)R.bcBonus=1;
   var noite=pontosNoite(),recAnt=recorde(),novoRec=noite>recAnt;
   try{if(novoRec&&R.semfim)localStorage.setItem(RECORDE_K,String(noite))}catch(e){}
-  try{if(feitas>melhor())localStorage.setItem("matraq-melhor-v7",String(feitas))}catch(e){}
+  try{if(!R.semfim&&feitas>melhor())localStorage.setItem("matraq-melhor-v7",String(feitas))}catch(e){}
   limpaRun();
   if(venceu){somFim();clarao("#e3b341");chuva(OURO,160);setTimeout(function(){chuva(OURO,120)},500)}
   else{somAnota(0);clarao("#4a0c0c");tremer(3)}
   var du=R.duelo&&R.duelo.res,D=DUELOS[R.fase],libs=venceu?liberaTudo():[];
-  abrePainel(venceu?"Noitada completa!":"Noitada encerrada",[
+  abrePainel(venceu?"Noitada completa!":R.semfim?"A noite acabou":"Noitada encerrada",[
     libs.length?'<b style="color:#e3b341">Liberados: Noitada sem fim e '+libs.join(", ")+'!</b>':"",
     venceu?'<span class="pn-meta">Você venceu o <b>Black Cat</b>!</span>':
       du?'<span class="pn-meta"><b>'+du.eu+'</b> × '+du.ele+'</span>'+(du.bomba?"A garrafa estourou na sua cara.":D.nome+" venceu."):
       '<span class="pn-meta"><b>'+pts+'</b> de '+R.alvo+'</span>Faltaram '+(R.alvo-pts)+'.',
     R.semfim&&'Pontos da noite: <b style="font-size:1.35em;color:#8a1414">'+noite.toLocaleString("pt-BR")+'</b>'+(novoRec?' <b style="color:#a8560e">· Novo recorde!</b>':'<span class="pn-pouco">Recorde: '+recAnt.toLocaleString("pt-BR")+'</span>'),
-    "Chegou até: <b>"+melhorTxt(feitas)+"</b>",
+    "Chegou até: <b>"+(R.semfim?"Noite "+R.noite+", sala "+R.sala:melhorTxt(feitas))+"</b>",
     '<b style="color:#c98a1a">+'+(R.fichas||0)+' fichas</b> <span class="pn-pouco">(total '+lerSave().fichas+')</span>'].filter(Boolean),
     [{txt:"NOVA NOITADA",cb:R.semfim?novaRunSemFim:novaRun},{txt:"MENU",cls:"opc",cb:function(){abrirInicio(false)}}]);
 }
 function etapa(f){
+  if(R&&R.semfim){var sf=R.salas&&R.salas[f]||{sala:R.sala};return sf.rival?{duelo:true,j:1,nome:sf.rival.nome,curto:sf.rival.nome}:{duelo:false,mesa:sf.sala,conf:1,n:1,curto:"Sala "+sf.sala}}
   if(DUELOS[f]){var j=DU_ORD.indexOf(f);return {duelo:true,j:j+1,nome:DUELOS[f].nome,curto:DUELOS[f].nome}}
   var m=(f+1)>>1;return {duelo:false,mesa:m,conf:1,n:1,curto:"Mesa "+m};
 }
 function etapaTxt(f){var e=etapa(f);return e.duelo?"Duelo com "+e.nome:"Mesa "+e.mesa}
 function melhorTxt(feitas){if(feitas>=FASES)return "noitada vencida";var e=etapa(feitas+1);return e.duelo?"duelo com "+e.nome:"Mesa "+e.mesa}
-function mapaNoite(f){   // as 5 paradas com ícones (arte em ui_arte.json, CSS do patch_ui)
+function mapaNoite(f){if(R&&R.semfim)return sfLinha();   // as 5 paradas com ícones (arte em ui_arte.json, CSS do patch_ui)
   var paradas=[{f:[1],t:"Mesa 1",ic:"mesa1"},{f:[2],t:DUELOS[2].nome,ic:"duelo1"},{f:[3],t:"Mesa 2",ic:"mesa2"},{f:[4],t:DUELOS[4].nome,ic:"chefe"},{f:[5],t:DUELOS[5].nome,ic:"gato"}];
   return '<span class="mapa" role="img" aria-label="Mapa da noitada">'+paradas.map(function(p,k){var ag=p.f.indexOf(f)>=0,ok=p.f[p.f.length-1]<f;
     return (k?'<b class="mp-seta"></b>':'')+'<i class="mp'+(ag?' ag':ok?' ok':'')+'" title="'+p.t+'" style="background-image:var(--mp-'+p.ic+')"></i>'}).join("")+'</span>';

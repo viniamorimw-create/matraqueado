@@ -10,7 +10,8 @@ function lerRun(){try{var d=JSON.parse(localStorage.getItem("general5-run-v2"));
 function limpaRun(){try{localStorage.removeItem("general5-run-v2")}catch(e){}}
 function retomarRun(){
   var d=lerRun();if(!d)return;
-  cancelaCena();R=d.R;S=d.S;recalcMods();modoItem=-1;vendo=0;fecharInicio();desenha();marca("s");
+  cancelaCena();R=d.R;S=d.S;sfAplicaTudo();recalcMods();modoItem=-1;vendo=0;fecharInicio();desenha();marca("s");
+  if(R.semfim&&sfRetoma())return;
   if(R.estado==="slot"&&R.slot)abrirSlot(true);
   else if(R.estado==="duelo")abrePainelDuelo();
   else if(R.estado==="passou")passaFase(pontosFase());
@@ -52,7 +53,7 @@ function continuar(){
 function pintaCont(){
   var u=ultima(),b=$("ini-cont"),t,r,d,n=0;
   b.hidden=!u;if(!u)return;b.querySelector(".ini-txt>span").textContent=u.m==="s"?"Continuar noitada":"Continuar clássico";
-  if(u.m==="s"){r=u.m===naMemoria()?R:u.d.R;t="Noitada · "+etapaTxt(r.fase)}
+  if(u.m==="s"){r=u.m===naMemoria()?R:u.d.R;t=r.semfim?"Sem fim · noite "+r.noite+", sala "+r.sala:"Noitada · "+etapaTxt(r.fase)}
   else{
     d=u.m===naMemoria()?S:u.d;
     CATS.forEach(function(c){if(d.scores[d.vez][c.id]!=null)n++});

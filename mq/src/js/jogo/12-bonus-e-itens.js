@@ -75,6 +75,10 @@ var BONUS=[
   {id:"i_ajx",t:"item",r:"l",nome:"Ajuste livre",curto:"Livre",desc:"Uso único: muda um dado para qualquer face."},
   {id:"i_clone",t:"item",r:"l",nome:"Clone",curto:"Clone",desc:"Uso único: um dado vira cópia da face de outro dado."},
   {id:"i_ouro",t:"item",r:"l",nome:"Dados de ouro",curto:"Ouro",desc:"Carta de uso único: use antes de rolar. Nesta rodada os dados só saem 5 ou 6.",carta:"ouro"},
+  {id:"m1",t:"mult",r:"c",v:1,nome:"+1 Mult",desc:"Seus pontos valem mais: +1 no multiplicador."},
+  {id:"m2",t:"mult",r:"i",v:2,nome:"+2 Mult",desc:"+2 no multiplicador."},
+  {id:"m3",t:"mult",r:"r",v:3,nome:"+3 Mult",desc:"+3 no multiplicador."},
+  {id:"mx15",t:"mult",r:"l",x:1.5,nome:"Mult ×1,5",desc:"O multiplicador inteiro vale ×1,5."},
   {id:"pt10",t:"pts",r:"c",v:10,nome:"+10 pontos",desc:"Soma 10 pontos na próxima mesa."},
   {id:"pt20",t:"pts",r:"i",v:20,nome:"+20 pontos",desc:"Soma 20 pontos na próxima mesa."},
   {id:"pt35",t:"pts",r:"r",v:35,nome:"+35 pontos",desc:"Soma 35 pontos na próxima mesa."}

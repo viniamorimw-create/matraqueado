@@ -25,8 +25,9 @@ function sorteiaRar(w){var x=Math.random(),acc=0;for(var i=0;i<4;i++){acc+=w[RAR
 function pegaBonus(r,esc){
   var ordem=[r].concat(RAR_ORDEM.slice(0,RAR_ORDEM.indexOf(r)).reverse(),RAR_ORDEM.slice(RAR_ORDEM.indexOf(r)+1)),k,pool;
   var itensJa=R.itens.length+esc.filter(function(x){return x.t==="item"}).length;
+  if(R&&R.semfim&&Math.random()<.35){var mm=BONUS.filter(function(b){return b.t==="mult"&&b.r===r&&esc.indexOf(b)<0});if(mm.length)return mm[0]}   // sem fim: o multiplicador aparece bastante
   for(k=0;k<ordem.length;k++){
-    pool=BONUS.filter(function(b){return b.r===ordem[k]&&esc.indexOf(b)<0&&!(b.t==="rel"&&R.relics.indexOf(b.id)>=0)&&!(b.t==="item"&&itensJa>=MAX_ITENS)});
+    pool=BONUS.filter(function(b){return b.r===ordem[k]&&esc.indexOf(b)<0&&(b.t!=="mult"||(R&&R.semfim))&&!(b.t==="pts"&&R&&R.semfim)&&!(b.t==="rel"&&R.relics.indexOf(b.id)>=0)&&!(b.t==="item"&&itensJa>=MAX_ITENS)});
     if(pool.length)return pool[Math.floor(Math.random()*pool.length)];
   }
   return bonusPor("pt10");
@@ -41,7 +42,7 @@ function maqCarrega(a,b,c){var n=0,fim=function(){if(++n===3)MAQ.ok=true};
   [["gab",a],["alav",b],["sim",c]].forEach(function(x){var im=new Image();im.onload=fim;im.src=x[1];MAQ[x[0]]=im})}
 // figura de cada prêmio: lendária = cabeça do gato de ouro; dado colorido = dado; relíquia = amuleto; item = carta; pontos = saco de moedas
 var SIMB={dado:0,amuleto:1,carta:2,saco:3,ficha:4,gato:5,chope:6};
-function simbolo(b){return b.r==="l"?SIMB.gato:b.t==="rel"?((b.gem||b.verm||b.azul)?SIMB.dado:SIMB.amuleto):b.t==="item"?SIMB.carta:SIMB.saco}
+function simbolo(b){return b.t==="mult"?SIMB.chope:b.r==="l"?SIMB.gato:b.t==="rel"?((b.gem||b.verm||b.azul)?SIMB.dado:SIMB.amuleto):b.t==="item"?SIMB.carta:SIMB.saco}
 function desenhaTile(g,x,y,b){   // moldura na cor da raridade, fundo escuro e a figura no meio
   var S=MAQ_GEO.S;
   g.fillStyle=RAR_COR[b.r];g.fillRect(x+1,y+1,REEL_W-2,TH-2);
@@ -110,7 +111,7 @@ function preparaSlot(){
   for(i=0;i<3;i++){
     rars=[];RAR_ORDEM.forEach(function(r){for(var n=0;n<q[r];n++)rars.push(r)});mistura(rars);
     alvo=rars.indexOf(SL.esc[i].r);if(alvo<0)alvo=0;
-    SL.tiles[i]=rars.map(function(r){var pool=BONUS.filter(function(b){return b.r===r});return pool[Math.floor(Math.random()*pool.length)]});
+    SL.tiles[i]=rars.map(function(r){var pool=BONUS.filter(function(b){return b.r===r&&(b.t!=="mult"||R.semfim)});return pool[Math.floor(Math.random()*pool.length)]});
     SL.tiles[i][alvo]=SL.esc[i];
     SL.ini[i]=Math.floor(Math.random()*SL_N);
     d=((alvo-SL.ini[i])%SL_N+SL_N)%SL_N;
@@ -172,12 +173,13 @@ function giraSlot(){
 function aplicaBonus(b){
   if(b.t==="rel"){if(R.relics.indexOf(b.id)<0)R.relics.push(b.id);recalcMods()}
   else if(b.t==="item")R.itens.push(b.id);
+  else if(b.t==="mult"){if(b.x)R.multX=(R.multX||1)*b.x;else R.multAdd=(R.multAdd||0)+b.v}
   else R.credProx+=b.v;
 }
 function mostraSlot(som){
   var h="",s=R.slot,n=SL.esc.length;
   SL.esc.forEach(function(b,k){
-    var tipo=b.t==="rel"?"Bênção":b.t==="item"?"Item de uso único":"Pontos";
+    var tipo=b.t==="mult"?"Multiplicador":b.t==="rel"?"Bênção":b.t==="item"?"Item de uso único":"Pontos";
     var selo=(s.jack&&k===3?'<i class="selo">JACKPOT</i>':'')+(s.cx===k?'<i class="selo m">MALDIÇÃO VENCIDA</i>':'');
     var corpo='<small><b>'+RAR_NOME[b.r].toUpperCase()+'</b> · '+tipo+selo+'</small><strong>'+b.nome+'</strong><span>'+b.desc+'</span>';
     var st=' style="--rc:'+RAR_COR[b.r]+';animation-delay:'+(s.pick?0:k*90)+'ms"';

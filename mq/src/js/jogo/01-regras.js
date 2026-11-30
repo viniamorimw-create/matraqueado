@@ -28,7 +28,7 @@ function comboCores(d){
 function pontos(cat,d,boca){
   var v=pontosBase(cat,d,boca),d2;
   if(M&&M.verm!=null&&d[M.verm]===1){d2=d.slice();d2[M.verm]=6;v=Math.max(v,pontosBase(cat,d2,boca))}
-  return v;
+  return v>0&&R&&R.semfim?Math.round(v*multAtual()):v;   // sem fim: pontos × multiplicador
 }
 function temFull(cc){for(var a=1;a<=6;a++)if(cc[a]>=3)for(var b=1;b<=6;b++)if(b!==a&&cc[b]>=2)return true;return false}   // trinca + par (com 5 dados: exatamente 3+2)
 function pontosBase(cat,d,boca){

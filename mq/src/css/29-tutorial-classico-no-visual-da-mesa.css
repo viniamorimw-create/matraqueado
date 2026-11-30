@@ -164,3 +164,9 @@ html body #inicio #ini-survival#ini-survival.trava{filter:grayscale(.85) brightn
 #inicio #ini-survival.trava .ini-txt small{color:#e8d3a8!important}
 #inicio #ini-comecar{width:100%!important}
 #ini-semfim small{display:block;margin:3px 0 0;font-size:12px;letter-spacing:1px;color:#f1d9a8}
+/* Noitada sem fim: portas, loja e linha de status */
+#painel .pn .sf-info{display:block;font-size:.92em;line-height:1.35}
+#painel .pn .sf-vid{color:#c0202a;letter-spacing:2px}
+#painel .pn button.sf-porta,#painel .pn button.sf-item{height:auto!important;min-height:52px;padding-top:6px!important;padding-bottom:6px!important;line-height:1.05}
+#painel .pn button.sf-porta small,#painel .pn button.sf-item small{display:block;font-size:.58em;letter-spacing:0;text-transform:none;opacity:.85;margin-top:3px;white-space:normal}
+#painel .pn button.sf-chefe{filter:hue-rotate(-20deg) saturate(1.3)}

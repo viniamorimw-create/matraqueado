@@ -3,7 +3,7 @@ var nIni=1,podeFechar=false;
 var MIN_NOITADA=70,faixaMenu=null;   // faixaMenu: aviso guardado para quando voltar ao menu
 function classicoOk(){try{if(localStorage.getItem("matraq-classico-ok")==="70")return true}catch(e){}return lerRecorde()>=MIN_NOITADA}
 function pintaSemFim(){var n=$("ini-survival");if(n)n.classList.toggle("trava",!classicoOk());
-  var b=$("ini-semfim");if(!b)return;var ok=semFimLiberado();b.classList.toggle("livre",ok);b.innerHTML=ok?"NOITADA SEM FIM<small>prévia</small>":"NOITADA SEM FIM<small>vença a Noitada para abrir</small>"}
+  var b=$("ini-semfim");if(!b)return;var ok=semFimLiberado();b.classList.toggle("livre",ok);b.innerHTML=ok?"NOITADA SEM FIM<small>a verdadeira KAT4 House</small>":"NOITADA SEM FIM<small>vença a Noitada para abrir</small>"}
 function pintaInicio(){pintaSemFim();
   $("ini-n").textContent=nIni;$("ini-linha2").hidden=nIni<2;$("ini-rot1").textContent=nIni<2?"Nome":"Nome 1";$("ini-nome1").placeholder=nIni<2?"Você":"Jogador 1";$("ini-menos").disabled=nIni<=1;$("ini-mais").disabled=nIni>=2;
   $("ini-som-v").textContent=mudo?"desligado":"ligado";
@@ -56,7 +56,7 @@ $("ini-cfg").addEventListener("click",function(){$("inicio").classList.add("cfg"
 $("dados").addEventListener("click",function(e){var b=e.target.closest("[data-i]");if(!b)return;if(modoLing&&R&&!rolando){linguaDado(+b.getAttribute("data-i"));return}if(modoItem>=0&&R&&!rolando){escolheDado(+b.getAttribute("data-i"));return}guardar(+b.getAttribute("data-i"))});
 $("tabela").addEventListener("click",function(e){var b=e.target.closest("[data-cat]");if(b)anotar(b.getAttribute("data-cat"))});
 $("ini-semfim").addEventListener("click",function(){
-  if(semFimLiberado())abrePainel("Noitada sem fim (prévia)",["A verdadeira KAT4 House ainda está sendo preparada. Por enquanto, aqui você escolhe o personagem e usa o <b>Balcão</b> e a <b>Mesa de treino</b> numa noitada normal."],[{txt:"JOGAR",cb:function(){iniciaNoitada(true)}},{txt:"VOLTAR",cls:"opc"}]);
+  if(semFimLiberado())abrePainel("Noitada sem fim",["Noites de 12 salas, um chefe a cada 4. Depois de cada sala, você escolhe a porta.","Seus pontos são multiplicados pelo <b>Mult</b>, que cresce com as bênçãos. Você tem <b>3 vidas</b>: perder gasta uma e repete a sala.","<small>Versão de teste: os números ainda vão ser ajustados.</small>"],[{txt:"JOGAR",cb:function(){iniciaNoitada(true)}},{txt:"VOLTAR",cls:"opc"}]);
   else abrePainel("Noitada sem fim",["Vença a <b>Noitada</b> com o <b>Purim</b> para liberar a Noitada sem fim e os outros personagens."],[{txt:"OK"}]);
 });
 // Noitada só abre depois de uma partida no Clássico (vem antes do aviso do tutorial da Noitada)
