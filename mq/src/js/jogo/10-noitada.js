@@ -61,7 +61,7 @@ function comecaFase(mostra){if(R.semfim&&!R.salas[R.fase]){sfPortas();return}mar
   else if(INI_BLOCO[R.fase]||(R.fase>=FASE_MALD&&R.maldMesa!==etapa(R.fase).mesa)){R.maldMesa=etapa(R.fase).mesa;R.mald=sorteiaMald();if(R.mald)R.maldUlt=R.mald;var tv=trancaveis();R.maldCasa=R.mald==="casa"?tv[Math.floor(Math.random()*tv.length)]:null}   // maldição da mesa
   R.cred=novo?R.credProx:(R.cred||0)+R.credProx;R.credProx=0;if(novo&&!R.duelo)R.cred+=3*nivel("gorj");   // balcão: couvertR.base=R.duelo?null:brutoFase();
   var aAnt=novo?0:(R.alvo||0);R.alvo=R.duelo?0:calcMeta();R.alvoAnt=aAnt;R.inicio=R.duelo?0:pontosFase();R.rext=false;R.lingua=false;R.lingN=0;modoLing=false;R.estado=R.duelo?"duelo":"jogando";R.slot=null;
-  if(R.semfim&&!R.duelo)R.metaProx=0;vendo=0;modoItem=-1;guardaInicioFase();
+  if(R.semfim&&!R.duelo){R.metaProx=0;R.combo=0}vendo=0;modoItem=-1;guardaInicioFase();
   desenha();salvaRun();
   if(mostra)abrePainelFase();
 }

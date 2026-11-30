@@ -46,6 +46,7 @@ function hudNoite(){
   var x1=document.getElementById("x1");if(x1&&x1.shadowRoot){var c2=x1.shadowRoot.getElementById("cena");if(c2)lista.push([x1.shadowRoot,c2])}
   lista.forEach(function(p){var el=hudCria(p[0],p[1]);hudPoe(el,p[1])});
   var noMesa=R&&!R.duelo&&R.mald&&$("inicio").hidden&&c&&c.offsetParent!==null;document.body.classList.toggle("maldita",!!noMesa);
+  sfHud();
   if(!R)return;
   var v=pontosNoite(),pinta=function(n){HUDN.els.forEach(function(e){e.querySelector("b").textContent=n.toLocaleString("pt-BR")})};
   if(v!==HUDN.alvo){var ganho=v-HUDN.alvo;HUDN.alvo=v;

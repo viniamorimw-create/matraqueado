@@ -133,3 +133,52 @@ function sfRetoma(){   // continuar uma run salva no meio de portas, balcão ou 
   if(s.tipo==="blackcat"){SO_VER=false;$("bc-voltar").textContent="SAIR";abreBalcao();return true}
   return false;
 }
+
+/* ---------- suco: contagem com Mult, combo, medidor MATRAQUEADO e General em câmera lenta (só na Noitada sem fim) ---------- */
+var SF_COMBO=.05,SF_COMBO_MAX=.5,SF_MAT=.6;   // combo: +5% por jogada seguida que pontua (até +50%) · medidor: enche com 60% da meta
+function sfAnota(p){   // chamado em anotar(): devolve os pontos já com combo e dobro
+  var f={p:p,base:p,combo:0,dobro:false,encheu:false,mult:multAtual()};
+  if(!(p>0)){R.combo=0;R.ultFx=null;return f}
+  R.combo=(R.combo||0)+1;f.combo=R.combo;
+  var q=p*(1+Math.min(SF_COMBO_MAX,SF_COMBO*(R.combo-1)));
+  if(R.matCheio){q*=2;f.dobro=true;R.matCheio=false;R.mat=0}
+  else{R.mat=(R.mat||0)+p/Math.max(10,R.alvo*SF_MAT);if(R.mat>=1){R.mat=1;R.matCheio=true;f.encheu=true}}
+  f.p=Math.round(q);f.base=Math.max(1,Math.round(p/f.mult));R.ultFx=f;return f;
+}
+function sfConta(o,f,cb){   // "12 × 4" e depois conta até o total, com o tom subindo
+  if(!fxOk()){cb&&cb();return}
+  var e=document.createElement("div"),tam=Math.min(78,30+9*Math.log10(Math.max(10,f.p)));
+  e.className="sf-conta";e.setAttribute("aria-hidden","true");e.style.left=Math.max(70,Math.min(innerWidth-70,o.x))+"px";e.style.top=Math.max(50,o.y-10)+"px";e.style.fontSize=tam+"px";
+  e.innerHTML='<b>'+f.base+'</b><i>×'+String(f.mult).replace(".",",")+'</i>';document.body.appendChild(e);
+  var a=audio(),t0=performance.now()+380,dur=Math.min(900,350+f.p*2),ult=-1,passos=12;
+  (function q(now){
+    var u=(now-t0)/dur;
+    if(u<0){requestAnimationFrame(q);return}
+    u=Math.min(1,u);var k=Math.floor(u*passos);
+    if(k!==ult){ult=k;if(a)nota(a,a.currentTime+.005,330*Math.pow(2,k/passos*1.5),.06,.05)}
+    e.innerHTML='<b>'+Math.round(f.base+(f.p-f.base)*(1-Math.pow(1-u,2)))+'</b>';
+    if(u<1)requestAnimationFrame(q);
+    else{e.classList.add("fim");if(a)toca([784,1047],.07,.14);setTimeout(function(){e.remove()},700);cb&&cb()}
+  })(performance.now());
+}
+function sfEfeito(cat,o,f){
+  sfConta(o,f);
+  if(f.combo>=2)setTimeout(function(){pop(o.x,o.y-62,"COMBO ×"+f.combo+"!",f.combo>=5?"g":"f");if(f.combo>=4)tremer(2)},300);
+  if(f.dobro)setTimeout(function(){faixa("MATRAQUEADO!","jogada em dobro","o");clarao("#ff252d");tremer(3);chuva(["#ff252d","#e3b341","#fff6dc"],120)},150);
+  if(f.encheu)setTimeout(function(){faixa("MEDIDOR CHEIO!","a próxima jogada vale o dobro","m");somGeneral()},1300);
+  if(cat.id==="general")sfLento();
+}
+function sfLento(){   // General: a tela desacelera, aproxima e treme
+  if(!fxOk())return;var b=document.body;b.classList.remove("sf-lento");void b.offsetWidth;b.classList.add("sf-lento");
+  setTimeout(function(){tremer(3)},500);setTimeout(function(){tremer(3);clarao("#fff6dc")},1100);setTimeout(function(){b.classList.remove("sf-lento")},1700);
+}
+/* medidor no canto da cena da mesa */
+function sfHud(){
+  var c=$("cena-n");if(!c)return;var pai=c.parentNode,el=pai.querySelector(":scope>.sf-mat");
+  if(!R||!R.semfim||R.duelo||c.offsetParent===null||c.hidden){if(el)el.hidden=true;return}
+  if(!el){el=document.createElement("div");el.className="sf-mat";el.innerHTML='<span>MATRAQUEADO</span><i><b></b></i><em></em>';pai.appendChild(el)}
+  var cr=c.getBoundingClientRect(),pr=pai.getBoundingClientRect(),w=Math.min(cr.width,cr.height*2.075),dir=cr.left+(cr.width+w)/2;
+  el.hidden=false;el.style.top=Math.round(cr.top-pr.top+6)+"px";el.style.left=Math.round(dir-pr.left-el.offsetWidth-6)+"px";
+  el.querySelector("b").style.width=Math.round((R.mat||0)*100)+"%";el.classList.toggle("cheio",!!R.matCheio);
+  el.querySelector("em").textContent="Mult ×"+String(multAtual()).replace(".",",")+(R.combo>1?" · combo "+R.combo:"");
+}

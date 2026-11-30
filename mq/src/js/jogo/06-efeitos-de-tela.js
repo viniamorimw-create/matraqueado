@@ -94,7 +94,7 @@ function efeitoAnotar(cat,p,boca,o,emb,antes){
     pop(o.x,o.y,"X","r");clarao("#7a1418");tremer(1);
     if(R&&R.mald==="pedagio")setTimeout(function(){pop(o.x,o.y-30,"-10 pedágio","f")},220);
   }else{
-    pop(o.x,o.y,"+"+p,p>=30?"g":"");
+    if(R&&R.semfim&&R.ultFx){sfEfeito(cat,o,R.ultFx);R.ultFx=null}else pop(o.x,o.y,"+"+p,p>=30?"g":"");
     particulas(o.x,o.y,forte===3?70:forte===2?30:12,OURO,{v:forte===3?420:260});
     tremer(forte);moedas(o,Math.min(16,4+Math.floor(p/4)));if(forte>=2)soco();
     if(cat.id==="general")festa();
