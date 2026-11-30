@@ -45,8 +45,8 @@ function sfPortas(){
     return;
   }
   var ops;
-  if(ns%4===0)ops=["chefe"];
-  else{var ant=R.salas[R.fase-1],pool=["mesa","slot","balcao","evento","blackcat","treino"].filter(function(t){return !ant||ant.tipo!==t||t==="mesa"||t==="duelo"});mistura(pool);ops=pool.slice(0,3);
+  if(ns%4===0){var vs=R.visit||[],ext=["slot","balcao","evento","blackcat","treino"].filter(function(t){return vs.indexOf(t)<0});mistura(ext);ops=["chefe"].concat(ext.slice(0,2))}   // antes do chefe dá para passar na loja
+  else{var vis=R.visit||[],pool=["mesa","slot","balcao","evento","blackcat","treino"].filter(function(t){return t==="mesa"||vis.indexOf(t)<0});mistura(pool);ops=pool.slice(0,3);
     if(ops.indexOf("mesa")<0)ops[0]="mesa"}
   R.estado="portas";salvaRun();
   PAINEL_TEMA="sf-portas";
@@ -59,7 +59,9 @@ function sfEntra(tipo){
   var emboscada=false;
   if(tipo==="mesa"){if(Math.random()<sfChanceRival()){tipo="duelo";emboscada=true}else R.semDuelo=(R.semDuelo||0)+1}
   if(tipo==="duelo"||tipo==="chefe")R.semDuelo=0;
-  R.sala++;var s={tipo:tipo,sala:R.sala,noite:R.noite};
+  var jogo=tipo==="mesa"||tipo==="duelo"||tipo==="chefe";   // só mesa, duelo e chefe contam como sala; loja, treino, evento e caça-níquel não
+  if(jogo){R.sala++;R.visit=[]}else{R.visit=(R.visit||[]).concat(tipo)}
+  var s={tipo:tipo,sala:Math.max(1,R.sala),noite:R.noite};
   if(tipo==="duelo"||tipo==="chefe")s.rival=sfRival(tipo==="chefe");
   R.salas[R.fase]=s;sfAplica(R.fase);
   if(tipo==="balcao"){R.estado="balcao";salvaRun();sfBalcao();return}
