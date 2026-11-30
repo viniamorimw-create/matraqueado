@@ -1257,6 +1257,36 @@ html body #inicio #ini-survival#ini-survival.trava{filter:grayscale(.85) brightn
 #painel .pn button.sf-porta,#painel .pn button.sf-item{height:auto!important;min-height:52px;padding-top:6px!important;padding-bottom:6px!important;line-height:1.05}
 #painel .pn button.sf-porta small,#painel .pn button.sf-item small{display:block;font-size:.58em;letter-spacing:0;text-transform:none;opacity:.85;margin-top:3px;white-space:normal}
 #painel .pn button.sf-chefe{filter:hue-rotate(-20deg) saturate(1.3)}
+
+/* Balcão do Jasper (loja dentro da Noitada sem fim): mesmo visual da Mesa de treino */
+#loja{background:radial-gradient(ellipse at 50% 20%,#2c1a12 0%,#140b0b 65%,#0b0607 100%)!important;z-index:32}
+#loja .col{gap:10px;max-width:420px}
+/* botões */
+#painel .pn button.rolar,#perso .rolar,#loja .rolar,#sl button.rolar{clip-path:none!important;background:none!important;border:0!important;box-shadow:none!important;outline:0;border-image:var(--ui-bt) 14 fill / 10px stretch!important;color:#2a0d10!important;text-shadow:none!important}
+#painel .pn button.rolar:active,#perso .rolar:active,#loja .rolar:active{border-image-source:var(--ui-bt2)!important}
+#painel .pn button.opc,#perso .rolar.opc,#loja .rolar.opc{border-image-source:var(--ui-bta)!important;color:#f1d9a8!important}
+#painel .pn button.opc:active,#perso .rolar.opc:active,#loja .rolar.opc:active{border-image-source:var(--ui-bta2)!important}
+#loja .rolar[data-tr]{border-image-source:var(--ui-bto)!important;color:#2a1208!important}
+#loja .rolar[data-tr]:active{border-image-source:var(--ui-bto2)!important}
+#painel .pn button.rolar[disabled],#perso .rolar[disabled],#loja .rolar[disabled]{border-image-source:var(--ui-btc)!important;color:#3a3a40!important;opacity:1!important;filter:none!important}
+#loja .bc-item button.rolar{padding:9px 14px 10px!important;font-size:17px!important}
+#loja .bc-nome{font-size:17px!important}
+#loja .tr-ic{width:46px;height:46px;border:2px solid #c9952e;border-radius:4px;background:#2a0c10 0 0/400% 100% no-repeat;image-rendering:pixelated}
+#loja .tr-item.trava .tr-ic{filter:brightness(0) opacity(.6)}
+#loja .tr-prox{color:#7ad07a}
+#loja .bc-nv b.on{background:#ffd75a!important}
+#loja #tr-voltar{margin-top:10px}
+#loja .tr-banner{background-image:var(--ui-treino);aspect-ratio:2098/749}
+#loja .lj-ic{grid-row:1/4;grid-column:1;width:46px;height:46px;border:2px solid var(--rc,#c9952e);border-radius:4px;background:#1a1116 calc(var(--k)*100%/6) 50%/700% 100% no-repeat;background-image:url(assets/caca_niquel/carrega_2.png?4576c714);image-rendering:pixelated;box-shadow:inset 0 0 0 2px #000}
+#loja .lj-ic.vida{background-image:none;display:flex;align-items:center;justify-content:center;color:#e8424c;font-size:30px;line-height:1;font-style:normal}
+#loja .lj-rar{font-weight:700}
+#loja .lj-info{text-align:center;color:#f1d9a8;font-size:15px;line-height:1.35}
+#loja .lj-info b{color:#ffcf4a}
+#loja .lj-info .sf-vid{color:#e8424c;letter-spacing:2px}
+#loja .bc-item.ok{animation:none}
+#loja .rolar[data-lj]{border-image-source:var(--ui-bto)!important;color:#2a1208!important}
+#loja .rolar[data-lj]:active{border-image-source:var(--ui-bto2)!important}
+#loja .bc-item.feito{opacity:.55}
 </style>
 <script>
 /* abertura em HQ (cutscene.html num quadro por cima do jogo) */
@@ -1433,6 +1463,7 @@ html body #inicio #ini-survival#ini-survival.trava{filter:grayscale(.85) brightn
 <div class="bc-topo"><h2 class="bc-tit px">MESA DE TREINO<small>Puxa uma cadeira. O Jasper vai te mostrar uns macetes.</small></h2><span class="bc-fichas px" id="tr-fichas"><i></i>0</span></div>
 <div class="bc-lista" id="tr-lista"></div>
 <button type="button" id="tr-voltar" class="rolar px">VOLTAR</button></div></div>
+<div class="inicio" id="loja" hidden><div class="col"><div class="bc-banner tr-banner" role="img" aria-label="Jasper no balcão"></div><div class="bc-topo"><h2 class="bc-tit px">BALCÃO DO JASPER<small>O que vai ser hoje, meu chapa?</small></h2><span class="bc-fichas px" id="lj-caixa"><i></i>0</span></div><div class="lj-info" id="lj-info"></div><div class="bc-lista" id="lj-lista"></div><button type="button" id="lj-sair" class="rolar px">SAIR</button></div></div>
 <div class="inicio" id="balcao" hidden><div class="col"><div class="bc-banner" role="img" aria-label="Black Cat no balcão"></div><div class="bc-topo"><h2 class="bc-tit px">BALCÃO DO BLACK CAT<small>Vantagens fixas, para todas as noitadas.</small></h2><span class="bc-fichas px" id="bc-fichas"></span></div><div class="bc-lista" id="bc-lista"></div><button class="rolar px" id="bc-voltar" type="button">VOLTAR</button></div></div>
 <div class="inicio" id="perso" hidden><div class="col"><h2 class="ps-tit px">ESCOLHA SEU PERSONAGEM</h2><div class="ps-perfil"><label class="px" for="ps-nomej">Jogador</label><input id="ps-nomej" maxlength="14" autocomplete="off" placeholder="Seu nome"><span class="ps-fichas px" id="ps-fichas"></span></div><div class="ps-palco"><div class="ps-corpo" id="ps-corpo"></div><div class="ps-info"><div class="ps-nome px" id="ps-nome"></div><div class="ps-poder px" id="ps-poder"></div><div class="ps-desc" id="ps-desc"></div><div class="ps-tranca px" id="ps-tranca"></div></div></div><div class="ps-fila" id="ps-fila"></div><div class="ps-grandes"><button class="rolar px opc" id="ps-treino" type="button">MESA DE TREINO</button><button class="rolar px opc" id="ps-balcao" type="button">BALCÃO</button></div><div class="ps-bts"><button class="rolar px opc" id="ps-voltar" type="button">VOLTAR</button><button class="rolar px" id="ps-ok" type="button">COMEÇAR</button></div></div></div>
 
@@ -3191,17 +3222,29 @@ function sfPerdeVida(){
   abrePainel("Perdeu uma vida",['<b class="sf-vid">'+sfVidas()+'</b>',(R.duelo?"O duelo":"A mesa")+" recomeça do zero."],[{txt:"TENTAR DE NOVO",cb:function(){if(R)comecaFase(true)}}]);
 }
 
-/* Balcão do Jasper: loja da run */
-function sfBalcao(){
+/* Balcão do Jasper: loja da run (mesmo visual da Mesa de treino) */
+function sfBalcao(ok){
   if(!R.loja||R.loja.f!==R.fase){var esc=[];for(var i=0;i<4;i++)esc.push(pegaBonus(sorteiaRar(MAQ_PESOS[1]),esc));R.loja={f:R.fase,ids:esc.map(function(b){return b.id}),feito:[],vida:false};salvaRun()}
-  var L=R.loja,cx=R.caixa||0,bts=[];
-  L.ids.forEach(function(id,k){if(L.feito.indexOf(k)>=0)return;var b=bonusPor(id),p=SF_PRECO[b.r],cheio=b.t==="item"&&R.itens.length>=MAX_ITENS;
-    bts.push({txt:b.nome+" · "+p+"<small>"+b.desc+"</small>",cls:"rolar sf-item",dis:cx<p||cheio,cb:function(){R.caixa-=p;aplicaBonus(b);L.feito.push(k);salvaRun();somAnota(1);sfBalcao()}})});
-  if(!L.vida)bts.push({txt:"Uma vida · "+SF_VIDA_PRECO+"<small>Recupera 1 vida.</small>",cls:"rolar sf-item",dis:cx<SF_VIDA_PRECO,cb:function(){R.caixa-=SF_VIDA_PRECO;R.vidas++;L.vida=true;salvaRun();somAnota(1);sfBalcao()}});
-  bts.push({txt:"SAIR",cls:"opc",cb:sfSegue});
-  PAINEL_TEMA="sf-loja";
-  abrePainel("Balcão do Jasper",["O que vai ser hoje, meu chapa?",sfLinha()],bts);
+  var L=R.loja,cx=R.caixa||0,h="";
+  L.ids.forEach(function(id,k){var b=bonusPor(id),p=SF_PRECO[b.r],feito=L.feito.indexOf(k)>=0,cheio=b.t==="item"&&R.itens.length>=MAX_ITENS,
+      tipo=b.t==="mult"?"Multiplicador":b.t==="rel"?"Bênção":b.t==="item"?"Item":"Pontos";
+    h+='<div class="bc-item lj-item'+(feito?' feito':'')+(ok===k?' comprou':'')+'"><i class="lj-ic" style="--k:'+simbolo(b)+';--rc:'+RAR_COR[b.r]+'"></i>'+
+      '<div class="bc-nome px">'+b.nome+'</div><div class="bc-desc">'+b.desc+' <span class="lj-rar" style="color:'+RAR_COR[b.r]+'">'+RAR_NOME[b.r]+' · '+tipo+'</span></div><div class="bc-nv"></div>'+
+      (feito?'<button type="button" class="rolar px" disabled>LEVOU</button>':'<button type="button" class="rolar px" data-lj="'+k+'"'+(cx<p||cheio?' disabled':'')+'>'+(cheio?'BOLSO CHEIO':'<i style="font-style:normal">'+p+'</i> caixa')+'</button>')+'</div>'});
+  h+='<div class="bc-item lj-item'+(L.vida?' feito':'')+(ok==="v"?' comprou':'')+'"><i class="lj-ic vida">♥</i><div class="bc-nome px">Uma vida</div><div class="bc-desc">Recupera 1 vida.</div><div class="bc-nv"></div>'+
+    (L.vida?'<button type="button" class="rolar px" disabled>LEVOU</button>':'<button type="button" class="rolar px" data-lj="v"'+(cx<SF_VIDA_PRECO?' disabled':'')+'><i style="font-style:normal">'+SF_VIDA_PRECO+'</i> caixa</button>')+'</div>';
+  $("lj-lista").innerHTML=h;$("lj-caixa").innerHTML='<i></i>'+cx;
+  $("lj-info").innerHTML='Noite <b>'+R.noite+'</b> · Sala <b>'+R.sala+'</b>/'+SF_SALAS+' · <b class="sf-vid">'+sfVidas()+'</b> · Mult <b>×'+multAtual()+'</b>';
+  var lj=$("loja");if(lj.hidden){lj.hidden=false;lj.scrollTop=0}
 }
+$("lj-lista").addEventListener("click",function(e){
+  var bt=e.target.closest("[data-lj]");if(!bt||bt.disabled||!R||!R.loja)return;
+  var L=R.loja,k=bt.getAttribute("data-lj"),o=centro(bt);
+  if(k==="v"){if(L.vida||R.caixa<SF_VIDA_PRECO)return;R.caixa-=SF_VIDA_PRECO;R.vidas++;L.vida=true}
+  else{k=+k;var b=bonusPor(L.ids[k]),p=SF_PRECO[b.r];if(L.feito.indexOf(k)>=0||R.caixa<p)return;R.caixa-=p;aplicaBonus(b);L.feito.push(k)}
+  salvaRun();somAnota(1);particulas(o.x,o.y,22,["#e3b341","#fff6dc"],{v:220});sfBalcao(k);
+});
+$("lj-sair").addEventListener("click",function(){$("loja").hidden=true;if(R&&R.semfim)sfSegue()});
 
 /* evento do bar: uma escolha com risco */
 var SF_EVENTOS=[
