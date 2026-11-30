@@ -17,11 +17,11 @@ var PERSO_ARTE={"tamandua": {"b": {"src": "assets/personagens/tamandua_busto.png
 // Personagens jogáveis: cada um com uma vantagem fixa na noitada. Os bloqueados abrem por conquista (guardada no aparelho).
 var PERSOS=[
   {id:"purim",nome:"Purim",poder:"Faro de rua",desc:"Nas mesas, prata e ouro ficam 25% mais perto da meta."},
-  {id:"capivara",nome:"Capivara",poder:"Tranquilona",desc:"Nos duelos, a garrafa aguenta 10 pontos a mais de diferença antes de estourar.",trava:"Vença o Rival 1 para liberar."},
-  {id:"tamandua",nome:"Tamanduá",poder:"Língua comprida",desc:"Uma vez por mesa, rola de novo um dado sem gastar lance (botão Língua).",trava:"Faça 120 pontos na Mesa 1 para liberar."},
-  {id:"arara",nome:"Arara-azul",poder:"Olho vivo",desc:"A caça-níquel mostra sempre uma opção a mais para escolher.",trava:"Tire ouro em uma mesa para liberar."},
-  {id:"lobo",nome:"Lobo-guará",poder:"Notívago",desc:"Nas mesas com maldição, o desconto na meta é o dobro.",trava:"Chegue à Mesa 3 para liberar."},
-  {id:"onca",nome:"Onça-pintada",poder:"Rainha da noite",desc:"Começa a noitada com uma bênção rara.",trava:"Vença o Black Cat para liberar."}];
+  {id:"capivara",nome:"Capivara",poder:"Tranquilona",desc:"Nos duelos, a garrafa aguenta 10 pontos a mais de diferença antes de estourar.",trava:"Vença a Noitada com o Purim para liberar."},
+  {id:"tamandua",nome:"Tamanduá",poder:"Língua comprida",desc:"Uma vez por mesa, rola de novo um dado sem gastar lance (botão Língua).",trava:"Vença a Noitada com o Purim para liberar."},
+  {id:"arara",nome:"Arara-azul",poder:"Olho vivo",desc:"A caça-níquel mostra sempre uma opção a mais para escolher.",trava:"Vença a Noitada com o Purim para liberar."},
+  {id:"lobo",nome:"Lobo-guará",poder:"Notívago",desc:"Nas mesas com maldição, o desconto na meta é o dobro.",trava:"Vença a Noitada com o Purim para liberar."},
+  {id:"onca",nome:"Onça-pintada",poder:"Rainha da noite",desc:"Começa a noitada com uma bênção rara.",trava:"Vença a Noitada com o Purim para liberar."}];
 function persoPor(id){for(var i=0;i<PERSOS.length;i++)if(PERSOS[i].id===id)return PERSOS[i];return null}
 function persoLib(){var o={};try{o=JSON.parse(localStorage.getItem("matraq-perso-v1"))||{}}catch(e){}if(typeof TESTE!=="undefined"&&TESTE){o.capivara=o.tamandua=o.arara=o.lobo=o.onca=1}return o}
 function persoLiberado(id){var p=persoPor(id);return p&&(!p.trava||!!persoLib()[id])}
@@ -29,6 +29,10 @@ function persoLibera(id){   // devolve true se acabou de liberar
   var o={};try{o=JSON.parse(localStorage.getItem("matraq-perso-v1"))||{}}catch(e){}
   if(o[id])return false;o[id]=1;try{localStorage.setItem("matraq-perso-v1",JSON.stringify(o))}catch(e){}return true;
 }
+function semFimLiberado(){try{if(localStorage.getItem("matraq-semfim-v1"))return true}catch(e){}var o=persoLib();return ["capivara","tamandua","arara","lobo","onca"].every(function(k){return o[k]})}
+function liberaTudo(){   // vencer a Noitada libera a Noitada sem fim e todos os personagens
+  try{localStorage.setItem("matraq-semfim-v1","1")}catch(e){}
+  return PERSOS.filter(function(p){return p.trava&&persoLibera(p.id)}).map(function(p){return p.nome})}
 function liberaMeta(id,nome){if(persoLibera(id))setTimeout(function(){faixa("NOVO PERSONAGEM",nome+" liberado","o");somFim()},900)}
 function temPerso(id){return !!(R&&R.perso===id)}
 var PS={sel:null,cb:null,pisca:0,quadro:0};

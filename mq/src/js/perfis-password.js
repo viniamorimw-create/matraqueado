@@ -3,7 +3,7 @@
 (function(){
   var SK="matraq-slots-v1",OK="mq-slot-ok";
   var CH=["matraq-save-v1","matraq-perso-v1","matraq-perso-ult","matraq-treino-v1","matraq-melhor-v7","matraq-recorde-v1",
-          "general5-run-v2","general5-classico-v1","general5-recorde-v4","general5-nomes","general5-ultimo","matraq-tuto-noite-v1"];
+          "general5-run-v2","general5-classico-v1","general5-recorde-v4","general5-nomes","general5-ultimo","matraq-tuto-noite-v1","matraq-semfim-v1"];
   var PER=["capivara","tamandua","arara","lobo","onca"];
   function $(i){return document.getElementById(i)}
   function lj(t){try{return JSON.parse(t)}catch(e){return null}}

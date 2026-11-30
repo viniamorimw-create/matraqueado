@@ -155,3 +155,8 @@ html body #tuto .tn-cartas .res strong{font-size:22px!important;color:#fff6dc!im
 html body #tuto .tn-cartas .res span{font-size:13px!important;color:#d9ccac!important;line-height:1.2}
 html body #tuto .tn-cartas .res small{font-size:11px!important;color:#b9ad92!important}
 html body #tuto .tn-cartas .res small b{color:var(--rc)!important}
+#ini-semfim{display:block;width:100%;margin:0;padding:7px 0;font-size:17px;letter-spacing:2px;color:#9a8466;background:rgba(14,4,6,.82);border:2px dashed #6b4a2e;border-radius:4px;cursor:pointer}
+#ini-semfim i{font-style:normal}
+#ini-semfim.livre{color:#ffd75a;border:2px solid #e3b341;box-shadow:0 0 10px rgba(227,179,65,.35)}
+#ini-semfim small{font-size:12px;color:#e8d3a8;letter-spacing:1px}
+.inicio.cfg #ini-semfim,.inicio.so-menu #ini-semfim,#inicio.titulo #ini-semfim{display:none!important}

@@ -35,7 +35,7 @@ function desenhaCartela(){
     cl="casa"+(k<6?" linha":"")+(k<9&&k%3===1?" meio":"")+(k===7?" fundo":"")+(k===9?" general":"");
     if(v!=null)h+='<div class="'+cl+(v===0?' riscada':' feita')+(J.nova===vendo+c.id?' nova':'')+'"><strong>'+c.nome+'</strong><b>'+(v===0?"X":v)+'</b></div>';
     else if(pode&&ci===J.tranca)h+='<div class="'+cl+' trancada"><strong>'+c.nome+'</strong><b>fechada</b></div>';
-    else if(pode){p=valor("eu",ci);h+='<button type="button" class="'+cl+' pode" data-c="'+ci+'" aria-label="'+(p?"Anotar "+p+" em ":"Riscar ")+c.nome+'"><strong>'+c.nome+'</strong><b'+(p?'':' class="x"')+'>'+(p||"riscar")+'</b></button>'}
+    else if(pode){p=valor("eu",ci);if(J.nevoa)h+='<button type="button" class="'+cl+' pode nevoa" data-c="'+ci+'" aria-label="Anotar em '+c.nome+'"><strong>'+c.nome+'</strong><b>?</b></button>';else h+='<button type="button" class="'+cl+' pode" data-c="'+ci+'" aria-label="'+(p?"Anotar "+p+" em ":"Riscar ")+c.nome+'"><strong>'+c.nome+'</strong><b'+(p?'':' class="x"')+'>'+(p||"riscar")+'</b></button>'}
     else h+='<div class="'+cl+'"><strong>'+c.nome+'</strong><b></b></div>';
   }
   var vc='<button type="button" class="ver-cart" id="btn-vercart">'+(meu?"Ver "+nomeR()+"<i>▶</i>":"<i>◀</i>Minha cartela")+'</button>';

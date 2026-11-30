@@ -6,7 +6,7 @@ function recorde(){try{return parseInt(localStorage.getItem(RECORDE_K),10)||0}ca
 function melhor(){try{return parseInt(localStorage.getItem("matraq-melhor-v7"),10)||0}catch(e){return 0}}
 /* salvar e retomar a run (localStorage) */
 function salvaRun(){if(!R)return;try{localStorage.setItem("general5-run-v2",JSON.stringify({R:R,S:S}))}catch(e){}marca("s")}
-function lerRun(){try{var d=JSON.parse(localStorage.getItem("general5-run-v2"));return d&&d.R&&d.R.v===4&&d.R.fase&&valido(d.S)?d:null}catch(e){return null}}
+function lerRun(){try{var d=JSON.parse(localStorage.getItem("general5-run-v2"));return d&&d.R&&d.R.v===5&&d.R.fase&&valido(d.S)?d:null}catch(e){return null}}
 function limpaRun(){try{localStorage.removeItem("general5-run-v2")}catch(e){}}
 function retomarRun(){
   var d=lerRun();if(!d)return;

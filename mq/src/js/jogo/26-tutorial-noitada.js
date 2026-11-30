@@ -6,7 +6,7 @@ function tnCarta(b,sel){if(!b)return "";var tipo=b.t==="rel"?"Bênção":b.t==="
 function tnMapa(f){return '<div class="tn-mapa">'+mapaNoite(f)+'</div>'}
 var TUTO_N=[
   {t:"Modo Noitada",h:function(){return tnMapa(1)+
-    '<p>Uma noite inteira na KAT4 House: <b>3 mesas</b> e <b>4 duelos</b>, até o <b>Black Cat</b>.</p>'+
+    '<p>Uma noite inteira na KAT4 House: <b>2 mesas</b> e <b>3 duelos</b>, até o <b>Black Cat</b>.</p>'+
     '<p>As jogadas e a cartela são as mesmas do clássico. Aqui vão só as novidades.</p>'}},
   {t:"Mesas: bata a meta",h:function(){return tnMapa(1)+
     '<div class="tn-metas"><span class="br"><small>Meta</small>90</span><span class="pr"><small>Prata</small>104</span><span class="ou"><small>Ouro</small>117</span></div>'+
@@ -22,7 +22,7 @@ var TUTO_N=[
   {t:"Maldições",h:function(){var m=MALD.imposto;return '<div class="tn-cartas"><div class="res" style="--rc:#d94a5a"><small><b>MALDIÇÃO</b></small><strong>'+m.nome+'</strong><span>'+m.desc+'</span></div></div>'+
     '<p>Algumas mesas chegam com uma <b>maldição</b> que atrapalha.</p>'+
     '<p>Vença mesmo assim e o caça-níquel dá <b>uma opção extra</b>.</p>'}},
-  {t:"Fichas e personagens",h:function(){return tnMapa(7)+
+  {t:"Fichas e personagens",h:function(){return tnMapa(5)+
     '<p>Cada etapa vencida rende <b>fichas</b>. Gaste no <b>Balcão</b> e na <b>Mesa de treino</b> para ficar mais forte.</p>'+
     '<p>Cumprindo metas, você libera <b>novos personagens</b>, cada um com sua habilidade.</p>'}},
   {t:"Boa noitada!",h:function(){return tnMapa(1)+

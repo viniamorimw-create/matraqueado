@@ -2,12 +2,13 @@
 
 /* ---------- poderes dos adversários ---------- */
 var PODERES={
-  1:{nome:"Previsão",desc:"Em algumas rodadas a coruja prevê uma mão ruim, e o seu primeiro lance da rodada cai exatamente nela. Use os outros lances para escapar."},
+  1:{nome:"Previsão e Neblina",desc:"Uma vez a coruja prevê uma mão ruim, e o seu primeiro lance da rodada cai exatamente nela. Em duas rodadas ela solta neblina: a sua cartela esconde quanto cada casa vale."},
   2:{nome:"Mão leve",desc:"Em algumas rodadas o guaxinim fica de olho: no primeiro lance com 2 ou mais dados guardados, ele rouba um deles ao acaso e o dado volta a rolar."},
   4:{nome:"Dono da casa",desc:"O Black Cat usa a previsão da coruja e a mão leve do guaxinim, alternando nas rodadas, e uma vez por duelo fecha a conta: tranca uma casa da sua cartela naquela rodada."}
 };
 // o que o Black Cat faz em cada rodada (10 rodadas): previsão, mão leve, fecha a conta, previsão, mão leve; nunca na 1ª nem na última
 var GATO_ROD={1:"prev",3:"olho",5:"tranca",7:"prev",8:"olho"};
+var CORUJA_ROD={2:"nevoa",4:"prev",7:"nevoa"};   // Chefe 1: previsão só 1 vez, neblina 2
 function poder(){return PODERES[CFG.look]?CFG.look:0}
 function rodadaPoder(){var n=RODADAS,r=J.rod;return r>0&&r<n-1&&(r===1||r===Math.round(n/2)||r===n-2)}   // 3 vezes por duelo, nunca na 1ª nem na última rodada
 function maoRuim(){   // sem Full, Seguida, Quadrada ou General, sem trinca, soma baixa
@@ -21,7 +22,11 @@ function maoRuim(){   // sem Full, Seguida, Quadrada ou General, sem trinca, som
 }
 function balao(txt,dados,dur){CENA.balao={txt:txt,dados:dados||null,t0:CENA.t,dur:dur||0}}   // dur 0 = fica até sumir de propósito
 function poderInicioRodada(){   // chamado quando volta a vez do jogador
-  J.prev=null;J.olho=false;J.tranca=-1;
+  J.prev=null;J.olho=false;J.tranca=-1;J.nevoa=false;
+  if(CFG.look===1){var oc=CORUJA_ROD[J.rod];if(!oc||J.rod>=RODADAS-1)return;
+    if(oc==="prev"){J.prev=maoRuim();balao(["As estrelas me dizem que...","Vejo nas cartas: seus dados serão","Os astros não mentem..."][Math.floor(Math.random()*3)],J.prev);aviso("PREVISÃO: "+J.prev.join(" "),"p");bip(990,.3,.04,"triangle");bip(1320,.4,.03,"triangle",.15)}
+    if(oc==="nevoa"){J.nevoa=true;balao("Uma névoa sobe da mesa...",null,3);aviso("NEBLINA: A CARTELA NÃO MOSTRA OS VALORES NESTA RODADA","p");bip(220,.4,.03,"sine");bip(180,.5,.03,"sine",.2)}
+    return;}
   if(CFG.look===4){var o=GATO_ROD[J.rod];if(!o||J.rod>=RODADAS-1)return;
     if(o==="prev"){J.prev=maoRuim();balao("Conheço esse jogo. Vai cair:",J.prev);aviso("PREVISÃO: "+J.prev.join(" "),"p");bip(990,.3,.04,"triangle");bip(1320,.4,.03,"triangle",.15)}
     if(o==="olho"){J.olho=true;balao("Esses dados são do bar, né?",null,3);aviso("O BLACK CAT ESTÁ DE OLHO NOS SEUS DADOS","p");bip(300,.08,.05,"square");bip(240,.12,.05,"square",.1)}
