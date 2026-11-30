@@ -1306,6 +1306,52 @@ html body #inicio #ini-survival#ini-survival.trava{filter:grayscale(.85) brightn
 @keyframes sfPisca{50%{box-shadow:0 0 12px 3px rgba(255,74,58,.8)}}
 body.sf-lento .pagina{animation:sfLento 1.7s ease-in-out}
 @keyframes sfLento{0%{transform:scale(1);filter:none}25%{transform:scale(1.06);filter:saturate(1.6) contrast(1.1)}80%{transform:scale(1.06);filter:saturate(1.6) contrast(1.1)}100%{transform:scale(1);filter:none}}
+/* ---- Noitada sem fim: sprites ---- */
+.sf-num{display:inline-flex;align-items:flex-end;line-height:0;vertical-align:middle}
+.sf-num i{display:inline-block;height:1.136em;background:url(assets/semfim/dig_creme.png?3fe3e6ca) 0 0/10.182em auto no-repeat;image-rendering:pixelated;margin-right:-.06em}
+.sf-num.fogo i{background-image:url(assets/semfim/dig_fogo.png?c4f7028c)}
+.sf-conta{font-family:inherit;text-shadow:none}
+.sf-conta .sf-num+.sf-num{margin-left:.15em;font-size:.8em}
+.sf-st{display:inline-block;width:27px;height:18px;vertical-align:-4px;margin:0 2px 0 0;background:url(assets/semfim/status.png?28c175b2) calc(var(--k)*100%/9) 50%/1000% 100% no-repeat;image-rendering:pixelated}
+#painel .pn .sf-info{display:block;font-size:.95em;line-height:1.6}
+#painel .pn .sf-info>span,#loja .lj-info>span{margin:0 5px;white-space:nowrap}
+.sf-vids{white-space:nowrap;margin:0 4px}
+.sf-vids .sf-st{margin:0}
+.sf-quebra{width:36px;height:24px;animation:sfQuebra .9s steps(1) forwards}
+@keyframes sfQuebra{0%{--k:2}33%{--k:3}66%{--k:4}100%{--k:4;opacity:0}}
+.sf-quebra{background-position:calc(var(--k,2)*100%/9) 50%}
+@property --k{syntax:"<number>";inherits:false;initial-value:0}
+/* opções de mesa: placa de madeira + ícone */
+#painel .pn button.sf-porta{display:flex!important;align-items:center;gap:10px;text-align:left;justify-content:flex-start!important;min-height:64px;padding:8px 14px!important;color:#fff2d6!important;text-shadow:2px 2px 0 #000;border-image:url(assets/semfim/placa_0.png?a04a8753) 18 30 fill / 18px 30px stretch!important}
+#painel .pn button.sf-porta.placa1{border-image-source:url(assets/semfim/placa_1.png?3249db79)!important}
+#painel .pn button.sf-porta.placa2{border-image-source:url(assets/semfim/placa_2.png?4cba0cd4)!important;filter:none}
+#painel .pn button.sf-porta:active{filter:brightness(1.15)}
+#painel .pn button.sf-porta::after{display:none!important}
+#painel .pn button.sf-porta small{color:#f0c87a}
+.sf-mic{flex:none;width:50px;height:44px;background:url(assets/semfim/mesas_icones.png?e8ddc794) calc(var(--k)*100%/6) 50%/700% 100% no-repeat;image-rendering:pixelated;filter:drop-shadow(0 2px 0 #000)}
+/* medidor */
+.sf-mat{width:150px!important;height:auto!important;aspect-ratio:200/57;padding:0!important;background:url(assets/semfim/mat_moldura.png?29152e74) 0 0/100% 100% no-repeat!important;border:0!important;box-shadow:none!important;image-rendering:pixelated}
+.sf-mat i{position:absolute;left:22%;top:51%;width:69.5%;height:31.5%;margin:0!important;background:none!important;border:0!important}
+.sf-mat i b{background:url(assets/semfim/mat_liquido.png?a15c530d) 0 0/400% 100% no-repeat!important;animation:sfBolha .6s steps(1) infinite;image-rendering:pixelated}
+@keyframes sfBolha{0%{background-position:0 0}25%{background-position:33.33% 0}50%{background-position:66.66% 0}75%{background-position:100% 0}}
+.sf-mat em{position:absolute;left:0;right:0;top:100%;margin-top:2px;font-size:12px!important;text-shadow:1px 1px 0 #000}
+.sf-mat.cheio{background:url(assets/semfim/mat_cheio.png?a7bda93e) 0 0/400% 100% no-repeat!important;aspect-ratio:200/72;animation:sfCheio .5s steps(1) infinite!important}
+.sf-mat.cheio i{display:none}
+@keyframes sfCheio{0%{background-position:0 0}25%{background-position:33.33% 0}50%{background-position:66.66% 0}75%{background-position:100% 0}}
+/* animações */
+.sf-anim{position:fixed;z-index:48;pointer-events:none;transform:translate(-50%,-50%);image-rendering:pixelated;background-repeat:no-repeat;--f:0}
+.sf-brilho{width:80px;height:80px;background-image:url(assets/semfim/brilho.png?e6032d99);background-size:600% 100%;background-position:calc(var(--f)*100%/5) 0}
+.sf-matra{width:150px;height:110px;background-image:url(assets/semfim/matraqueado.png?b8f3a9b8);background-size:800% 100%;background-position:calc(var(--f)*100%/7) 0}
+.sf-combo{position:fixed;z-index:48;pointer-events:none;transform:translate(-50%,-50%);display:flex;align-items:center;gap:2px;font-size:30px;animation:sfCombo 1.1s ease-out forwards}
+.sf-combo>i{width:190px;height:86px;margin-right:-40px;background:url(assets/semfim/combo.png?b0a33f07) 0 50%/300% 100% no-repeat;image-rendering:pixelated}
+.sf-combo.c1>i{background-position:50% 50%}
+.sf-combo.c2>i{background-position:100% 50%;width:220px;height:100px}
+@keyframes sfCombo{0%{transform:translate(-50%,-50%) scale(.3)}20%{transform:translate(-50%,-50%) scale(1.15)}35%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{transform:translate(-50%,-90%) scale(1);opacity:0}}
+/* faixas */
+.sf-faixa{display:block;margin:0 auto;width:100%;max-width:340px;aspect-ratio:400/96;background:url(assets/semfim/faixa_noite.png?0f55d97a) center/100% 100% no-repeat;image-rendering:pixelated;position:relative}
+.sf-faixa.noite b{position:absolute;left:62%;top:42%;transform:translate(-50%,-50%);font-size:clamp(22px,8vw,34px);filter:drop-shadow(0 0 4px #ff4a8a)}
+.sf-faixa.vida{aspect-ratio:400/91;background-image:url(assets/semfim/faixa_vida.png?fe2c48f2)}
+#painel .pn button.sf-porta>span{font-size:19px;letter-spacing:1px;line-height:1.05;min-width:0}
 </style>
 <script>
 /* abertura em HQ (cutscene.html num quadro por cima do jogo) */
@@ -3185,6 +3231,7 @@ $("ini-cont").addEventListener("click",continuar);$("ini-tuton").addEventListene
    As salas usam o motor da Noitada: cada sala ganha um índice próprio (a partir de SF_OFF) nas tabelas RODADAS/DUELOS/CHEFES. */
 var SF_OFF=100,SF_SALAS=12,SF_VIDAS=3,SF_CRESCE=1.16,SF_META=.6,SF_RIVAL=.85;   // calibrado por simulação: jogador médio cai na noite 2-3, bom chega à 3-4
 var SF_RIVAL_CH=[0,.2,.45,.8,1];   // chance de um rival sentar na mesa: 0 logo depois de um duelo, sobe a cada mesa jogada
+var SF_ICONE={mesa:0,duelo:0,slot:1,balcao:2,blackcat:3,treino:4,evento:5,chefe:6};
 var SF_PRECO={c:4,i:6,r:9,l:14},SF_VIDA_PRECO=8;
 var SF_NOMES={0:["Caco","Toco","Bolinha","Rex","Tico","Pipoca"],2:["Lalau","Ligeiro","Dedé","Gatuno"]};
 var SF_CHEFES={4:{look:1,nome:"Madame Oracular",curto:"Sra.Oracular",pod:"Previsão · Neblina"},8:{look:2,nome:"Lalau, o Ligeiro",curto:"Lalau",pod:"Mão leve"},12:{look:4,nome:"Black Cat",pod:"Previsão · Mão leve · Tranca"}};
@@ -3193,8 +3240,8 @@ var SF_PORTA={mesa:{t:"MESA",d:""},duelo:{t:"DUELO",d:""},balcao:{t:"BALCÃO DO 
 function multAtual(){return R&&R.semfim?Math.round((1+(R.multAdd||0))*(R.multX||1)*10)/10:1}
 function sfG(){return (R.noite-1)*SF_SALAS+Math.max(1,R.sala)}               // salas jogadas desde o começo da run
 function sfEscala(){return Math.pow(SF_CRESCE,sfG()-1)}   // quanto a meta e os rivais cresceram: +16% por sala (simulação dez/2026)
-function sfVidas(){var h="";for(var i=0;i<Math.max(R.vidas,SF_VIDAS);i++)h+=i<R.vidas?"♥":"♡";return h}
-function sfLinha(){return '<span class="sf-info">Noite <b>'+R.noite+'</b> · Sala <b>'+Math.max(1,R.sala)+'</b>/'+SF_SALAS+' · <b class="sf-vid">'+sfVidas()+'</b><br>Caixa <b>'+(R.caixa||0)+'</b> · Mult <b>×'+multAtual()+'</b></span>'}
+function sfVidas(){var h="";for(var i=0;i<Math.max(R.vidas,SF_VIDAS);i++)h+=sfIc(i<R.vidas?0:1);return '<span class="sf-vids">'+h+'</span>'}
+function sfLinha(){return '<span class="sf-info"><span>'+sfIc(8)+'Noite <b>'+R.noite+'</b></span><span>'+sfIc(9)+'Sala <b>'+Math.max(1,R.sala)+'</b>/'+SF_SALAS+'</span>'+sfVidas()+'<br><span>'+sfIc(5)+'<b>'+(R.caixa||0)+'</b></span><span>'+sfIc(7)+'<b>×'+String(multAtual()).replace(".",",")+'</b></span></span>'}
 
 function sfInicia(){   // chamado por novaRunCom quando sf
   R.fase=SF_OFF+1;R.noite=1;R.sala=1;R.vidas=SF_VIDAS;R.caixa=0;R.multAdd=0;R.multX=1;R.salas={};R.semDuelo=1;
@@ -3220,7 +3267,7 @@ function sfPortas(){
   var ns=R.sala+1;
   if(ns>SF_SALAS){   // noite vencida
     R.noite++;R.sala=0;R.caixa=(R.caixa||0)+5;salvaRun();somFim();clarao("#e3b341");chuva(OURO,140);
-    abrePainel("Noite "+(R.noite-1)+" vencida!",["A KAT4 House não fecha. A próxima noite é mais difícil e paga mais.","Bônus: <b>+5</b> no caixa.",sfLinha()],[{txt:"PRÓXIMA NOITE",cb:sfPortas}]);
+    abrePainel("Noite "+(R.noite-1)+" vencida!",['<span class="sf-faixa noite"><b>'+sfNum(R.noite,true)+'</b></span>',"A KAT4 House não fecha. A próxima noite é mais difícil e paga mais.","Bônus: <b>+5</b> no caixa.",sfLinha()],[{txt:"PRÓXIMA NOITE",cb:sfPortas}]);
     return;
   }
   var ops;
@@ -3231,7 +3278,7 @@ function sfPortas(){
   PAINEL_TEMA="sf-portas";
   abrePainel(ns%4===0?"Sala "+ns+": o chefe":"Escolha a mesa",[sfLinha()],ops.map(function(t){
     var p=SF_PORTA[t],d=t==="chefe"?(SF_CHEFES[ns]||SF_CHEFES[12]).nome:t==="mesa"?"chance de rival: "+Math.round(sfChanceRival()*100)+"%":t==="slot"?"máquina de "+MAQ_NOME[Math.min(2,R.maqNiv||0)]:p.d;
-    return {txt:p.t+"<small>"+d+"</small>",cls:"rolar sf-porta sf-"+t,cb:function(){sfEntra(t)}}}));
+    return {txt:'<i class="sf-mic" style="--k:'+SF_ICONE[t]+'"></i><span>'+p.t+"<small>"+d+"</small></span>",cls:"rolar sf-porta sf-"+t+(t==="chefe"?" placa2":/slot|balcao|blackcat/.test(t)?" placa1":" placa0"),cb:function(){sfEntra(t)}}}));
 }
 function sfChanceRival(){return SF_RIVAL_CH[Math.min(R.semDuelo||0,SF_RIVAL_CH.length-1)]}
 function sfEntra(tipo){
@@ -3256,7 +3303,7 @@ function sfPremio(chefe,duelo,nv){var v=chefe?10:duelo?5:4+2*(nv||0);v=Math.roun
 function sfPerdeVida(){
   R.vidas--;if(R.hist.length&&R.hist[R.hist.length-1].f===R.fase)R.hist.pop();salvaRun();
   somAnota(0);clarao("#4a0c0c");tremer(3);
-  abrePainel("Perdeu uma vida",['<b class="sf-vid">'+sfVidas()+'</b>',(R.duelo?"O duelo":"A mesa")+" recomeça do zero."],[{txt:"TENTAR DE NOVO",cb:function(){if(R)comecaFase(true)}}]);
+  abrePainel("Perdeu uma vida",['<span class="sf-faixa vida"></span>',sfVidas()+'<i class="sf-st sf-quebra"></i>',(R.duelo?"O duelo":"A mesa")+" recomeça do zero."],[{txt:"TENTAR DE NOVO",cb:function(){if(R)comecaFase(true)}}]);
 }
 
 /* Balcão do Jasper: loja da run (mesmo visual da Mesa de treino) */
@@ -3271,7 +3318,7 @@ function sfBalcao(ok){
   h+='<div class="bc-item lj-item'+(L.vida?' feito':'')+(ok==="v"?' comprou':'')+'"><i class="lj-ic vida">♥</i><div class="bc-nome px">Uma vida</div><div class="bc-desc">Recupera 1 vida.</div><div class="bc-nv"></div>'+
     (L.vida?'<button type="button" class="rolar px" disabled>LEVOU</button>':'<button type="button" class="rolar px" data-lj="v"'+(cx<SF_VIDA_PRECO?' disabled':'')+'><i style="font-style:normal">'+SF_VIDA_PRECO+'</i> caixa</button>')+'</div>';
   $("lj-lista").innerHTML=h;$("lj-caixa").innerHTML='<i></i>'+cx;
-  $("lj-info").innerHTML='Noite <b>'+R.noite+'</b> · Sala <b>'+R.sala+'</b>/'+SF_SALAS+' · <b class="sf-vid">'+sfVidas()+'</b> · Mult <b>×'+multAtual()+'</b>';
+  $("lj-info").innerHTML=sfLinha();
   var lj=$("loja");if(lj.hidden){lj.hidden=false;lj.scrollTop=0}
 }
 $("lj-lista").addEventListener("click",function(e){
@@ -3327,24 +3374,24 @@ function sfAnota(p){   // chamado em anotar(): devolve os pontos já com combo e
 }
 function sfConta(o,f,cb){   // "12 × 4" e depois conta até o total, com o tom subindo
   if(!fxOk()){cb&&cb();return}
-  var e=document.createElement("div"),tam=Math.min(78,30+9*Math.log10(Math.max(10,f.p)));
+  var e=document.createElement("div"),tam=Math.min(64,24+8*Math.log10(Math.max(10,f.p)));
   e.className="sf-conta";e.setAttribute("aria-hidden","true");e.style.left=Math.max(70,Math.min(innerWidth-70,o.x))+"px";e.style.top=Math.max(50,o.y-10)+"px";e.style.fontSize=tam+"px";
-  e.innerHTML='<b>'+f.base+'</b><i>×'+String(f.mult).replace(".",",")+'</i>';document.body.appendChild(e);
+  e.innerHTML=sfNum(f.base)+sfNum("×"+String(f.mult).replace(".",","),true);document.body.appendChild(e);
   var a=audio(),t0=performance.now()+380,dur=Math.min(900,350+f.p*2),ult=-1,passos=12;
   (function q(now){
     var u=(now-t0)/dur;
     if(u<0){requestAnimationFrame(q);return}
     u=Math.min(1,u);var k=Math.floor(u*passos);
     if(k!==ult){ult=k;if(a)nota(a,a.currentTime+.005,330*Math.pow(2,k/passos*1.5),.06,.05)}
-    e.innerHTML='<b>'+Math.round(f.base+(f.p-f.base)*(1-Math.pow(1-u,2)))+'</b>';
+    e.innerHTML=sfNum(Math.round(f.base+(f.p-f.base)*(1-Math.pow(1-u,2))),f.p>=100&&u>.5);
     if(u<1)requestAnimationFrame(q);
     else{e.classList.add("fim");if(a)toca([784,1047],.07,.14);setTimeout(function(){e.remove()},700);cb&&cb()}
   })(performance.now());
 }
 function sfEfeito(cat,o,f){
-  sfConta(o,f);
-  if(f.combo>=2)setTimeout(function(){pop(o.x,o.y-62,"COMBO ×"+f.combo+"!",f.combo>=5?"g":"f");if(f.combo>=4)tremer(2)},300);
-  if(f.dobro)setTimeout(function(){faixa("MATRAQUEADO!","jogada em dobro","o");clarao("#ff252d");tremer(3);chuva(["#ff252d","#e3b341","#fff6dc"],120)},150);
+  sfConta(o,f);sfAnima("sf-brilho",o.x,o.y,6,420,f.p>=100?2:1.4);
+  if(f.combo>=2)setTimeout(function(){sfCombo(o,f.combo);if(f.combo>=4)tremer(2)},300);
+  if(f.dobro)setTimeout(function(){sfAnima("sf-matra",innerWidth/2,innerHeight*.42,8,1100,Math.min(3,innerWidth/170));clarao("#ff252d");tremer(3);chuva(["#ff252d","#e3b341","#fff6dc"],120);somGeneral()},150);
   if(f.encheu)setTimeout(function(){faixa("MEDIDOR CHEIO!","a próxima jogada vale o dobro","m");somGeneral()},1300);
   if(cat.id==="general")sfLento();
 }
@@ -3356,12 +3403,26 @@ function sfLento(){   // General: a tela desacelera, aproxima e treme
 function sfHud(){
   var c=$("cena-n");if(!c)return;var pai=c.parentNode,el=pai.querySelector(":scope>.sf-mat");
   if(!R||!R.semfim||R.duelo||c.offsetParent===null||c.hidden){if(el)el.hidden=true;return}
-  if(!el){el=document.createElement("div");el.className="sf-mat";el.innerHTML='<span>MATRAQUEADO</span><i><b></b></i><em></em>';pai.appendChild(el)}
+  if(!el){el=document.createElement("div");el.className="sf-mat";el.innerHTML='<i><b></b></i><em></em>';pai.appendChild(el)}
   var cr=c.getBoundingClientRect(),pr=pai.getBoundingClientRect(),w=Math.min(cr.width,cr.height*2.075),dir=cr.left+(cr.width+w)/2;
   el.hidden=false;el.style.top=Math.round(cr.top-pr.top+6)+"px";el.style.left=Math.round(dir-pr.left-el.offsetWidth-6)+"px";
   el.querySelector("b").style.width=Math.round((R.mat||0)*100)+"%";el.classList.toggle("cheio",!!R.matCheio);
   el.querySelector("em").textContent="Mult ×"+String(multAtual()).replace(".",",")+(R.combo>1?" · combo "+R.combo:"");
 }
+
+/* ---------- sprites da Noitada sem fim (assets/semfim) ---------- */
+var SF_DIG="0123456789×+!,",SF_DIG_L=[30,23,30,30,31,31,29,29,31,32,31,31,19,17];   // larguras de cada glifo (célula de 32 px, altura 44)
+function sfNum(txt,fogo){   // número desenhado com a fonte de arcade (tamanho = font-size do pai)
+  return '<span class="sf-num'+(fogo?' fogo':'')+'">'+String(txt).split("").map(function(c){var i=SF_DIG.indexOf(c===","||c==="."?",":c);if(i<0)return "";var w=SF_DIG_L[i];
+    return '<i style="width:'+(w/44).toFixed(3)+'em;background-position:-'+((i*32+(32-w)/2)/44).toFixed(3)+'em 0"></i>'}).join("")+'</span>'}
+function sfIc(k){return '<i class="sf-st" style="--k:'+k+'"></i>'}   // 0 coração, 1 vazio, 5 moeda, 7 Mult, 8 noite, 9 sala
+function sfAnima(cls,x,y,quadros,ms,esc){   // anima uma folha de sprites num ponto da tela
+  if(!fxOk())return;var e=document.createElement("div");e.className="sf-anim "+cls;e.style.left=x+"px";e.style.top=y+"px";if(esc)e.style.transform="translate(-50%,-50%) scale("+esc+")";
+  document.body.appendChild(e);var k=0,t=setInterval(function(){k++;if(k>=quadros){clearInterval(t);e.remove();return}e.style.setProperty("--f",k)},ms/quadros);
+}
+function sfCombo(o,n){   // selo COMBO (pequeno, médio, em chamas) com o número
+  if(!fxOk())return;var e=document.createElement("div"),k=n>=6?2:n>=4?1:0;e.className="sf-combo c"+k;e.style.left=Math.max(90,Math.min(innerWidth-90,o.x))+"px";e.style.top=Math.max(60,o.y-70)+"px";
+  e.innerHTML='<i></i>'+sfNum("×"+n,true);document.body.appendChild(e);setTimeout(function(){e.remove()},1100)}
 
 
 
