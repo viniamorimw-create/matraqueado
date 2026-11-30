@@ -54,4 +54,5 @@ $("bc-lista").addEventListener("click",function(e){
   d.fichas-=pr;d.nv[id]=n+1;gravaSave(d);somAnota(1);
   var o=centro(b);particulas(o.x,o.y,22,["#e3b341","#fff6dc"],{v:220});pintaBalcao(id);psPerfil();
 });
-$("bc-voltar").addEventListener("click",function(){$("balcao").hidden=true;psPerfil()});
+$("bc-voltar").addEventListener("click",function(){$("balcao").hidden=true;psPerfil();this.textContent="VOLTAR";
+  if(R&&R.semfim&&R.estado==="blackcat"&&R.salas[R.fase]&&R.salas[R.fase].tipo==="blackcat"){recalcMods();sfSegue()}});   // porta do Black Cat na Noitada sem fim

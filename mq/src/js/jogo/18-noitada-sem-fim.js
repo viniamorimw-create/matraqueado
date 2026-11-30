@@ -7,7 +7,7 @@ var SF_OFF=100,SF_SALAS=12,SF_VIDAS=3;
 var SF_PRECO={c:4,i:6,r:9,l:14},SF_VIDA_PRECO=8;
 var SF_NOMES={0:["Caco","Toco","Bolinha","Rex","Tico","Pipoca"],2:["Lalau","Ligeiro","Dedé","Gatuno"]};
 var SF_CHEFES={4:{look:1,nome:"Madame Oracular",curto:"Sra.Oracular",pod:"Previsão · Neblina"},8:{look:2,nome:"Lalau, o Ligeiro",curto:"Lalau",pod:"Mão leve"},12:{look:4,nome:"Black Cat",pod:"Previsão · Mão leve · Tranca"}};
-var SF_PORTA={mesa:{t:"MESA",d:"bater a meta"},duelo:{t:"DUELO",d:"rival com a garrafa"},balcao:{t:"BALCÃO DO JASPER",d:"gastar o caixa"},evento:{t:"EVENTO DO BAR",d:"escolha com risco"},chefe:{t:"CHEFE",d:""}};
+var SF_PORTA={mesa:{t:"MESA",d:"bater a meta"},duelo:{t:"DUELO",d:"rival com a garrafa"},balcao:{t:"BALCÃO DO JASPER",d:"gastar o caixa"},blackcat:{t:"BALCÃO DO BLACK CAT",d:"melhorias fixas com fichas"},evento:{t:"EVENTO DO BAR",d:"escolha com risco"},chefe:{t:"CHEFE",d:""}};
 
 function multAtual(){return R&&R.semfim?Math.round((1+(R.multAdd||0))*(R.multX||1)*10)/10:1}
 function sfG(){return (R.noite-1)*SF_SALAS+Math.max(1,R.sala)}               // salas jogadas desde o começo da run
@@ -44,7 +44,7 @@ function sfPortas(){
   }
   var ops;
   if(ns%4===0)ops=["chefe"];
-  else{var ant=R.salas[R.fase-1],pool=["mesa","duelo","balcao","evento"].filter(function(t){return !ant||ant.tipo!==t||t==="mesa"||t==="duelo"});mistura(pool);ops=pool.slice(0,3);
+  else{var ant=R.salas[R.fase-1],pool=["mesa","duelo","balcao","evento","blackcat"].filter(function(t){return !ant||ant.tipo!==t||t==="mesa"||t==="duelo"});mistura(pool);ops=pool.slice(0,3);
     if(ops.indexOf("mesa")<0&&ops.indexOf("duelo")<0)ops[0]=Math.random()<.5?"mesa":"duelo"}
   R.estado="portas";salvaRun();
   PAINEL_TEMA="sf-portas";
@@ -58,6 +58,7 @@ function sfEntra(tipo){
   R.salas[R.fase]=s;sfAplica(R.fase);
   if(tipo==="balcao"){R.estado="balcao";salvaRun();sfBalcao();return}
   if(tipo==="evento"){R.estado="evento";salvaRun();sfEvento();return}
+  if(tipo==="blackcat"){R.estado="blackcat";salvaRun();$("bc-voltar").textContent="SAIR";abreBalcao();return}
   comecaFase(true);
 }
 function sfSegue(){R.loja=null;R.ev=null;R.fase++;comecaFase(true)}   // sala sem jogo (balcão, evento) terminada
@@ -120,5 +121,6 @@ function sfRetoma(){   // continuar uma run salva no meio de portas, balcão ou 
   if(!s){sfPortas();return true}
   if(s.tipo==="balcao"){sfBalcao();return true}
   if(s.tipo==="evento"){sfEvento();return true}
+  if(s.tipo==="blackcat"){$("bc-voltar").textContent="SAIR";abreBalcao();return true}
   return false;
 }
