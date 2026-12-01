@@ -86,21 +86,23 @@ function sfRiIco(k){
   if(k==="meta")return '<i class="ri"><svg viewBox="0 0 8 8" width="20" height="20" shape-rendering="crispEdges"><path fill="#ff8a4a" d="M3 0h2v1h1v1h1v1h1v1h-2v4h-4v-4h-2v-1h1v-1h1v-1h1z"/></svg></i>';
   if(k==="duelo")return '<i class="ri" style="background:url(assets/semfim/fx/enc_duelo.png?00000000) 9% 50%/1100% auto no-repeat"></i>';
   return '<i class="ri mi" style="--k:6;background-size:700% 100%"></i>'}
-function sfCard(o,i){
-  var t=o.final?"blackcat":o.tipo,rec=o.rec||o.tipo,r=sfCardTier(o),rk=sfCardRis(o),RS=SF_RIS[rk],c=SF_CARD_ICO[rec]||SF_CARD_ICO.caixa,fora=SF_FORA.indexOf(o.tipo)>=0;
+var SF_ILU={mesa:0,duelo:1,chefe:2,slot:3,evento:4,balcao:5,treino:6,blackcat:7};
+var SF_ICO_REC={caixa:0,fichas:1,bencao:2,item:3,mult:4,maquina:5,vida:6,balcao:0,blackcat:1,treino:1,evento:7,slot:5};
+var SF_ICO_RIS={mald:0,meta:1,duelo:2,chefe:3,nada:5};
+function sfCard(o,i){   // moldura própria por encontro (assets/semfim/cards): título na fita, ilustração, recompensa e risco nas duas faixas, selo de raridade
+  var t=o.final?"blackcat":o.tipo,rec=o.rec||o.tipo,r=sfCardTier(o),rk=sfCardRis(o),RS=SF_RIS[rk],fora=SF_FORA.indexOf(o.tipo)>=0;
   var em=o.tipo==="duelo"?"nível "+SF_MEDALHA[o.niv]:rec==="vida"?"só com Ouro":o.tipo==="chefe"?"nível Ouro":fora?"sem jogo":o.risco?"+1 nível":"pela medalha";
-  var obj=c[0]==="fi"?'<div class="obj fichas"><i class="fi" style="left:0;top:14px;--r:0"></i><i class="fi" style="left:10px;top:6px;--r:1"></i><i class="fi" style="left:20px;top:12px;--r:3"></i></div>':'<div class="obj ic '+c[0]+'" style="--k:'+c[1]+'"></div>';
-  var ban=t==="mesa"?'<div class="ban mesa">MESA</div>':'<div class="ban" style="background-image:url(assets/semfim/fx/enc_'+t+'.png?00000000)"></div>';
+  var tit=o.final?"BLACK CAT":({mesa:"MESA",duelo:"DUELO",chefe:"CHEFE",slot:"MÁQUINA",evento:"EVENTO",balcao:"BALCÃO",treino:"TREINO",blackcat:"BLACK CAT"})[t];
   var aura=o.tipo==="chefe"?'<div class="aura" style="--r:'+(o.final?3:2)+'"></div>':"";
-  var lamp=t==="slot"?'<div class="lamp"></div>':"";
   var fumo=rk==="mald"?'<div class="fumo">'+[10,35,60,85].map(function(x,k){return '<i style="left:'+x+'%;animation-delay:'+(-k*.75)+'s"></i>'}).join("")+'</div>':"";
-  var fa=r>=2?'<div class="faisca">'+[[12,30],[80,22],[20,70],[86,60],[50,8]].slice(0,r===3?5:3).map(function(p,k){return '<i style="left:'+p[0]+'%;top:'+p[1]+'%;animation-delay:'+(k*.35)+'s"></i>'}).join("")+'</div>':"";
-  var rb=rk==="duelo"?["Fraco","Médio","Forte"][o.niv]+' <span style="color:#ff4a3a">'+"●●●".slice(0,o.niv+1)+'</span><span style="color:#4a2a2a">'+"●●●".slice(o.niv+1)+'</span>':o.final?"Final":RS[0];
-  return '<div class="card t-'+t+' r'+r+'" style="--i:'+i+'" data-i="'+i+'" role="button" tabindex="0"><div class="flut"><div class="mold"><div class="miolo">'+fumo+
-    '<div class="jan"><div class="raios"></div>'+aura+'<div class="ilu" style="--k:'+SF_ICONE[t]+'"></div></div><div class="gema"></div>'+
-    '<div class="rec">'+obj+'<b>'+(SF_CARD_NOME[rec]||rec)+'</b><em>'+em+'</em></div>'+
-    '<div class="ris'+(rk!=="nada"?" perigo":"")+'" style="--rc:'+RS[1]+';--rt:'+RS[2]+'">'+sfRiIco(rk)+'<span><small>RISCO</small><b>'+rb+'</b></span></div>'+
-    lamp+'</div><i class="rebite a"></i><i class="rebite b"></i><i class="rebite c"></i><i class="rebite d"></i></div>'+ban+fa+'</div><button class="escolher" type="button">ESCOLHER</button></div>';
+  var fa=r>=2?'<div class="faisca">'+[[12,34],[82,30],[18,60],[84,56],[50,32]].slice(0,r===3?5:3).map(function(p,k){return '<i style="left:'+p[0]+'%;top:'+p[1]+'%;animation-delay:'+(k*.35)+'s"></i>'}).join("")+'</div>':"";
+  var rb=rk==="duelo"?["Fraco","Médio","Forte"][o.niv]+' <span class="pip">'+"●●●".slice(0,o.niv+1)+'<em>'+"●●●".slice(o.niv+1)+'</em></span>':o.final?"Final":RS[0];
+  return '<div class="card c2 t-'+t+' r'+r+'" style="--i:'+i+'" data-i="'+i+'" role="button" tabindex="0"><div class="flut"><div class="mold2" style="background-image:url(assets/semfim/cards/moldura_'+t+'.png?00000000)">'+fumo+
+    '<div class="jan2"><div class="raios"></div>'+aura+'<div class="ilu2" style="--k:'+SF_ILU[t]+'"></div></div>'+
+    '<div class="tit2">'+tit+'</div><div class="selo" style="--r:'+r+'"></div>'+
+    '<div class="rec2"><i class="ico2" style="--k:'+SF_ICO_REC[rec]+';--l:0"></i><span><b>'+(SF_CARD_NOME[rec]||rec)+'</b><em>'+em+'</em></span></div>'+
+    '<div class="ris2'+(rk!=="nada"?" perigo":"")+'" style="--rc:'+RS[1]+';--rt:'+RS[2]+'"><i class="ico2" style="--k:'+SF_ICO_RIS[rk]+';--l:1"></i><b>'+rb+'</b></div>'+
+    '</div>'+fa+'</div><button class="escolher" type="button">ESCOLHER</button></div>';
 }
 function sfDet(o){
   if(!o)return '<h3>Três caminhos</h3><div class="sx-dica">Toque num card para ver os detalhes. Compare recompensa e risco antes de escolher.</div>';
