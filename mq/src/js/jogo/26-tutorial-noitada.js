@@ -19,11 +19,8 @@ var TUTO_N=[
   {t:"Maldições",h:function(){var m=MALD.imposto;return '<div class="tn-cartas"><div class="res" style="--rc:#d94a5a"><small><b>MALDIÇÃO</b></small><strong>'+m.nome+'</strong><span>'+m.desc+'</span></div></div>'+
     '<p>Algumas mesas chegam com uma <b>maldição</b> que atrapalha.</p>'+
     '<p>Toque na placa vermelha para ler o que ela faz. A meta fica um pouco menor.</p>'}},
-  {t:"Fichas e personagens",h:function(){return tnMapa(5)+
-    '<p>Cada etapa vencida rende <b>fichas</b>. Gaste no <b>Balcão</b> e na <b>Mesa de treino</b> para ficar mais forte.</p>'+
-    '<p>Cumprindo metas, você libera <b>novos personagens</b>, cada um com sua habilidade.</p>'}},
   {t:"Boa noitada!",h:function(){return tnMapa(1)+
-    '<p>Escolha seu personagem e sente na <b>Mesa 1</b>.</p><p>Para rever, toque em <b>Tutorial da Noitada</b> em Opções.</p>'}}
+    '<p>Sente na <b>Mesa 1</b> e vá até o Black Cat.</p><p>Para rever, toque em <b>Tutorial da Noitada</b> em Opções.</p>'}}
 ];
 function abrirTutoNoite(cb){tnCb=cb||null;tnOn=true;tnSalvo=TUTO;TUTO=TUTO_N;$("tuto").classList.add("noite");abrirTuto()}
 function fimTutoNoite(seguir){$("tuto").hidden=true;$("tuto").classList.remove("noite");TUTO=tnSalvo||TUTO;tnOn=false;try{localStorage.setItem(TN_K,"1")}catch(e){}
