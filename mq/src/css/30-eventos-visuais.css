@@ -48,3 +48,69 @@
 #fx-aura[hidden]{display:none}
 @keyframes fxAura{from{background-position-x:0%}to{background-position-x:120%}}
 #copo{position:relative;z-index:2}
+
+/* ---------- cards da escolha de encontros ---------- */
+#painel .pn button.sf-card{all:unset;box-sizing:border-box;display:block;width:100%;cursor:pointer;position:relative;--cor:#5a3418;--cor2:#2a160a;
+  background:linear-gradient(180deg,var(--cor) 0%,var(--cor2) 100%);border:3px solid #c9952e;border-radius:6px;padding:0 0 8px;
+  box-shadow:0 3px 0 #000,inset 0 0 0 2px rgba(0,0,0,.55),inset 0 2px 0 3px rgba(255,220,150,.12);color:#fff2d6;text-align:left;
+  transition:transform .12s,filter .12s,box-shadow .12s,opacity .15s;-webkit-tap-highlight-color:transparent}
+#painel .pn button.sf-card::after,#painel .pn button.sf-card::before{display:none}
+#painel .pn button.sf-card:hover{transform:translateY(-2px);filter:brightness(1.1);box-shadow:0 5px 0 #000,0 0 0 2px #ffd75a,inset 0 0 0 2px rgba(0,0,0,.55)}
+#painel .pn button.sf-card:active{transform:translateY(1px)}
+#painel .pn button.sf-card:focus-visible{outline:3px solid #ffd75a;outline-offset:2px}
+#painel .pn button.sf-card.esc{transform:scale(1.04);filter:brightness(1.25);box-shadow:0 0 0 3px #ffd75a,0 0 22px 6px rgba(255,200,80,.7)}
+#painel .pn button.sf-card.nao{opacity:.4;transform:scale(.97)}
+.cd-mesa{--cor:#6b3e1f!important;--cor2:#2e1a0c!important}
+.cd-duelo{--cor:#8f1b14!important;--cor2:#3a0906!important}
+.cd-chefe{--cor:#4a2060!important;--cor2:#1c0a26!important}
+.cd-slot{--cor:#9a2a16!important;--cor2:#3d0c06!important}
+.cd-evento{--cor:#a8561c!important;--cor2:#4a2208!important}
+.cd-balcao{--cor:#235a30!important;--cor2:#0c2412!important}
+.cd-treino{--cor:#34403a!important;--cor2:#141a17!important}
+.cd-blackcat{--cor:#2a1636!important;--cor2:#0a0510!important}
+.sf-card .cd-cab{display:block;height:38px;margin:-4px 8px 2px;background-position:center;background-size:contain;background-repeat:no-repeat}
+.sf-card .cd-cab.mesa{height:auto;margin:5px auto 5px;width:max-content;padding:2px 24px 1px;font-size:17px;letter-spacing:2px;color:#ffe6a8;text-shadow:2px 2px 0 #000;
+  background:linear-gradient(#7a4a22,#4a2a10);border:2px solid #c9952e;border-radius:3px;box-shadow:0 2px 0 #000}
+.sf-card .cd-corpo{display:flex;align-items:center;gap:8px;padding:0 10px}
+.sf-card .cd-mic{width:56px!important;height:50px!important;flex:none}
+.sf-card .cd-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.sf-card .cd-rec,.sf-card .cd-risco{display:flex;align-items:center;gap:7px;padding:4px 7px;border-radius:4px;background:rgba(10,4,6,.72);border:2px solid #cfc8b2;line-height:1.05;position:relative;overflow:hidden}
+.sf-card small{display:block;font-size:9px;letter-spacing:1.5px;opacity:.75}
+.sf-card .cd-rec b,.sf-card .cd-risco b{display:block;font-size:14px;font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sf-card .cd-rec em{display:block;font-style:normal;font-size:10px;color:#f0c87a;margin-top:1px}
+.sf-card .cd-rec b{color:#ffe6a8}
+/* raridade da recompensa (só aparência) */
+.cd-rec.t0{border-color:#8f8a7a}
+.cd-rec.t1{border-color:#5fb36a;box-shadow:inset 0 0 8px rgba(95,179,106,.45)}
+.cd-rec.t1 em{color:#8fe39a}
+.cd-rec.t2{border-color:#4aa3e0;animation:cdBrilha 1.6s ease-in-out infinite}
+.cd-rec.t2 em{color:#8fd0ff}
+.cd-rec.t3{border-color:#e3b341;animation:cdBrilhaL 1.2s ease-in-out infinite}
+.cd-rec.t3 em{color:#ffd75a}
+.cd-rec.t3::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 30%,rgba(255,240,180,.45) 50%,transparent 70%);background-size:250% 100%;animation:cdVarre 1.8s linear infinite;pointer-events:none}
+@keyframes cdBrilha{0%,100%{box-shadow:inset 0 0 6px rgba(74,163,224,.4),0 0 0 rgba(74,163,224,0)}50%{box-shadow:inset 0 0 10px rgba(74,163,224,.7),0 0 8px rgba(74,163,224,.6)}}
+@keyframes cdBrilhaL{0%,100%{box-shadow:inset 0 0 8px rgba(227,179,65,.5),0 0 4px rgba(227,179,65,.4)}50%{box-shadow:inset 0 0 14px rgba(255,215,90,.9),0 0 12px rgba(255,200,60,.8)}}
+@keyframes cdVarre{from{background-position:150% 0}to{background-position:-100% 0}}
+.sf-card.calmo .cd-rec,.sf-card.calmo .cd-rec::after{animation:none!important}
+/* risco */
+.cd-risco.r-nada{border-color:#3f6e45}.cd-risco.r-nada b{color:#9bd8a2}
+.cd-risco.r-mald{border-color:#8a3fb0;background:rgba(40,8,50,.8)}.cd-risco.r-mald b{color:#e0a8ff}
+.cd-risco.r-meta{border-color:#d0602a}.cd-risco.r-meta b{color:#ffb07a}
+.cd-risco.r-duelo{border-color:#d63a2a}.cd-risco.r-duelo b{color:#ff9a8a}
+.cd-risco.r-chefe{border-color:#b04ad6;background:rgba(40,8,50,.85)}.cd-risco.r-chefe b{color:#f0b8ff}
+.cd-pip{color:#ff4a3a;letter-spacing:1px;font-size:11px}.cd-pip em{font-style:normal;color:#4a2a2a}
+/* ícones */
+.cd-ico{flex:none;width:28px;height:28px;background-repeat:no-repeat;image-rendering:pixelated}
+.cd-ico.st{background-image:url(assets/semfim/status.png?00000000);background-size:1000% 100%;background-position:calc(var(--k)*100%/9) 0}
+.cd-ico.sm{background-image:url(assets/caca_niquel/carrega_2.png?00000000);background-size:700% 100%;background-position:calc(var(--k)*100%/6) 0}
+.cd-ico.mi{background-image:url(assets/semfim/mesas_icones.png?00000000);background-size:700% 100%;background-position:calc(var(--k)*100%/6) 0}
+.cd-ico.fi{background-image:url(assets/semfim/fx/fichas.png?00000000);background-size:600% 400%;background-position:0 100%;image-rendering:auto}
+.cd-rico{flex:none;width:22px;height:22px;position:relative}
+.r-nada .cd-rico::before{content:"";position:absolute;left:4px;top:3px;width:7px;height:13px;border:solid #6fd27a;border-width:0 4px 4px 0;transform:rotate(40deg)}
+.r-meta .cd-rico::before{content:"";position:absolute;left:3px;top:2px;width:16px;height:16px;background:#ff8a4a;clip-path:polygon(50% 0,100% 55%,68% 55%,68% 100%,32% 100%,32% 55%,0 55%)}
+.r-duelo .cd-rico{background:url(assets/semfim/fx/enc_duelo.png?00000000) 9% 50%/1100% auto no-repeat}
+.r-chefe .cd-rico{background:url(assets/semfim/mesas_icones.png?00000000) 100% 0/700% 100% no-repeat;image-rendering:pixelated}
+.r-mald .cd-rico::before{content:"";position:absolute;left:3px;top:2px;width:2px;height:2px;color:#e0a8ff;   /* caveirinha em pixel art (2 px por ponto) */
+  box-shadow:4px 0,6px 0,8px 0,10px 0,2px 2px,4px 2px,6px 2px,8px 2px,10px 2px,12px 2px,0 4px,2px 4px,6px 4px,8px 4px,12px 4px,14px 4px,0 6px,6px 6px,8px 6px,14px 6px,
+    0 8px,2px 8px,4px 8px,6px 8px,8px 8px,10px 8px,12px 8px,14px 8px,2px 10px,4px 10px,8px 10px,10px 10px,12px 10px,4px 12px,6px 12px,8px 12px,10px 12px,4px 14px,8px 14px,12px 14px;background:transparent}
+@media (max-width:360px){.sf-card .cd-mic{width:44px!important;height:40px!important}.sf-card .cd-rec b,.sf-card .cd-risco b{font-size:12px}}
