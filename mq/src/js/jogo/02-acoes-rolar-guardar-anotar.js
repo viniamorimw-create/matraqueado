@@ -42,7 +42,7 @@ function anotar(id){
   var antigos=S.dados.slice();
   var elCasa=$("tabela").querySelector('[data-cat="'+id+'"]'),ori=elCasa?centro(elCasa):null,antesPts=R?pontosFase():0,eraBoca=S.boca&&!cat.n,embGanho=0;
   sc[id]=pontos(cat,S.dados,S.boca);
-  if(R&&R.semfim&&!R.duelo)sc[id]=sfAnota(sc[id]).p;   // sem fim: combo e medidor MATRAQUEADO
+  if(R&&R.semfim&&!R.duelo)sc[id]=sfAnota(sc[id],(function(){var m0=M;M=null;var v=pontosBase(cat,S.dados,S.boca);M=m0;return v})()).p;   // cru = só os dados, sem bênçãos (para mostrar a conta em etapas; não muda o cálculo)   // sem fim: combo e medidor MATRAQUEADO
   if(R&&M&&M.consol&&sc[id]===0)S.extraPts=(S.extraPts||0)+5;   // Consolação: riscar dá +5
   if(R){
     if(sc[id]===0&&R.mald==="pedagio")S.extraPts=(S.extraPts||0)-10;   // maldição Pedágio

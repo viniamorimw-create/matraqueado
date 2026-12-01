@@ -88,7 +88,7 @@ function sfEntra(i){
   R.pC=tipo==="chefe"?0:(R.pC||0)+1;
   var s={tipo:tipo,mesa:R.mesa,rec:o.rec||null,risco:o.risco||null,niv:o.niv||0};
   if(tipo==="duelo"||tipo==="chefe")s.rival=sfRival(tipo==="chefe"?(o.final?"final":true):false,o.niv,R.mesa);
-  R.salas[R.fase]=s;sfAplica(R.fase);
+  R.salas[R.fase]=s;sfAplica(R.fase);fxEv("encontro",{tipo:tipo,final:o.final});
   if(tipo==="mesa"&&o.risco==="meta")R.metaProx=1.2;
   if(tipo==="balcao"){R.estado="balcao";salvaRun();sfBalcao();return}
   if(tipo==="evento"){R.estado="evento";salvaRun();sfEvento();return}
@@ -108,12 +108,12 @@ function sfRecompensa(niv){   // niv = medalha (0 Bronze, 1 Prata, 2 Ouro); devo
   var caixa=function(v){v=Math.round(v*sfPr());R.caixa=(R.caixa||0)+v;return "<b>+"+v+"</b> no caixa"};
   if(rec==="vida")t=niv>=2&&sfVidaMais()?"<b>+1 vida</b>!":caixa(5)+(niv<2?" (a vida só vinha com Ouro)":" (vidas no máximo)");
   else if(rec==="caixa")t=caixa([4,7,12,18][n]);
-  else if(rec==="bencao"){b=sfPegaRar("rel",rar);if(b){aplicaBonus(b);t="Bênção: <b>"+b.nome+"</b>"}else t=caixa(8)}
-  else if(rec==="item"){b=R.itens.length<MAX_ITENS&&sfPegaRar("item",rar);if(b){aplicaBonus(b);t="Item: <b>"+b.nome+"</b>"}else t=caixa(6)+" (bolso cheio)"}
+  else if(rec==="bencao"){b=sfPegaRar("rel",rar);if(b){aplicaBonus(b);fxEv("bencao",{b:b});t="Bênção: <b>"+b.nome+"</b>"}else t=caixa(8)}
+  else if(rec==="item"){b=R.itens.length<MAX_ITENS&&sfPegaRar("item",rar);if(b){aplicaBonus(b);fxEv("bencao",{b:b});t="Item: <b>"+b.nome+"</b>"}else t=caixa(6)+" (bolso cheio)"}
   else if(rec==="mult"){var v=[.5,1,1.5,2][n];R.multAdd=(R.multAdd||0)+v;t="<b>+"+String(v).replace(".",",")+" Mult</b>"}
-  else if(rec==="fichas"){var f=[2,4,6,8][n];ganhaFichas(f);t="<b>+"+f+" fichas</b>"}
+  else if(rec==="fichas"){var f=[2,4,6,8][n];ganhaFichas(f);fxEv("fichas",{n:12+4*f,cor:3});t="<b>+"+f+" fichas</b>"}
   else if(rec==="maquina"){R.premioSlot=Math.min(2,n);t="Caça-níquel de <b>"+MAQ_NOME[R.premioSlot]+"</b> a seguir"}
-  R.recTxt='<span class="sf-medalha m'+niv+'">'+SF_MEDALHA[niv]+'</span> '+t;salvaRun();return R.recTxt;
+  R.recTxt='<span class="sf-medalha m'+niv+'"><i class="fx-med" style="--r:'+niv+'"></i>'+SF_MEDALHA[niv]+'</span> '+t;salvaRun();fxEv("medalha",{niv:niv});return R.recTxt;
 }
 
 /* ---------- ENCERRAR NOITE: só depois do Ouro, termina a mesa pelo fluxo normal ---------- */
@@ -151,7 +151,7 @@ function sfBalcao(ok){
 $("lj-lista").addEventListener("click",function(e){
   var bt=e.target.closest("[data-lj]");if(!bt||bt.disabled||!R||!R.loja)return;
   var L=R.loja,k=+bt.getAttribute("data-lj"),o=centro(bt),b=bonusPor(L.ids[k]),p=sfPreco(b);
-  if(L.feito.indexOf(k)>=0||R.caixa<p)return;R.caixa-=p;aplicaBonus(b);if(b.t==="mult")R.multN=(R.multN||0)+1;L.feito.push(k);
+  if(L.feito.indexOf(k)>=0||R.caixa<p)return;R.caixa-=p;aplicaBonus(b);if(b.t==="mult")R.multN=(R.multN||0)+1;L.feito.push(k);fxEv("estouro",{x:o.x,y:o.y,n:fxRar(b.r),esc:1});
   salvaRun();somAnota(1);particulas(o.x,o.y,22,["#e3b341","#fff6dc"],{v:220});sfBalcao(k);
 });
 $("lj-sair").addEventListener("click",function(){$("loja").hidden=true;if(R&&R.semfim)sfSegue()});
@@ -199,14 +199,14 @@ function sfRetoma(){   // continuar uma jornada salva no meio da escolha, balcã
 
 /* ---------- suco: contagem com Mult, combo, medidor MATRAQUEADO e General em câmera lenta (só na Noitada sem fim) ---------- */
 var SF_COMBO=.05,SF_COMBO_MAX=.5;   // combo: +5% por jogada seguida que pontua (até +50%) · medidor: enche com pontos base (SF_MAT_BASE)
-function sfAnota(p){   // chamado em anotar(): devolve os pontos já com combo e dobro
+function sfAnota(p,cru){   // chamado em anotar(): devolve os pontos já com combo e dobro
   var f={p:p,base:p,combo:0,dobro:false,encheu:false,mult:multAtual()};
   if(!(p>0)){R.combo=0;R.ultFx=null;return f}
   R.combo=(R.combo||0)+1;f.combo=R.combo;
   var q=p*(1+Math.min(SF_COMBO_MAX,SF_COMBO*(R.combo-1)));
   if(R.matCheio){q*=2;f.dobro=true;R.matCheio=false;R.mat=0}
   else{R.mat=(R.mat||0)+(p/f.mult)/SF_MAT_BASE;if(R.mat>=1){R.mat=1;R.matCheio=true;f.encheu=true}}
-  f.p=Math.round(q);f.base=Math.max(1,Math.round(p/f.mult));R.ultFx=f;return f;
+  f.p=Math.round(q);f.base=Math.max(1,Math.round(p/f.mult));f.cru=Math.min(f.base,cru==null?f.base:cru);f.benc=f.base-f.cru;R.ultFx=f;return f;
 }
 function sfConta(o,f,cb){   // "12 × 4" e depois conta até o total, com o tom subindo
   if(!fxOk()){cb&&cb();return}
@@ -225,10 +225,10 @@ function sfConta(o,f,cb){   // "12 × 4" e depois conta até o total, com o tom 
   })(performance.now());
 }
 function sfEfeito(cat,o,f){
-  sfConta(o,f);sfAnima("sf-brilho",o.x,o.y,6,420,f.p>=100?2:1.4);
+  fxEv("pontua",{o:o,f:f,cat:cat});sfAnima("sf-brilho",o.x,o.y,6,420,f.p>=100?2:1.4);
   if(f.combo>=2)setTimeout(function(){sfCombo(o,f.combo);if(f.combo>=4)tremer(2)},300);
   if(f.dobro)setTimeout(function(){sfAnima("sf-matra",innerWidth/2,innerHeight*.42,8,1100,Math.min(3,innerWidth/170));clarao("#ff252d");tremer(3);chuva(["#ff252d","#e3b341","#fff6dc"],120);somGeneral()},150);
-  if(f.encheu)setTimeout(function(){faixa("MEDIDOR CHEIO!","a próxima jogada vale o dobro","m");somGeneral()},1300);
+  if(f.encheu)setTimeout(function(){if(FXP)return;faixa("MEDIDOR CHEIO!","a próxima jogada vale o dobro","m");somGeneral()},1300);
   if(cat.id==="general")sfLento();
 }
 function sfLento(){   // General: a tela desacelera, aproxima e treme
@@ -237,7 +237,7 @@ function sfLento(){   // General: a tela desacelera, aproxima e treme
 }
 /* medidor no canto da cena da mesa */
 function sfHud(){
-  var c=$("cena-n");if(!c)return;var pai=c.parentNode,el=pai.querySelector(":scope>.sf-mat");
+  fxAura();var c=$("cena-n");if(!c)return;var pai=c.parentNode,el=pai.querySelector(":scope>.sf-mat");
   if(!R||!R.semfim||R.duelo||c.offsetParent===null||c.hidden){if(el)el.hidden=true;var b0=pai.querySelector(":scope>.sf-encerra");if(b0)b0.hidden=true;return}
   if(!el){el=document.createElement("div");el.className="sf-mat";el.innerHTML='<i><b></b></i><em></em>';pai.appendChild(el)}
   var cr=c.getBoundingClientRect(),pr=pai.getBoundingClientRect(),w=Math.min(cr.width,cr.height*2.075),dir=cr.left+(cr.width+w)/2;

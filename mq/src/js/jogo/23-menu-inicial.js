@@ -7,7 +7,7 @@ function pintaSemFim(){var n=$("ini-survival");if(n)n.classList.toggle("trava",!
 function pintaInicio(){pintaSemFim();
   $("ini-n").textContent=nIni;$("ini-linha2").hidden=nIni<2;$("ini-rot1").textContent=nIni<2?"Nome":"Nome 1";$("ini-nome1").placeholder=nIni<2?"Você":"Jogador 1";$("ini-menos").disabled=nIni<=1;$("ini-mais").disabled=nIni>=2;
   $("ini-som-v").textContent=mudo?"desligado":"ligado";
-  $("ini-fx-v").textContent=fxOff?"desligados":"ligados";
+  $("ini-fx-v").textContent=FX_NOMES[fxNv];
 }
 function pintaPerfilInicio(){var d=lerSave(),l1=document.getElementById("nt-l1"),l2=document.getElementById("nt-l2");if(!l1)return;l1.textContent=classicoOk()?"Encare a noite na KAT4 House":"Faça "+MIN_NOITADA+" pontos no Clássico para desbloquear";l2.textContent="";return;
   if(!d.st.noitadas){l1.textContent="2 mesas e 3 duelos";l2.textContent="até o Black Cat";return}
@@ -31,7 +31,7 @@ $("ini-menos").addEventListener("click",function(){if(nIni>1)nIni--;pintaInicio(
 $("ini-mais").addEventListener("click",function(){if(nIni<2)nIni++;pintaInicio()});
 $("ini-som").addEventListener("click",function(){alternaSom()});
 $("ini-fx").addEventListener("click",function(){
-  fxOff=!fxOff;try{localStorage.setItem("general5-fx",fxOff?"0":"1")}catch(e){}
+  fxNv=(fxNv+1)%4;fxOff=fxNv===0;try{localStorage.setItem("general5-fx",["0","L","1","I"][fxNv])}catch(e){}
   pintaInicio();if(S)desenha();
   if(!fxOff){var o=centro(this);particulas(o.x,o.y,30,OURO);tremer(1)}
 });

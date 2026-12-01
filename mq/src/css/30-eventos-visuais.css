@@ -1,0 +1,50 @@
+/* ---------- eventos visuais (19-eventos-visuais.js) ---------- */
+.fx-anim{position:fixed;z-index:48;pointer-events:none;transform:translate(-50%,-50%) scale(var(--esc,1));background-repeat:no-repeat;--f:0;--r:0;
+  background-size:calc(var(--c)*100%) calc(var(--l)*100%);background-position:calc(var(--f)*100%/(var(--c) - 1)) calc(var(--r)*100%/max(1,var(--l) - 1))}
+.fx-anim.sai{transition:opacity .35s,transform .35s;opacity:0}
+.fx-estouro{--c:8;--l:4;width:96px;height:96px;background-image:url(assets/semfim/fx/estouros.png?00000000)}
+.fx-anel{--c:8;--l:1;width:128px;height:128px;background-image:url(assets/semfim/fx/anel.png?00000000);background-position:calc(var(--f)*100%/7) 0}
+.fx-medalha{--c:6;--l:3;width:96px;height:96px;background-image:url(assets/semfim/fx/medalhas.png?00000000)}
+.fx-med{display:inline-block;width:1.5em;height:1.5em;vertical-align:-.45em;margin:0 .25em 0 -.2em;background:url(assets/semfim/fx/medalhas.png?00000000) 80% calc(var(--r)*50%)/600% 300% no-repeat}
+.sf-medalha:has(.fx-med){background:none;border:0;padding:0;color:inherit}
+.sf-medalha.m0:has(.fx-med){color:#a8602a}.sf-medalha.m1:has(.fx-med){color:#6c6c7a}.sf-medalha.m2:has(.fx-med){color:#b8860b}
+
+/* pontuação em etapas: [DADOS] × [MULT] → total */
+.fx-etapas{position:fixed;z-index:47;pointer-events:none;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:28px}
+.fx-etapas .fe-lin{display:flex;align-items:center;gap:2px;transition:opacity .25s,transform .25s}
+.fx-etapas .fe-pl{position:relative;width:118px;height:70px;display:flex;align-items:center;justify-content:center;background:url(assets/semfim/fx/placa_pts.png?00000000) center/contain no-repeat}
+.fx-etapas .fe-pl.mult{background-image:url(assets/semfim/fx/placa_mult.png?00000000)}
+.fx-etapas .fe-pl small{position:absolute;left:0;right:0;bottom:-15px;text-align:center;font-size:11px;letter-spacing:1px;color:#ffd75a;text-shadow:1px 1px 0 #000,-1px 0 0 #000,0 -1px 0 #000;white-space:nowrap}
+.fx-etapas .fe-pl b{font-weight:400;font-size:26px;margin-top:2px}
+.fx-etapas .fe-x{width:26px;height:26px;background:url(assets/semfim/fx/placa_x.png?00000000) center/contain no-repeat}
+.fx-etapas .fe-x,.fx-etapas .fe-pl.mult{opacity:0;transform:scale(.4);transition:opacity .15s,transform .2s cubic-bezier(.3,1.6,.6,1)}
+.fx-etapas .fe-pl.pts{opacity:0;transform:scale(.4);transition:opacity .15s,transform .2s cubic-bezier(.3,1.6,.6,1)}
+.fx-etapas.e1 .fe-pl.pts,.fx-etapas.e2 .fe-x,.fx-etapas.e2 .fe-pl.mult{opacity:1;transform:none}
+.fx-etapas .fe-ex{min-height:0;display:flex;gap:8px;font-size:13px;letter-spacing:1px;color:#ffb347;text-shadow:2px 2px 0 #000;margin-top:14px}
+.fx-etapas .fe-ex .dobro{color:#ff4a3a}
+.fx-etapas .fe-ex:empty{display:none}
+.fx-etapas .fe-tot{font-size:52px;line-height:1;opacity:0;transform:scale(.3);transition:opacity .12s,transform .25s cubic-bezier(.3,1.8,.6,1)}
+.fx-etapas.e3 .fe-tot{opacity:1;transform:none}
+.fx-etapas.e3 .fe-lin{opacity:.45;transform:scale(.78)}
+.fx-etapas .bate{animation:feBate .22s ease-out}
+.fx-etapas.e3 .fe-tot.bate{animation:feBateG .35s ease-out}
+@keyframes feBate{0%{scale:1.3}100%{scale:1}}
+@keyframes feBateG{0%{scale:1.6}60%{scale:.92}100%{scale:1}}
+.fx-etapas.sai{transition:opacity .3s,translate .3s;opacity:0;translate:0 -24px}
+
+/* faixas de entrada dos encontros */
+.fx-enc{position:fixed;z-index:63;pointer-events:none;left:50%;top:22%;width:min(88vw,420px);aspect-ratio:480/90;background:center/contain no-repeat;transform:translate(-50%,-50%);animation:fxEnc 1.5s ease-out forwards}
+.fx-enc-duelo{background-image:url(assets/semfim/fx/enc_duelo.png?00000000)}
+.fx-enc-chefe{background-image:url(assets/semfim/fx/enc_chefe.png?00000000)}
+.fx-enc-slot{background-image:url(assets/semfim/fx/enc_slot.png?00000000)}
+.fx-enc-evento{background-image:url(assets/semfim/fx/enc_evento.png?00000000)}
+.fx-enc-balcao{background-image:url(assets/semfim/fx/enc_balcao.png?00000000)}
+.fx-enc-treino{background-image:url(assets/semfim/fx/enc_treino.png?00000000)}
+.fx-enc-blackcat{background-image:url(assets/semfim/fx/enc_blackcat.png?00000000)}
+@keyframes fxEnc{0%{transform:translate(-50%,-50%) scale(.2);opacity:0}12%{transform:translate(-50%,-50%) scale(1.12);opacity:1}20%{transform:translate(-50%,-50%) scale(1)}80%{transform:translate(-50%,-50%) scale(1);opacity:1}100%{transform:translate(-50%,-90%) scale(.9);opacity:0}}
+
+/* aura de poder atrás do copo */
+#fx-aura{position:fixed;z-index:0;pointer-events:none;transform:translate(-50%,-50%);background:url(assets/semfim/fx/aura.png?00000000) 0 calc(var(--r,0)*100%/3)/600% 400% no-repeat;opacity:.9;animation:fxAura .75s steps(6) infinite}
+#fx-aura[hidden]{display:none}
+@keyframes fxAura{from{background-position-x:0%}to{background-position-x:120%}}
+#copo{position:relative;z-index:2}

@@ -2,8 +2,13 @@
 
 /* ---------- efeitos de tela ---------- */
 // Tudo aqui é enfeite: nenhum efeito muda regra ou pontuação. fxOk() desliga tudo (menu "Efeitos" ou "reduzir movimento").
-var fxOff=false;
-function fxOk(){return !fxOff&&!semMovimento()}
+var fxOff=false,fxNv=2;   // intensidade: 0 desligados, 1 leves, 2 normais, 3 intensos (menu "Efeitos")
+var FX_NOMES=["desligados","leves","normais","intensos"];
+function fxN(){return semMovimento()?Math.min(fxNv,1):fxNv}   // "reduzir movimento" do aparelho: no máximo leve, sem tremor nem clarão
+function fxOk(){return !fxOff&&fxNv>0}
+function fxK(){return ([0,.35,1,1.6][fxN()]||1)*(typeof fxPoder==="function"?fxPoder():1)}   // quantidade de partículas: intensidade × poder acumulado
+function FX_MAX(){return [0,150,600,900][fxN()]||600}   // limite de partículas simultâneas
+var FX_FICHAS="assets/semfim/fx/fichas.png?00000000";
 var OURO=["#e3b341","#f6d77a","#fff6dc","#a87a1f"],VERM=["#d63a2a","#8f1b14","#ff8a7a"],OSSO=["#f3e8cf","#cbb994"];
 var FX={p:[],raf:0,ult:0,fogo:0};
 function fxPasso(now){
@@ -14,21 +19,22 @@ function fxPasso(now){
     if(p.t<0){vivos.push(p);continue}
     if(p.tx!=null){var u=p.t/p.vida,e2=u*u,sn=Math.sin(Math.PI*u);p.x=p.x0+(p.tx-p.x0)*e2+p.ox*sn;p.y=p.y0+(p.ty-p.y0)*e2+p.oy*sn}   // moeda voando até o total
     else{p.vy+=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt}
-    g.fillStyle=p.cor;g.fillRect(Math.round(p.x/4)*4,Math.round(p.y/4)*4,p.s,p.s);   // preso numa grade de 4 px, para combinar com a pixel art
+    if(p.img){if(p.img.complete&&p.img.naturalWidth)g.drawImage(p.img,((p.fr+Math.floor(p.t*14))%6)*32,p.row*32,32,32,Math.round(p.x),Math.round(p.y),p.s,p.s)}   // ficha de pôquer girando
+    else{g.fillStyle=p.cor;g.fillRect(Math.round(p.x/4)*4,Math.round(p.y/4)*4,p.s,p.s)}   // preso numa grade de 4 px, para combinar com a pixel art
     vivos.push(p);
   }
   FX.p=vivos;FX.raf=vivos.length?requestAnimationFrame(fxPasso):0;
 }
 // n quadradinhos saindo de (x,y). o: v = velocidade, g = gravidade, vida = segundos, cone/abre = direção e abertura, lx = espalha na largura
 function particulas(x,y,n,cores,o){
-  if(!fxOk())return;o=o||{};
+  if(!fxOk())return;o=o||{};n=Math.round(n*fxK());if(n<1)return;
   var c=$("fx"),i,a,v;
   if(c.width!==innerWidth||c.height!==innerHeight){c.width=innerWidth;c.height=innerHeight}
   for(i=0;i<n;i++){
     a=o.cone!=null?o.cone+(Math.random()-.5)*(o.abre||1):Math.random()*Math.PI*2;v=(o.v||240)*(.4+Math.random()*.8);
     FX.p.push({x:x+(o.lx?(Math.random()-.5)*o.lx:0),y:y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,g:o.g==null?700:o.g,t:0,vida:(o.vida||.7)*(.6+Math.random()*.6),s:Math.random()<.3?8:4,cor:cores[Math.floor(Math.random()*cores.length)]});
   }
-  if(FX.p.length>600)FX.p.splice(0,FX.p.length-600);
+  if(FX.p.length>FX_MAX())FX.p.splice(0,FX.p.length-FX_MAX());
   if(!FX.raf){FX.ult=performance.now();FX.raf=requestAnimationFrame(fxPasso)}
 }
 // moedas saem da casa anotada e voam até o total, que dá um pulo quando elas chegam
@@ -44,10 +50,10 @@ function soco(){if(!fxOk())return;var c=document.querySelector(".cartela");c.cla
 function chuva(cores,n){particulas(innerWidth/2,-8,n||90,cores,{cone:Math.PI/2,abre:1.2,v:280,g:500,vida:1.8,lx:innerWidth})}
 function centro(el){var r=el.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}}
 function tremer(n,el){   // 1 = toque leve, 2 = médio, 3 = forte; el = o que treme (padrão: a tela do jogo)
-  if(!fxOk())return;
+  if(!fxOk()||semMovimento())return;if(fxN()===1){if(n<3)return;n=1}else if(fxN()===3&&fxPoder()>1.4)n=Math.min(3,n+1);   // leve: só os tremores fortes, e fracos
   var p=el||document.querySelector(".pagina");p.classList.remove("tr1","tr2","tr3");void p.offsetWidth;p.classList.add("tr"+n);
 }
-function clarao(cor){if(!fxOk())return;var f=$("flash");f.style.background=cor;f.classList.remove("on");void f.offsetWidth;f.classList.add("on")}
+function clarao(cor){if(!fxOk()||fxN()<2)return;var f=$("flash");f.style.background=cor;f.classList.remove("on");void f.offsetWidth;f.classList.add("on")}
 function pop(x,y,txt,cls){   // número ou palavra que salta e sobe. cls: g = grande, r = vermelho, f = fogo
   if(!fxOk())return;
   var e=document.createElement("div");e.className="pop"+(cls?" "+cls:"");e.setAttribute("aria-hidden","true");e.textContent=txt;
@@ -108,7 +114,8 @@ function efeitoAnotar(cat,p,boca,o,emb,antes){
     if(n1>0&&n1>n0)setTimeout(function(){faixa(n1===2?"MÁQUINA DE OURO!":"MÁQUINA DE PRATA!","",n1===2?"o":"");clarao(n1===2?"#f1c84b":"#c9d1db")},antes<R.alvo?(forte>1?1900:1450):(forte>1?750:300));}
 }
 function festa(){var f=$("festa");f.hidden=true;void f.offsetWidth;f.hidden=false;setTimeout(function(){f.hidden=true},1900)}   // "GENERAL!" em neon
-function metaBatida(){if(!R)return;somGeneral();faixa("META BATIDA!","","o");clarao("#e3b341");chuva(OURO,110);tremer(2)}
+function metaBatida(){if(!R)return;if(typeof FXP!=="undefined"&&FXP){setTimeout(metaBatida,700);return}   // espera a contagem em etapas sair da frente
+  somGeneral();faixa("META BATIDA!","","o");clarao("#e3b341");chuva(OURO,110);tremer(2)}
 // destaque quando a rolagem já mostra uma jogada forte na mesa
 function efeitoRolagem(){
   if(!fxOk())return;

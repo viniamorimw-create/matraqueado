@@ -3,7 +3,7 @@
 /*[anim]*/ Object.keys(PATAS_ARTE).forEach(function(k){PATAS_IMG[k]=PATAS_ARTE[k].map(function(a){var im=new Image();im.src=a.src;return im})});
 /*[arte]*/ try{document.documentElement.style.setProperty("--dados","url("+DADOS_ARTE.faces+")")}catch(e){}
 /*[arte]*/ window.DADOS_ARTE=DADOS_ARTE;   // o duelo usa as faces na previsão da coruja
-/*[som]*/ try{mudo=localStorage.getItem("general5-mudo")==="1"}catch(e){}/*[efeitos]*/ try{fxOff=localStorage.getItem("general5-fx")==="0"}catch(e){}
+/*[som]*/ try{mudo=localStorage.getItem("general5-mudo")==="1"}catch(e){}/*[efeitos]*/ try{var fxs=localStorage.getItem("general5-fx");fxNv=fxs==="0"?0:fxs==="L"?1:fxs==="I"?3:2;fxOff=fxNv===0}catch(e){}
 /*[mesa]*/ window.addEventListener("resize",function(){if(R&&S&&!$("tabela").hidden)desenhaTabela()});
 /*[mesa]*/ document.addEventListener("click",function(e){var pl=$("placar");if(pl.classList.contains("on")&&!e.target.closest("#placar")&&S&&!S.fim)pl.classList.remove("on")},true);
 
