@@ -278,3 +278,9 @@ body.surv.classico #placas .placa>span::before{left:-50px!important}
 #ini-titulo #tt-novo{min-height:58px!important;font-size:30px!important;color:#fff2d6!important;border-width:12px!important;border-image:url(assets/home/bt_noitada.png?00000000) 16 fill / 12px stretch!important}
 #ini-titulo #tt-novo::after{display:none!important}
 html body #inicio #ini-titulo #tt-novo{font-size:28px!important}html body #inicio #ini-titulo #tt-opc,html body #inicio #ini-titulo #tt-sair{font-size:20px!important}
+/* botão Noitada: arte nova (garrafas e dados na própria placa); travado = correntes, sem texto */
+html body #inicio #ini-survival#ini-survival{background:url(assets/home/bt_noitada_livre.png?00000000) center/100% 100% no-repeat!important;border:0!important;border-image:none!important;box-shadow:none!important;aspect-ratio:740/128;height:auto!important;min-height:0!important;padding:0!important;filter:drop-shadow(0 3px 2px rgba(0,0,0,.45))!important;image-rendering:pixelated}
+html body #inicio #ini-survival#ini-survival .ini-ico{display:none!important}
+html body #inicio #ini-survival#ini-survival.trava{background-image:url(assets/home/bt_noitada_trava.png?00000000)!important;filter:drop-shadow(0 3px 2px rgba(0,0,0,.45))!important}
+html body #inicio #ini-survival#ini-survival.trava .ini-txt{display:none!important}
+html body #inicio #ini-survival#ini-survival::before,html body #inicio #ini-survival#ini-survival::after,html body #inicio #ini-survival#ini-survival>:not(.ini-txt){display:none!important;content:none!important}
