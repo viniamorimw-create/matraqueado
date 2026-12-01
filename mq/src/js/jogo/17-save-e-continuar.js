@@ -6,11 +6,12 @@ var TOP5_K="matraq-top5-v1";
 function lerTop5(){var l=null;try{l=JSON.parse(localStorage.getItem(TOP5_K))}catch(e){}
   if(!Array.isArray(l)){l=[];var r=lerRecorde();if(r>0)l.push({p:r,d:""})}return l.slice(0,5)}
 function entraTop5(p){   // devolve a posição (1-5) ou 0
-  if(!(p>0))return 0;var l=lerTop5(),d=new Date(),dt=("0"+d.getDate()).slice(-2)+"/"+("0"+(d.getMonth()+1)).slice(-2),it={p:p,d:dt,n:1};
+  if(!(p>0))return 0;var l=lerTop5(),d=new Date(),dt=("0"+d.getDate()).slice(-2)+"/"+("0"+(d.getMonth()+1)).slice(-2),it={p:p,d:dt,n:1,k:sigla()};
   l.forEach(function(x){delete x.n});l.push(it);l.sort(function(a,b){return b.p-a.p});l=l.slice(0,5);var pos=l.indexOf(it)+1;
   try{localStorage.setItem(TOP5_K,JSON.stringify(l))}catch(e){}pintaTop5();return pos}
+function sigla(){var n=(lerNomes()[0]||"").normalize("NFD").replace(/[^A-Za-z]/g,"").toUpperCase();return (n+"---").slice(0,3)}   // 3 primeiras letras do nome do slot
 function pintaTop5(){var el=document.getElementById("ini-top5");if(!el)return;var l=lerTop5(),h="";
-  for(var i=0;i<5;i++)h+='<li'+(l[i]&&l[i].n?' class="novo"':'')+'>'+(l[i]?l[i].p:'')+'</li>';el.innerHTML=h}
+  for(var i=0;i<5;i++)h+='<li'+(l[i]&&l[i].n?' class="novo"':'')+'>'+(l[i]?'<b>'+(l[i].k||sigla())+'</b> '+l[i].p:'')+'</li>';el.innerHTML=h}
 var RECORDE_K="matraq-recorde-v1",BONUS_BC=100;
 function recorde(){try{return parseInt(localStorage.getItem(RECORDE_K),10)||0}catch(e){return 0}}
 function melhor(){try{return parseInt(localStorage.getItem("matraq-melhor-v7"),10)||0}catch(e){return 0}}

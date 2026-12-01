@@ -324,3 +324,5 @@ html body #inicio:not(.cfg):not(.so-menu) .col{padding-top:calc(.17 * min(100vw,
 #inicio.cfg #ini-top5,#inicio.so-menu #ini-top5{display:none}
 #placar .pl-top{font-size:18px;margin-top:4px;color:#5a2a10}
 #placar .pl-top b{color:#8a1420}
+#ini-top5{width:calc(var(--W)*.135);font-size:calc(var(--W)*.026)}
+#ini-top5 li b{font-weight:400;opacity:.8;margin-right:.15em}
