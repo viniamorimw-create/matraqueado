@@ -1402,6 +1402,15 @@ html body #inicio:not(.cfg):not(.so-menu) .col{padding-top:calc(.17 * min(100vw,
 @keyframes pulso2{0%{transform:scale(1)}30%{transform:scale(1.02)}60%{transform:scale(.995)}100%{transform:scale(1)}}
 @keyframes pulso3{0%{transform:scale(1)}20%{transform:scale(1.035)}45%{transform:scale(.99)}70%{transform:scale(1.012)}100%{transform:scale(1)}}
 @keyframes faixaL{0%{transform:scaleY(0)}4%{transform:scaleY(1.2)}7%{transform:scaleY(1)}93%{transform:scaleY(1);opacity:1}100%{transform:scaleY(0);opacity:0}}
+/* TOP 5 escrito a giz no quadro-negro da arte do menu (fundo_icone.png, 820 px: linhas 1-5 entre y 137 e 230) */
+#ini-top5{--W:min(100vw,520px);position:absolute;z-index:1;pointer-events:none;margin:0;padding:0;list-style:none;
+  left:calc(50% - var(--W)/2 + var(--W)*.838);top:calc(var(--W)*.155);width:calc(var(--W)*.11);
+  font-family:"JerseyG","Pixelify Sans",monospace;font-size:calc(var(--W)*.03);line-height:calc(var(--W)*.0285);color:rgba(245,240,225,.88);text-shadow:0 0 2px rgba(255,255,255,.35);text-align:left}
+#ini-top5 li{height:calc(var(--W)*.0285);white-space:nowrap}
+#ini-top5 li.novo{color:#ffe27a}
+#inicio.cfg #ini-top5,#inicio.so-menu #ini-top5{display:none}
+#placar .pl-top{font-size:18px;margin-top:4px;color:#5a2a10}
+#placar .pl-top b{color:#8a1420}
 </style>
 <script>
 /* abertura em HQ (cutscene.html num quadro por cima do jogo) */
@@ -1475,6 +1484,7 @@ html body #inicio:not(.cfg):not(.so-menu) .col{padding-top:calc(.17 * min(100vw,
 <div id="flash" aria-hidden="true"></div>
 
 <div class="inicio" id="inicio" hidden>
+  <ol id="ini-top5" aria-label="TOP 5 do Clássico"></ol>
   <div class="col">
     <div class="capa px"><canvas class="banner" width="841" height="250" role="img" aria-label="KAT4 House"></canvas><div class="tit">MATRAQUEADO</div></div>
     <div id="ini-logo" role="img" aria-label="KAT4 House — Matraqueado"></div>
@@ -1795,7 +1805,7 @@ function anotar(id){
   if(R?S.rod>=R.k:S.scores.every(completo)){
     S.fim=true;S.vez=0;
     var max=Math.max.apply(null,S.scores.map(total));
-    var jaOk=classicoOk();
+    var jaOk=classicoOk();if(!R&&S.jogadores===1)S.top5=entraTop5(max);
     if(!R&&max>lerRecorde())gravarRecorde(max);
     vendo=S.scores.map(total).indexOf(max);
     if(!R)setTimeout(somFim,700);
@@ -2423,6 +2433,8 @@ function mostraPlacar(){
     '<div class="pl-nome">'+esc(nomeJog(0))+'</div>'+
     '<div class="pl-pts">'+pts+'<small>pts</small></div>'+
     (novo?'<div class="pl-rec novo">NOVO RECORDE!</div>':'<div class="pl-rec">Recorde: '+rec+'</div>')+
+    (S.top5&&!novo?'<div class="pl-top">Entrou no TOP 5: <b>'+["","primeiro","segundo","terceiro","quarto","quinto"][S.top5]+' lugar</b></div>':'')+(function(){   // melhor jogada da cartela
+      var b=null;CATS.forEach(function(c){var v=S.scores[0][c.id];if(v>0&&(!b||v>b.v))b={n:c.nome,v:v}});return b?'<div class="pl-top">Melhor jogada: <b>'+b.n+' '+b.v+'</b></div>':''})()+
     '<div class="pl-data">'+dt+'</div>'+
     '<div class="pl-bts"><button type="button" class="pl-nova">Jogar de novo</button></div><div class="pl-logo"></div>';
   el.classList.add("on");
@@ -3188,6 +3200,16 @@ function hudNoite(){
 
 function lerRecorde(){try{return parseInt(localStorage.getItem("general5-recorde-v4"),10)||0}catch(e){return 0}}
 function gravarRecorde(v){try{localStorage.setItem("general5-recorde-v4",String(v))}catch(e){}}
+/* TOP 5 do Clássico (quadro-negro do menu): [{p:pontos,d:"dd/mm"}] */
+var TOP5_K="matraq-top5-v1";
+function lerTop5(){var l=null;try{l=JSON.parse(localStorage.getItem(TOP5_K))}catch(e){}
+  if(!Array.isArray(l)){l=[];var r=lerRecorde();if(r>0)l.push({p:r,d:""})}return l.slice(0,5)}
+function entraTop5(p){   // devolve a posição (1-5) ou 0
+  if(!(p>0))return 0;var l=lerTop5(),d=new Date(),dt=("0"+d.getDate()).slice(-2)+"/"+("0"+(d.getMonth()+1)).slice(-2),it={p:p,d:dt,n:1};
+  l.forEach(function(x){delete x.n});l.push(it);l.sort(function(a,b){return b.p-a.p});l=l.slice(0,5);var pos=l.indexOf(it)+1;
+  try{localStorage.setItem(TOP5_K,JSON.stringify(l))}catch(e){}pintaTop5();return pos}
+function pintaTop5(){var el=document.getElementById("ini-top5");if(!el)return;var l=lerTop5(),h="";
+  for(var i=0;i<5;i++)h+='<li'+(l[i]&&l[i].n?' class="novo"':'')+'>'+(l[i]?l[i].p:'')+'</li>';el.innerHTML=h}
 var RECORDE_K="matraq-recorde-v1",BONUS_BC=100;
 function recorde(){try{return parseInt(localStorage.getItem(RECORDE_K),10)||0}catch(e){return 0}}
 function melhor(){try{return parseInt(localStorage.getItem("matraq-melhor-v7"),10)||0}catch(e){return 0}}
@@ -3662,7 +3684,7 @@ function pintaPerfilInicio(){var d=lerSave(),l1=document.getElementById("nt-l1")
   if(!d.st.noitadas){l1.textContent="2 mesas e 3 duelos";l2.textContent="até o Black Cat";return}
   var rc=recorde();l1.textContent=(d.nome||"Jogador")+" • "+d.fichas+" Fichas";
   l2.textContent=""}
-function abrirInicio(cont,soMenu){pintaPerfilInicio();if(!soMenu){document.body.classList.remove("sf");pintaPano("")}   // soMenu: só Som, Efeitos, Regras e Voltar ao jogo (botão Menu); sem ele, a tela inicial completa (botão Sair)
+function abrirInicio(cont,soMenu){pintaPerfilInicio();pintaTop5();if(!soMenu){document.body.classList.remove("sf");pintaPano("")}   // soMenu: só Som, Efeitos, Regras e Voltar ao jogo (botão Menu); sem ele, a tela inicial completa (botão Sair)
   nIni=1;$("inicio").classList.toggle("so-menu",!!soMenu);$("inicio").classList.remove("cfg");$("ini-voltar").textContent=soMenu?"VOLTAR AO JOGO":"VOLTAR";
   var nm=(S&&S.nomes&&S.nomes.length)?S.nomes:lerNomes();
   $("ini-nome1").value=nm[0]||"";$("ini-nome2").value=nm[1]||"";podeFechar=!!cont;pintaInicio();pintaCont();
@@ -3725,6 +3747,7 @@ function encaixaMenu(){
   var mo=new MutationObserver(f);mo.observe($("inicio"),{attributes:true,attributeFilter:["hidden","class"]});
   var ct=$("ini-cont");if(ct)mo.observe(ct,{attributes:true,attributeFilter:["hidden"]});
   f();})();
+pintaTop5();
 
 
 /* painel genérico (avisos, escolhas) */
@@ -5339,7 +5362,7 @@ $("btn-rolar").addEventListener("click",rolar);
 (function(){
   var SK="matraq-slots-v1",OK="mq-slot-ok";
   var CH=["matraq-save-v1","matraq-perso-v1","matraq-perso-ult","matraq-treino-v1","matraq-melhor-v7","matraq-recorde-v1",
-          "general5-run-v2","general5-classico-v1","general5-recorde-v4","general5-nomes","general5-ultimo","matraq-tuto-noite-v1","matraq-semfim-v1","matraq-classico-ok"];
+          "general5-run-v2","general5-classico-v1","general5-recorde-v4","general5-nomes","general5-ultimo","matraq-tuto-noite-v1","matraq-semfim-v1","matraq-classico-ok","matraq-top5-v1"];
   var PER=["capivara","tamandua","arara","lobo","onca"];
   function $(i){return document.getElementById(i)}
   function lj(t){try{return JSON.parse(t)}catch(e){return null}}
