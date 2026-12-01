@@ -4,13 +4,8 @@
 function espera(ms){return new Promise(function(r){setTimeout(r,ms)})}
 function rapido(){return document.body.classList.contains("sf")}   // Noitada sem fim: dados e rival mais rápidos
 function sorteia(){return 1+Math.floor(Math.random()*6)}
-function sorteiaEu(){   // carta de dados viciados (uma rodada): 9 em 10 saem do grupo da carta (ouro: sempre)
-  var c=J.carta,g=c==="par"?[2,4,6]:c==="alto"?[4,5,6]:c==="ouro"?[5,6]:null;
-  if(!g)return sorteia();
-  if(Math.random()<(c==="ouro"?1:0.9))return g[Math.floor(Math.random()*g.length)];
-  var fora=[1,2,3,4,5,6].filter(function(x){return g.indexOf(x)<0});
-  return fora[Math.floor(Math.random()*fora.length)];
-}
+function sorteiaEu(){return sorteia()}   // lei do Matraqueado: dados sempre justos
+
 async function rolar(){
   var f=ficha;
   if(J.vez!=="eu"||ocupado||J.lances>=maxL()||J.fim)return;

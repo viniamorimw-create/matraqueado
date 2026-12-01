@@ -31,13 +31,10 @@ var PRECO={
   x2_quadra:[7.6,13,17.1,20.3,22.7,24.5,25.8,26.8,27.6,28.2],
   nb3:[2,3.9,5.7,7.6,9.4,11.1,12.6,13.9,14.8,15.5],
   i_extra:[4.1,4.5,4.7,4.8,5,5,5.1,5.2,5.3,5.4],
-  i_par:[10.9,10.6,10.3,10,9.8,9.5,9.3,9.2,9,9],
-  i_alto:[11.4,11.1,10.8,10.5,10.2,9.9,9.7,9.5,9.3,9.3],
   i_vira:[7.9,10.3,11.6,12.6,13.5,14.4,15.4,16.4,17.5,18.2],
   i_aj1:[9.3,12.1,13.7,15,16.3,17.6,18.9,20.1,21.3,22.3],
   i_ajx:[14,16.9,18.8,20.4,22,23.4,24.7,25.9,27.1,28.2],
   i_clone:[13.5,16.6,18.6,20.2,21.7,23.1,24.3,25.5,26.7,27.8],
-  i_ouro:[27.1,27.2,27.3,27.3,27.3,27.3,27.3,27.3,27.3,27.5]
 };
 // t: rel = relíquia (vale até o fim da run) · item = carta de uso único (cabem MAX_ITENS) · pts = pontos na próxima fase
 var BONUS=[
@@ -68,13 +65,10 @@ var BONUS=[
   {id:"x2_quadra",t:"rel",r:"l",nome:"Quadrada ×2",desc:"A Quadrada vale o dobro.",x2:"quadra"},
   {id:"nb3",t:"rel",r:"l",nome:"Na boquinha III",desc:"Full, Seguida, Quadrada e General de boca valem +60%.",nb:.60},
   {id:"i_extra",t:"item",r:"c",nome:"Lance extra",curto:"+1",desc:"Uso único: ganha mais 1 lance na rodada atual."},
-  {id:"i_par",t:"item",r:"i",nome:"Dados pares",curto:"Par",desc:"Carta de uso único: use antes de rolar. Nesta rodada, 9 em cada 10 dados saem pares (2, 4 ou 6).",carta:"par"},
-  {id:"i_alto",t:"item",r:"i",nome:"Dados altos",curto:"Alto",desc:"Carta de uso único: use antes de rolar. Nesta rodada, 9 em cada 10 dados saem altos (4, 5 ou 6).",carta:"alto"},
   {id:"i_vira",t:"item",r:"r",nome:"Virar dado",curto:"Vira",desc:"Uso único: vira um dado para a face oposta (7 menos o valor)."},
   {id:"i_aj1",t:"item",r:"l",nome:"Ajuste ±1",curto:"±1",desc:"Uso único: soma ou tira 1 do valor de um dado (um 3 vira 2 ou 4). Não é virar o dado."},
   {id:"i_ajx",t:"item",r:"l",nome:"Ajuste livre",curto:"Livre",desc:"Uso único: muda um dado para qualquer face."},
   {id:"i_clone",t:"item",r:"l",nome:"Clone",curto:"Clone",desc:"Uso único: um dado vira cópia da face de outro dado."},
-  {id:"i_ouro",t:"item",r:"l",nome:"Dados de ouro",curto:"Ouro",desc:"Carta de uso único: use antes de rolar. Nesta rodada os dados só saem 5 ou 6.",carta:"ouro"},
   {id:"m1",t:"mult",r:"c",v:1,nome:"+1 Mult",desc:"Seus pontos valem mais: +1 no multiplicador."},
   {id:"m2",t:"mult",r:"i",v:2,nome:"+2 Mult",desc:"+2 no multiplicador."},
   {id:"m3",t:"mult",r:"r",v:3,nome:"+3 Mult",desc:"+3 no multiplicador."},

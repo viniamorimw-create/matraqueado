@@ -10,7 +10,7 @@ function lerRun(){try{var d=JSON.parse(localStorage.getItem("general5-run-v2"));
 function limpaRun(){try{localStorage.removeItem("general5-run-v2")}catch(e){}}
 function retomarRun(){
   var d=lerRun();if(!d)return;
-  cancelaCena();R=d.R;S=d.S;sfAplicaTudo();recalcMods();modoItem=-1;vendo=0;fecharInicio();desenha();marca("s");
+  cancelaCena();R=d.R;S=d.S;R.itens=(R.itens||[]).filter(function(id){return bonusPor(id)});if(S)S.carta=null;sfAplicaTudo();recalcMods();modoItem=-1;vendo=0;fecharInicio();desenha();marca("s");
   if(R.semfim&&sfRetoma())return;
   if(R.estado==="slot"&&R.slot)abrirSlot(true);
   else if(R.estado==="entre")comecaFase(true);

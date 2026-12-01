@@ -2,15 +2,8 @@
 
 
 /* ---------- ações ---------- */
-function sorteia(){   // carta de dados viciados (uma rodada): 9 em 10 saem do grupo da carta (ouro: sempre)
-  var c=S&&S.carta,g=c==="par"?[2,4,6]:c==="alto"?[4,5,6]:c==="ouro"?[5,6]:null;
-  if(g){
-    if(Math.random()<(c==="ouro"?1:0.9))return g[Math.floor(Math.random()*g.length)];
-    var fora=[1,2,3,4,5,6].filter(function(x){return g.indexOf(x)<0});
-    return fora[Math.floor(Math.random()*fora.length)];
-  }
-  return 1+Math.floor(Math.random()*6);
-}
+function sorteia(){return 1+Math.floor(Math.random()*6)}   // lei do Matraqueado: cada face sempre tem 1 chance em 6
+
 function rolar(){
   if(S.fim){abrirInicio(true);return}
   if(rolando||S.jogadas>=maxJog())return;

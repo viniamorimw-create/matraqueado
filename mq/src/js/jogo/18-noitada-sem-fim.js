@@ -35,7 +35,7 @@ function sfRival(chefe){
   else{var look=g>8&&Math.random()<.4?2:0,nm=SF_NOMES[look];b={look:look,nome:nm[Math.floor(Math.random()*nm.length)],pod:look===2?"Mão leve":""}}
   return {look:b.look,nome:b.nome,curto:b.curto,pod:b.pod,rod:10,
     l0:Math.max(45,(chefe?62:75)-2*g),pensa:chefe||g>5?1:0,erro:chefe?0:Math.max(0,.7-.06*g),
-    forca:Math.round((esc*(chefe?1.05:.9)*SF_RIVAL-1)*100)/100,escL:esc};
+    forca:Math.max(0,Math.round((esc*(chefe?1.05:.9)*SF_RIVAL-1)*100)/100),escL:esc};
 }
 
 /* portas: depois de cada sala */
