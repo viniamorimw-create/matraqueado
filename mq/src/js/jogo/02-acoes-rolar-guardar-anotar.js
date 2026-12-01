@@ -57,7 +57,7 @@ function anotar(id){
   if(R?S.rod>=R.k:S.scores.every(completo)){
     S.fim=true;S.vez=0;
     var max=Math.max.apply(null,S.scores.map(total));
-    var jaOk=classicoOk();
+    var jaOk=classicoOk();if(!R&&S.jogadores===1)S.top5=entraTop5(max);
     if(!R&&max>lerRecorde())gravarRecorde(max);
     vendo=S.scores.map(total).indexOf(max);
     if(!R)setTimeout(somFim,700);

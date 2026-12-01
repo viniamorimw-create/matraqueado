@@ -107,6 +107,8 @@ function mostraPlacar(){
     '<div class="pl-nome">'+esc(nomeJog(0))+'</div>'+
     '<div class="pl-pts">'+pts+'<small>pts</small></div>'+
     (novo?'<div class="pl-rec novo">NOVO RECORDE!</div>':'<div class="pl-rec">Recorde: '+rec+'</div>')+
+    (S.top5&&!novo?'<div class="pl-top">Entrou no TOP 5: <b>'+["","primeiro","segundo","terceiro","quarto","quinto"][S.top5]+' lugar</b></div>':'')+(function(){   // melhor jogada da cartela
+      var b=null;CATS.forEach(function(c){var v=S.scores[0][c.id];if(v>0&&(!b||v>b.v))b={n:c.nome,v:v}});return b?'<div class="pl-top">Melhor jogada: <b>'+b.n+' '+b.v+'</b></div>':''})()+
     '<div class="pl-data">'+dt+'</div>'+
     '<div class="pl-bts"><button type="button" class="pl-nova">Jogar de novo</button></div><div class="pl-logo"></div>';
   el.classList.add("on");

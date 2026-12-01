@@ -315,3 +315,12 @@ html body #inicio:not(.cfg):not(.so-menu) .col{padding-top:calc(.17 * min(100vw,
 @keyframes pulso2{0%{transform:scale(1)}30%{transform:scale(1.02)}60%{transform:scale(.995)}100%{transform:scale(1)}}
 @keyframes pulso3{0%{transform:scale(1)}20%{transform:scale(1.035)}45%{transform:scale(.99)}70%{transform:scale(1.012)}100%{transform:scale(1)}}
 @keyframes faixaL{0%{transform:scaleY(0)}4%{transform:scaleY(1.2)}7%{transform:scaleY(1)}93%{transform:scaleY(1);opacity:1}100%{transform:scaleY(0);opacity:0}}
+/* TOP 5 escrito a giz no quadro-negro da arte do menu (fundo_icone.png, 820 px: linhas 1-5 entre y 137 e 230) */
+#ini-top5{--W:min(100vw,520px);position:absolute;z-index:1;pointer-events:none;margin:0;padding:0;list-style:none;
+  left:calc(50% - var(--W)/2 + var(--W)*.838);top:calc(var(--W)*.155);width:calc(var(--W)*.11);
+  font-family:"JerseyG","Pixelify Sans",monospace;font-size:calc(var(--W)*.03);line-height:calc(var(--W)*.0285);color:rgba(245,240,225,.88);text-shadow:0 0 2px rgba(255,255,255,.35);text-align:left}
+#ini-top5 li{height:calc(var(--W)*.0285);white-space:nowrap}
+#ini-top5 li.novo{color:#ffe27a}
+#inicio.cfg #ini-top5,#inicio.so-menu #ini-top5{display:none}
+#placar .pl-top{font-size:18px;margin-top:4px;color:#5a2a10}
+#placar .pl-top b{color:#8a1420}
