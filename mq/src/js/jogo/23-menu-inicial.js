@@ -18,7 +18,7 @@ function abrirInicio(cont,soMenu){pintaPerfilInicio();if(!soMenu){document.body.
   var nm=(S&&S.nomes&&S.nomes.length)?S.nomes:lerNomes();
   $("ini-nome1").value=nm[0]||"";$("ini-nome2").value=nm[1]||"";podeFechar=!!cont;pintaInicio();pintaCont();
   $("inicio").hidden=false;$(soMenu?"ini-voltar":"ini-comecar").focus();
-  if(faixaMenu&&!soMenu){var fm=faixaMenu;faixaMenu=null;setTimeout(function(){faixa(fm[0],fm[1],fm[2])},500)}
+  if(faixaMenu&&!soMenu){var fm=faixaMenu;faixaMenu=null;setTimeout(function(){faixa(fm[0],fm[1],fm[2],fm[3])},500)}
 }
 function fecharInicio(){$("inicio").hidden=true;$("regras").hidden=true}
 function alternaSom(){mudo=!mudo;try{localStorage.setItem("general5-mudo",mudo?"1":"0")}catch(e){}pintaInicio();if(!mudo)somFica(true)}

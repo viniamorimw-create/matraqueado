@@ -54,12 +54,13 @@ function pop(x,y,txt,cls){   // número ou palavra que salta e sobe. cls: g = gr
   e.style.left=Math.max(50,Math.min(innerWidth-50,x))+"px";e.style.top=Math.max(40,y)+"px";
   document.body.appendChild(e);setTimeout(function(){e.remove()},1000);
 }
-function faixa(txt,sub,cls){   // faixa que atravessa a tela. cls: o = ouro, m = maldição
+function faixa(txt,sub,cls,ms){   // faixa que atravessa a tela. cls: o = ouro, m = maldição · ms: fica mais tempo (desbloqueios)
   if(!fxOk())return;
   var v=document.querySelectorAll(".faixa"),i,e,s;for(i=0;i<v.length;i++)v[i].remove();
   e=document.createElement("div");e.className="faixa"+(cls?" "+cls:"");e.setAttribute("aria-hidden","true");e.textContent=txt;
   if(sub){s=document.createElement("small");s.textContent=sub;e.appendChild(s)}
-  document.body.appendChild(e);setTimeout(function(){e.remove()},1200);
+  if(ms)e.style.animation="faixaL "+ms+"ms linear 1 forwards";
+  document.body.appendChild(e);setTimeout(function(){e.remove()},(ms||1150)+50);
 }
 // o total conta até o valor novo em vez de trocar de uma vez (e a barra da meta enche junto)
 var vis={v:0,alvo:0,t:0,chave:""};

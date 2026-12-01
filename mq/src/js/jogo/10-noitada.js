@@ -118,7 +118,7 @@ function encerraRun(venceu,pts){
   limpaRun();
   if(venceu){somFim();clarao("#e3b341");chuva(OURO,160);setTimeout(function(){chuva(OURO,120)},500)}
   else{somAnota(0);clarao("#4a0c0c");tremer(3)}
-  var du=R.duelo&&R.duelo.res,D=DUELOS[R.fase],libs=venceu?liberaTudo():[];
+  var du=R.duelo&&R.duelo.res,D=DUELOS[R.fase],jaSF=semFimLiberado(),libs=venceu?liberaTudo():[];if(venceu&&!R.semfim&&!jaSF)faixaMenu=["NOITADA SEM FIM LIBERADA","a verdadeira KAT4 House","o",3600];
   abrePainel(venceu?"Noitada completa!":R.semfim?"A noite acabou":"Noitada encerrada",[
     libs.length?'<b style="color:#e3b341">Liberados: Noitada sem fim e '+libs.join(", ")+'!</b>':"",
     venceu?'<span class="pn-meta">Você venceu o <b>Black Cat</b>!</span>':
