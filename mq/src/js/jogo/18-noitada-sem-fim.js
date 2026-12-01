@@ -172,12 +172,12 @@ function sfRecompensa(niv){   // niv = medalha (0 Bronze, 1 Prata, 2 Ouro); devo
   R.recTxt='<span class="sf-medalha m'+niv+'"><i class="fx-med" style="--r:'+niv+'"></i>'+SF_MEDALHA[niv]+'</span> '+t;salvaRun();fxEv("medalha",{niv:niv});return R.recTxt;
 }
 
-/* ---------- ENCERRAR NOITE: só depois do Ouro, termina a mesa pelo fluxo normal ---------- */
+/* ---------- SAIR DA MESA: só depois do Ouro, termina a mesa pelo fluxo normal ---------- */
 function sfPodeEncerrar(){return !!(R&&R.semfim&&!R.duelo&&S&&!S.fim&&R.estado==="jogando"&&R.alvo&&pontosFase()>=alvoOuro())}
 function sfEncerra(){
   if(!sfPodeEncerrar())return;
-  abrePainel("Encerrar a mesa?",["Você já garantiu o <b>Ouro</b>. Encerrar agora leva a recompensa e segue para a próxima escolha."],
-    [{txt:"ENCERRAR NOITE",cb:function(){if(!sfPodeEncerrar())return;S.fim=true;desenha();salvaRun();fimDeFase()}},{txt:"CONTINUAR JOGANDO",cls:"opc",cb:function(){}}]);
+  abrePainel("Sair da mesa?",["Você já garantiu o <b>Ouro</b>. Sair agora leva a recompensa e segue para a próxima escolha."],
+    [{txt:"SAIR DA MESA",cb:function(){if(!sfPodeEncerrar())return;S.fim=true;desenha();salvaRun();fimDeFase()}},{txt:"CONTINUAR JOGANDO",cls:"opc",cb:function(){}}]);
 }
 
 /* ---------- perder com vida extra: gasta a vida e repete a mesa do zero ---------- */
@@ -301,7 +301,7 @@ function sfHud(){
   el.querySelector("b").style.width=Math.round((R.mat||0)*100)+"%";el.classList.toggle("cheio",!!R.matCheio);
   el.querySelector("em").textContent="Mult ×"+String(multAtual()).replace(".",",")+(R.combo>1?" · combo "+R.combo:"");
   var bt=pai.querySelector(":scope>.sf-encerra");
-  if(!bt){bt=document.createElement("button");bt.type="button";bt.className="sf-encerra rolar px";bt.textContent="ENCERRAR NOITE";bt.addEventListener("click",sfEncerra);pai.appendChild(bt)}
+  if(!bt){bt=document.createElement("button");bt.type="button";bt.className="sf-encerra rolar px";bt.textContent="SAIR DA MESA";bt.addEventListener("click",sfEncerra);pai.appendChild(bt)}
   var pode=sfPodeEncerrar();bt.hidden=!pode;
   if(pode){bt.style.top=Math.round(cr.top-pr.top+cr.height*.5-bt.offsetHeight/2)+"px";bt.style.left=Math.round(cr.left-pr.left+(cr.width-bt.offsetWidth)/2)+"px"}
 }
