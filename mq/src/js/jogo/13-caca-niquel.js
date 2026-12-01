@@ -25,12 +25,11 @@ function sorteiaRar(w){var x=Math.random(),acc=0;for(var i=0;i<4;i++){acc+=w[RAR
 function pegaBonus(r,esc){
   var ordem=[r].concat(RAR_ORDEM.slice(0,RAR_ORDEM.indexOf(r)).reverse(),RAR_ORDEM.slice(RAR_ORDEM.indexOf(r)+1)),k,pool;
   var itensJa=R.itens.length+esc.filter(function(x){return x.t==="item"}).length;
-  if(R&&R.semfim&&Math.random()<.35){var mm=BONUS.filter(function(b){return b.t==="mult"&&b.r===r&&esc.indexOf(b)<0});if(mm.length)return mm[0]}   // sem fim: o multiplicador aparece bastante
   for(k=0;k<ordem.length;k++){
-    pool=BONUS.filter(function(b){return b.r===ordem[k]&&esc.indexOf(b)<0&&(b.t!=="mult"||(R&&R.semfim))&&!(b.t==="pts"&&R&&R.semfim)&&!(b.t==="rel"&&R.relics.indexOf(b.id)>=0)&&!(b.t==="item"&&itensJa>=MAX_ITENS)});
+    pool=BONUS.filter(function(b){return b.r===ordem[k]&&esc.indexOf(b)<0&&(b.t!=="mult"||(R&&R.semfim))&&!(b.t==="rel"&&R.relics.indexOf(b.id)>=0)&&!(b.t==="item"&&itensJa>=MAX_ITENS)});
     if(pool.length)return pool[Math.floor(Math.random()*pool.length)];
   }
-  return bonusPor("pt10");
+  return BONUS.filter(function(b){return b.t==="item"&&b.r==="c"})[0];   // não sobrou nada: um item comum
 }
 // letrinhas 3x5 para o letreiro da máquina
 var F35={A:"010101111101101",B:"110101110101110",C:"011100100100011",E:"111100110100111",J:"001001001101010",K:"101101110101101",L:"100100100100111",O:"111101101101111",P:"110101110100100",Q:"111101101111001",R:"110101110101101",S:"011100010001110",T:"111010010010010",U:"101101101101111","4":"101101111001001"};

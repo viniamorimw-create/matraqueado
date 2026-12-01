@@ -336,3 +336,10 @@ html body #inicio:not(.cfg):not(.so-menu) .col{padding-top:calc(.17 * min(100vw,
 #ini-top5{left:calc(50% - var(--W)/2 + var(--W)*.745)!important;top:calc(var(--W)*.111)!important;width:calc(var(--W)*.18)!important;font-size:calc(var(--W)*.0205)!important;line-height:calc(var(--W)*.0179)!important}
 #ini-top5 li{height:calc(var(--W)*.0179)!important}
 #ini-top5 li b{width:2.9em!important}
+/* jornada de 50 mesas: botão Encerrar noite (só depois do Ouro) e medalhas */
+.sf-encerra{position:absolute;z-index:4;width:auto!important;min-width:0!important;margin:0!important;padding:8px 14px!important;font-size:15px!important;animation:sfEncPulsa 1.1s ease-in-out infinite}
+.sf-encerra[hidden]{display:none!important}
+@keyframes sfEncPulsa{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+.sf-medalha{display:inline-block;padding:1px 8px;border-radius:3px;font-weight:bold;color:#1a0d06;border:2px solid #000}
+.sf-medalha.m0{background:#c98a4a}.sf-medalha.m1{background:#d9d9e0}.sf-medalha.m2{background:#f0c23a}
+.sf-porta small{line-height:1.35}

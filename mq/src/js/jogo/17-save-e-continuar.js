@@ -17,11 +17,11 @@ function recorde(){try{return parseInt(localStorage.getItem(RECORDE_K),10)||0}ca
 function melhor(){try{return parseInt(localStorage.getItem("matraq-melhor-v7"),10)||0}catch(e){return 0}}
 /* salvar e retomar a run (localStorage) */
 function salvaRun(){if(!R)return;try{localStorage.setItem("general5-run-v2",JSON.stringify({R:R,S:S}))}catch(e){}marca("s")}
-function lerRun(){try{var d=JSON.parse(localStorage.getItem("general5-run-v2"));return d&&d.R&&d.R.v===5&&d.R.fase&&valido(d.S)?d:null}catch(e){return null}}
+function lerRun(){try{var d=JSON.parse(localStorage.getItem("general5-run-v2"));return d&&d.R&&d.R.v===5&&d.R.fase&&valido(d.S)&&!(d.R.semfim&&d.R.jornada!==SF_JORNADA)?d:null}catch(e){return null}}   // sem fim antiga (noites de 12 salas) não é compatível com a jornada de 50 mesas
 function limpaRun(){try{localStorage.removeItem("general5-run-v2")}catch(e){}}
 function retomarRun(){
   var d=lerRun();if(!d)return;
-  cancelaCena();R=d.R;S=d.S;R.itens=(R.itens||[]).filter(function(id){return bonusPor(id)});if(S)S.carta=null;sfAplicaTudo();recalcMods();modoItem=-1;vendo=0;fecharInicio();desenha();marca("s");
+  cancelaCena();R=d.R;S=d.S;R.itens=(R.itens||[]).filter(function(id){return bonusPor(id)});if(R.slot&&R.slot.ids)R.slot.ids=R.slot.ids.filter(function(id){return bonusPor(id)});if(S)S.carta=null;sfAplicaTudo();recalcMods();modoItem=-1;vendo=0;fecharInicio();desenha();marca("s");
   if(R.semfim&&sfRetoma())return;
   if(R.estado==="slot"&&R.slot)abrirSlot(true);
   else if(R.estado==="entre")comecaFase(true);
@@ -65,7 +65,7 @@ function continuar(){
 function pintaCont(){
   var u=ultima(),b=$("ini-cont"),t,r,d,n=0;
   b.hidden=!u;if(!u)return;b.querySelector(".ini-txt>span").textContent=u.m==="s"?"Continuar noitada":"Continuar clássico";
-  if(u.m==="s"){r=u.m===naMemoria()?R:u.d.R;t=r.semfim?"Sem fim · noite "+r.noite+", sala "+r.sala:"Noitada · "+etapaTxt(r.fase)}
+  if(u.m==="s"){r=u.m===naMemoria()?R:u.d.R;t=r.semfim?"Sem fim · mesa "+(r.mesa||1)+" de 50":"Noitada · "+etapaTxt(r.fase)}
   else{
     d=u.m===naMemoria()?S:u.d;
     CATS.forEach(function(c){if(d.scores[d.vez][c.id]!=null)n++});

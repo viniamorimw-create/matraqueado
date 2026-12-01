@@ -25,7 +25,7 @@ function abrePainelDuelo(){
 }
 function abrirDuelo(){
   var D=DUELOS[R.fase];var x1h=document.getElementById("x1");if(x1h)x1h.classList.toggle("sf",!!R.semfim);
-  X1UI.abrir({tag:R.semfim?"N"+R.noite+"·"+R.sala:"D"+(DU_ORD.indexOf(R.fase)+1),rodadas:D.rod,limites:limitesDuelo(D),look:D.look,nome:D.nome,curto:D.curto,pensa:D.pensa,forca:D.forca,erro:D.erro,podTxt:D.pod,
+  X1UI.abrir({tag:R.semfim?"M"+sfM():"D"+(DU_ORD.indexOf(R.fase)+1),rodadas:D.rod,limites:limitesDuelo(D),look:D.look,nome:D.nome,curto:D.curto,pensa:D.pensa,forca:D.forca,erro:D.erro,podTxt:D.pod,
     pontosEu:function(id,d,boca){var p=pontos(CATS.filter(function(c){return c.id===id})[0],d,boca);return M&&M.gor&&p>0?Math.round(p*(1+M.gor)):p},   // relíquias e gorjeta valem no duelo
     ext:extDuelo(),
     aoFim:fimDuelo,aoSair:function(){abrirInicio(false)}});
@@ -54,15 +54,14 @@ function fimDuelo(res){
   if(!R)return;
   R.duelo={res:res};R.hist.push({f:R.fase,pts:res.eu,alvo:res.ele,duelo:1});salvaRun();
   
-  if(res.vence&&R.semfim){var cxg=sfPremio(!!CHEFES[R.fase],true);setTimeout(function(){faixa("+"+cxg+" NO CAIXA","","o")},300)}
+  if(res.vence&&R.semfim){var sd=R.salas[R.fase]||{};sfRecompensa(sd.tipo==="chefe"?2:(sd.niv||0))}   // recompensa do rival: fraco Bronze, médio Prata, forte/chefe Ouro
   if(res.vence){ganhaFichas(3+(res.bomba?2:0));contaSt("duelos");contaSt("fases");
     if(nivel("garcom")&&R.itens.length<MAX_ITENS){var ic=BONUS.filter(function(b){return b.t==="item"&&b.r==="c"});if(ic.length){R.itens.push(ic[Math.floor(Math.random()*ic.length)].id);salvaRun()}}}
   if(!res.vence)encerraRun(false,res.eu);
-  else if(R.fase>=FASES)encerraRun(true,res.eu);
+  else if(R.fase>=FASES||(R.semfim&&sfM()>=SF_MESAS))encerraRun(true,res.eu);
   else{   // venceu: segue para a próxima etapa (o caça-níquel agora é uma das mesas da Noitada sem fim)
-    if(R.semfim)R.maqNiv=Math.min(2,Math.max(R.maqNiv||0,res.bomba?1:0));
     var D=DUELOS[R.fase],prox=DUELOS[R.fase+1];R.fase++;R.estado="entre";salvaRun();somFim();clarao("#e3b341");
-    abrePainel("Venceu "+D.nome+"!",['<span class="pn-meta"><b>'+res.eu+'</b> × '+res.ele+'</span>'+(res.bomba?"A garrafa estourou do outro lado!":""),!R.semfim&&prox?"Agora: "+(CHEFES[R.fase]?"chefe ":"duelo com ")+"<b>"+prox.nome+"</b>.":""].filter(Boolean),[{txt:"CONTINUAR",cb:function(){if(R)comecaFase(true)}}]);
+    abrePainel("Venceu "+D.nome+"!",['<span class="pn-meta"><b>'+res.eu+'</b> × '+res.ele+'</span>'+(res.bomba?"A garrafa estourou do outro lado!":""),R.semfim?R.recTxt||"":"",!R.semfim&&prox?"Agora: "+(CHEFES[R.fase]?"chefe ":"duelo com ")+"<b>"+prox.nome+"</b>.":""].filter(Boolean),[{txt:"CONTINUAR",cb:function(){if(R)comecaFase(true)}}]);
   }
 }
 

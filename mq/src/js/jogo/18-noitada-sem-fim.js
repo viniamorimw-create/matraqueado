@@ -1,27 +1,41 @@
-/* ---------- Noitada sem fim (esqueleto) ----------
-   Noites de SF_SALAS salas. Depois de cada sala o jogador escolhe a próxima porta (mesa, duelo, balcão, evento); a cada 4 salas, chefe.
-   Pontos × multiplicador: cada jogada vale a base × multAtual(). A meta e os rivais crescem com sfEscala().
-   Vidas: perder uma mesa ou um duelo gasta 1 vida e repete a sala. Caixa (💰): moedas da run, gastas no Balcão do Jasper.
-   As salas usam o motor da Noitada: cada sala ganha um índice próprio (a partir de SF_OFF) nas tabelas RODADAS/DUELOS/CHEFES. */
-var SF_OFF=100,SF_SALAS=12,SF_VIDAS=3,SF_CRESCE=1.06,SF_CRESCE_AC=.008,SF_CRESCE_MAX=1.26,SF_META=.6,SF_RIVAL=.85;   // calibrado por simulação: jogador médio cai na noite 2-3, bom chega à 3-4
-var SF_RIVAL_CH=[0,.2,.45,.8,1];   // chance de um rival sentar na mesa: 0 logo depois de um duelo, sobe a cada mesa jogada
+/* ---------- Noitada sem fim: jornada de 50 mesas ----------
+   Laço: ESCOLHER (3 opções com tipo, recompensa e risco) → JOGAR → VENCER (Bronze/Prata/Ouro) → RECOMPENSA → AVANÇAR.
+   Toda opção escolhida conta como uma mesa da jornada (R.mesa, 1..50), seja jogo ou não. A mesa 50 é o Black Cat.
+   Duelos e chefes aparecem por sorte, com chance que cresce a cada mesa e zera quando acontecem (SF_CHANCE).
+   Vidas: começa com 1, máximo 3, muito difíceis de ganhar. Perder com vida extra repete a mesa do zero (snapshot do começo da mesa).
+   Estado da jornada (fica em R): mesa, vidas, caixa, multAdd/multX, multN, pD/pC (passos desde o último duelo/chefe), ult, ops.
+   As mesas usam o motor da Noitada: cada uma ganha um índice próprio (a partir de SF_OFF) nas tabelas RODADAS/DUELOS/CHEFES. */
+var SF_OFF=100,SF_MESAS=50,SF_VIDA_INI=1,SF_VIDA_MAX=3,SF_META=.6,SF_RIVAL=.85,SF_JORNADA=2;
+// ===== AJUSTES (tudo num lugar só; calibrado no sim9: jogador bom chega em média à mesa ~17, ~9% vencem as 50) =====
+var SF_CURVA={ini:.75,rampa:8,lin:.06,pot:1.4,quad:.006};          // meta e rivais: 1 + lin·(m-1)^pot + quad·(m-1)²; nas 8 primeiras mesas começa em 75%
+var SF_CHANCE={duelo:{base:.07,fim:.25},chefe:{min:6,passo:.03},max:.9};   // duelo: (base+(fim-base)·(m/50)²)·passos · chefe: passo·(passos-min+1)·(1+m/50)
+var SF_VIDA_CH={chefe:.35,mesa:.03,mesaMin:10};                     // vida: 35% como prêmio de chefe; 3% como recompensa de mesa (só a partir da 10, só com Ouro)
+var SF_PRECO={c:7,i:12,r:18,l:28},SF_PRECO_MULT={c:20,i:30,r:42,l:60},SF_MULT_SOBE=1.35;   // o Mult encarece 35% a cada compra
+var SF_MAT_BASE=120;                                                // medidor: enche a cada ~120 pontos BASE (sem Mult)
+var SF_MEDALHA=["Bronze","Prata","Ouro"];
+var SF_REC={caixa:"Caixa",bencao:"Bênção",item:"Item",maquina:"Caça-níquel",mult:"Mult",fichas:"Fichas",vida:"Vida"};
+var SF_REC_PESO={caixa:3,bencao:2,item:2,maquina:2,mult:1,fichas:1};
 var SF_ICONE={mesa:0,duelo:0,slot:1,balcao:2,blackcat:3,treino:4,evento:5,chefe:6};
-var SF_PRECO={c:7,i:12,r:18,l:28},SF_PRECO_MULT={c:10,i:18,r:26,l:40},SF_VIDA_PRECO=20;   // dez/2026: ~3-4 compras por noite (o caixa rende ~85 na noite 1)
-function sfPreco(b){return Math.round((b.t==="mult"?SF_PRECO_MULT:SF_PRECO)[b.r]*Math.pow(1.15,R.noite-1))}   // sobe junto com o que as mesas pagam
-function sfPrecoVida(){return Math.round(SF_VIDA_PRECO*Math.pow(1.15,R.noite-1))}
 var SF_NOMES={0:["Caco","Toco","Bolinha","Rex","Tico","Pipoca"],2:["Lalau","Ligeiro","Dedé","Gatuno"]};
-var SF_CHEFES={4:{look:1,nome:"Madame Oracular",curto:"Sra.Oracular",pod:"Previsão · Neblina"},8:{look:2,nome:"Lalau, o Ligeiro",curto:"Lalau",pod:"Mão leve"},12:{look:4,nome:"Black Cat",pod:"Previsão · Mão leve · Tranca"}};
-var SF_PORTA={mesa:{t:"MESA",d:""},duelo:{t:"DUELO",d:""},balcao:{t:"BALCÃO DO JASPER",d:"gastar o caixa"},blackcat:{t:"BALCÃO DO BLACK CAT",d:"melhorias fixas com fichas"},slot:{t:"CAÇA-NÍQUEL",d:""},treino:{t:"MESA DE TREINO",d:"o Jasper ensina macetes (fichas)"},evento:{t:"EVENTO DO BAR",d:"escolha com risco"},chefe:{t:"CHEFE",d:""}};
+var SF_CHEFES=[{look:1,nome:"Madame Oracular",curto:"Sra.Oracular",pod:"Previsão · Neblina"},{look:2,nome:"Lalau, o Ligeiro",curto:"Lalau",pod:"Mão leve"}],
+    SF_FINAL={look:4,nome:"Black Cat",pod:"Previsão · Mão leve · Tranca"};
+var SF_PORTA={mesa:{t:"MESA",d:""},duelo:{t:"DUELO",d:""},balcao:{t:"BALCÃO DO JASPER",d:"gastar o caixa"},blackcat:{t:"BALCÃO DO BLACK CAT",d:"melhorias fixas com fichas"},slot:{t:"CAÇA-NÍQUEL",d:"uma máquina comum"},treino:{t:"MESA DE TREINO",d:"o Jasper ensina macetes (fichas)"},evento:{t:"EVENTO DO BAR",d:"escolha com risco"},chefe:{t:"CHEFE",d:""}};
+var SF_FORA=["slot","balcao","evento","blackcat","treino"];        // opções sem jogo (também contam como mesa)
 
 function multAtual(){return R&&R.semfim?Math.round((1+(R.multAdd||0))*(R.multX||1)*10)/10:1}
-function sfG(){return (R.noite-1)*SF_SALAS+Math.max(1,R.sala)}               // salas jogadas desde o começo da run
-function sfEscala(){var e=1,g=sfG();for(var k=1;k<g;k++)e*=Math.min(SF_CRESCE_MAX,SF_CRESCE+SF_CRESCE_AC*(k-1));return e}   // meta e rivais: +6% na 1ª sala, +0,8 ponto a cada sala, até +26% (começo leve, depois acelera)
-function sfVidas(){var h="";for(var i=0;i<Math.max(R.vidas,SF_VIDAS);i++)h+=sfIc(i<R.vidas?0:1);return '<span class="sf-vids">'+h+'</span>'}
-function sfLinha(){return '<span class="sf-info"><span>'+sfIc(8)+'Noite <b>'+R.noite+'</b></span><span>'+sfIc(9)+'Sala <b>'+Math.max(1,R.sala)+'</b>/'+SF_SALAS+'</span>'+sfVidas()+'<br><span>'+sfIc(5)+'<b>'+(R.caixa||0)+'</b></span><span>'+sfIc(7)+'<b>×'+String(multAtual()).replace(".",",")+'</b></span></span>'}
+function sfM(){return Math.max(1,R.mesa||1)}
+function sfEscala(m){m=m||sfM();var k=m-1,c=SF_CURVA;return (1+c.lin*Math.pow(k,c.pot)+c.quad*k*k)*(c.ini+(1-c.ini)*Math.min(1,k/c.rampa))}
+function sfPr(){return Math.pow(1.012,sfM()-1)}   // preços e caixa sobem devagar
+function sfPreco(b){return b.t==="mult"?Math.round(SF_PRECO_MULT[b.r]*sfPr()*Math.pow(SF_MULT_SOBE,R.multN||0)):Math.round(SF_PRECO[b.r]*sfPr())}
+function sfChanceDuelo(m,p){var c=SF_CHANCE.duelo;return p<1?0:Math.min(SF_CHANCE.max,(c.base+(c.fim-c.base)*Math.pow(m/SF_MESAS,2))*p)}
+function sfChanceChefe(m,p){var c=SF_CHANCE.chefe;return p<c.min?0:Math.min(SF_CHANCE.max,c.passo*(p-c.min+1)*(1+m/SF_MESAS))}
+function sfVidaMais(){if(R.vidas>=SF_VIDA_MAX)return false;R.vidas++;return true}   // único jeito de ganhar vida (respeita o máximo)
+function sfVidas(){var h="";for(var i=0;i<SF_VIDA_MAX;i++)h+=sfIc(i<R.vidas?0:1);return '<span class="sf-vids">'+h+'</span>'}
+function sfLinha(){return '<span class="sf-info"><span>'+sfIc(9)+'Mesa <b>'+sfM()+'</b>/'+SF_MESAS+'</span>'+sfVidas()+'<br><span>'+sfIc(5)+'<b>'+(R.caixa||0)+'</b></span><span>'+sfIc(7)+'<b>×'+String(multAtual()).replace(".",",")+'</b></span></span>'}
 
 function sfInicia(){   // chamado por novaRunCom quando sf
-  R.fase=SF_OFF+1;R.noite=1;R.sala=1;R.vidas=SF_VIDAS;R.caixa=0;R.multAdd=0;R.multX=1;R.salas={};R.semDuelo=1;
-  R.salas[R.fase]={tipo:"mesa",sala:1,noite:1};sfAplicaTudo();
+  R.jornada=SF_JORNADA;R.fase=SF_OFF+1;R.mesa=1;R.vidas=SF_VIDA_INI;R.caixa=0;R.multAdd=0;R.multX=1;R.multN=0;R.salas={};R.pD=1;R.pC=1;R.ult="mesa";R.ops=null;
+  R.salas[R.fase]={tipo:"mesa",mesa:1,rec:"caixa",risco:null};sfAplicaTudo();
 }
 function sfAplica(f){
   var s=R.salas[f];if(!s)return;
@@ -29,81 +43,115 @@ function sfAplica(f){
   else if(s.rival){DUELOS[f]=s.rival;RODADAS[f-1]=0;delete INI_BLOCO[f];delete SLOT_FASES[f];if(s.tipo==="chefe")CHEFES[f]=1;else delete CHEFES[f]}
 }
 function sfAplicaTudo(){FASES=R&&R.semfim?99999:5;if(R&&R.semfim)Object.keys(R.salas||{}).forEach(function(f){sfAplica(+f)})}
-function sfRival(chefe){
-  var g=sfG(),esc=sfEscala(),b;
-  if(chefe)b=SF_CHEFES[R.sala]||SF_CHEFES[12];
-  else{var look=g>8&&Math.random()<.4?2:0,nm=SF_NOMES[look];b={look:look,nome:nm[Math.floor(Math.random()*nm.length)],pod:look===2?"Mão leve":""}}
+function sfRival(chefe,niv,m){   // niv: 0 fraco, 1 médio, 2 forte
+  var esc=sfEscala(m),b,dif=[.85,.95,1.07][niv||0];
+  if(chefe)b=chefe==="final"?SF_FINAL:SF_CHEFES[Math.floor(Math.random()*SF_CHEFES.length)];
+  else{var look=m>12&&Math.random()<.4?2:0,nm=SF_NOMES[look];b={look:look,nome:nm[Math.floor(Math.random()*nm.length)],pod:look===2?"Mão leve":""}}
   return {look:b.look,nome:b.nome,curto:b.curto,pod:b.pod,rod:10,
-    l0:Math.max(45,(chefe?62:75)-2*g),pensa:chefe||g>5?1:0,erro:chefe?0:Math.max(0,.7-.06*g),
-    forca:Math.max(0,Math.round((esc*(chefe?1.05:.9)*SF_RIVAL-1)*100)/100),escL:esc};
+    l0:Math.max(45,(chefe?62:75)-m),pensa:chefe||m>6?1:0,erro:chefe?0:Math.max(0,.7-.05*m),
+    forca:Math.max(0,Math.round((esc*(chefe?1.05:.9*dif)*SF_RIVAL-1)*100)/100),escL:esc};
 }
 
-/* portas: depois de cada sala */
-function sfPortas(){
-  var ns=R.sala+1;
-  if(ns>SF_SALAS){   // noite vencida
-    R.noite++;R.sala=0;R.caixa=(R.caixa||0)+5;salvaRun();somFim();clarao("#e3b341");chuva(OURO,140);
-    abrePainel("Noite "+(R.noite-1)+" vencida!",['<span class="sf-faixa noite"><b>'+sfNum(R.noite,true)+'</b></span>',"A KAT4 House não fecha. A próxima noite é mais difícil e paga mais.","Bônus: <b>+5</b> no caixa.",sfLinha()],[{txt:"PRÓXIMA NOITE",cb:sfPortas}]);
-    return;
-  }
-  var ops;
-  if(ns%4===0){var vs=R.visit||[],ext=["slot","balcao","evento","blackcat","treino"].filter(function(t){return vs.indexOf(t)<0});mistura(ext);ops=["chefe"].concat(ext.slice(0,2))}   // antes do chefe dá para passar na loja
-  else{var vis=R.visit||[],pool=["mesa","slot","balcao","evento","blackcat","treino"].filter(function(t){return t==="mesa"||vis.indexOf(t)<0});mistura(pool);ops=pool.slice(0,3);
-    if(ops.indexOf("mesa")<0)ops[0]="mesa"}
-  R.estado="portas";salvaRun();
-  PAINEL_TEMA="sf-portas";
-  abrePainel(ns%4===0?"Sala "+ns+": o chefe":"Escolha a mesa",[sfLinha()],ops.map(function(t){
-    var p=SF_PORTA[t],d=t==="chefe"?(SF_CHEFES[ns]||SF_CHEFES[12]).nome:t==="mesa"?"chance de rival: "+Math.round(sfChanceRival()*100)+"%":t==="slot"?"máquina de "+MAQ_NOME[Math.min(2,R.maqNiv||0)]:p.d;
-    return {txt:'<i class="sf-mic" style="--k:'+SF_ICONE[t]+'"></i><span>'+p.t+"<small>"+d+"</small></span>",cls:"rolar sf-porta sf-"+t+(t==="chefe"?" placa2":/slot|balcao|blackcat/.test(t)?" placa1":" placa0"),cb:function(){sfEntra(t)}}}));
+/* ---------- ESCOLHER: 3 opções a cada mesa ---------- */
+function sfSorteiaRec(m){
+  if(m>=SF_VIDA_CH.mesaMin&&R.vidas<SF_VIDA_MAX&&Math.random()<SF_VIDA_CH.mesa)return "vida";
+  var t=0,k;for(k in SF_REC_PESO)t+=SF_REC_PESO[k];var x=Math.random()*t;
+  for(k in SF_REC_PESO){x-=SF_REC_PESO[k];if(x<0)return k}return "caixa";
 }
-function sfChanceRival(){return SF_RIVAL_CH[Math.min(R.semDuelo||0,SF_RIVAL_CH.length-1)]}
-function sfEntra(tipo){
-  var emboscada=false;
-  if(tipo==="mesa"){if(Math.random()<sfChanceRival()){tipo="duelo";emboscada=true}else R.semDuelo=(R.semDuelo||0)+1}
-  if(tipo==="duelo"||tipo==="chefe")R.semDuelo=0;
-  var jogo=tipo==="mesa"||tipo==="duelo"||tipo==="chefe";   // só mesa, duelo e chefe contam como sala; loja, treino, evento e caça-níquel não
-  if(jogo){R.sala++;R.visit=[]}else{R.visit=(R.visit||[]).concat(tipo)}
-  var s={tipo:tipo,sala:Math.max(1,R.sala),noite:R.noite};
-  if(tipo==="duelo"||tipo==="chefe")s.rival=sfRival(tipo==="chefe");
+function sfGeraOps(m){
+  if(m>=SF_MESAS)return [{tipo:"chefe",final:1,rec:"vida"}];
+  if(R.pD>=1&&Math.random()<sfChanceChefe(m,R.pC))return [{tipo:"chefe",rec:R.vidas<SF_VIDA_MAX&&Math.random()<SF_VIDA_CH.chefe?"vida":"bencao"}];
+  if(Math.random()<sfChanceDuelo(m,R.pD)){var u=[];return [0,1,2].map(function(n){var r;do r=sfSorteiaRec(m);while(r==="vida"&&n<2||u.indexOf(r)>=0&&u.length<3);u.push(r);return {tipo:"duelo",niv:n,rec:r}})}
+  var ops=[],usadas=[],fora=SF_FORA.indexOf(R.ult)<0&&Math.random()<.6;   // depois de uma opção sem jogo, as 3 são jogáveis
+  if(fora){var f=SF_FORA[Math.floor(Math.random()*SF_FORA.length)];ops.push({tipo:f})}
+  while(ops.length<3){var rec=sfSorteiaRec(m);if(usadas.indexOf(rec)>=0)continue;usadas.push(rec);
+    var x=Math.random(),risco=m<3?null:x<.25?"maldicao":x<.4?"meta":null;ops.push({tipo:"mesa",rec:rec,risco:risco})}
+  mistura(ops);return ops;
+}
+function sfRecTxt(o){if(!o.rec)return SF_PORTA[o.tipo].d;var r=SF_REC[o.rec];return o.rec==="vida"?r+" <span class='pn-pouco'>(só com Ouro)</span>":r+(o.risco?" <b>+1 nível</b>":"")}
+function sfRiscoTxt(o){return o.tipo==="chefe"?"chefe":o.tipo==="duelo"?["rival fraco","rival médio","rival forte"][o.niv]:o.risco==="maldicao"?"maldição":o.risco==="meta"?"meta +20%":SF_FORA.indexOf(o.tipo)>=0?"—":"nenhum"}
+function sfPortas(){
+  if(R.premioSlot!=null){var n=R.premioSlot;R.premioSlot=null;R.slotPorta=1;R.maqNiv=n;R.duelo=null;R.mald=null;salvaRun();abrirSlot(false);return}   // recompensa "caça-níquel" da mesa anterior
+  var m=sfM()+1;
+  if(!R.ops||R.ops.f!==R.fase){R.ops={f:R.fase,l:sfGeraOps(m)};salvaRun()}   // sorteio fica salvo: recarregar não muda as opções
+  var ops=R.ops.l,tit=ops[0].final?"Mesa 50: Black Cat":ops[0].tipo==="chefe"?"Mesa "+m+": um chefe!":ops[0].tipo==="duelo"?"Mesa "+m+": duelo":"Mesa "+m+": escolha";
+  R.estado="portas";salvaRun();PAINEL_TEMA="sf-portas";
+  abrePainel(tit,[sfLinha()],ops.map(function(o,i){
+    var p=SF_PORTA[o.tipo],nome=o.final?"BLACK CAT":p.t;
+    return {txt:'<i class="sf-mic" style="--k:'+SF_ICONE[o.tipo]+'"></i><span>'+nome+"<small>Recompensa: "+sfRecTxt(o)+"<br>Risco: "+sfRiscoTxt(o)+"</small></span>",
+      cls:"rolar sf-porta sf-"+o.tipo+(o.tipo==="chefe"?" placa2":/slot|balcao|blackcat/.test(o.tipo)?" placa1":" placa0"),cb:function(){sfEntra(i)}}}));
+}
+function sfEntra(i){
+  var o=R.ops&&R.ops.l[i];if(!o)return;var tipo=o.tipo;
+  R.ops=null;R.mesa=sfM()+1;R.ult=tipo;
+  R.pD=tipo==="duelo"||tipo==="chefe"?0:(R.pD||0)+1;   // logo depois de um duelo/chefe a chance de duelo é 0 (nunca dois seguidos)
+  R.pC=tipo==="chefe"?0:(R.pC||0)+1;
+  var s={tipo:tipo,mesa:R.mesa,rec:o.rec||null,risco:o.risco||null,niv:o.niv||0};
+  if(tipo==="duelo"||tipo==="chefe")s.rival=sfRival(tipo==="chefe"?(o.final?"final":true):false,o.niv,R.mesa);
   R.salas[R.fase]=s;sfAplica(R.fase);
+  if(tipo==="mesa"&&o.risco==="meta")R.metaProx=1.2;
   if(tipo==="balcao"){R.estado="balcao";salvaRun();sfBalcao();return}
   if(tipo==="evento"){R.estado="evento";salvaRun();sfEvento();return}
-  if(tipo==="slot"){R.duelo=null;R.mald=null;R.slotPorta=1;abrirSlot(false);return}
+  if(tipo==="slot"){R.duelo=null;R.mald=null;R.slotPorta=1;R.maqNiv=0;abrirSlot(false);return}
   if(tipo==="treino"){R.estado="treino";salvaRun();SO_VER=false;$("tr-voltar").textContent="SAIR";abreTreino();return}
   if(tipo==="blackcat"){R.estado="blackcat";salvaRun();SO_VER=false;$("bc-voltar").textContent="SAIR";abreBalcao();return}
   comecaFase(true);
-  if(emboscada)setTimeout(function(){faixa("UM RIVAL SENTOU NA MESA!",s.rival.nome,"m");tremer(2);somDiabo()},250);
 }
-function sfSegue(){R.loja=null;R.ev=null;R.slotPorta=0;R.fase++;comecaFase(true)}   // sala sem jogo (balcão, evento) terminada
-function sfPremio(chefe,duelo,nv){var v=chefe?10:duelo?5:4+2*(nv||0);v=Math.round(v*Math.pow(1.15,R.noite-1));R.caixa=(R.caixa||0)+v;return v}
+function sfSegue(){R.loja=null;R.ev=null;R.slotPorta=0;R.fase++;comecaFase(true)}   // opção sem jogo terminada
 
-/* perder: gasta uma vida e repete a sala */
+/* ---------- RECOMPENSA: dada uma vez só (R.recF), conforme a medalha ---------- */
+function sfMedalha(pts){return Math.max(0,nivelMaq(pts))}
+function sfPegaRar(t,r){var k=RAR_ORDEM.indexOf(r);for(var d=0;d<4;d++){var rr=RAR_ORDEM[Math.max(0,k-d)],pool=BONUS.filter(function(b){return b.t===t&&b.r===rr&&!(t==="rel"&&R.relics.indexOf(b.id)>=0)});if(pool.length)return pool[Math.floor(Math.random()*pool.length)]}return null}
+function sfRecompensa(niv){   // niv = medalha (0 Bronze, 1 Prata, 2 Ouro); devolve o texto do painel
+  if(R.recF===R.fase)return R.recTxt||"";R.recF=R.fase;
+  var s=R.salas[R.fase]||{},rec=s.rec||"caixa",n=Math.min(3,niv+(s.risco?1:0)),rar=RAR_ORDEM[n],t,b;
+  var caixa=function(v){v=Math.round(v*sfPr());R.caixa=(R.caixa||0)+v;return "<b>+"+v+"</b> no caixa"};
+  if(rec==="vida")t=niv>=2&&sfVidaMais()?"<b>+1 vida</b>!":caixa(5)+(niv<2?" (a vida só vinha com Ouro)":" (vidas no máximo)");
+  else if(rec==="caixa")t=caixa([4,7,12,18][n]);
+  else if(rec==="bencao"){b=sfPegaRar("rel",rar);if(b){aplicaBonus(b);t="Bênção: <b>"+b.nome+"</b>"}else t=caixa(8)}
+  else if(rec==="item"){b=R.itens.length<MAX_ITENS&&sfPegaRar("item",rar);if(b){aplicaBonus(b);t="Item: <b>"+b.nome+"</b>"}else t=caixa(6)+" (bolso cheio)"}
+  else if(rec==="mult"){var v=[.5,1,1.5,2][n];R.multAdd=(R.multAdd||0)+v;t="<b>+"+String(v).replace(".",",")+" Mult</b>"}
+  else if(rec==="fichas"){var f=[2,4,6,8][n];ganhaFichas(f);t="<b>+"+f+" fichas</b>"}
+  else if(rec==="maquina"){R.premioSlot=Math.min(2,n);t="Caça-níquel de <b>"+MAQ_NOME[R.premioSlot]+"</b> a seguir"}
+  R.recTxt='<span class="sf-medalha m'+niv+'">'+SF_MEDALHA[niv]+'</span> '+t;salvaRun();return R.recTxt;
+}
+
+/* ---------- ENCERRAR NOITE: só depois do Ouro, termina a mesa pelo fluxo normal ---------- */
+function sfPodeEncerrar(){return !!(R&&R.semfim&&!R.duelo&&S&&!S.fim&&R.estado==="jogando"&&R.alvo&&pontosFase()>=alvoOuro())}
+function sfEncerra(){
+  if(!sfPodeEncerrar())return;
+  abrePainel("Encerrar a mesa?",["Você já garantiu o <b>Ouro</b>. Encerrar agora leva a recompensa e segue para a próxima escolha."],
+    [{txt:"ENCERRAR NOITE",cb:function(){if(!sfPodeEncerrar())return;S.fim=true;desenha();salvaRun();fimDeFase()}},{txt:"CONTINUAR JOGANDO",cls:"opc",cb:function(){}}]);
+}
+
+/* ---------- perder com vida extra: gasta a vida e repete a mesa do zero ---------- */
 function sfPerdeVida(){
-  R.vidas--;if(R.hist.length&&R.hist[R.hist.length-1].f===R.fase)R.hist.pop();salvaRun();
+  if(!R.snap)return false;
+  var o=JSON.parse(R.snap),v=R.vidas-1,fi=R.fichas;
+  R=o.R;S=o.S;R.vidas=v;R.fichas=fi;R.snap=null;recalcMods();guardaInicioFase();   // volta ao começo da mesa: cartela vazia, mesma meta e maldição
+  vendo=0;modoItem=-1;desenha();salvaRun();
   somAnota(0);clarao("#4a0c0c");tremer(3);
-  abrePainel("Perdeu uma vida",['<span class="sf-faixa vida"></span>',sfVidas()+'<i class="sf-st sf-quebra"></i>',(R.duelo?"O duelo":"A mesa")+" recomeça do zero."],[{txt:"TENTAR DE NOVO",cb:function(){if(R)comecaFase(true)}}]);
+  abrePainel("Perdeu uma vida",['<span class="sf-faixa vida"></span>',sfVidas()+'<i class="sf-st sf-quebra"></i>',(R.duelo?"O duelo":"A mesa")+" recomeça do zero."],[{txt:"TENTAR DE NOVO",cb:function(){if(R)abrePainelFase()}}]);
+  return true;
 }
 
-/* Balcão do Jasper: loja da run (mesmo visual da Mesa de treino) */
+/* Balcão do Jasper: loja da jornada (mesmo visual da Mesa de treino). Não vende vida. */
 function sfBalcao(ok){
-  if(!R.loja||R.loja.f!==R.fase){var esc=[];for(var i=0;i<4;i++)esc.push(pegaBonus(sorteiaRar(MAQ_PESOS[1]),esc));R.loja={f:R.fase,ids:esc.map(function(b){return b.id}),feito:[],vida:false};salvaRun()}
+  if(!R.loja||R.loja.f!==R.fase){var esc=[];for(var i=0;i<4;i++)esc.push(pegaBonus(sorteiaRar(MAQ_PESOS[1]),esc));R.loja={f:R.fase,ids:esc.map(function(b){return b.id}),feito:[]};salvaRun()}
   var L=R.loja,cx=R.caixa||0,h="";
-  L.ids.forEach(function(id,k){var b=bonusPor(id),p=sfPreco(b),feito=L.feito.indexOf(k)>=0,cheio=b.t==="item"&&R.itens.length>=MAX_ITENS,
-      tipo=b.t==="mult"?"Multiplicador":b.t==="rel"?"Bênção":b.t==="item"?"Item":"Pontos";
+  L.ids.forEach(function(id,k){var b=bonusPor(id);if(!b)return;var p=sfPreco(b),feito=L.feito.indexOf(k)>=0,cheio=b.t==="item"&&R.itens.length>=MAX_ITENS,
+      tipo=b.t==="mult"?"Multiplicador":b.t==="rel"?"Bênção":"Item";
     h+='<div class="bc-item lj-item'+(feito?' feito':'')+(ok===k?' comprou':'')+'"><i class="lj-ic" style="--k:'+simbolo(b)+';--rc:'+RAR_COR[b.r]+'"></i>'+
       '<div class="bc-nome px">'+b.nome+'</div><div class="bc-desc">'+b.desc+' <span class="lj-rar" style="color:'+RAR_COR[b.r]+'">'+RAR_NOME[b.r]+' · '+tipo+'</span></div><div class="bc-nv"></div>'+
       (feito?'<button type="button" class="rolar px" disabled>LEVOU</button>':'<button type="button" class="rolar px" data-lj="'+k+'"'+(cx<p||cheio?' disabled':'')+'>'+(cheio?'BOLSO CHEIO':'<i style="font-style:normal">'+p+'</i> caixa')+'</button>')+'</div>'});
-  h+='<div class="bc-item lj-item'+(L.vida?' feito':'')+(ok==="v"?' comprou':'')+'"><i class="lj-ic vida">♥</i><div class="bc-nome px">Uma vida</div><div class="bc-desc">Recupera 1 vida.</div><div class="bc-nv"></div>'+
-    (L.vida?'<button type="button" class="rolar px" disabled>LEVOU</button>':'<button type="button" class="rolar px" data-lj="v"'+(cx<sfPrecoVida()?' disabled':'')+'><i style="font-style:normal">'+sfPrecoVida()+'</i> caixa</button>')+'</div>';
   $("lj-lista").innerHTML=h;$("lj-caixa").innerHTML='<i></i>'+cx;
   $("lj-info").innerHTML=sfLinha();
   var lj=$("loja");if(lj.hidden){lj.hidden=false;lj.scrollTop=0}
 }
 $("lj-lista").addEventListener("click",function(e){
   var bt=e.target.closest("[data-lj]");if(!bt||bt.disabled||!R||!R.loja)return;
-  var L=R.loja,k=bt.getAttribute("data-lj"),o=centro(bt);
-  if(k==="v"){if(L.vida||R.caixa<sfPrecoVida())return;R.caixa-=sfPrecoVida();R.vidas++;L.vida=true}
-  else{k=+k;var b=bonusPor(L.ids[k]),p=sfPreco(b);if(L.feito.indexOf(k)>=0||R.caixa<p)return;R.caixa-=p;aplicaBonus(b);L.feito.push(k)}
+  var L=R.loja,k=+bt.getAttribute("data-lj"),o=centro(bt),b=bonusPor(L.ids[k]),p=sfPreco(b);
+  if(L.feito.indexOf(k)>=0||R.caixa<p)return;R.caixa-=p;aplicaBonus(b);if(b.t==="mult")R.multN=(R.multN||0)+1;L.feito.push(k);
   salvaRun();somAnota(1);particulas(o.x,o.y,22,["#e3b341","#fff6dc"],{v:220});sfBalcao(k);
 });
 $("lj-sair").addEventListener("click",function(){$("loja").hidden=true;if(R&&R.semfim)sfSegue()});
@@ -114,40 +162,50 @@ var SF_EVENTOS=[
    ops:[{txt:"APOSTAR",pode:function(){return (R.caixa||0)>=3},faz:function(){var d=1+Math.floor(Math.random()*6);R.caixa-=3;if(d>=4){R.caixa+=8;return "O dado deu <b>"+d+"</b>. Você levou <b>8</b>!"}return "O dado deu <b>"+d+"</b>. O sapo ri e embolsa as moedas."}},
         {txt:"RECUSAR",faz:function(){return "O sapo dá de ombros e procura outro trouxa."}}]},
   {id:"briga",tit:"Briga no balcão",txt:"Começou uma briga perto do balcão. Entrar nela custa <b>1 vida</b>, mas quem sai de pé leva uma <b>bênção rara</b>.",
-   ops:[{txt:"ENTRAR NA BRIGA",pode:function(){return R.vidas>1},faz:function(){R.vidas--;var b=pegaBonus("r",[]);aplicaBonus(b);return "Saiu no braço e ganhou <b>"+b.nome+"</b>."}},
+   ops:[{txt:"ENTRAR NA BRIGA",pode:function(){return R.vidas>1},faz:function(){R.vidas--;var b=sfPegaRar("rel","r");if(b)aplicaBonus(b);return b?"Saiu no braço e ganhou <b>"+b.nome+"</b>.":"Saiu no braço, mas não sobrou nada pra levar."}},
         {txt:"SAIR DE FININHO",faz:function(){return "Melhor não. Você assiste de longe."}}]},
-  {id:"dose",tit:"Dose da casa",txt:"O garçom oferece uma dose especial: <b>+2 no multiplicador</b>, mas a próxima mesa tem <b>meta 30% maior</b>.",
-   ops:[{txt:"VIRAR A DOSE",faz:function(){R.multAdd=(R.multAdd||0)+2;R.metaProx=1.3;return "Desceu queimando. Mult <b>×"+multAtual()+"</b>."}},
+  {id:"dose",tit:"Dose da casa",txt:"O garçom oferece uma dose especial: <b>+1 no multiplicador</b>, mas a próxima mesa tem <b>meta 30% maior</b>.",
+   ops:[{txt:"VIRAR A DOSE",faz:function(){R.multAdd=(R.multAdd||0)+1;R.metaProx=1.3;return "Desceu queimando. Mult <b>×"+multAtual()+"</b>."}},
         {txt:"RECUSAR",faz:function(){return "Hoje não. O garçom guarda a garrafa."}}]},
   {id:"carteira",tit:"Carteira no chão",txt:"Um cliente bêbado deixou a carteira cair.",
-   ops:[{txt:"DEVOLVER",faz:function(){R.vidas++;return "Ele te abraça, agradecido. A sorte gosta de gente honesta: <b>+1 vida</b>."}},
-        {txt:"FICAR COM ELA",faz:function(){R.caixa=(R.caixa||0)+6;return "Ninguém viu. <b>+6</b> no caixa."}}]}
+   ops:[{txt:"DEVOLVER",faz:function(){ganhaFichas(4);return "Ele te abraça, agradecido, e paga em fichas: <b>+4 fichas</b>."}},
+        {txt:"FICAR COM ELA",faz:function(){var v=Math.round(6*sfPr());R.caixa=(R.caixa||0)+v;return "Ninguém viu. <b>+"+v+"</b> no caixa."}}]},
+  {id:"freguês",tit:"Jogar pelo freguês",txt:"Um freguês pede pra você jogar a próxima mesa por ele: <b>meta 15% maior</b>, mas ele paga <b>12</b> adiantado.",
+   ops:[{txt:"ACEITAR",faz:function(){var v=Math.round(12*sfPr());R.caixa=(R.caixa||0)+v;R.metaProx=1.15;return "Fechado. <b>+"+v+"</b> no caixa."}},
+        {txt:"RECUSAR",faz:function(){return "Cada um com seus dados."}}]},
+  {id:"troca",tit:"O velho do canto",txt:"Um velho jogador oferece trocar uma bênção sua por outra <b>de raridade maior</b>. Você não escolhe qual sai.",
+   ops:[{txt:"TROCAR",pode:function(){return R.relics.some(function(id){var b=bonusPor(id);return b&&b.r!=="l"})},faz:function(){
+          var l=R.relics.filter(function(id){var b=bonusPor(id);return b&&b.r!=="l"}),id=l[Math.floor(Math.random()*l.length)],sai=bonusPor(id),vem=sfPegaRar("rel",PROX[sai.r]);
+          if(!vem||vem.r===sai.r)return "O velho olha suas bênçãos e desiste da troca.";
+          R.relics.splice(R.relics.indexOf(id),1);aplicaBonus(vem);recalcMods();return "Saiu <b>"+sai.nome+"</b>, entrou <b>"+vem.nome+"</b>."}},
+        {txt:"RECUSAR",faz:function(){return "O velho volta pro copo dele."}}]}
 ];
 function sfEvento(){
   if(!R.ev||R.ev.f!==R.fase){R.ev={f:R.fase,id:SF_EVENTOS[Math.floor(Math.random()*SF_EVENTOS.length)].id};salvaRun()}
   var E=SF_EVENTOS.filter(function(e){return e.id===R.ev.id})[0];
   abrePainel(E.tit,[E.txt,sfLinha()],E.ops.map(function(o){return {txt:o.txt,cls:o===E.ops[0]?"rolar":"opc",dis:o.pode&&!o.pode(),cb:function(){
-    var res=o.faz();salvaRun();somAnota(1);abrePainel(E.tit,[res,sfLinha()],[{txt:"CONTINUAR",cb:sfSegue}])}}}));
+    if(R.ev.feito)return;R.ev.feito=1;var res=o.faz();salvaRun();somAnota(1);abrePainel(E.tit,[res,sfLinha()],[{txt:"CONTINUAR",cb:sfSegue}])}}}));
 }
-function sfRetoma(){   // continuar uma run salva no meio de portas, balcão ou evento
+function sfRetoma(){   // continuar uma jornada salva no meio da escolha, balcão ou evento
+  if(R.estado==="slot"&&R.slot)return false;
   var s=R.salas[R.fase];
   if(!s){sfPortas();return true}
   if(s.tipo==="balcao"){sfBalcao();return true}
-  if(s.tipo==="evento"){sfEvento();return true}
+  if(s.tipo==="evento"){if(R.ev&&R.ev.feito){sfSegue();return true}sfEvento();return true}
   if(s.tipo==="treino"){SO_VER=false;$("tr-voltar").textContent="SAIR";abreTreino();return true}
   if(s.tipo==="blackcat"){SO_VER=false;$("bc-voltar").textContent="SAIR";abreBalcao();return true}
   return false;
 }
 
 /* ---------- suco: contagem com Mult, combo, medidor MATRAQUEADO e General em câmera lenta (só na Noitada sem fim) ---------- */
-var SF_COMBO=.05,SF_COMBO_MAX=.5,SF_MAT=.6;   // combo: +5% por jogada seguida que pontua (até +50%) · medidor: enche com 60% da meta
+var SF_COMBO=.05,SF_COMBO_MAX=.5;   // combo: +5% por jogada seguida que pontua (até +50%) · medidor: enche com pontos base (SF_MAT_BASE)
 function sfAnota(p){   // chamado em anotar(): devolve os pontos já com combo e dobro
   var f={p:p,base:p,combo:0,dobro:false,encheu:false,mult:multAtual()};
   if(!(p>0)){R.combo=0;R.ultFx=null;return f}
   R.combo=(R.combo||0)+1;f.combo=R.combo;
   var q=p*(1+Math.min(SF_COMBO_MAX,SF_COMBO*(R.combo-1)));
   if(R.matCheio){q*=2;f.dobro=true;R.matCheio=false;R.mat=0}
-  else{R.mat=(R.mat||0)+p/Math.max(10,R.alvo*SF_MAT);if(R.mat>=1){R.mat=1;R.matCheio=true;f.encheu=true}}
+  else{R.mat=(R.mat||0)+(p/f.mult)/SF_MAT_BASE;if(R.mat>=1){R.mat=1;R.matCheio=true;f.encheu=true}}
   f.p=Math.round(q);f.base=Math.max(1,Math.round(p/f.mult));R.ultFx=f;return f;
 }
 function sfConta(o,f,cb){   // "12 × 4" e depois conta até o total, com o tom subindo
@@ -180,12 +238,16 @@ function sfLento(){   // General: a tela desacelera, aproxima e treme
 /* medidor no canto da cena da mesa */
 function sfHud(){
   var c=$("cena-n");if(!c)return;var pai=c.parentNode,el=pai.querySelector(":scope>.sf-mat");
-  if(!R||!R.semfim||R.duelo||c.offsetParent===null||c.hidden){if(el)el.hidden=true;return}
+  if(!R||!R.semfim||R.duelo||c.offsetParent===null||c.hidden){if(el)el.hidden=true;var b0=pai.querySelector(":scope>.sf-encerra");if(b0)b0.hidden=true;return}
   if(!el){el=document.createElement("div");el.className="sf-mat";el.innerHTML='<i><b></b></i><em></em>';pai.appendChild(el)}
   var cr=c.getBoundingClientRect(),pr=pai.getBoundingClientRect(),w=Math.min(cr.width,cr.height*2.075),dir=cr.left+(cr.width+w)/2;
   el.hidden=false;el.style.top=Math.round(cr.top-pr.top+6)+"px";el.style.left=Math.round(dir-pr.left-el.offsetWidth-6)+"px";
   el.querySelector("b").style.width=Math.round((R.mat||0)*100)+"%";el.classList.toggle("cheio",!!R.matCheio);
   el.querySelector("em").textContent="Mult ×"+String(multAtual()).replace(".",",")+(R.combo>1?" · combo "+R.combo:"");
+  var bt=pai.querySelector(":scope>.sf-encerra");
+  if(!bt){bt=document.createElement("button");bt.type="button";bt.className="sf-encerra rolar px";bt.textContent="ENCERRAR NOITE";bt.addEventListener("click",sfEncerra);pai.appendChild(bt)}
+  var pode=sfPodeEncerrar();bt.hidden=!pode;
+  if(pode){bt.style.top=Math.round(cr.top-pr.top+cr.height*.5-bt.offsetHeight/2)+"px";bt.style.left=Math.round(cr.left-pr.left+(cr.width-bt.offsetWidth)/2)+"px"}
 }
 
 /* ---------- sprites da Noitada sem fim (assets/semfim) ---------- */

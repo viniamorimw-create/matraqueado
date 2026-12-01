@@ -87,7 +87,8 @@ function fimDeFase(){
   setTimeout(function(){
     if(!R)return;
     if(pts<R.alvo){encerraRun(false,pts);return}
-    if(R.semfim&&R.caixaF!==R.fase){R.caixaF=R.fase;var nvm=Math.max(0,nivelMaq(pts)),cxg=sfPremio(false,false,nvm);R.maqNiv=Math.min(2,Math.max(R.maqNiv||0,nvm+(R.mald?1:0)));faixa("+"+cxg+" NO CAIXA","","o")}
+    if(R.semfim)sfRecompensa(sfMedalha(pts));   // recompensa da mesa (uma vez só)
+    if(false){faixa("+"+cxg+" NO CAIXA","","o")}
     if(R.fichaFase!==R.fase){R.fichaFase=R.fase;ganhaFichas(3);contaSt("fases")}
    // mesa vencida: 3 fichas
     if(R.fase>=FASES)encerraRun(true,pts);
@@ -97,6 +98,8 @@ function fimDeFase(){
 }
 function passaFase(pts){
   if(R.estado!=="passou"){var nv=Math.max(0,nivelMaq(pts));R.gorjNv=nv;R.gorjCasa=GORJ_CASA[nv]+2*nivel("gorj");R.credProx=(R.credProx||0)+R.gorjCasa}
+  if(R.semfim){R.estado="passou";salvaRun();abrePainel("Mesa "+sfM()+" vencida!",['<span class="pn-meta"><b>'+pts+'</b> de '+R.alvo+'</span>',R.recTxt||"",R.gorjCasa?"Gorjeta da casa: <b>+"+R.gorjCasa+"</b> na próxima.":"",sfLinha()].filter(Boolean),
+    [{txt:"CONTINUAR",cb:function(){if(!R)return;R.fase++;comecaFase(true)}}]);return}
   R.estado="passou";salvaRun();
   var du=DUELOS[R.fase+1],gj=R.gorjCasa||0,et=etapa(R.fase);
   abrePainel(et.conf>=et.n?"Mesa "+et.mesa+" fechada":"Conferência "+et.conf+" ok",['<span class="pn-meta"><b>'+pts+'</b> de '+R.alvo+'</span>',
@@ -107,7 +110,7 @@ function pontosEtapa(h){return h.pts+(h.pts>=h.alvo?h.pts-h.alvo:0)}   // cartel
 function pontosNoite(){var t=0;if(!R)return 0;(R.hist||[]).forEach(function(h){t+=pontosEtapa(h)});return t+(R.bcBonus?BONUS_BC:0)}
 function encerraRun(venceu,pts){
   if(venceu&&R&&!R.semfim&&!R.viuCena&&window.MQCena){R.viuCena=1;MQCena("cutscene-gato.html",function(){encerraRun(venceu,pts)});return}   // cena: a verdadeira KAT4 House
-  if(!venceu&&R&&R.semfim&&R.vidas>1){sfPerdeVida();return}
+  if(!venceu&&R&&R.semfim&&R.vidas>1&&sfPerdeVida())return;
   if(!venceu&&usaSegundaChance()){somAnota(0);clarao("#4a0c0c");tremer(2);return}
   if(venceu){ganhaFichas(10);contaSt("vitorias")}
   var feitas=venceu?FASES:R.fase-1;
@@ -119,18 +122,18 @@ function encerraRun(venceu,pts){
   if(venceu){somFim();clarao("#e3b341");chuva(OURO,160);setTimeout(function(){chuva(OURO,120)},500)}
   else{somAnota(0);clarao("#4a0c0c");tremer(3)}
   var du=R.duelo&&R.duelo.res,D=DUELOS[R.fase],jaSF=semFimLiberado(),libs=venceu?liberaTudo():[];if(venceu&&!R.semfim&&!jaSF)faixaMenu=["NOITADA SEM FIM LIBERADA","a verdadeira KAT4 House","o",3600];
-  abrePainel(venceu?"Noitada completa!":R.semfim?"A noite acabou":"Noitada encerrada",[
+  abrePainel(venceu?(R.semfim?"Jornada completa!":"Noitada completa!"):R.semfim?"A noite acabou":"Noitada encerrada",[
     libs.length?'<b style="color:#e3b341">Liberados: Noitada sem fim e '+libs.join(", ")+'!</b>':"",
     venceu?'<span class="pn-meta">Você venceu o <b>Black Cat</b>!</span>':
       du?'<span class="pn-meta"><b>'+du.eu+'</b> × '+du.ele+'</span>'+(du.bomba?"A garrafa estourou na sua cara.":D.nome+" venceu."):
       '<span class="pn-meta"><b>'+pts+'</b> de '+R.alvo+'</span>Faltaram '+(R.alvo-pts)+'.',
     R.semfim&&'Pontos da noite: <b style="font-size:1.35em;color:#8a1414">'+noite.toLocaleString("pt-BR")+'</b>'+(novoRec?' <b style="color:#a8560e">· Novo recorde!</b>':'<span class="pn-pouco">Recorde: '+recAnt.toLocaleString("pt-BR")+'</span>'),
-    "Chegou até: <b>"+(R.semfim?"Noite "+R.noite+", sala "+R.sala:melhorTxt(feitas))+"</b>",
+    "Chegou até: <b>"+(R.semfim?"Mesa "+sfM()+" de "+SF_MESAS:melhorTxt(feitas))+"</b>",
     R.semfim&&'<b style="color:#c98a1a">+'+(R.fichas||0)+' fichas</b> <span class="pn-pouco">(total '+lerSave().fichas+')</span>'].filter(Boolean),
     [{txt:"NOVA NOITADA",cb:R.semfim?novaRunSemFim:novaRun},{txt:"MENU",cls:"opc",cb:function(){abrirInicio(false)}}]);
 }
 function etapa(f){
-  if(R&&R.semfim){var sf=R.salas&&R.salas[f]||{sala:R.sala};return sf.rival?{duelo:true,j:1,nome:sf.rival.nome,curto:sf.rival.nome}:{duelo:false,mesa:sf.sala,conf:1,n:1,curto:"Sala "+sf.sala}}
+  if(R&&R.semfim){var sf=R.salas&&R.salas[f]||{sala:R.sala};return sf.rival?{duelo:true,j:1,nome:sf.rival.nome,curto:sf.rival.nome}:{duelo:false,mesa:sf.mesa||sfM(),conf:1,n:1,curto:"Mesa "+(sf.mesa||sfM())}}
   if(DUELOS[f]){var j=DU_ORD.indexOf(f);return {duelo:true,j:j+1,nome:DUELOS[f].nome,curto:DUELOS[f].nome}}
   var m=(f+1)>>1;return {duelo:false,mesa:m,conf:1,n:1,curto:"Mesa "+m};
 }
