@@ -302,3 +302,5 @@ html body #inicio #ini-comecar#ini-comecar .ini-txt{width:100%;text-align:center
 html body #inicio #ini-survival#ini-survival.trava>.ini-txt{top:0!important;bottom:0!important;left:0!important;right:0!important;transform:none!important;display:flex!important;justify-content:center!important;align-items:center!important}
 html body #inicio #ini-survival#ini-survival.trava .ini-txt small,#ini-semfim .bt-trava{color:#ffd85a!important;margin:0!important;text-align:center}
 #ini-semfim:not(.livre){justify-content:center!important;align-items:center!important}
+/* barra de dica da mesa removida (dez/2026) */
+html body #dica#dica{display:none!important}
