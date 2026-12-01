@@ -1799,7 +1799,7 @@ function anotar(id){
     if(!R&&max>lerRecorde())gravarRecorde(max);
     vendo=S.scores.map(total).indexOf(max);
     if(!R)setTimeout(somFim,700);
-    if(!R&&S.jogadores===1){setTimeout(mostraPlacar,1400);try{if(!jaOk){if(max>=MIN_NOITADA){localStorage.setItem("matraq-classico-ok","100");faixaMenu=["NOITADA LIBERADA","Encare a noite na KAT4 House","o",3600]}else faixaMenu=["QUASE LÁ","Faça "+MIN_NOITADA+" pontos para liberar a Noitada","o"]}}catch(x){}}
+    if(!R&&S.jogadores===1){setTimeout(mostraPlacar,1400);try{if(!jaOk){if(max>=MIN_NOITADA){localStorage.setItem("matraq-classico-ok","85");faixaMenu=["NOITADA LIBERADA","Encare a noite na KAT4 House","o",3600]}else faixaMenu=["QUASE LÁ","Faça "+MIN_NOITADA+" pontos para liberar a Noitada","o"]}}catch(x){}}
   }
   else vendo=S.vez;
   ultCasa=id;
@@ -2465,7 +2465,7 @@ function alvoOuro(){return Math.max(alvoPrata()+1,(R.inicio||0)+Math.ceil(precis
 function nivelMaq(pts){return !R||!R.alvo||pts<R.alvo?-1:pts>=alvoOuro()?2:pts>=alvoPrata()?1:0}
 var R=null,M=null,modoItem=-1,painelCb=[];   // R: a run (null = modo clássico) · M: efeitos das relíquias · modoItem: item esperando o dado a ser mudado
 // ajuste fino da meta por fase, vindo do teste de balanceamento: o começo era fácil demais e o chefe final era mais fácil que a fase 9
-var AJ_META=[1,1,1,1,1],META_MESA=[.6,.75];   // Mesa 1 mais leve (introdução)   // fração do esperado de um jogador perfeito, por mesa (simrun7)   // nov/2026: início de bloco mais leve (3-4 rodadas de cartela vazia), fim de bloco mais duro
+var AJ_META=[1,1,1,1,1],META_MESA=[.68,.75];   // Mesa 1: meta 85 (dez/2026)   // fração do esperado de um jogador perfeito, por mesa (simrun7)   // nov/2026: início de bloco mais leve (3-4 rodadas de cartela vazia), fim de bloco mais duro
 function kAnt(){return INI_BLOCO[R.fase]?0:RODADAS[R.fase-2]}   // rodadas do bloco já jogadas antes desta fase
 function espBloco(n){return n>0?E3[n-1]+VELHA*LIN_ESP[n-1]:0}
 function calcMeta(){   // meta = total do bloco ao fim desta fase; a maldição só pesa nos pontos esperados desta fase
@@ -2824,7 +2824,7 @@ function usaSegundaChance(){
 }
 
 var MAQ_PESOS=[{c:.60,i:.30,r:.09,l:.01},{c:.35,i:.40,r:.20,l:.05},{c:.15,i:.40,r:.33,l:.12}];   // bronze, prata, ouro (nov/2026: menos raras, a noitada estava fácil)
-var MAQ_NOME=["BRONZE","PRATA","OURO"],MAQ_PRATA=1.2,MAQ_OURO=1.4;
+var MAQ_NOME=["BRONZE","PRATA","OURO"],MAQ_PRATA=1.25,MAQ_OURO=1.5;   // dez/2026: prata e ouro um pouco mais longe da meta
 var BAT_Z=[8,3,3,2];   // blocos da bateria: até a meta, meta→prata, prata→ouro, acima do ouro
 function zonasMaq(){var a=R.alvo,p=alvoPrata(),o=alvoOuro();return [[0,a],[a,p],[p,o],[o,Math.ceil(o*1.15)]]}
 function blocosMaq(v){   // cada zona acende proporcionalmente aos pontos dentro dela
@@ -3649,8 +3649,8 @@ $("ps-ok").addEventListener("click",function(){
 });
 
 var nIni=1,podeFechar=false;
-var MIN_NOITADA=100,faixaMenu=null;   // faixaMenu: aviso guardado para quando voltar ao menu
-function classicoOk(){try{if(localStorage.getItem("matraq-classico-ok")==="100")return true}catch(e){}return lerRecorde()>=MIN_NOITADA}
+var MIN_NOITADA=85,faixaMenu=null;   // faixaMenu: aviso guardado para quando voltar ao menu
+function classicoOk(){try{if(localStorage.getItem("matraq-classico-ok")==="85")return true}catch(e){}return lerRecorde()>=MIN_NOITADA}
 function pintaSemFim(){var n=$("ini-survival");if(n)n.classList.toggle("trava",!classicoOk());
   var b=$("ini-semfim");if(!b)return;var ok=semFimLiberado();b.classList.toggle("livre",ok);b.innerHTML=ok?"NOITADA SEM FIM<small>a verdadeira KAT4 House</small>":"<small class=\"bt-trava\">Vença a Noitada para desbloquear</small>"}
 function pintaInicio(){pintaSemFim();
