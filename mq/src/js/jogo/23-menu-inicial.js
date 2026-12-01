@@ -62,3 +62,17 @@ $("ini-semfim").addEventListener("click",function(){
 // Noitada só abre depois de uma partida no Clássico (vem antes do aviso do tutorial da Noitada)
 addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("#ini-survival");if(!t||classicoOk())return;
   e.stopImmediatePropagation();e.preventDefault();abrePainel("Noitada",["Faça <b>"+MIN_NOITADA+" pontos</b> numa partida do <b>Modo Clássico</b> para liberar a Noitada.","Seu recorde: <b>"+lerRecorde()+"</b>"],[{txt:"JOGAR CLÁSSICO",cb:function(){$("ini-comecar").click()}},{txt:"VOLTAR",cls:"opc"}])},true);
+/* menu principal cabe inteiro na tela (sem rolar): encolhe a coluna quando a tela é baixa. Opções continua rolando. */
+function encaixaMenu(){
+  var i=$("inicio");if(!i)return;var c=i.querySelector(".col");if(!c)return;
+  c.style.zoom="";i.classList.remove("encaixa");
+  if(i.hidden||i.classList.contains("cfg"))return;
+  var H=i.clientHeight,h=Math.max(c.offsetHeight,c.scrollHeight,i.scrollHeight);
+  if(h>H+1)c.style.zoom=(H/h).toFixed(3);
+  i.classList.add("encaixa");
+}
+(function(){var t=0,f=function(){cancelAnimationFrame(t);t=requestAnimationFrame(encaixaMenu)};
+  addEventListener("resize",f);
+  var mo=new MutationObserver(f);mo.observe($("inicio"),{attributes:true,attributeFilter:["hidden","class"]});
+  var ct=$("ini-cont");if(ct)mo.observe(ct,{attributes:true,attributeFilter:["hidden"]});
+  f();})();

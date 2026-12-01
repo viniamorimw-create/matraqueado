@@ -304,3 +304,4 @@ html body #inicio #ini-survival#ini-survival.trava .ini-txt small,#ini-semfim .b
 #ini-semfim:not(.livre){justify-content:center!important;align-items:center!important}
 /* barra de dica da mesa removida (dez/2026) */
 html body #dica#dica{display:none!important}
+#inicio.encaixa{overflow:hidden!important}
