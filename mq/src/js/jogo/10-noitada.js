@@ -13,8 +13,8 @@ var GORJ_CASA=[3,5,10];   // prêmio das fases sem caça-níquel: bronze, prata,
 function precisa(){return Math.max(1,R.alvo-(R.alvoAnt||0))}
 function faroPurim(){return temPerso("purim")?.25+.1*nivHab("purim"):0}
 function metaVis(v){try{if(R&&!R.duelo&&R.alvo){if(v<R.alvo)return {a:R.alvo,t:"Meta da mesa"};var p=alvoPrata();if(v<p)return {a:p,t:"Meta prata"};return {a:alvoOuro(),t:"Meta ouro"}}}catch(e){}return {a:R?R.alvo:0,t:"Meta da mesa"}}
-function alvoPrata(){return Math.max(R.alvo+1,(R.inicio||0)+Math.ceil(precisa()*(1+(MAQ_PRATA-1)*(1-faroPurim()))*(1-.05*nivel("fregues"))))}
-function alvoOuro(){return Math.max(alvoPrata()+1,(R.inicio||0)+Math.ceil(precisa()*(1+(MAQ_OURO-1)*(1-faroPurim()))*(1-.05*nivel("fregues"))))}
+function alvoPrata(){return Math.max(R.alvo+1,(R.inicio||0)+Math.ceil(precisa()*(1+((R.semfim?SF_PRATA:MAQ_PRATA)-1)*(1-faroPurim()))*(1-.05*nivel("fregues"))))}
+function alvoOuro(){return Math.max(alvoPrata()+1,(R.inicio||0)+Math.ceil(precisa()*(1+((R.semfim?SF_OURO:MAQ_OURO)-1)*(1-faroPurim()))*(1-.05*nivel("fregues"))))}
 function nivelMaq(pts){return !R||!R.alvo||pts<R.alvo?-1:pts>=alvoOuro()?2:pts>=alvoPrata()?1:0}
 var R=null,M=null,modoItem=-1,painelCb=[];   // R: a run (null = modo clássico) · M: efeitos das relíquias · modoItem: item esperando o dado a ser mudado
 // ajuste fino da meta por fase, vindo do teste de balanceamento: o começo era fácil demais e o chefe final era mais fácil que a fase 9

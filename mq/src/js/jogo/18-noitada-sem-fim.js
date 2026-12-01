@@ -6,8 +6,9 @@
    Estado da jornada (fica em R): mesa, vidas, caixa, multAdd/multX, multN, pD/pC (passos desde o último duelo/chefe), ult, ops.
    As mesas usam o motor da Noitada: cada uma ganha um índice próprio (a partir de SF_OFF) nas tabelas RODADAS/DUELOS/CHEFES. */
 var SF_OFF=100,SF_MESAS=50,SF_VIDA_INI=1,SF_VIDA_MAX=3,SF_META=.6,SF_RIVAL=.85,SF_JORNADA=2;
-// ===== AJUSTES (tudo num lugar só; calibrado no sim9: jogador bom chega em média à mesa ~17, ~9% vencem as 50) =====
-var SF_CURVA={ini:.75,rampa:8,lin:.06,pot:1.4,quad:.006};          // meta e rivais: 1 + lin·(m-1)^pot + quad·(m-1)²; nas 8 primeiras mesas começa em 75%
+// ===== AJUSTES (tudo num lugar só) =====
+var SF_CURVA={ini:.8,rampa:10,lin:.03,pot:1.3,quad:.0025};        // meta e rivais: 1 + lin·(m-1)^pot + quad·(m-1)²; nas 10 primeiras mesas começa em 80% (dez/2026: curva suavizada após teste com robô; aperta depois da mesa 20)
+var SF_PRATA=1.35,SF_OURO=1.75;                                     // medalhas da Noitada sem fim: Prata e Ouro mais longe da meta que na Noitada (1,25 e 1,5)
 var SF_CHANCE={duelo:{base:.07,fim:.25},chefe:{min:6,passo:.03},max:.9};   // duelo: (base+(fim-base)·(m/50)²)·passos · chefe: passo·(passos-min+1)·(1+m/50)
 var SF_VIDA_CH={chefe:.35,mesa:.03,mesaMin:10};                     // vida: 35% como prêmio de chefe; 3% como recompensa de mesa (só a partir da 10, só com Ouro)
 var SF_PRECO={c:7,i:12,r:18,l:28},SF_PRECO_MULT={c:20,i:30,r:42,l:60},SF_MULT_SOBE=1.35;   // o Mult encarece 35% a cada compra
