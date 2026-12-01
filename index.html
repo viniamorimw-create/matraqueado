@@ -2559,7 +2559,7 @@ function encerraRun(venceu,pts){
       '<span class="pn-meta"><b>'+pts+'</b> de '+R.alvo+'</span>Faltaram '+(R.alvo-pts)+'.',
     R.semfim&&'Pontos da noite: <b style="font-size:1.35em;color:#8a1414">'+noite.toLocaleString("pt-BR")+'</b>'+(novoRec?' <b style="color:#a8560e">· Novo recorde!</b>':'<span class="pn-pouco">Recorde: '+recAnt.toLocaleString("pt-BR")+'</span>'),
     "Chegou até: <b>"+(R.semfim?"Noite "+R.noite+", sala "+R.sala:melhorTxt(feitas))+"</b>",
-    '<b style="color:#c98a1a">+'+(R.fichas||0)+' fichas</b> <span class="pn-pouco">(total '+lerSave().fichas+')</span>'].filter(Boolean),
+    R.semfim&&'<b style="color:#c98a1a">+'+(R.fichas||0)+' fichas</b> <span class="pn-pouco">(total '+lerSave().fichas+')</span>'].filter(Boolean),
     [{txt:"NOVA NOITADA",cb:R.semfim?novaRunSemFim:novaRun},{txt:"MENU",cls:"opc",cb:function(){abrirInicio(false)}}]);
 }
 function etapa(f){
@@ -3488,7 +3488,8 @@ function lerSave(){var d=null;try{d=JSON.parse(localStorage.getItem(SAVE_K))}cat
 function gravaSave(d){try{localStorage.setItem(SAVE_K,JSON.stringify(d))}catch(e){}}
 function nivel(id){if(R&&!R.semfim)return 0;return (lerSave().nv[id]|0)}   // Balcão só vale na Noitada sem fim
 function ganhaFichas(n,motivo){   // credita na hora (sair no meio da noitada não perde o que já ganhou)
-  if(!n)return;if(n>0)n=Math.round(n*(1+.1*nivel("gorjeta")));var d=lerSave();d.fichas+=n;d.st.ganhas+=n;gravaSave(d);if(R)R.fichas=(R.fichas||0)+n;
+  if(!n||(R&&!R.semfim))return;   // fichas (Balcão e Mesa de treino) só existem na Noitada sem fim
+  if(n>0)n=Math.round(n*(1+.1*nivel("gorjeta")));var d=lerSave();d.fichas+=n;d.st.ganhas+=n;gravaSave(d);if(R)R.fichas=(R.fichas||0)+n;
 }
 function contaSt(k,n){var d=lerSave();d.st[k]=(d.st[k]|0)+(n||1);gravaSave(d)}
 function fichasTxt(n){return '<i></i>'+n}
@@ -3857,11 +3858,8 @@ var TUTO_N=[
   {t:"Maldições",h:function(){var m=MALD.imposto;return '<div class="tn-cartas"><div class="res" style="--rc:#d94a5a"><small><b>MALDIÇÃO</b></small><strong>'+m.nome+'</strong><span>'+m.desc+'</span></div></div>'+
     '<p>Algumas mesas chegam com uma <b>maldição</b> que atrapalha.</p>'+
     '<p>Toque na placa vermelha para ler o que ela faz. A meta fica um pouco menor.</p>'}},
-  {t:"Fichas e personagens",h:function(){return tnMapa(5)+
-    '<p>Cada etapa vencida rende <b>fichas</b>. Gaste no <b>Balcão</b> e na <b>Mesa de treino</b> para ficar mais forte.</p>'+
-    '<p>Cumprindo metas, você libera <b>novos personagens</b>, cada um com sua habilidade.</p>'}},
   {t:"Boa noitada!",h:function(){return tnMapa(1)+
-    '<p>Escolha seu personagem e sente na <b>Mesa 1</b>.</p><p>Para rever, toque em <b>Tutorial da Noitada</b> em Opções.</p>'}}
+    '<p>Sente na <b>Mesa 1</b> e vá até o Black Cat.</p><p>Para rever, toque em <b>Tutorial da Noitada</b> em Opções.</p>'}}
 ];
 function abrirTutoNoite(cb){tnCb=cb||null;tnOn=true;tnSalvo=TUTO;TUTO=TUTO_N;$("tuto").classList.add("noite");abrirTuto()}
 function fimTutoNoite(seguir){$("tuto").hidden=true;$("tuto").classList.remove("noite");TUTO=tnSalvo||TUTO;tnOn=false;try{localStorage.setItem(TN_K,"1")}catch(e){}
