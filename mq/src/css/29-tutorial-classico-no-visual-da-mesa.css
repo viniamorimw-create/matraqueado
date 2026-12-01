@@ -266,3 +266,15 @@ body.sf-lento .pagina{animation:sfLento 1.7s ease-in-out}
 .sf-faixa.vida{aspect-ratio:400/91;background-image:url(assets/semfim/faixa_vida.png?00000000)}
 #painel .pn button.sf-porta>span{font-size:19px;letter-spacing:1px;line-height:1.05;min-width:0}
 
+/* placar do Clássico: espaço entre a ficha e o nome */
+body.surv.classico #placas .placa>span::before{left:-50px!important}
+/* Opções: some com os botões de modo; linhas no mesmo estilo dos botões do menu */
+#inicio.cfg #ini-cont,#inicio.cfg #ini-comecar,#inicio.cfg #ini-survival,#inicio.cfg #ini-semfim{display:none!important}
+#inicio.cfg .opc.cf{min-height:52px!important;padding:0 14px!important;border:10px solid transparent!important;border-image:url(assets/home/bt_classico_2.png?00000000) 13 fill / 10px stretch!important;background:none!important;box-shadow:none!important;filter:drop-shadow(0 3px 2px rgba(0,0,0,.4));font-family:"PixB","JerseyG",sans-serif!important;letter-spacing:1px;color:#f1d9a8!important}
+#inicio.cfg .opc.cf b{font-family:"PixB","JerseyG",sans-serif!important;color:#ffd75a!important;font-size:20px!important}
+#inicio.cfg .opc.cf input{background:rgba(0,0,0,.35)!important;border:2px solid #c9952e!important;color:#fff2d6!important}
+/* tela de título: botões no estilo do menu */
+#ini-titulo #tt-novo,#ini-titulo #tt-opc,#ini-titulo #tt-sair{width:100%;height:auto!important;min-height:46px!important;padding:0 8px!important;margin:0!important;border:10px solid transparent!important;border-image:url(assets/home/bt_classico_2.png?00000000) 13 fill / 10px stretch!important;background:none!important;box-shadow:none!important;filter:drop-shadow(0 3px 2px rgba(0,0,0,.4));font-family:"PixB","JerseyG",sans-serif!important;font-size:20px!important;letter-spacing:1px!important;color:#f1d9a8!important;text-shadow:none!important}
+#ini-titulo #tt-novo{min-height:58px!important;font-size:30px!important;color:#fff2d6!important;border-width:12px!important;border-image:url(assets/home/bt_noitada.png?00000000) 16 fill / 12px stretch!important}
+#ini-titulo #tt-novo::after{display:none!important}
+html body #inicio #ini-titulo #tt-novo{font-size:28px!important}html body #inicio #ini-titulo #tt-opc,html body #inicio #ini-titulo #tt-sair{font-size:20px!important}
