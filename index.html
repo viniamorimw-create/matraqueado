@@ -1691,15 +1691,8 @@ function nomeCasa(c){if(!M)return c.nome;if(c.id==="u1"&&M.as>1)return c.nome+" 
 
 
 /* ---------- ações ---------- */
-function sorteia(){   // carta de dados viciados (uma rodada): 9 em 10 saem do grupo da carta (ouro: sempre)
-  var c=S&&S.carta,g=c==="par"?[2,4,6]:c==="alto"?[4,5,6]:c==="ouro"?[5,6]:null;
-  if(g){
-    if(Math.random()<(c==="ouro"?1:0.9))return g[Math.floor(Math.random()*g.length)];
-    var fora=[1,2,3,4,5,6].filter(function(x){return g.indexOf(x)<0});
-    return fora[Math.floor(Math.random()*fora.length)];
-  }
-  return 1+Math.floor(Math.random()*6);
-}
+function sorteia(){return 1+Math.floor(Math.random()*6)}   // lei do Matraqueado: cada face sempre tem 1 chance em 6
+
 function rolar(){
   if(S.fim){abrirInicio(true);return}
   if(rolando||S.jogadas>=maxJog())return;
@@ -2611,13 +2604,10 @@ var PRECO={
   x2_quadra:[7.6,13,17.1,20.3,22.7,24.5,25.8,26.8,27.6,28.2],
   nb3:[2,3.9,5.7,7.6,9.4,11.1,12.6,13.9,14.8,15.5],
   i_extra:[4.1,4.5,4.7,4.8,5,5,5.1,5.2,5.3,5.4],
-  i_par:[10.9,10.6,10.3,10,9.8,9.5,9.3,9.2,9,9],
-  i_alto:[11.4,11.1,10.8,10.5,10.2,9.9,9.7,9.5,9.3,9.3],
   i_vira:[7.9,10.3,11.6,12.6,13.5,14.4,15.4,16.4,17.5,18.2],
   i_aj1:[9.3,12.1,13.7,15,16.3,17.6,18.9,20.1,21.3,22.3],
   i_ajx:[14,16.9,18.8,20.4,22,23.4,24.7,25.9,27.1,28.2],
   i_clone:[13.5,16.6,18.6,20.2,21.7,23.1,24.3,25.5,26.7,27.8],
-  i_ouro:[27.1,27.2,27.3,27.3,27.3,27.3,27.3,27.3,27.3,27.5]
 };
 // t: rel = relíquia (vale até o fim da run) · item = carta de uso único (cabem MAX_ITENS) · pts = pontos na próxima fase
 var BONUS=[
@@ -2648,13 +2638,10 @@ var BONUS=[
   {id:"x2_quadra",t:"rel",r:"l",nome:"Quadrada ×2",desc:"A Quadrada vale o dobro.",x2:"quadra"},
   {id:"nb3",t:"rel",r:"l",nome:"Na boquinha III",desc:"Full, Seguida, Quadrada e General de boca valem +60%.",nb:.60},
   {id:"i_extra",t:"item",r:"c",nome:"Lance extra",curto:"+1",desc:"Uso único: ganha mais 1 lance na rodada atual."},
-  {id:"i_par",t:"item",r:"i",nome:"Dados pares",curto:"Par",desc:"Carta de uso único: use antes de rolar. Nesta rodada, 9 em cada 10 dados saem pares (2, 4 ou 6).",carta:"par"},
-  {id:"i_alto",t:"item",r:"i",nome:"Dados altos",curto:"Alto",desc:"Carta de uso único: use antes de rolar. Nesta rodada, 9 em cada 10 dados saem altos (4, 5 ou 6).",carta:"alto"},
   {id:"i_vira",t:"item",r:"r",nome:"Virar dado",curto:"Vira",desc:"Uso único: vira um dado para a face oposta (7 menos o valor)."},
   {id:"i_aj1",t:"item",r:"l",nome:"Ajuste ±1",curto:"±1",desc:"Uso único: soma ou tira 1 do valor de um dado (um 3 vira 2 ou 4). Não é virar o dado."},
   {id:"i_ajx",t:"item",r:"l",nome:"Ajuste livre",curto:"Livre",desc:"Uso único: muda um dado para qualquer face."},
   {id:"i_clone",t:"item",r:"l",nome:"Clone",curto:"Clone",desc:"Uso único: um dado vira cópia da face de outro dado."},
-  {id:"i_ouro",t:"item",r:"l",nome:"Dados de ouro",curto:"Ouro",desc:"Carta de uso único: use antes de rolar. Nesta rodada os dados só saem 5 ou 6.",carta:"ouro"},
   {id:"m1",t:"mult",r:"c",v:1,nome:"+1 Mult",desc:"Seus pontos valem mais: +1 no multiplicador."},
   {id:"m2",t:"mult",r:"i",v:2,nome:"+2 Mult",desc:"+2 no multiplicador."},
   {id:"m3",t:"mult",r:"r",v:3,nome:"+3 Mult",desc:"+3 no multiplicador."},
@@ -3009,7 +2996,7 @@ function velhaGanho(ch,id){   // linhas que a casa id acabou de fechar
 // Modo Noitada: fases de duelo, com a bomba do X1, no lugar da meta. rod = rodadas; l0 = limite inicial da bomba (cai até 25);
 // pensa = quanto o adversário guarda casas boas para depois (0 = só pensa na rodada); forca = bônus nos pontos dele.
 // Nomes genéricos e números provisórios (a simulação de balanceamento ainda vai ajustar). O visual de cada um: rivalPinta(), no bloco do X1.
-var DUELOS={2:{look:0,nome:"Caco",rod:10,l0:75,pensa:0,erro:.95,forca:-.2,pod:""},   // dez/2026: iniciante — escolhas ruins e pontos 20% menores
+var DUELOS={2:{look:0,nome:"Caco",rod:10,l0:75,pensa:0,erro:.95,forca:0,pod:""},   // dez/2026: iniciante — escolhas ruins (lei do Matraqueado: os pontos dos dados nunca são reduzidos)
             4:{look:1,nome:"Madame Oracular",curto:"Sra.Oracular",rod:10,l0:60,pensa:1,erro:.2,forca:0,pod:"Previsão · Neblina"},   // previsão 1x, neblina 2x
             5:{look:4,nome:"Black Cat",rod:10,l0:50,pensa:1,erro:0,forca:.1,pod:"Previsão · Mão leve · Tranca"}};   // chefe final, um pouco mais duro
 function limitesDuelo(D){var out=[],i,x=(temPerso("capivara")?10+5*nivHab("capivara"):0)+5*nivel("pavio")+(CHEFES[R.fase]?8*nivel("frio"):0),g=1+.1*nivel("gelo");g*=D.escL||1;for(i=0;i<D.rod;i++)out.push(Math.round((Math.round((D.l0-(D.l0-25)*i/(D.rod-1))/5)*5+x)*g));return out}   // capivara: +10                          // chefe: 1 lance a menos; a meta cai na proporção do valor esperado desse lance
@@ -3162,7 +3149,7 @@ function lerRun(){try{var d=JSON.parse(localStorage.getItem("general5-run-v2"));
 function limpaRun(){try{localStorage.removeItem("general5-run-v2")}catch(e){}}
 function retomarRun(){
   var d=lerRun();if(!d)return;
-  cancelaCena();R=d.R;S=d.S;sfAplicaTudo();recalcMods();modoItem=-1;vendo=0;fecharInicio();desenha();marca("s");
+  cancelaCena();R=d.R;S=d.S;R.itens=(R.itens||[]).filter(function(id){return bonusPor(id)});if(S)S.carta=null;sfAplicaTudo();recalcMods();modoItem=-1;vendo=0;fecharInicio();desenha();marca("s");
   if(R.semfim&&sfRetoma())return;
   if(R.estado==="slot"&&R.slot)abrirSlot(true);
   else if(R.estado==="entre")comecaFase(true);
@@ -3266,7 +3253,7 @@ function sfRival(chefe){
   else{var look=g>8&&Math.random()<.4?2:0,nm=SF_NOMES[look];b={look:look,nome:nm[Math.floor(Math.random()*nm.length)],pod:look===2?"Mão leve":""}}
   return {look:b.look,nome:b.nome,curto:b.curto,pod:b.pod,rod:10,
     l0:Math.max(45,(chefe?62:75)-2*g),pensa:chefe||g>5?1:0,erro:chefe?0:Math.max(0,.7-.06*g),
-    forca:Math.round((esc*(chefe?1.05:.9)*SF_RIVAL-1)*100)/100,escL:esc};
+    forca:Math.max(0,Math.round((esc*(chefe?1.05:.9)*SF_RIVAL-1)*100)/100),escL:esc};
 }
 
 /* portas: depois de cada sala */
@@ -4921,13 +4908,8 @@ function regras(){
 function espera(ms){return new Promise(function(r){setTimeout(r,ms)})}
 function rapido(){return document.body.classList.contains("sf")}   // Noitada sem fim: dados e rival mais rápidos
 function sorteia(){return 1+Math.floor(Math.random()*6)}
-function sorteiaEu(){   // carta de dados viciados (uma rodada): 9 em 10 saem do grupo da carta (ouro: sempre)
-  var c=J.carta,g=c==="par"?[2,4,6]:c==="alto"?[4,5,6]:c==="ouro"?[5,6]:null;
-  if(!g)return sorteia();
-  if(Math.random()<(c==="ouro"?1:0.9))return g[Math.floor(Math.random()*g.length)];
-  var fora=[1,2,3,4,5,6].filter(function(x){return g.indexOf(x)<0});
-  return fora[Math.floor(Math.random()*fora.length)];
-}
+function sorteiaEu(){return sorteia()}   // lei do Matraqueado: dados sempre justos
+
 async function rolar(){
   var f=ficha;
   if(J.vez!=="eu"||ocupado||J.lances>=maxL()||J.fim)return;
