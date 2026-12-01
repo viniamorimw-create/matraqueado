@@ -326,3 +326,12 @@ html body #inicio:not(.cfg):not(.so-menu) .col{padding-top:calc(.17 * min(100vw,
 #placar .pl-top b{color:#8a1420}
 #ini-top5{width:calc(var(--W)*.135);font-size:calc(var(--W)*.026)}
 #ini-top5 li b{font-weight:400;opacity:.8;margin-right:.15em}
+/* quadro novo (dez/2026): lousa entre x 638-768 e y 80-150 do fundo_icone.png (820 px) */
+#ini-top5{left:calc(50% - var(--W)/2 + var(--W)*.784)!important;top:calc(var(--W)*.099)!important;width:calc(var(--W)*.152)!important;font-size:calc(var(--W)*.0165)!important;line-height:calc(var(--W)*.0168)!important}
+#ini-top5 li{height:calc(var(--W)*.0168)!important;display:flex;gap:.35em}
+#ini-top5 li i{font-style:normal;width:1.1em;opacity:.75}
+#ini-top5 li b{opacity:.85;width:2.2em;margin:0!important}
+#ini-top5 li span{flex:1;text-align:right}
+/* quadro maior: lousa x 610-760, linhas entre y 92 e 165 */
+#ini-top5{left:calc(50% - var(--W)/2 + var(--W)*.745)!important;top:calc(var(--W)*.111)!important;width:calc(var(--W)*.18)!important;font-size:calc(var(--W)*.0205)!important;line-height:calc(var(--W)*.0179)!important}
+#ini-top5 li{height:calc(var(--W)*.0179)!important}
