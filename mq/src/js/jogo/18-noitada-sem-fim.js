@@ -68,45 +68,70 @@ function sfGeraOps(m){
     var x=Math.random(),risco=m<3?null:x<.25?"maldicao":x<.4?"meta":null;ops.push({tipo:"mesa",rec:rec,risco:risco})}
   mistura(ops);return ops;
 }
-/* ---------- cards da escolha: cada encontro com identidade própria, recompensa e risco em destaque (só visual; a lógica é a de sfGeraOps) ---------- */
-var SF_CARD_ICO={   // ícone da recompensa: [folha, índice]
-  caixa:["st",6],fichas:["fi",0],bencao:["sm",1],item:["sm",2],mult:["st",7],maquina:["mi",1],vida:["st",0],
-  balcao:["st",6],blackcat:["fi",0],treino:["fi",0],evento:["mi",5],slot:["mi",1]};
-var SF_CARD_REC={balcao:"Compras com o caixa",blackcat:"Melhorias com fichas",treino:"Macetes com fichas",evento:"Uma escolha do bar",slot:"Máquina Bronze"};
-function sfIcoHtml(k){var c=SF_CARD_ICO[k]||SF_CARD_ICO.caixa;return '<i class="cd-ico '+c[0]+'" style="--k:'+c[1]+'"></i>'}
+/* ---------- ESCOLHER em cards: as 3 opções como cartas em leque (só visual; a lógica é a de sfGeraOps) ----------
+   1º toque: levanta o card e mostra os detalhes · 2º toque (ou ESCOLHER): confirma. CSS em 31-escolha-em-cards.css. */
+var SF_CARD_ICO={caixa:["st",6],fichas:["fi",0],bencao:["sm",1],item:["sm",2],mult:["st",7],maquina:["mi",1],vida:["st",0],balcao:["st",6],blackcat:["fi",0],treino:["fi",0],evento:["mi",5],slot:["mi",1]};
+var SF_CARD_NOME={caixa:"Caixa",fichas:"Fichas",bencao:"Bênção",item:"Item",mult:"Mult",maquina:"Caça-níquel",vida:"Vida",balcao:"Compras",blackcat:"Melhorias",treino:"Macetes",evento:"Surpresa",slot:"Máquina"};
+var SF_CARD_TIT={mesa:"Mesa",duelo:"Duelo",chefe:"Chefe",slot:"Caça-níquel",evento:"Evento do bar",balcao:"Balcão do Jasper",treino:"Mesa de treino",blackcat:"Black Cat"};
+var SF_CARD_DICA={mesa:"Uma cartela inteira. A medalha (Bronze, Prata ou Ouro) define o tamanho do prêmio.",duelo:"Vença o rival para levar o prêmio. Quanto mais forte, melhor o prêmio.",chefe:"Um chefe com poderes. Não dá para fugir.",
+  slot:"Uma rodada de caça-níquel. Não é jogo, mas conta como mesa.",evento:"Uma escolha com risco no meio do bar.",balcao:"Gaste o caixa com o Jasper.",treino:"Melhorias permanentes com fichas.",blackcat:"Melhorias permanentes com fichas.",final:"O dono da casa. Vença e a jornada termina."};
+var SF_RIS={nada:["Sem risco","#3f6e45","#9bd8a2"],mald:["Maldição","#9a4ad0","#e0a8ff"],meta:["Meta +20%","#d0602a","#ffb07a"],duelo:["Rival","#d63a2a","#ff9a8a"],chefe:["Chefe","#b04ad6","#f0b8ff"]};
 function sfCardTier(o){   // só para a apresentação: 0 comum · 1 incomum · 2 rara · 3 lendária
   if(o.final||o.rec==="vida")return 3;if(o.tipo==="chefe")return 2;
   var t=o.tipo==="duelo"?o.niv:o.risco?1:0;if(o.rec==="mult"||o.rec==="maquina")t++;return Math.min(3,t)}
-function sfCard(o,m){
-  var tipo=o.final?"blackcat":o.tipo,t=sfCardTier(o),fora=SF_FORA.indexOf(o.tipo)>=0;
-  var rk=o.rec||o.tipo,rn=o.rec?SF_REC[o.rec]:SF_CARD_REC[o.tipo]||SF_PORTA[o.tipo].d;
-  var rs=o.rec==="vida"?"só com Ouro":o.tipo==="duelo"?"nível "+SF_MEDALHA[o.niv]:o.tipo==="chefe"?"nível Ouro":fora?"não é jogo":o.risco?"+1 nível":"pela medalha";
-  var risco,rc;
-  if(o.tipo==="chefe"){risco=o.final?"Chefe final":"Chefe";rc="chefe"}
-  else if(o.tipo==="duelo"){risco="Rival "+["fraco","médio","forte"][o.niv]+' <span class="cd-pip">'+"●●●".slice(0,o.niv+1)+'<em>'+"●●●".slice(o.niv+1)+'</em></span>';rc="duelo"}
-  else if(o.risco==="maldicao"){risco="Maldição";rc="mald"}
-  else if(o.risco==="meta"){risco="Meta +20%";rc="meta"}
-  else{risco="Sem risco";rc="nada"}
-  var cab=tipo==="mesa"?'<span class="cd-cab mesa">MESA</span>':'<span class="cd-cab ban fx-enc-'+tipo+'"></span>';
-  return cab+'<span class="cd-corpo"><i class="sf-mic cd-mic" style="--k:'+SF_ICONE[o.final?"blackcat":o.tipo]+'"></i><span class="cd-info">'+
-    '<span class="cd-rec t'+t+'">'+sfIcoHtml(rk)+'<span><small>RECOMPENSA</small><b>'+rn+'</b><em>'+rs+'</em></span></span>'+
-    '<span class="cd-risco r-'+rc+'"><i class="cd-rico"></i><span><small>RISCO</small><b>'+risco+'</b></span></span></span></span>';
+function sfCardRis(o){return o.tipo==="chefe"?"chefe":o.tipo==="duelo"?"duelo":o.risco==="maldicao"?"mald":o.risco==="meta"?"meta":"nada"}
+function sfRiIco(k){
+  if(k==="nada")return '<i class="ri"><svg viewBox="0 0 10 10" width="20" height="20" shape-rendering="crispEdges"><path fill="#6fd27a" d="M1 1h8v4h-1v2h-1v1h-1v1h-2v-1h-1v-1h-1v-2h-1z"/><path fill="#0c2412" d="M3 5h1v1h1v-1h1v-1h1v1h-1v1h-1v1h-1v-1h-1z"/></svg></i>';
+  if(k==="mald")return '<i class="ri"><svg viewBox="0 0 8 8" width="20" height="20" shape-rendering="crispEdges"><path fill="#e0a8ff" d="M2 0h4v1h1v3h-1v1h-1v1h-2v-1h-1v-1h-1v-3h1z"/><path fill="#1a0626" d="M2 2h1v1h-1zM5 2h1v1h-1zM3 4h2v1h-2z"/><path fill="#e0a8ff" d="M2 6h1v1h-1zM4 6h1v2h-1zM6 6h-1v1h1z"/></svg></i>';
+  if(k==="meta")return '<i class="ri"><svg viewBox="0 0 8 8" width="20" height="20" shape-rendering="crispEdges"><path fill="#ff8a4a" d="M3 0h2v1h1v1h1v1h1v1h-2v4h-4v-4h-2v-1h1v-1h1v-1h1z"/></svg></i>';
+  if(k==="duelo")return '<i class="ri" style="background:url(assets/semfim/fx/enc_duelo.png?00000000) 9% 50%/1100% auto no-repeat"></i>';
+  return '<i class="ri mi" style="--k:6;background-size:700% 100%"></i>'}
+function sfCard(o,i){
+  var t=o.final?"blackcat":o.tipo,rec=o.rec||o.tipo,r=sfCardTier(o),rk=sfCardRis(o),RS=SF_RIS[rk],c=SF_CARD_ICO[rec]||SF_CARD_ICO.caixa,fora=SF_FORA.indexOf(o.tipo)>=0;
+  var em=o.tipo==="duelo"?"nível "+SF_MEDALHA[o.niv]:rec==="vida"?"só com Ouro":o.tipo==="chefe"?"nível Ouro":fora?"sem jogo":o.risco?"+1 nível":"pela medalha";
+  var obj=c[0]==="fi"?'<div class="obj fichas"><i class="fi" style="left:0;top:14px;--r:0"></i><i class="fi" style="left:10px;top:6px;--r:1"></i><i class="fi" style="left:20px;top:12px;--r:3"></i></div>':'<div class="obj ic '+c[0]+'" style="--k:'+c[1]+'"></div>';
+  var ban=t==="mesa"?'<div class="ban mesa">MESA</div>':'<div class="ban" style="background-image:url(assets/semfim/fx/enc_'+t+'.png?00000000)"></div>';
+  var aura=o.tipo==="chefe"?'<div class="aura" style="--r:'+(o.final?3:2)+'"></div>':"";
+  var lamp=t==="slot"?'<div class="lamp"></div>':"";
+  var fumo=rk==="mald"?'<div class="fumo">'+[10,35,60,85].map(function(x,k){return '<i style="left:'+x+'%;animation-delay:'+(-k*.75)+'s"></i>'}).join("")+'</div>':"";
+  var fa=r>=2?'<div class="faisca">'+[[12,30],[80,22],[20,70],[86,60],[50,8]].slice(0,r===3?5:3).map(function(p,k){return '<i style="left:'+p[0]+'%;top:'+p[1]+'%;animation-delay:'+(k*.35)+'s"></i>'}).join("")+'</div>':"";
+  var rb=rk==="duelo"?["Fraco","Médio","Forte"][o.niv]+' <span style="color:#ff4a3a">'+"●●●".slice(0,o.niv+1)+'</span><span style="color:#4a2a2a">'+"●●●".slice(o.niv+1)+'</span>':o.final?"Final":RS[0];
+  return '<div class="card t-'+t+' r'+r+'" style="--i:'+i+'" data-i="'+i+'" role="button" tabindex="0"><div class="flut"><div class="mold"><div class="miolo">'+fumo+
+    '<div class="jan"><div class="raios"></div>'+aura+'<div class="ilu" style="--k:'+SF_ICONE[t]+'"></div></div><div class="gema"></div>'+
+    '<div class="rec">'+obj+'<b>'+(SF_CARD_NOME[rec]||rec)+'</b><em>'+em+'</em></div>'+
+    '<div class="ris'+(rk!=="nada"?" perigo":"")+'" style="--rc:'+RS[1]+';--rt:'+RS[2]+'">'+sfRiIco(rk)+'<span><small>RISCO</small><b>'+rb+'</b></span></div>'+
+    lamp+'</div><i class="rebite a"></i><i class="rebite b"></i><i class="rebite c"></i><i class="rebite d"></i></div>'+ban+fa+'</div><button class="escolher" type="button">ESCOLHER</button></div>';
 }
+function sfDet(o){
+  if(!o)return '<h3>Três caminhos</h3><div class="sx-dica">Toque num card para ver os detalhes. Compare recompensa e risco antes de escolher.</div>';
+  var rk=sfCardRis(o),r=sfCardTier(o),rec=o.rec||o.tipo,t=o.final?"final":o.tipo;
+  return '<h3>'+(o.final?"Black Cat · mesa final":SF_CARD_TIT[o.tipo])+'</h3><div class="sx-l"><b>Recompensa:</b> '+(SF_CARD_NOME[rec]||rec)+' <span style="color:'+["#7a7060","#2f8a3a","#1f6fb0","#b07a00"][r]+'">('+RAR_NOME[RAR_ORDEM[r]]+')</span></div>'+
+    '<div class="sx-l"><b>Risco:</b> '+(rk==="duelo"?"rival "+["fraco","médio","forte"][o.niv]:SF_RIS[rk][0].toLowerCase())+'</div><div class="sx-dica">'+SF_CARD_DICA[t]+'</div>';
+}
+function sfFechaCards(){var e=$("sfx");if(e)e.remove()}
 function sfPortas(){
   if(R.premioSlot!=null){var n=R.premioSlot;R.premioSlot=null;R.slotPorta=1;R.maqNiv=n;R.duelo=null;R.mald=null;salvaRun();abrirSlot(false);return}   // recompensa "caça-níquel" da mesa anterior
   var m=sfM()+1;
   if(!R.ops||R.ops.f!==R.fase){R.ops={f:R.fase,l:sfGeraOps(m)};salvaRun()}   // sorteio fica salvo: recarregar não muda as opções
-  var ops=R.ops.l,tit=ops[0].final?"Mesa 50: Black Cat":ops[0].tipo==="chefe"?"Mesa "+m+": um chefe!":ops[0].tipo==="duelo"?"Mesa "+m+": duelo":"Mesa "+m+": escolha";
-  R.estado="portas";salvaRun();PAINEL_TEMA="sf-portas";
-  abrePainel(tit,[sfLinha()],ops.map(function(o,i){
-    return {txt:sfCard(o,m),cls:"sf-card cd-"+(o.final?"blackcat":o.tipo)+(fxOk()&&fxN()>=2?"":" calmo"),cb:function(){sfEntra(i)}}}));
-  [].forEach.call(document.querySelectorAll("#painel .sf-card"),function(b){   // ao escolher: destaque curto antes de seguir (não passa de 220 ms)
-    b.addEventListener("click",function(e){
-      if(b.dataset.ok||!fxOk())return;e.stopPropagation();b.dataset.ok=1;b.classList.add("esc");
-      [].forEach.call(document.querySelectorAll("#painel .sf-card"),function(x){if(x!==b)x.classList.add("nao")});
-      var r=b.getBoundingClientRect();fxEv("estouro",{x:r.left+r.width/2,y:r.top+r.height/2,n:sfCardTier(R.ops.l[+b.dataset.k]),esc:1.3});somAnota(1);
-      setTimeout(function(){b.click()},220);
-    });
+  var ops=R.ops.l,sub=ops[0].final?"O DONO DA CASA":ops[0].tipo==="chefe"?"UM CHEFE BLOQUEIA O CAMINHO":ops[0].tipo==="duelo"?"ESCOLHA SEU RIVAL":"ESCOLHA SEU CAMINHO";
+  R.estado="portas";salvaRun();$("painel").hidden=true;sfFechaCards();
+  var vid="";for(var v=0;v<SF_VIDA_MAX;v++)vid+='<i class="ic st" style="--k:'+(v<R.vidas?0:1)+'"></i>';
+  var w=document.createElement("div");w.id="sfx";if(!(fxOk()&&fxN()>=2))w.className="calmo";
+  w.innerHTML='<div class="sx-luz"></div><button class="fecha" type="button">Sair</button><div class="sx-topo"><div class="sx-correntes"></div><div class="sx-placa"><h1>MESA '+m+'</h1><small>'+sub+'</small></div>'+
+    '<div class="sx-hud"><span>'+vid+'</span><span><i class="ic st" style="--k:6"></i>'+(R.caixa||0)+'</span><span><i class="ic st" style="--k:7"></i>×'+String(multAtual()).replace(".",",")+'</span></div></div>'+
+    '<div class="sx-mao">'+ops.map(sfCard).join("")+'</div><div class="sx-det">'+sfDet(null)+'</div>';
+  document.body.appendChild(w);
+  var ativo=-1,foi=false;
+  w.querySelector(".fecha").addEventListener("click",function(){sfFechaCards();abrirInicio(false)});
+  w.querySelector(".sx-mao").addEventListener("click",function(e){
+    var c=e.target.closest(".card");if(!c||foi)return;var i=+c.dataset.i,cs=[].slice.call(w.querySelectorAll(".card"));
+    if(e.target.closest(".escolher")||ativo===i){   // confirma
+      foi=true;somAnota(1);
+      if(!fxOk()){sfFechaCards();sfEntra(i);return}
+      cs.forEach(function(x){x.style.animation="none";x.classList.remove("ativo","apaga");x.classList.add(x===c?"vai":"cai")});
+      var r=c.getBoundingClientRect();fxEv("estouro",{x:r.left+r.width/2,y:r.top+r.height/2-30,n:Math.min(3,sfCardTier(ops[i])+1),esc:2});
+      setTimeout(function(){sfFechaCards();if(R&&R.estado==="portas")sfEntra(i)},380);return}
+    ativo=i;somFica(true);cs.forEach(function(x,k){x.style.animation="none";x.classList.toggle("ativo",k===i);x.classList.toggle("apaga",k!==i)});w.querySelector(".sx-det").innerHTML=sfDet(ops[i]);
   });
 }
 function sfEntra(i){
