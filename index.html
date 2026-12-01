@@ -1401,6 +1401,7 @@ html body #inicio:not(.cfg):not(.so-menu) .col{padding-top:calc(.17 * min(100vw,
 @keyframes pulso1{0%{transform:scale(1)}40%{transform:scale(1.008)}100%{transform:scale(1)}}
 @keyframes pulso2{0%{transform:scale(1)}30%{transform:scale(1.02)}60%{transform:scale(.995)}100%{transform:scale(1)}}
 @keyframes pulso3{0%{transform:scale(1)}20%{transform:scale(1.035)}45%{transform:scale(.99)}70%{transform:scale(1.012)}100%{transform:scale(1)}}
+@keyframes faixaL{0%{transform:scaleY(0)}4%{transform:scaleY(1.2)}7%{transform:scaleY(1)}93%{transform:scaleY(1);opacity:1}100%{transform:scaleY(0);opacity:0}}
 </style>
 <script>
 /* abertura em HQ (cutscene.html num quadro por cima do jogo) */
@@ -1798,7 +1799,7 @@ function anotar(id){
     if(!R&&max>lerRecorde())gravarRecorde(max);
     vendo=S.scores.map(total).indexOf(max);
     if(!R)setTimeout(somFim,700);
-    if(!R&&S.jogadores===1){setTimeout(mostraPlacar,1400);try{if(!jaOk){if(max>=MIN_NOITADA){localStorage.setItem("matraq-classico-ok","100");faixaMenu=["NOITADA LIBERADA","Encare a noite na KAT4 House","o"]}else faixaMenu=["QUASE LÁ","Faça "+MIN_NOITADA+" pontos para liberar a Noitada","o"]}}catch(x){}}
+    if(!R&&S.jogadores===1){setTimeout(mostraPlacar,1400);try{if(!jaOk){if(max>=MIN_NOITADA){localStorage.setItem("matraq-classico-ok","100");faixaMenu=["NOITADA LIBERADA","Encare a noite na KAT4 House","o",3600]}else faixaMenu=["QUASE LÁ","Faça "+MIN_NOITADA+" pontos para liberar a Noitada","o"]}}catch(x){}}
   }
   else vendo=S.vez;
   ultCasa=id;
@@ -2183,12 +2184,13 @@ function pop(x,y,txt,cls){   // número ou palavra que salta e sobe. cls: g = gr
   e.style.left=Math.max(50,Math.min(innerWidth-50,x))+"px";e.style.top=Math.max(40,y)+"px";
   document.body.appendChild(e);setTimeout(function(){e.remove()},1000);
 }
-function faixa(txt,sub,cls){   // faixa que atravessa a tela. cls: o = ouro, m = maldição
+function faixa(txt,sub,cls,ms){   // faixa que atravessa a tela. cls: o = ouro, m = maldição · ms: fica mais tempo (desbloqueios)
   if(!fxOk())return;
   var v=document.querySelectorAll(".faixa"),i,e,s;for(i=0;i<v.length;i++)v[i].remove();
   e=document.createElement("div");e.className="faixa"+(cls?" "+cls:"");e.setAttribute("aria-hidden","true");e.textContent=txt;
   if(sub){s=document.createElement("small");s.textContent=sub;e.appendChild(s)}
-  document.body.appendChild(e);setTimeout(function(){e.remove()},1200);
+  if(ms)e.style.animation="faixaL "+ms+"ms linear 1 forwards";
+  document.body.appendChild(e);setTimeout(function(){e.remove()},(ms||1150)+50);
 }
 // o total conta até o valor novo em vez de trocar de uma vez (e a barra da meta enche junto)
 var vis={v:0,alvo:0,t:0,chave:""};
@@ -2563,7 +2565,7 @@ function encerraRun(venceu,pts){
   limpaRun();
   if(venceu){somFim();clarao("#e3b341");chuva(OURO,160);setTimeout(function(){chuva(OURO,120)},500)}
   else{somAnota(0);clarao("#4a0c0c");tremer(3)}
-  var du=R.duelo&&R.duelo.res,D=DUELOS[R.fase],libs=venceu?liberaTudo():[];
+  var du=R.duelo&&R.duelo.res,D=DUELOS[R.fase],jaSF=semFimLiberado(),libs=venceu?liberaTudo():[];if(venceu&&!R.semfim&&!jaSF)faixaMenu=["NOITADA SEM FIM LIBERADA","a verdadeira KAT4 House","o",3600];
   abrePainel(venceu?"Noitada completa!":R.semfim?"A noite acabou":"Noitada encerrada",[
     libs.length?'<b style="color:#e3b341">Liberados: Noitada sem fim e '+libs.join(", ")+'!</b>':"",
     venceu?'<span class="pn-meta">Você venceu o <b>Black Cat</b>!</span>':
@@ -3665,7 +3667,7 @@ function abrirInicio(cont,soMenu){pintaPerfilInicio();if(!soMenu){document.body.
   var nm=(S&&S.nomes&&S.nomes.length)?S.nomes:lerNomes();
   $("ini-nome1").value=nm[0]||"";$("ini-nome2").value=nm[1]||"";podeFechar=!!cont;pintaInicio();pintaCont();
   $("inicio").hidden=false;$(soMenu?"ini-voltar":"ini-comecar").focus();
-  if(faixaMenu&&!soMenu){var fm=faixaMenu;faixaMenu=null;setTimeout(function(){faixa(fm[0],fm[1],fm[2])},500)}
+  if(faixaMenu&&!soMenu){var fm=faixaMenu;faixaMenu=null;setTimeout(function(){faixa(fm[0],fm[1],fm[2],fm[3])},500)}
 }
 function fecharInicio(){$("inicio").hidden=true;$("regras").hidden=true}
 function alternaSom(){mudo=!mudo;try{localStorage.setItem("general5-mudo",mudo?"1":"0")}catch(e){}pintaInicio();if(!mudo)somFica(true)}
