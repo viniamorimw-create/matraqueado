@@ -60,7 +60,7 @@ h1.tit{flex:1;min-width:0;height:36px;font-size:0;background:var(--placa) center
 .pn-pouco{font-size:14px;opacity:.85}
 
 #lado-pc{display:none}
-@media (min-width:960px) and (min-aspect-ratio:4/3){
+@media (min-width:99999px){
   .pagina{max-width:1180px;height:100vh;min-height:0;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(400px,1fr);grid-template-rows:auto auto auto minmax(0,1fr);column-gap:16px;row-gap:6px;padding:8px 16px}
   .pagina>.topo{grid-column:1/3;grid-row:1;margin:0}
   .pagina>.banner,.pagina>.cena-n{grid-column:1;grid-row:2/4;width:100%!important;height:auto!important;min-height:0!important;max-height:none;align-self:start}

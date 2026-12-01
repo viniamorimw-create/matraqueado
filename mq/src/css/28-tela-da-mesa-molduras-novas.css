@@ -123,7 +123,7 @@ body.surv .cartela .total b{margin-left:auto!important;font-size:34px!important;
  body.surv .cartela .casa strong{font-size:12px!important}body.surv .cartela .casa b{font-size:14px!important}body.surv .cartela .casa.pode b.x{font-size:9px!important}
  body.surv .cartela .casa{padding:1px 2px 0!important;gap:0}
 }
-@media (min-width:960px) and (min-aspect-ratio:4/3){
+@media (min-width:99999px){
  body.surv #dica-t{font-size:19px!important}
  body.surv #placas .placa b{font-size:40px!important}
  body.surv .cartela .casa strong{font-size:22px!important}body.surv .cartela .casa.pode b.x{font-size:15px!important}body.surv .cartela .casa b{font-size:30px!important}
