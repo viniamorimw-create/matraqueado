@@ -1546,6 +1546,121 @@ html body #inicio:not(.cfg):not(.so-menu) .col{padding-top:calc(.17 * min(100vw,
   box-shadow:4px 0,6px 0,8px 0,10px 0,2px 2px,4px 2px,6px 2px,8px 2px,10px 2px,12px 2px,0 4px,2px 4px,6px 4px,8px 4px,12px 4px,14px 4px,0 6px,6px 6px,8px 6px,14px 6px,
     0 8px,2px 8px,4px 8px,6px 8px,8px 8px,10px 8px,12px 8px,14px 8px,2px 10px,4px 10px,8px 10px,10px 10px,12px 10px,4px 12px,6px 12px,8px 12px,10px 12px,4px 14px,8px 14px,12px 14px;background:transparent}
 @media (max-width:360px){.sf-card .cd-mic{width:44px!important;height:40px!important}.sf-card .cd-rec b,.sf-card .cd-risco b{font-size:12px}}
+/* ---------- escolha de encontros em cards (Noitada sem fim) — vindo do mockup-cards.html ---------- */
+#sfx{position:relative;max-width:440px;height:100%;margin:0 auto;overflow:hidden;
+  background:radial-gradient(ellipse at 50% 18%,rgba(255,170,80,.28),transparent 55%),url(assets/cenario/salao_sf.png?d70b2d99) center top/cover;}
+#sfx::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(40,6,10,.55),rgba(26,4,8,.88) 60%,#14030a);pointer-events:none}
+#sfx>*{position:relative}
+#sfx .sx-luz{position:absolute;left:50%;top:-30px;width:520px;height:420px;transform:translateX(-50%);background:radial-gradient(ellipse at 50% 0,rgba(255,200,110,.35),transparent 60%);pointer-events:none;animation:sfx_luz 4s ease-in-out infinite}
+@keyframes sfx_luz{50%{opacity:.75}}
+#sfx .sx-topo{display:flex;flex-direction:column;align-items:center;padding-top:14px}
+#sfx .sx-correntes{width:200px;height:16px;background:linear-gradient(90deg,transparent 18%,#6b5a3a 18% 20%,transparent 20% 80%,#6b5a3a 80% 82%,transparent 82%)}
+#sfx .sx-placa{position:relative;padding:6px 26px 4px;background:linear-gradient(#7a4a22,#4a2a10);border:3px solid #2a1206;outline:2px solid #c9952e;outline-offset:-6px;box-shadow:0 4px 0 #000,0 0 30px rgba(255,180,80,.25);text-align:center;animation:sfx_balanca 5s ease-in-out infinite;transform-origin:50% -16px}
+@keyframes sfx_balanca{0%,100%{rotate:-1deg}50%{rotate:1deg}}
+#sfx .sx-placa h1{font-size:30px;font-weight:400;letter-spacing:2px;color:#ffe6a8;text-shadow:2px 2px 0 #000,0 0 12px rgba(255,200,90,.5)}
+#sfx .sx-placa small{display:block;font-size:13px;letter-spacing:3px;color:#f0b937;margin-top:-2px}
+#sfx .sx-placa::before,#sfx .sx-placa::after{content:"";position:absolute;top:5px;width:6px;height:6px;border-radius:50%;background:#e3b341;box-shadow:0 1px 0 #000}
+#sfx .sx-placa::before{left:6px}
+#sfx .sx-placa::after{right:6px}
+#sfx .sx-hud{display:flex;gap:8px;margin-top:10px}
+#sfx .sx-hud span{display:flex;align-items:center;gap:4px;padding:3px 9px 2px;background:rgba(10,4,6,.75);border:2px solid #7a5a22;border-radius:3px;font-size:16px}
+#sfx .ic{display:inline-block;width:20px;height:20px;background-repeat:no-repeat;image-rendering:pixelated}
+#sfx .st{background-image:url(assets/semfim/status.png?28c175b2);background-size:1000% 100%;background-position:calc(var(--k)*100%/9) 0}
+#sfx .sm{background-image:url(assets/caca_niquel/carrega_2.png?4576c714);background-size:700% 100%;background-position:calc(var(--k)*100%/6) 0}
+#sfx .mi{background-image:url(assets/semfim/mesas_icones.png?e8ddc794);background-size:700% 100%;background-position:calc(var(--k)*100%/6) 0}
+#sfx .fi{background-image:url(assets/semfim/fx/fichas.png?4c64f084);background-size:600% 400%;background-position:0 calc(var(--r,3)*100%/3);image-rendering:auto}
+#sfx .sx-mao{display:flex;justify-content:center;gap:8px;padding:26px 10px 0;perspective:900px;min-height:270px}
+#sfx .card{--cor:#6b3e1f;--cor2:#2a1408;--brilho:#cfc8b2;position:relative;width:calc((100% - 16px)/3);max-width:132px;aspect-ratio:120/212;cursor:pointer;
+  transform-style:preserve-3d;transition:transform .25s cubic-bezier(.3,1.4,.6,1),filter .2s,opacity .25s;animation:sfx_entra .6s cubic-bezier(.2,1.2,.5,1) both;animation-delay:calc(var(--i)*.12s)}
+#sfx .card:nth-child(1){rotate:-5deg;translate:0 10px}
+#sfx .card:nth-child(3){rotate:5deg;translate:0 10px}
+@keyframes sfx_entra{0%{transform:translateY(120%) rotateY(180deg) scale(.6);opacity:0}60%{opacity:1}100%{transform:none}}
+#sfx .card .flut{position:absolute;inset:0;animation:sfx_flut 3.2s ease-in-out infinite;animation-delay:calc(var(--i)*-.9s)}
+@keyframes sfx_flut{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+#sfx .mold{position:absolute;inset:0;border-radius:9px;background:linear-gradient(160deg,#5a3418,#2a1206 60%,#3d200c);box-shadow:0 6px 0 #000,0 10px 18px rgba(0,0,0,.6);padding:5px}
+#sfx .mold::after{content:"";position:absolute;inset:3px;border-radius:7px;border:2px solid #c9952e;box-shadow:inset 0 0 0 1px #000,0 0 0 1px #000;pointer-events:none}
+#sfx .miolo{position:relative;height:100%;border-radius:5px;overflow:hidden;background:radial-gradient(ellipse at 50% 38%,color-mix(in srgb,var(--cor) 80%,#fff 20%) 0,var(--cor) 35%,var(--cor2) 85%)}
+#sfx .miolo::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(0,0,0,.08) 0 2px,transparent 2px 4px);pointer-events:none}
+#sfx .rebite{position:absolute;width:7px;height:7px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff2b0,#c9952e 45%,#6a4a10);box-shadow:0 1px 0 #000;z-index:3}
+#sfx .rebite.a{left:4px;top:4px}
+#sfx .rebite.b{right:4px;top:4px}
+#sfx .rebite.c{left:4px;bottom:4px}
+#sfx .rebite.d{right:4px;bottom:4px}
+#sfx .ban{position:absolute;left:-5%;right:-5%;top:-11px;height:28px;background:center/contain no-repeat;z-index:4;filter:drop-shadow(0 2px 0 #000)}
+#sfx .ban.mesa{left:22%;right:22%;top:-9px;height:auto;padding:2px 0 1px;text-align:center;font-size:15px;letter-spacing:2px;color:#ffe6a8;text-shadow:1px 1px 0 #000;background:linear-gradient(#8a5a2a,#4a2a10);border:2px solid #c9952e;border-radius:3px;box-shadow:0 2px 0 #000}
+#sfx .jan{position:absolute;left:7px;right:7px;top:20px;height:44%;border-radius:4px;overflow:hidden;background:radial-gradient(circle at 50% 60%,rgba(255,210,130,.5),rgba(0,0,0,.35) 70%);box-shadow:inset 0 0 0 2px rgba(0,0,0,.6),inset 0 -12px 18px rgba(0,0,0,.5)}
+#sfx .jan .raios{position:absolute;left:50%;top:58%;width:220%;aspect-ratio:1;translate:-50% -50%;background:repeating-conic-gradient(from 0deg,rgba(255,220,140,.18) 0 10deg,transparent 10deg 30deg);animation:sfx_gira 14s linear infinite;opacity:.0}
+@keyframes sfx_gira{to{rotate:360deg}}
+#sfx .jan .ilu{position:absolute;left:50%;top:56%;width:86%;aspect-ratio:100/88;translate:-50% -50%;background-image:url(assets/semfim/mesas_icones.png?e8ddc794);background-size:700% 100%;background-position:calc(var(--k)*100%/6) 0;image-rendering:pixelated;filter:drop-shadow(0 3px 0 rgba(0,0,0,.6));animation:sfx_respira 2.4s ease-in-out infinite}
+@keyframes sfx_respira{50%{scale:1.05}}
+#sfx .jan .aura{position:absolute;left:50%;top:52%;width:120%;aspect-ratio:1;translate:-50% -50%;background:url(assets/semfim/fx/sfx_aura.png?00000000) 0 calc(var(--r)*100%/3)/600% 400% no-repeat;animation:sfx_aura .7s steps(6) infinite}
+@keyframes sfx_aura{to{background-position-x:120%}}
+#sfx .gema{position:absolute;right:4px;top:22px;width:18px;height:18px;rotate:45deg;background:linear-gradient(135deg,#fff 0,var(--brilho) 35%,color-mix(in srgb,var(--brilho) 55%,#000) 100%);border:2px solid #1a0a04;box-shadow:0 0 0 1px #c9952e,0 0 10px var(--brilho);z-index:3}
+#sfx .gema::after{content:"";position:absolute;inset:2px;background:linear-gradient(135deg,rgba(255,255,255,.9),transparent 45%)}
+#sfx .rec{position:absolute;left:4px;right:4px;top:calc(44% + 24px);height:25%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:4px;
+  background:linear-gradient(180deg,#3a2408,#1a0e04);border:2px solid var(--brilho);border-radius:4px;box-shadow:0 0 0 1px #000,inset 0 0 10px color-mix(in srgb,var(--brilho) 40%,transparent)}
+#sfx .rec .obj{position:absolute;top:-22px;width:40px;height:40px;filter:drop-shadow(0 2px 0 #000) drop-shadow(0 0 6px color-mix(in srgb,var(--brilho) 70%,transparent));animation:sfx_pula 1.6s ease-in-out infinite}
+@keyframes sfx_pula{50%{translate:0 -3px}}
+#sfx .rec .obj.fichas{width:44px}
+#sfx .rec .obj.fichas i{position:absolute;width:24px;height:24px}
+#sfx .rec b{font-weight:400;font-size:15px;line-height:1;color:#ffe6a8;text-shadow:1px 1px 0 #000;white-space:nowrap}
+#sfx .rec em{font-style:normal;font-size:11px;line-height:1;color:var(--brilho);letter-spacing:.5px}
+#sfx .ris{position:absolute;left:4px;right:4px;bottom:5px;height:15%;display:flex;align-items:center;gap:4px;padding:0 5px;border-radius:4px;background:rgba(8,2,4,.85);border:2px solid var(--rc,#3f6e45);box-shadow:0 0 0 1px #000}
+#sfx .ris b{font-weight:400;font-size:13px;line-height:1;color:var(--rt,#9bd8a2)}
+#sfx .ris small{display:block;font-size:9px;letter-spacing:1px;color:#a89a80}
+#sfx .ris .ri{flex:none;width:20px;height:20px;position:relative}
+#sfx .ris.perigo{animation:sfx_perigo 1.4s ease-in-out infinite}
+@keyframes sfx_perigo{50%{box-shadow:0 0 0 1px #000,0 0 10px var(--rc)}}
+#sfx .fumo{position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:5px}
+#sfx .fumo i{position:absolute;bottom:-10px;width:16px;height:16px;border-radius:50%;background:rgba(160,80,220,.35);filter:blur(3px);animation:sfx_fumo 3s linear infinite}
+@keyframes sfx_fumo{0%{transform:translateY(0) scale(.6);opacity:0}20%{opacity:1}100%{transform:translateY(-200px) scale(1.8);opacity:0}}
+#sfx .faisca{position:absolute;inset:0;pointer-events:none;z-index:5}
+#sfx .faisca i{position:absolute;width:6px;height:6px;background:var(--brilho);clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation:sfx_pisca 1.8s ease-in-out infinite}
+@keyframes sfx_pisca{0%,100%{scale:0;opacity:0}50%{scale:1.4;opacity:1}}
+#sfx .r1{--brilho:#6fd27a}
+#sfx .r2{--brilho:#5ab4ff}
+#sfx .r3{--brilho:#ffd24a}
+#sfx .r3 .jan .raios{opacity:1}
+#sfx .r3 .mold{box-shadow:0 6px 0 #000,0 0 22px rgba(255,200,60,.55)}
+#sfx .r3 .mold::after{border-color:#ffd24a;animation:sfx_moldOuro 1.4s ease-in-out infinite}
+@keyframes sfx_moldOuro{50%{box-shadow:inset 0 0 0 1px #000,0 0 0 1px #000,0 0 10px #ffd24a}}
+#sfx .t-mesa{--cor:#7a4620;--cor2:#2a1206}
+#sfx .t-duelo{--cor:#a82418;--cor2:#360806}
+#sfx .t-chefe{--cor:#5a2878;--cor2:#160620}
+#sfx .t-slot{--cor:#b0301a;--cor2:#3a0a04}
+#sfx .t-evento{--cor:#b8641e;--cor2:#401c06}
+#sfx .t-balcao{--cor:#2a6a38;--cor2:#08200e}
+#sfx .t-treino{--cor:#3c4a42;--cor2:#101612}
+#sfx .t-blackcat{--cor:#3a1c4e;--cor2:#08030c}
+#sfx .t-slot .miolo{box-shadow:inset 0 0 0 3px #3a0a04}
+#sfx .lamp{position:absolute;inset:3px;border-radius:5px;pointer-events:none;background:radial-gradient(circle,#ffe680 0 1.5px,transparent 2px) 0 0/10px 10px;-webkit-mask:linear-gradient(#000,#000) content-box exclude,linear-gradient(#000,#000);mask:linear-gradient(#000,#000) content-box exclude,linear-gradient(#000,#000);padding:4px;animation:sfx_lamp .5s steps(2) infinite;z-index:2}
+@keyframes sfx_lamp{50%{background-position:5px 5px}}
+#sfx .card:hover{transform:translateY(-8px) scale(1.04);z-index:5}
+#sfx .card.ativo{transform:translateY(-22px) scale(1.12);z-index:6;rotate:0deg}
+#sfx .card.ativo .mold{box-shadow:0 10px 0 #000,0 0 0 3px #ffd75a,0 0 26px rgba(255,200,80,.6)}
+#sfx .card.apaga{filter:brightness(.55) saturate(.6);transform:translateY(6px) scale(.95)}
+#sfx .card.vai{transform:translateY(-60px) scale(1.25);z-index:8;rotate:0deg}
+#sfx .card.cai{transform:translateY(140%) rotate(12deg);opacity:0}
+#sfx .card.vai .mold{box-shadow:0 0 0 3px #fff2b0,0 0 40px 10px rgba(255,220,120,.85)}
+#sfx .escolher{position:absolute;left:50%;bottom:-34px;translate:-50% 0;padding:4px 12px 3px;font-family:var(--f-display);font-size:15px;letter-spacing:1px;color:#fff2d6;background:linear-gradient(#c0261a,#7a120a);border:2px solid #ffd75a;border-radius:3px;box-shadow:0 3px 0 #000;opacity:0;pointer-events:none;transition:opacity .15s;white-space:nowrap}
+#sfx .card.ativo .escolher{opacity:1;pointer-events:auto;animation:sfx_chama .8s ease-in-out infinite}
+@keyframes sfx_chama{50%{scale:1.08}}
+#sfx .sx-det{margin:52px 14px 0;min-height:96px;padding:10px 12px 8px;background:linear-gradient(#f3e3bf,#e6cf9c);color:#3a1a08;border:3px solid #2a1206;outline:2px solid #c9952e;outline-offset:-6px;box-shadow:0 4px 0 #000;border-radius:3px;font-size:16px;line-height:1.15;transition:opacity .2s}
+#sfx .sx-det h3{font-weight:400;font-size:21px;color:#8a1414;letter-spacing:1px}
+#sfx .sx-det .sx-l{display:flex;gap:6px;align-items:center;margin-top:3px}
+#sfx .sx-det .sx-l b{font-weight:400;color:#6a3a0a}
+#sfx .sx-det .sx-dica{color:#7a5a3a;font-size:14px;margin-top:4px}
+#sfx .est{position:fixed;width:96px;height:96px;background:url(assets/semfim/fx/estouros.png?1b15b6cc) 0 0/800% 400% no-repeat;translate:-50% -50%;pointer-events:none;z-index:20;scale:2}
+#sfx .abas{position:absolute;left:0;right:0;bottom:10px;display:flex;flex-wrap:wrap;justify-content:center;gap:5px;padding:0 8px}
+#sfx .abas button{font-family:var(--f-display);font-size:14px;padding:4px 9px 3px;color:#f1d9a8;background:#2a1408;border:2px solid #7a5a22;border-radius:3px;cursor:pointer}
+#sfx .abas button.on{background:#7a120a;border-color:#ffd75a;color:#fff}
+#sfx .nota{position:absolute;left:0;right:0;bottom:46px;text-align:center;font-size:13px;color:#c9a870;opacity:.8}
+#sfx{position:fixed;inset:0;z-index:40;max-width:none;margin:0;display:flex;flex-direction:column;font-family:var(--f-display);color:#fff2d6;-webkit-user-select:none;user-select:none}
+#sfx .fecha{position:absolute;left:10px;top:10px;z-index:3;font-family:var(--f-display);font-size:15px;padding:3px 10px 2px;color:#f1d9a8;background:#2a1408;border:2px solid #7a5a22;border-radius:3px;cursor:pointer}
+#sfx .sx-mao,#sfx .sx-det{max-width:440px;width:100%;align-self:center}
+#sfx .sx-det{width:auto;min-width:min(410px,calc(100% - 28px))}
+#sfx.calmo .card,#sfx.calmo .card *{animation:none!important}
+#sfx .sx-placa h1{margin:0;line-height:1;padding:0}#sfx .sx-placa small{line-height:1;margin-top:2px}
 </style>
 <script>
 /* abertura em HQ (cutscene.html num quadro por cima do jogo) */
@@ -3497,45 +3612,70 @@ function sfGeraOps(m){
     var x=Math.random(),risco=m<3?null:x<.25?"maldicao":x<.4?"meta":null;ops.push({tipo:"mesa",rec:rec,risco:risco})}
   mistura(ops);return ops;
 }
-/* ---------- cards da escolha: cada encontro com identidade própria, recompensa e risco em destaque (só visual; a lógica é a de sfGeraOps) ---------- */
-var SF_CARD_ICO={   // ícone da recompensa: [folha, índice]
-  caixa:["st",6],fichas:["fi",0],bencao:["sm",1],item:["sm",2],mult:["st",7],maquina:["mi",1],vida:["st",0],
-  balcao:["st",6],blackcat:["fi",0],treino:["fi",0],evento:["mi",5],slot:["mi",1]};
-var SF_CARD_REC={balcao:"Compras com o caixa",blackcat:"Melhorias com fichas",treino:"Macetes com fichas",evento:"Uma escolha do bar",slot:"Máquina Bronze"};
-function sfIcoHtml(k){var c=SF_CARD_ICO[k]||SF_CARD_ICO.caixa;return '<i class="cd-ico '+c[0]+'" style="--k:'+c[1]+'"></i>'}
+/* ---------- ESCOLHER em cards: as 3 opções como cartas em leque (só visual; a lógica é a de sfGeraOps) ----------
+   1º toque: levanta o card e mostra os detalhes · 2º toque (ou ESCOLHER): confirma. CSS em 31-escolha-em-cards.css. */
+var SF_CARD_ICO={caixa:["st",6],fichas:["fi",0],bencao:["sm",1],item:["sm",2],mult:["st",7],maquina:["mi",1],vida:["st",0],balcao:["st",6],blackcat:["fi",0],treino:["fi",0],evento:["mi",5],slot:["mi",1]};
+var SF_CARD_NOME={caixa:"Caixa",fichas:"Fichas",bencao:"Bênção",item:"Item",mult:"Mult",maquina:"Caça-níquel",vida:"Vida",balcao:"Compras",blackcat:"Melhorias",treino:"Macetes",evento:"Surpresa",slot:"Máquina"};
+var SF_CARD_TIT={mesa:"Mesa",duelo:"Duelo",chefe:"Chefe",slot:"Caça-níquel",evento:"Evento do bar",balcao:"Balcão do Jasper",treino:"Mesa de treino",blackcat:"Black Cat"};
+var SF_CARD_DICA={mesa:"Uma cartela inteira. A medalha (Bronze, Prata ou Ouro) define o tamanho do prêmio.",duelo:"Vença o rival para levar o prêmio. Quanto mais forte, melhor o prêmio.",chefe:"Um chefe com poderes. Não dá para fugir.",
+  slot:"Uma rodada de caça-níquel. Não é jogo, mas conta como mesa.",evento:"Uma escolha com risco no meio do bar.",balcao:"Gaste o caixa com o Jasper.",treino:"Melhorias permanentes com fichas.",blackcat:"Melhorias permanentes com fichas.",final:"O dono da casa. Vença e a jornada termina."};
+var SF_RIS={nada:["Sem risco","#3f6e45","#9bd8a2"],mald:["Maldição","#9a4ad0","#e0a8ff"],meta:["Meta +20%","#d0602a","#ffb07a"],duelo:["Rival","#d63a2a","#ff9a8a"],chefe:["Chefe","#b04ad6","#f0b8ff"]};
 function sfCardTier(o){   // só para a apresentação: 0 comum · 1 incomum · 2 rara · 3 lendária
   if(o.final||o.rec==="vida")return 3;if(o.tipo==="chefe")return 2;
   var t=o.tipo==="duelo"?o.niv:o.risco?1:0;if(o.rec==="mult"||o.rec==="maquina")t++;return Math.min(3,t)}
-function sfCard(o,m){
-  var tipo=o.final?"blackcat":o.tipo,t=sfCardTier(o),fora=SF_FORA.indexOf(o.tipo)>=0;
-  var rk=o.rec||o.tipo,rn=o.rec?SF_REC[o.rec]:SF_CARD_REC[o.tipo]||SF_PORTA[o.tipo].d;
-  var rs=o.rec==="vida"?"só com Ouro":o.tipo==="duelo"?"nível "+SF_MEDALHA[o.niv]:o.tipo==="chefe"?"nível Ouro":fora?"não é jogo":o.risco?"+1 nível":"pela medalha";
-  var risco,rc;
-  if(o.tipo==="chefe"){risco=o.final?"Chefe final":"Chefe";rc="chefe"}
-  else if(o.tipo==="duelo"){risco="Rival "+["fraco","médio","forte"][o.niv]+' <span class="cd-pip">'+"●●●".slice(0,o.niv+1)+'<em>'+"●●●".slice(o.niv+1)+'</em></span>';rc="duelo"}
-  else if(o.risco==="maldicao"){risco="Maldição";rc="mald"}
-  else if(o.risco==="meta"){risco="Meta +20%";rc="meta"}
-  else{risco="Sem risco";rc="nada"}
-  var cab=tipo==="mesa"?'<span class="cd-cab mesa">MESA</span>':'<span class="cd-cab ban fx-enc-'+tipo+'"></span>';
-  return cab+'<span class="cd-corpo"><i class="sf-mic cd-mic" style="--k:'+SF_ICONE[o.final?"blackcat":o.tipo]+'"></i><span class="cd-info">'+
-    '<span class="cd-rec t'+t+'">'+sfIcoHtml(rk)+'<span><small>RECOMPENSA</small><b>'+rn+'</b><em>'+rs+'</em></span></span>'+
-    '<span class="cd-risco r-'+rc+'"><i class="cd-rico"></i><span><small>RISCO</small><b>'+risco+'</b></span></span></span></span>';
+function sfCardRis(o){return o.tipo==="chefe"?"chefe":o.tipo==="duelo"?"duelo":o.risco==="maldicao"?"mald":o.risco==="meta"?"meta":"nada"}
+function sfRiIco(k){
+  if(k==="nada")return '<i class="ri"><svg viewBox="0 0 10 10" width="20" height="20" shape-rendering="crispEdges"><path fill="#6fd27a" d="M1 1h8v4h-1v2h-1v1h-1v1h-2v-1h-1v-1h-1v-2h-1z"/><path fill="#0c2412" d="M3 5h1v1h1v-1h1v-1h1v1h-1v1h-1v1h-1v-1h-1z"/></svg></i>';
+  if(k==="mald")return '<i class="ri"><svg viewBox="0 0 8 8" width="20" height="20" shape-rendering="crispEdges"><path fill="#e0a8ff" d="M2 0h4v1h1v3h-1v1h-1v1h-2v-1h-1v-1h-1v-3h1z"/><path fill="#1a0626" d="M2 2h1v1h-1zM5 2h1v1h-1zM3 4h2v1h-2z"/><path fill="#e0a8ff" d="M2 6h1v1h-1zM4 6h1v2h-1zM6 6h-1v1h1z"/></svg></i>';
+  if(k==="meta")return '<i class="ri"><svg viewBox="0 0 8 8" width="20" height="20" shape-rendering="crispEdges"><path fill="#ff8a4a" d="M3 0h2v1h1v1h1v1h1v1h-2v4h-4v-4h-2v-1h1v-1h1v-1h1z"/></svg></i>';
+  if(k==="duelo")return '<i class="ri" style="background:url(assets/semfim/fx/enc_duelo.png?5d0aec54) 9% 50%/1100% auto no-repeat"></i>';
+  return '<i class="ri mi" style="--k:6;background-size:700% 100%"></i>'}
+function sfCard(o,i){
+  var t=o.final?"blackcat":o.tipo,rec=o.rec||o.tipo,r=sfCardTier(o),rk=sfCardRis(o),RS=SF_RIS[rk],c=SF_CARD_ICO[rec]||SF_CARD_ICO.caixa,fora=SF_FORA.indexOf(o.tipo)>=0;
+  var em=o.tipo==="duelo"?"nível "+SF_MEDALHA[o.niv]:rec==="vida"?"só com Ouro":o.tipo==="chefe"?"nível Ouro":fora?"sem jogo":o.risco?"+1 nível":"pela medalha";
+  var obj=c[0]==="fi"?'<div class="obj fichas"><i class="fi" style="left:0;top:14px;--r:0"></i><i class="fi" style="left:10px;top:6px;--r:1"></i><i class="fi" style="left:20px;top:12px;--r:3"></i></div>':'<div class="obj ic '+c[0]+'" style="--k:'+c[1]+'"></div>';
+  var ban=t==="mesa"?'<div class="ban mesa">MESA</div>':'<div class="ban" style="background-image:url(assets/semfim/fx/enc_'+t+'.png?00000000)"></div>';
+  var aura=o.tipo==="chefe"?'<div class="aura" style="--r:'+(o.final?3:2)+'"></div>':"";
+  var lamp=t==="slot"?'<div class="lamp"></div>':"";
+  var fumo=rk==="mald"?'<div class="fumo">'+[10,35,60,85].map(function(x,k){return '<i style="left:'+x+'%;animation-delay:'+(-k*.75)+'s"></i>'}).join("")+'</div>':"";
+  var fa=r>=2?'<div class="faisca">'+[[12,30],[80,22],[20,70],[86,60],[50,8]].slice(0,r===3?5:3).map(function(p,k){return '<i style="left:'+p[0]+'%;top:'+p[1]+'%;animation-delay:'+(k*.35)+'s"></i>'}).join("")+'</div>':"";
+  var rb=rk==="duelo"?["Fraco","Médio","Forte"][o.niv]+' <span style="color:#ff4a3a">'+"●●●".slice(0,o.niv+1)+'</span><span style="color:#4a2a2a">'+"●●●".slice(o.niv+1)+'</span>':o.final?"Final":RS[0];
+  return '<div class="card t-'+t+' r'+r+'" style="--i:'+i+'" data-i="'+i+'" role="button" tabindex="0"><div class="flut"><div class="mold"><div class="miolo">'+fumo+
+    '<div class="jan"><div class="raios"></div>'+aura+'<div class="ilu" style="--k:'+SF_ICONE[t]+'"></div></div><div class="gema"></div>'+
+    '<div class="rec">'+obj+'<b>'+(SF_CARD_NOME[rec]||rec)+'</b><em>'+em+'</em></div>'+
+    '<div class="ris'+(rk!=="nada"?" perigo":"")+'" style="--rc:'+RS[1]+';--rt:'+RS[2]+'">'+sfRiIco(rk)+'<span><small>RISCO</small><b>'+rb+'</b></span></div>'+
+    lamp+'</div><i class="rebite a"></i><i class="rebite b"></i><i class="rebite c"></i><i class="rebite d"></i></div>'+ban+fa+'</div><button class="escolher" type="button">ESCOLHER</button></div>';
 }
+function sfDet(o){
+  if(!o)return '<h3>Três caminhos</h3><div class="sx-dica">Toque num card para ver os detalhes. Compare recompensa e risco antes de escolher.</div>';
+  var rk=sfCardRis(o),r=sfCardTier(o),rec=o.rec||o.tipo,t=o.final?"final":o.tipo;
+  return '<h3>'+(o.final?"Black Cat · mesa final":SF_CARD_TIT[o.tipo])+'</h3><div class="sx-l"><b>Recompensa:</b> '+(SF_CARD_NOME[rec]||rec)+' <span style="color:'+["#7a7060","#2f8a3a","#1f6fb0","#b07a00"][r]+'">('+RAR_NOME[RAR_ORDEM[r]]+')</span></div>'+
+    '<div class="sx-l"><b>Risco:</b> '+(rk==="duelo"?"rival "+["fraco","médio","forte"][o.niv]:SF_RIS[rk][0].toLowerCase())+'</div><div class="sx-dica">'+SF_CARD_DICA[t]+'</div>';
+}
+function sfFechaCards(){var e=$("sfx");if(e)e.remove()}
 function sfPortas(){
   if(R.premioSlot!=null){var n=R.premioSlot;R.premioSlot=null;R.slotPorta=1;R.maqNiv=n;R.duelo=null;R.mald=null;salvaRun();abrirSlot(false);return}   // recompensa "caça-níquel" da mesa anterior
   var m=sfM()+1;
   if(!R.ops||R.ops.f!==R.fase){R.ops={f:R.fase,l:sfGeraOps(m)};salvaRun()}   // sorteio fica salvo: recarregar não muda as opções
-  var ops=R.ops.l,tit=ops[0].final?"Mesa 50: Black Cat":ops[0].tipo==="chefe"?"Mesa "+m+": um chefe!":ops[0].tipo==="duelo"?"Mesa "+m+": duelo":"Mesa "+m+": escolha";
-  R.estado="portas";salvaRun();PAINEL_TEMA="sf-portas";
-  abrePainel(tit,[sfLinha()],ops.map(function(o,i){
-    return {txt:sfCard(o,m),cls:"sf-card cd-"+(o.final?"blackcat":o.tipo)+(fxOk()&&fxN()>=2?"":" calmo"),cb:function(){sfEntra(i)}}}));
-  [].forEach.call(document.querySelectorAll("#painel .sf-card"),function(b){   // ao escolher: destaque curto antes de seguir (não passa de 220 ms)
-    b.addEventListener("click",function(e){
-      if(b.dataset.ok||!fxOk())return;e.stopPropagation();b.dataset.ok=1;b.classList.add("esc");
-      [].forEach.call(document.querySelectorAll("#painel .sf-card"),function(x){if(x!==b)x.classList.add("nao")});
-      var r=b.getBoundingClientRect();fxEv("estouro",{x:r.left+r.width/2,y:r.top+r.height/2,n:sfCardTier(R.ops.l[+b.dataset.k]),esc:1.3});somAnota(1);
-      setTimeout(function(){b.click()},220);
-    });
+  var ops=R.ops.l,sub=ops[0].final?"O DONO DA CASA":ops[0].tipo==="chefe"?"UM CHEFE BLOQUEIA O CAMINHO":ops[0].tipo==="duelo"?"ESCOLHA SEU RIVAL":"ESCOLHA SEU CAMINHO";
+  R.estado="portas";salvaRun();$("painel").hidden=true;sfFechaCards();
+  var vid="";for(var v=0;v<SF_VIDA_MAX;v++)vid+='<i class="ic st" style="--k:'+(v<R.vidas?0:1)+'"></i>';
+  var w=document.createElement("div");w.id="sfx";if(!(fxOk()&&fxN()>=2))w.className="calmo";
+  w.innerHTML='<div class="sx-luz"></div><button class="fecha" type="button">Sair</button><div class="sx-topo"><div class="sx-correntes"></div><div class="sx-placa"><h1>MESA '+m+'</h1><small>'+sub+'</small></div>'+
+    '<div class="sx-hud"><span>'+vid+'</span><span><i class="ic st" style="--k:6"></i>'+(R.caixa||0)+'</span><span><i class="ic st" style="--k:7"></i>×'+String(multAtual()).replace(".",",")+'</span></div></div>'+
+    '<div class="sx-mao">'+ops.map(sfCard).join("")+'</div><div class="sx-det">'+sfDet(null)+'</div>';
+  document.body.appendChild(w);
+  var ativo=-1,foi=false;
+  w.querySelector(".fecha").addEventListener("click",function(){sfFechaCards();abrirInicio(false)});
+  w.querySelector(".sx-mao").addEventListener("click",function(e){
+    var c=e.target.closest(".card");if(!c||foi)return;var i=+c.dataset.i,cs=[].slice.call(w.querySelectorAll(".card"));
+    if(e.target.closest(".escolher")||ativo===i){   // confirma
+      foi=true;somAnota(1);
+      if(!fxOk()){sfFechaCards();sfEntra(i);return}
+      cs.forEach(function(x){x.style.animation="none";x.classList.remove("ativo","apaga");x.classList.add(x===c?"vai":"cai")});
+      var r=c.getBoundingClientRect();fxEv("estouro",{x:r.left+r.width/2,y:r.top+r.height/2-30,n:Math.min(3,sfCardTier(ops[i])+1),esc:2});
+      setTimeout(function(){sfFechaCards();if(R&&R.estado==="portas")sfEntra(i)},380);return}
+    ativo=i;somFica(true);cs.forEach(function(x,k){x.style.animation="none";x.classList.toggle("ativo",k===i);x.classList.toggle("apaga",k!==i)});w.querySelector(".sx-det").innerHTML=sfDet(ops[i]);
   });
 }
 function sfEntra(i){
@@ -4010,7 +4150,7 @@ function pintaPerfilInicio(){var d=lerSave(),l1=document.getElementById("nt-l1")
   if(!d.st.noitadas){l1.textContent="2 mesas e 3 duelos";l2.textContent="até o Black Cat";return}
   var rc=recorde();l1.textContent=(d.nome||"Jogador")+" • "+d.fichas+" Fichas";
   l2.textContent=""}
-function abrirInicio(cont,soMenu){pintaPerfilInicio();pintaTop5();if(!soMenu){document.body.classList.remove("sf");pintaPano("")}   // soMenu: só Som, Efeitos, Regras e Voltar ao jogo (botão Menu); sem ele, a tela inicial completa (botão Sair)
+function abrirInicio(cont,soMenu){if(typeof sfFechaCards==="function")sfFechaCards();pintaPerfilInicio();pintaTop5();if(!soMenu){document.body.classList.remove("sf");pintaPano("")}   // soMenu: só Som, Efeitos, Regras e Voltar ao jogo (botão Menu); sem ele, a tela inicial completa (botão Sair)
   nIni=1;$("inicio").classList.toggle("so-menu",!!soMenu);$("inicio").classList.remove("cfg");$("ini-voltar").textContent=soMenu?"VOLTAR AO JOGO":"VOLTAR";
   var nm=(S&&S.nomes&&S.nomes.length)?S.nomes:lerNomes();
   $("ini-nome1").value=nm[0]||"";$("ini-nome2").value=nm[1]||"";podeFechar=!!cont;pintaInicio();pintaCont();
