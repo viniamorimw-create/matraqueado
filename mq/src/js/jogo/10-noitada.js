@@ -67,8 +67,8 @@ function comecaFase(mostra){if(R.semfim&&!R.salas[R.fase]){sfPortas();return}mar
 }
 function abrePainelFase(){
   if(R.duelo){abrePainelDuelo();return}
-  var m=R.mald&&MALD[R.mald],et=etapa(R.fase),iniMesa=!!INI_BLOCO[R.fase],l=[mapaNoite(R.fase)];if(R.semfim)l.push('Meta: <b>'+R.alvo+'</b>'+(multAtual()>1?' · seus pontos valem <b>×'+multAtual()+'</b>':''));
-  abrePainel((R.semfim?"Sala ":"Mesa ")+et.mesa,l,[{txt:iniMesa?"SENTAR NA MESA":"CONTINUAR",cb:function(){
+  var m=R.mald&&MALD[R.mald],et=etapa(R.fase),iniMesa=!!INI_BLOCO[R.fase],l=R.semfim?[]:[mapaNoite(R.fase)];
+  abrePainel("Mesa "+et.mesa,l,[{txt:iniMesa?"SENTAR NA MESA":"CONTINUAR",cb:function(){
     faixa(iniMesa?"MESA "+et.mesa:"CONFERÊNCIA "+et.conf,iniMesa?"":"até a rodada "+R.k);tremer(1);
     if(m&&iniMesa)setTimeout(function(){if(!R)return;faixa(m.nome.toUpperCase(),"","m");clarao("#4a0c0c");tremer(2);somDiabo()},1250);
   }}]);
