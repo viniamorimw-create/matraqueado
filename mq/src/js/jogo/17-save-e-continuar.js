@@ -11,7 +11,7 @@ function entraTop5(p){   // devolve a posição (1-5) ou 0
   try{localStorage.setItem(TOP5_K,JSON.stringify(l))}catch(e){}pintaTop5();return pos}
 function sigla(){var n=(lerNomes()[0]||"").normalize("NFD").replace(/[^A-Za-z]/g,"").toUpperCase();return (n+"---").slice(0,3)}   // 3 primeiras letras do nome do slot
 function pintaTop5(){var el=document.getElementById("ini-top5");if(!el)return;var l=lerTop5(),h="";
-  for(var i=0;i<5;i++)h+='<li'+(l[i]&&l[i].n?' class="novo"':'')+'><i>'+(i+1)+'.</i>'+(l[i]?'<b>'+(l[i].k||sigla())+'</b><span>'+l[i].p+'</span>':'<b>---</b><span>---</span>')+'</li>';el.innerHTML=h}
+  for(var i=0;i<5;i++)h+='<li'+(l[i]&&l[i].n?' class="novo"':'')+'><i>'+(i+1)+'.</i>'+(l[i]?'<b>'+(l[i].d||'--/--')+'</b><span>'+l[i].p+'</span>':'<b>--/--</b><span>---</span>')+'</li>';el.innerHTML=h}
 var RECORDE_K="matraq-recorde-v1",BONUS_BC=100;
 function recorde(){try{return parseInt(localStorage.getItem(RECORDE_K),10)||0}catch(e){return 0}}
 function melhor(){try{return parseInt(localStorage.getItem("matraq-melhor-v7"),10)||0}catch(e){return 0}}

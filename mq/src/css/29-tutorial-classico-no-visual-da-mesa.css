@@ -335,3 +335,4 @@ html body #inicio:not(.cfg):not(.so-menu) .col{padding-top:calc(.17 * min(100vw,
 /* quadro maior: lousa x 610-760, linhas entre y 92 e 165 */
 #ini-top5{left:calc(50% - var(--W)/2 + var(--W)*.745)!important;top:calc(var(--W)*.111)!important;width:calc(var(--W)*.18)!important;font-size:calc(var(--W)*.0205)!important;line-height:calc(var(--W)*.0179)!important}
 #ini-top5 li{height:calc(var(--W)*.0179)!important}
+#ini-top5 li b{width:2.9em!important}
