@@ -305,3 +305,4 @@ html body #inicio #ini-survival#ini-survival.trava .ini-txt small,#ini-semfim .b
 /* barra de dica da mesa removida (dez/2026) */
 html body #dica#dica{display:none!important}
 #inicio.encaixa{overflow:hidden!important}
+html body #inicio:not(.cfg):not(.so-menu) .col{padding-top:calc(.17 * min(100vw,520px))!important}
