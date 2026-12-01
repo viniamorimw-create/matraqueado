@@ -18,7 +18,7 @@ function alvoOuro(){return Math.max(alvoPrata()+1,(R.inicio||0)+Math.ceil(precis
 function nivelMaq(pts){return !R||!R.alvo||pts<R.alvo?-1:pts>=alvoOuro()?2:pts>=alvoPrata()?1:0}
 var R=null,M=null,modoItem=-1,painelCb=[];   // R: a run (null = modo clássico) · M: efeitos das relíquias · modoItem: item esperando o dado a ser mudado
 // ajuste fino da meta por fase, vindo do teste de balanceamento: o começo era fácil demais e o chefe final era mais fácil que a fase 9
-var AJ_META=[1,1,1,1,1],META_MESA=[.6,.75];   // Mesa 1 mais leve (introdução)   // fração do esperado de um jogador perfeito, por mesa (simrun7)   // nov/2026: início de bloco mais leve (3-4 rodadas de cartela vazia), fim de bloco mais duro
+var AJ_META=[1,1,1,1,1],META_MESA=[.68,.75];   // Mesa 1: meta 85 (dez/2026)   // fração do esperado de um jogador perfeito, por mesa (simrun7)   // nov/2026: início de bloco mais leve (3-4 rodadas de cartela vazia), fim de bloco mais duro
 function kAnt(){return INI_BLOCO[R.fase]?0:RODADAS[R.fase-2]}   // rodadas do bloco já jogadas antes desta fase
 function espBloco(n){return n>0?E3[n-1]+VELHA*LIN_ESP[n-1]:0}
 function calcMeta(){   // meta = total do bloco ao fim desta fase; a maldição só pesa nos pontos esperados desta fase

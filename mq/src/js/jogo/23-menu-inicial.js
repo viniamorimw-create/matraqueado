@@ -1,7 +1,7 @@
 
 var nIni=1,podeFechar=false;
-var MIN_NOITADA=100,faixaMenu=null;   // faixaMenu: aviso guardado para quando voltar ao menu
-function classicoOk(){try{if(localStorage.getItem("matraq-classico-ok")==="100")return true}catch(e){}return lerRecorde()>=MIN_NOITADA}
+var MIN_NOITADA=85,faixaMenu=null;   // faixaMenu: aviso guardado para quando voltar ao menu
+function classicoOk(){try{if(localStorage.getItem("matraq-classico-ok")==="85")return true}catch(e){}return lerRecorde()>=MIN_NOITADA}
 function pintaSemFim(){var n=$("ini-survival");if(n)n.classList.toggle("trava",!classicoOk());
   var b=$("ini-semfim");if(!b)return;var ok=semFimLiberado();b.classList.toggle("livre",ok);b.innerHTML=ok?"NOITADA SEM FIM<small>a verdadeira KAT4 House</small>":"<small class=\"bt-trava\">Vença a Noitada para desbloquear</small>"}
 function pintaInicio(){pintaSemFim();

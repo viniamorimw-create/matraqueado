@@ -1,6 +1,6 @@
 
 var MAQ_PESOS=[{c:.60,i:.30,r:.09,l:.01},{c:.35,i:.40,r:.20,l:.05},{c:.15,i:.40,r:.33,l:.12}];   // bronze, prata, ouro (nov/2026: menos raras, a noitada estava fácil)
-var MAQ_NOME=["BRONZE","PRATA","OURO"],MAQ_PRATA=1.2,MAQ_OURO=1.4;
+var MAQ_NOME=["BRONZE","PRATA","OURO"],MAQ_PRATA=1.25,MAQ_OURO=1.5;   // dez/2026: prata e ouro um pouco mais longe da meta
 var BAT_Z=[8,3,3,2];   // blocos da bateria: até a meta, meta→prata, prata→ouro, acima do ouro
 function zonasMaq(){var a=R.alvo,p=alvoPrata(),o=alvoOuro();return [[0,a],[a,p],[p,o],[o,Math.ceil(o*1.15)]]}
 function blocosMaq(v){   // cada zona acende proporcionalmente aos pontos dentro dela
