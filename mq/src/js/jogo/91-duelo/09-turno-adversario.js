@@ -23,7 +23,8 @@ async function vezDele(){
     await espera(rapido()?480:750);if(f!==ficha)return;
     rest--;
   }
-  var p=anota("ele",r.casa);aviso((p?"+"+p+" ":"riscou ")+CATS[r.casa].nome+(J.velha?" +"+J.velha+" velha!":""),"p");
+  if(!(r.casa>=0&&CATS[r.casa])){aviso("passou a vez","p")}   // proteção: cartela do rival sem casa livre (antes travava o duelo)
+  else{var p=anota("ele",r.casa);aviso((p?"+"+p+" ":"riscou ")+CATS[r.casa].nome+(J.velha?" +"+J.velha+" velha!":""),"p")}
   desenha();
   await espera(rapido()?800:1100);if(f!==ficha)return;
   J.dados=[0,0,0,0,0];J.guard=[false,false,false,false,false];CENA.dadosDele=null;
