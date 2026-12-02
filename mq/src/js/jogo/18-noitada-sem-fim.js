@@ -5,9 +5,9 @@
    Vidas: começa com 1, máximo 3, muito difíceis de ganhar. Perder com vida extra repete a mesa do zero (snapshot do começo da mesa).
    Estado da jornada (fica em R): mesa, vidas, caixa, multAdd/multX, multN, pD/pC (passos desde o último duelo/chefe), ult, ops.
    As mesas usam o motor da Noitada: cada uma ganha um índice próprio (a partir de SF_OFF) nas tabelas RODADAS/DUELOS/CHEFES. */
-var SF_OFF=100,SF_MESAS=50,SF_VIDA_INI=1,SF_VIDA_MAX=3,SF_META=.6,SF_RIVAL=.85,SF_JORNADA=2;
+var SF_OFF=100,SF_MESAS=50,SF_VIDA_INI=1,SF_VIDA_MAX=3,SF_META=.6,SF_RIVAL=.65,SF_JORNADA=2;
 // ===== AJUSTES (tudo num lugar só) =====
-var SF_CURVA={ini:.8,rampa:10,lin:.03,pot:1.3,quad:.0025};        // meta e rivais: 1 + lin·(m-1)^pot + quad·(m-1)²; nas 10 primeiras mesas começa em 80% (dez/2026: curva suavizada após teste com robô; aperta depois da mesa 20)
+var SF_CURVA={ini:.8,rampa:10,lin:.115,pot:1,quad:.0114};          // meta e rivais: 1 + lin·(m-1)^pot + quad·(m-1)²; nas 10 primeiras mesas começa em 80% (calibrado com robô em jornadas longas, dez/2026)
 var SF_PRATA=1.35,SF_OURO=1.75;                                     // medalhas da Noitada sem fim: Prata e Ouro mais longe da meta que na Noitada (1,25 e 1,5)
 var SF_CHANCE={duelo:{base:.07,fim:.25},chefe:{min:6,passo:.03},max:.9};   // duelo: (base+(fim-base)·(m/50)²)·passos · chefe: passo·(passos-min+1)·(1+m/50)
 var SF_VIDA_CH={chefe:.35,mesa:.03,mesaMin:10};                     // vida: 35% como prêmio de chefe; 3% como recompensa de mesa (só a partir da 10, só com Ouro)
@@ -15,7 +15,7 @@ var SF_PRECO={c:7,i:12,r:18,l:28},SF_PRECO_MULT={c:20,i:30,r:42,l:60},SF_MULT_SO
 var SF_MAT_BASE=120;                                                // medidor: enche a cada ~120 pontos BASE (sem Mult)
 var SF_MEDALHA=["Bronze","Prata","Ouro"];
 var SF_REC={caixa:"Caixa",bencao:"Bênção",item:"Item",maquina:"Caça-níquel",mult:"Mult",fichas:"Fichas",vida:"Vida"};
-var SF_REC_PESO={caixa:3,bencao:2,item:2,maquina:2,mult:1,fichas:1};
+var SF_REC_PESO={caixa:3,bencao:2,item:2,maquina:2,mult:2,fichas:1};   // Mult aparece mais, mas vale pouco por vez (menos sorte/azar)
 var SF_ICONE={mesa:0,duelo:0,slot:1,balcao:2,blackcat:3,treino:4,evento:5,chefe:6};
 var SF_NOMES={0:["Caco","Toco","Bolinha","Rex","Tico","Pipoca"],2:["Lalau","Ligeiro","Dedé","Gatuno"]};
 var SF_CHEFES=[{look:1,nome:"Madame Oracular",curto:"Sra.Oracular",pod:"Previsão · Neblina"},{look:2,nome:"Lalau, o Ligeiro",curto:"Lalau",pod:"Mão leve"}],
@@ -166,9 +166,9 @@ function sfRecompensa(niv){   // niv = medalha (0 Bronze, 1 Prata, 2 Ouro); devo
   else if(rec==="caixa")t=caixa([4,7,12,18][n]);
   else if(rec==="bencao"){b=sfPegaRar("rel",rar);if(b){aplicaBonus(b);fxEv("bencao",{b:b});t="Bênção: <b>"+b.nome+"</b>"}else t=caixa(8)}
   else if(rec==="item"){b=R.itens.length<MAX_ITENS&&sfPegaRar("item",rar);if(b){aplicaBonus(b);fxEv("bencao",{b:b});t="Item: <b>"+b.nome+"</b>"}else t=caixa(6)+" (bolso cheio)"}
-  else if(rec==="mult"){var v=[.5,1,1.5,2][n];R.multAdd=(R.multAdd||0)+v;t="<b>+"+String(v).replace(".",",")+" Mult</b>"}
+  else if(rec==="mult"){var v=[.25,.5,.75,1][n];R.multAdd=(R.multAdd||0)+v;t="<b>+"+String(v).replace(".",",")+" Mult</b>"}
   else if(rec==="fichas"){var f=[2,4,6,8][n];ganhaFichas(f);fxEv("fichas",{n:12+4*f,cor:3});t="<b>+"+f+" fichas</b>"}
-  else if(rec==="maquina"){R.premioSlot=Math.min(2,n);t="Caça-níquel de <b>"+MAQ_NOME[R.premioSlot]+"</b> a seguir"}
+  else if(rec==="maquina"){R.premioSlot=Math.min(1,n);t="Caça-níquel de <b>"+MAQ_NOME[R.premioSlot]+"</b> a seguir"}
   R.recTxt='<span class="sf-medalha m'+niv+'"><i class="fx-med" style="--r:'+niv+'"></i>'+SF_MEDALHA[niv]+'</span> '+t;salvaRun();fxEv("medalha",{niv:niv});return R.recTxt;
 }
 
@@ -220,8 +220,8 @@ var SF_EVENTOS=[
   {id:"briga",tit:"Briga no balcão",txt:"Começou uma briga perto do balcão. Entrar nela custa <b>1 vida</b>, mas quem sai de pé leva uma <b>bênção rara</b>.",
    ops:[{txt:"ENTRAR NA BRIGA",pode:function(){return R.vidas>1},faz:function(){R.vidas--;var b=sfPegaRar("rel","r");if(b)aplicaBonus(b);return b?"Saiu no braço e ganhou <b>"+b.nome+"</b>.":"Saiu no braço, mas não sobrou nada pra levar."}},
         {txt:"SAIR DE FININHO",faz:function(){return "Melhor não. Você assiste de longe."}}]},
-  {id:"dose",tit:"Dose da casa",txt:"O garçom oferece uma dose especial: <b>+1 no multiplicador</b>, mas a próxima mesa tem <b>meta 30% maior</b>.",
-   ops:[{txt:"VIRAR A DOSE",faz:function(){R.multAdd=(R.multAdd||0)+1;R.metaProx=1.3;return "Desceu queimando. Mult <b>×"+multAtual()+"</b>."}},
+  {id:"dose",tit:"Dose da casa",txt:"O garçom oferece uma dose especial: <b>+0,5 no multiplicador</b>, mas a próxima mesa tem <b>meta 30% maior</b>.",
+   ops:[{txt:"VIRAR A DOSE",faz:function(){R.multAdd=(R.multAdd||0)+.5;R.metaProx=1.3;return "Desceu queimando. Mult <b>×"+multAtual()+"</b>."}},
         {txt:"RECUSAR",faz:function(){return "Hoje não. O garçom guarda a garrafa."}}]},
   {id:"carteira",tit:"Carteira no chão",txt:"Um cliente bêbado deixou a carteira cair.",
    ops:[{txt:"DEVOLVER",faz:function(){ganhaFichas(4);return "Ele te abraça, agradecido, e paga em fichas: <b>+4 fichas</b>."}},

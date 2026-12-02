@@ -22,7 +22,7 @@ var AJ_META=[1,1,1,1,1],META_MESA=[.68,.75];   // Mesa 1: meta 85 (dez/2026)   /
 function kAnt(){return INI_BLOCO[R.fase]?0:RODADAS[R.fase-2]}   // rodadas do bloco já jogadas antes desta fase
 function espBloco(n){return n>0?E3[n-1]+VELHA*LIN_ESP[n-1]:0}
 function calcMeta(){   // meta = total do bloco ao fim desta fase; a maldição só pesa nos pontos esperados desta fase
-  var f=R.semfim?SF_META:META_MESA[(R.fase-1)>>1]||.7,m=f*espBloco(R.k)+TAXA*poder();
+  var f=R.semfim?SF_META:META_MESA[(R.fase-1)>>1]||.7,m=f*espBloco(R.k)+(R.semfim?0:TAXA*poder());   // sem fim: sem a taxa das bênçãos (a curva já cobre; com a escala ela virava parede para quem pega bênção)
   m-=COMP*custoMald()*(temPerso("lobo")?2+.5*nivHab("lobo"):1)*f*(espBloco(R.k)-espBloco(kAnt()));   // lobo-guará: dobro
   m*=AJ_META[R.fase-1]||1;
   m*=1-.02*nivel("meta");   // balcão: meta mais leve

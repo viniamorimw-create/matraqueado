@@ -69,10 +69,10 @@ var BONUS=[
   {id:"i_aj1",t:"item",r:"l",nome:"Ajuste ±1",curto:"±1",desc:"Uso único: soma ou tira 1 do valor de um dado (um 3 vira 2 ou 4). Não é virar o dado."},
   {id:"i_ajx",t:"item",r:"l",nome:"Ajuste livre",curto:"Livre",desc:"Uso único: muda um dado para qualquer face."},
   {id:"i_clone",t:"item",r:"l",nome:"Clone",curto:"Clone",desc:"Uso único: um dado vira cópia da face de outro dado."},
-  {id:"m1",t:"mult",r:"c",v:1,nome:"+1 Mult",desc:"Seus pontos valem mais: +1 no multiplicador."},
-  {id:"m2",t:"mult",r:"i",v:2,nome:"+2 Mult",desc:"+2 no multiplicador."},
-  {id:"m3",t:"mult",r:"r",v:3,nome:"+3 Mult",desc:"+3 no multiplicador."},
-  {id:"mx15",t:"mult",r:"l",x:1.5,nome:"Mult ×1,5",desc:"O multiplicador inteiro vale ×1,5."}
+  {id:"m1",t:"mult",r:"c",v:.5,nome:"+0,5 Mult",desc:"Seus pontos valem mais: +0,5 no multiplicador."},
+  {id:"m2",t:"mult",r:"i",v:1,nome:"+1 Mult",desc:"+1 no multiplicador."},
+  {id:"m3",t:"mult",r:"r",v:1.5,nome:"+1,5 Mult",desc:"+1,5 no multiplicador."},
+  {id:"mx15",t:"mult",r:"l",x:1.25,nome:"Mult ×1,25",desc:"O multiplicador inteiro vale ×1,25."}
 ];
 function bonusPor(id){for(var i=0;i<BONUS.length;i++)if(BONUS[i].id===id)return BONUS[i];return null}
 function mistura(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
