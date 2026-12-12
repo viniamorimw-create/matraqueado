@@ -1,0 +1,1164 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>KAT4 — Matraqueado 3D (prévia)</title>
+<style>
+  :root { --ouro:#f2b233; --ouro2:#ffd36b; --verm:#b8201d; --creme:#f4e6c8; --fundo:#140b07; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; height:100%; background:var(--fundo); overflow:hidden; font-family:"Trebuchet MS",system-ui,sans-serif; color:var(--creme); user-select:none; }
+  #c { position:fixed; inset:0; width:100vw; height:100vh; display:block; image-rendering:pixelated; image-rendering:crisp-edges; touch-action:none; }
+  #c.suave { image-rendering:auto; }
+  .pixel { font-family:"Courier New",monospace; font-weight:700; letter-spacing:.5px; }
+  #topo { position:fixed; top:8px; left:8px; right:8px; display:flex; justify-content:space-between; align-items:flex-start; pointer-events:none; gap:8px; }
+  #dica { background:#000a; border:2px solid #6b3a1a; padding:6px 10px; border-radius:6px; font-size:13px; max-width:70vw; line-height:1.35; }
+  #dica b { color:var(--ouro2); }
+  #botoesTopo { display:flex; gap:6px; pointer-events:auto; align-items:center; }
+  .btn { background:linear-gradient(#5a2f17,#3a1c0d); color:var(--creme); border:2px solid var(--ouro); border-radius:6px; padding:6px 10px; font:inherit; font-size:13px; font-weight:700; cursor:pointer; }
+  .btn:hover { filter:brightness(1.2); }
+  .btn:disabled { opacity:.45; cursor:default; filter:none; }
+  .ver { font-size:11px; opacity:.7; background:#000a; padding:3px 6px; border-radius:4px; }
+  #estado { position:fixed; left:8px; bottom:8px; font-size:11px; background:#000a; padding:3px 7px; border-radius:4px; opacity:.8; pointer-events:none; }
+
+  /* ---------- Duelo ---------- */
+  #duelo { position:fixed; inset:0; pointer-events:none; display:none; }
+  #duelo.on { display:block; }
+  #faixa { position:absolute; top:10px; left:50%; transform:translateX(-50%); pointer-events:none; text-align:center; }
+  #faixa .fita { display:inline-block; background:linear-gradient(#c8302b,#8e1714); color:var(--ouro2); border:3px solid var(--ouro); padding:4px 22px; font-size:22px; font-weight:900; letter-spacing:2px; text-shadow:2px 2px 0 #4a0806; border-radius:4px; box-shadow:0 3px 0 #4a0806; }
+  #placar { position:absolute; top:58px; left:50%; transform:translateX(-50%); display:flex; gap:10px; align-items:center; background:#000b; border:2px solid #6b3a1a; border-radius:8px; padding:6px 12px; font-size:14px; white-space:nowrap; }
+  #placar .nome { opacity:.8; font-size:12px; }
+  #placar .pts { font-size:20px; font-weight:900; color:var(--ouro2); }
+  #pressao { width:110px; height:12px; background:#2a140a; border:2px solid #6b3a1a; border-radius:6px; overflow:hidden; position:relative; }
+  #pressao i { position:absolute; inset:0 auto 0 0; width:0; background:linear-gradient(90deg,#3c8a3c,#d8b02a,#d23a1e); transition:width .4s; }
+  #setaGarrafa { font-size:16px; transition:transform .4s; display:inline-block; }
+  #rodadaInfo { font-size:11px; opacity:.8; text-align:center; }
+  #painel { position:absolute; left:0; right:0; bottom:0; padding:8px 8px 10px; background:linear-gradient(transparent,#0009 30%,#000d); pointer-events:auto; display:flex; flex-direction:column; align-items:center; gap:7px; }
+  #msg { font-size:15px; font-weight:700; text-shadow:1px 1px 0 #000; min-height:20px; text-align:center; }
+  #linhaDados { display:flex; gap:8px; align-items:center; }
+  .dado { width:48px; height:48px; background:#f7f2e6; border:3px solid #3a2414; border-radius:8px; display:grid; grid-template:repeat(3,1fr)/repeat(3,1fr); padding:5px; cursor:pointer; position:relative; box-shadow:0 3px 0 #2a1608; }
+  .dado.guardado { border-color:var(--ouro); box-shadow:0 0 0 3px var(--ouro), 0 0 12px var(--ouro); transform:translateY(-4px); }
+  .dado.guardado::after { content:"guardado"; position:absolute; bottom:-16px; left:50%; transform:translateX(-50%); font-size:9px; color:var(--ouro2); }
+  .dado.vazio { opacity:.35; }
+  .dado.inativo { cursor:default; }
+  .dado span { width:9px; height:9px; border-radius:50%; background:#1c120b; align-self:center; justify-self:center; }
+  #acoes { display:flex; gap:8px; }
+  #cartela { display:grid; grid-template-columns:repeat(10,1fr); gap:4px; width:min(900px,100%); }
+  .cat { background:linear-gradient(#4a2612,#2c140a); border:2px solid #8a5a22; border-radius:6px; padding:4px 2px; text-align:center; cursor:pointer; font-weight:800; font-size:12px; line-height:1.15; color:var(--creme); }
+  .cat small { display:block; font-size:11px; color:var(--ouro2); min-height:13px; }
+  .cat.pode:hover, .cat.foco { border-color:var(--ouro2); box-shadow:0 0 8px var(--ouro); }
+  .cat.usada { opacity:.45; cursor:default; }
+  .cat.usada small { color:#ccc; }
+  .cat.bloq { cursor:default; }
+  #cartelas { position:absolute; right:8px; top:58px; background:#000d; border:2px solid #6b3a1a; border-radius:8px; padding:6px 8px; font-size:12px; pointer-events:auto; display:none; }
+  #cartelas.on { display:block; }
+  #cartelas table { border-collapse:collapse; }
+  #cartelas td, #cartelas th { padding:1px 6px; text-align:right; }
+  #cartelas td:first-child, #cartelas th:first-child { text-align:left; }
+  #fim { position:absolute; inset:0; display:none; align-items:center; justify-content:center; background:#0008; pointer-events:auto; }
+  #fim.on { display:flex; }
+  #fim .caixa { background:linear-gradient(#3a1c0d,#1c0d06); border:3px solid var(--ouro); border-radius:10px; padding:18px 22px; text-align:center; min-width:260px; }
+  #fim h2 { margin:0 0 6px; color:var(--ouro2); font-size:26px; }
+  #fim p { margin:4px 0 14px; }
+  @media (max-width:640px) {
+    #cartela { grid-template-columns:repeat(5,1fr); }
+    .dado { width:42px; height:42px; }
+    #faixa .fita { font-size:16px; padding:3px 14px; }
+    #faixa { top:44px; }
+    #placar { top:80px; font-size:12px; padding:4px 8px; gap:7px; }
+    #placar .pts { font-size:17px; }
+    #pressao { width:70px; }
+    #dica { font-size:12px; }
+    #cartelas { top:130px; }
+  }
+</style>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="topo">
+  <div id="dica"></div>
+  <div id="botoesTopo">
+    <span class="ver" id="versao"></span>
+    <button class="btn" id="btPixel" title="Liga/desliga o filtro pixelado">Pixel: ON</button>
+  </div>
+</div>
+<div id="estado"></div>
+
+<div id="duelo">
+  <div id="faixa"><div class="fita">MATRAQUEADO</div></div>
+  <div id="placar">
+    <div><div class="nome">Purim</div><div class="pts" id="ptsP">0</div></div>
+    <div>
+      <div id="rodadaInfo">Rodada 1/10 · limite 75</div>
+      <div style="display:flex;align-items:center;gap:5px;justify-content:center">
+        <span id="setaGarrafa">🍾</span><div id="pressao"><i></i></div>
+      </div>
+    </div>
+    <div style="text-align:right"><div class="nome">Jasper</div><div class="pts" id="ptsJ">0</div></div>
+    <button class="btn" id="btCartelas" style="font-size:11px;padding:3px 6px">Cartelas</button>
+  </div>
+  <div id="cartelas"></div>
+  <div id="painel">
+    <div id="msg"></div>
+    <div id="linhaDados"></div>
+    <div id="acoes">
+      <button class="btn" id="btRolar">Rolar</button>
+      <button class="btn" id="btLevantar">Levantar</button>
+    </div>
+    <div id="cartela"></div>
+  </div>
+  <div id="fim"><div class="caixa">
+    <h2 id="fimTitulo"></h2><p id="fimTexto"></p>
+    <button class="btn" id="btDeNovo">Jogar de novo</button>
+    <button class="btn" id="btFimLevantar">Levantar</button>
+  </div></div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+
+const VERSAO = 'v1';
+document.getElementById('versao').textContent = 'prévia ' + VERSAO;
+const toque = matchMedia('(pointer: coarse)').matches;
+
+// =====================================================================
+//  Coordenadas: tudo espelha a cena do Unity (MontarSalao.cs).
+//  Unity é mão esquerda; aqui é mão direita, então z do Unity vira -z.
+//  O salão tem 16 x 12 m, a mesa do duelo fica na origem.
+// =====================================================================
+const U = (x, y, z) => new THREE.Vector3(x, y, -z);
+
+// ---------------- Renderizador e filtro pixelado ----------------
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+let pixelado = true;
+const ALTURA_PIXEL = 300; // linhas de pixel na vertical com o filtro ligado
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x120906);
+scene.fog = new THREE.Fog(0x120906, 18, 34);
+const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 80);
+
+function redimensionar() {
+  const w = innerWidth, h = innerHeight;
+  if (pixelado) {
+    const escala = Math.max(1, h / ALTURA_PIXEL);
+    renderer.setPixelRatio(1);
+    renderer.setSize(Math.round(w / escala), Math.round(h / escala), false);
+  } else {
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.setSize(w, h, false);
+  }
+  canvas.classList.toggle('suave', !pixelado);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', redimensionar);
+document.getElementById('btPixel').onclick = (e) => {
+  pixelado = !pixelado; e.target.textContent = 'Pixel: ' + (pixelado ? 'ON' : 'OFF'); redimensionar();
+};
+
+// ---------------- Materiais e texturas ----------------
+const tons = (() => {
+  const d = new Uint8Array([90, 170, 255]);
+  const t = new THREE.DataTexture(d, 3, 1, THREE.RedFormat);
+  t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t;
+})();
+const toon = (cor, extra = {}) => new THREE.MeshToonMaterial({ color: cor, gradientMap: tons, ...extra });
+const lamb = (cor, extra = {}) => new THREE.MeshLambertMaterial({ color: cor, ...extra });
+
+function texCanvas(w, h, desenhar, repetir) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  desenhar(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.magFilter = THREE.NearestFilter;
+  if (repetir) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...repetir); }
+  return t;
+}
+function ruido(ctx, w, h, n, a) {
+  for (let i = 0; i < n; i++) {
+    ctx.fillStyle = `rgba(0,0,0,${Math.random() * a})`;
+    ctx.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 6, 1);
+  }
+}
+const texPiso = texCanvas(128, 128, (g, w, h) => {
+  const cores = ['#5c3720', '#53311c', '#61391f', '#4d2d1a'];
+  for (let i = 0; i < 8; i++) {
+    g.fillStyle = cores[i % 4]; g.fillRect(0, i * 16, w, 16);
+    g.fillStyle = '#2b170c'; g.fillRect(0, i * 16 + 15, w, 1);
+    const off = (i * 37) % 128; g.fillRect(off, i * 16, 1, 16); g.fillRect((off + 64) % 128, i * 16, 1, 16);
+  }
+  ruido(g, w, h, 500, 0.25);
+}, [5, 4]);
+const texParede = texCanvas(64, 128, (g, w, h) => {
+  g.fillStyle = '#4e1c18'; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#5a241e'; for (let x = 0; x < w; x += 8) g.fillRect(x, 0, 3, h * 0.62);
+  g.fillStyle = '#4a2a16'; g.fillRect(0, h * 0.62, w, h * 0.38);
+  g.fillStyle = '#2b170c'; for (let x = 0; x < w; x += 16) g.fillRect(x, h * 0.62, 1, h);
+  g.fillStyle = '#a8742c'; g.fillRect(0, h * 0.61, w, 3);
+  ruido(g, w, h, 200, 0.2);
+}, [8, 1]);
+const texTapete = texCanvas(128, 128, (g, w, h) => {
+  g.fillStyle = '#6b1414'; g.fillRect(0, 0, w, h);
+  g.strokeStyle = '#c99a3a'; g.lineWidth = 4; g.strokeRect(6, 6, w - 12, h - 12);
+  g.strokeStyle = '#2b1a3a'; g.lineWidth = 6; g.strokeRect(14, 14, w - 28, h - 28);
+  g.fillStyle = '#c99a3a';
+  for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) if ((i + j) % 2 === 0) {
+    g.beginPath(); const x = 30 + i * 13.6, y = 30 + j * 13.6;
+    g.moveTo(x, y - 4); g.lineTo(x + 4, y); g.lineTo(x, y + 4); g.lineTo(x - 4, y); g.fill();
+  }
+});
+const texFeltro = texCanvas(64, 64, (g, w, h) => { g.fillStyle = '#1f5a34'; g.fillRect(0, 0, w, h); ruido(g, w, h, 300, 0.15); });
+
+const M = {
+  piso: lamb(0xffffff, { map: texPiso }),
+  parede: lamb(0xffffff, { map: texParede }),
+  madeira: lamb(0x7a4a28), madeiraEscura: lamb(0x3a2214), madeiraClara: lamb(0x8f5a30),
+  feltro: lamb(0xffffff, { map: texFeltro }),
+  vidroVerde: lamb(0x2f7a3a, { emissive: 0x0a2a10 }), vidroAmbar: lamb(0x9a5a18, { emissive: 0x2a1404 }),
+  vidroAzul: lamb(0x2a4a7a, { emissive: 0x081428 }),
+  almofada: lamb(0x8e1d1d), metal: lamb(0x8a7a5a), tapete: lamb(0xffffff, { map: texTapete }),
+  quadro: lamb(0x2a1a10), moldura: lamb(0xa8742c),
+  ficha: lamb(0xc0201c), fichaB: lamb(0xeeeeee),
+};
+
+function caixa(w, h, d, mat, x, y, z, pai = scene, sombra = true) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  m.position.set(x, y, z); m.castShadow = sombra; m.receiveShadow = true; pai.add(m); return m;
+}
+function cilindro(rt, rb, h, mat, x, y, z, pai = scene, seg = 16) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat);
+  m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; pai.add(m); return m;
+}
+
+// ---------------- Obstáculos (colisão simples no chão) ----------------
+const circulos = []; // {x,z,r}
+const retangulos = []; // {x0,x1,z0,z1}
+const LIM = { x0: -7.7, x1: 7.7, z0: -5.7, z1: 5.7 };
+
+// ---------------- Salão ----------------
+const piso = caixa(16, 0.1, 12, M.piso, 0, -0.05, 0); piso.castShadow = false; piso.name = 'piso';
+// Parede do fundo e da direita altas; frente e esquerda baixas (lado da câmera), igual ao Unity.
+caixa(16.4, 4, 0.2, M.parede, ...U(0, 2, 6.1).toArray()).castShadow = false;
+caixa(0.2, 4, 12, M.parede, ...U(8.1, 2, 0).toArray()).castShadow = false;
+caixa(16.4, 1, 0.2, M.madeiraEscura, ...U(0, 0.5, -6.1).toArray());
+caixa(0.2, 1, 12, M.madeiraEscura, ...U(-8.1, 0.5, 0).toArray());
+// rodapé dourado
+caixa(16.2, 0.08, 0.05, M.moldura, ...U(0, 1.0, 5.98).toArray(), scene, false);
+
+// Balcão do bar (Unity: centro z 4.9)
+{
+  const g = new THREE.Group(); scene.add(g);
+  caixa(7, 1.1, 0.9, M.madeira, ...U(0, 0.55, 4.9).toArray(), g);
+  caixa(7.2, 0.06, 1.1, M.madeiraEscura, ...U(0, 1.13, 4.9).toArray(), g);
+  for (let i = 0; i < 6; i++) caixa(0.06, 0.9, 0.02, M.madeiraEscura, ...U(-3 + i * 1.2, 0.55, 4.44).toArray(), g, false);
+  retangulos.push({ x0: -3.7, x1: 3.7, z0: -5.45, z1: -4.35 });
+  const vidros = [M.vidroVerde, M.vidroAmbar, M.vidroAzul];
+  for (let i = 0; i < 3; i++) {
+    const y = 1.6 + i * 0.6;
+    caixa(6.2, 0.06, 0.32, M.madeiraEscura, ...U(0, y, 5.85).toArray(), g);
+    for (let k = 0; k < 11; k++) {
+      const p = U(-2.8 + k * 0.56, y + 0.17, 5.85);
+      const vg = vidros[(k + i) % 3];
+      cilindro(0.06, 0.07, 0.26, vg, p.x, p.y, p.z, g, 8);
+      cilindro(0.025, 0.03, 0.1, vg, p.x, p.y + 0.18, p.z, g, 6);
+    }
+  }
+  // banquetas
+  for (let i = 0; i < 5; i++) {
+    const p = U(-2.6 + i * 1.3, 0, 4.0);
+    cilindro(0.04, 0.06, 0.7, M.madeiraEscura, p.x, 0.35, p.z, g, 6);
+    cilindro(0.2, 0.18, 0.1, M.almofada, p.x, 0.72, p.z, g, 12);
+    circulos.push({ x: p.x, z: p.z, r: 0.3 });
+  }
+  // canecas no balcão
+  for (let i = 0; i < 3; i++) { const p = U(-2 + i * 1.8, 1.22, 4.8); cilindro(0.06, 0.06, 0.13, M.vidroAmbar, p.x, p.y, p.z, g, 8); }
+}
+
+// Letreiro neon KAT4 House
+{
+  const tex = texCanvas(256, 128, (g, w, h) => {
+    g.fillStyle = '#1a0606'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#ff4a3a'; g.lineWidth = 5; g.strokeRect(8, 8, w - 16, h - 16);
+    g.fillStyle = '#ff6a50'; g.font = 'bold 64px monospace'; g.textAlign = 'center'; g.fillText('KAT4', w / 2, 72);
+    g.font = 'bold 26px monospace'; g.fillText('★ House ★', w / 2, 108);
+  });
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 0.9), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
+  m.position.copy(U(-5.2, 2.6, 5.99)); scene.add(m);
+  const l = new THREE.PointLight(0xff3a2a, 6, 5, 2); l.position.copy(U(-5.2, 2.6, 5.5)); scene.add(l);
+}
+// Quadros nas paredes
+function quadro(p, rotY, w, h, cor) {
+  const g = new THREE.Group(); g.position.copy(p); g.rotation.y = rotY; scene.add(g);
+  caixa(w + 0.1, h + 0.1, 0.04, M.moldura, 0, 0, 0, g, false);
+  caixa(w, h, 0.05, lamb(cor), 0, 0, 0.005, g, false);
+}
+[[2.7, 2.4, 0x3a2a40], [4.0, 2.7, 0x2a3a2a], [5.4, 2.3, 0x40302a], [6.8, 2.6, 0x2a2a3a]].forEach(([x, y, c], i) =>
+  quadro(U(x, y, 5.98), 0, 0.6 + (i % 2) * 0.2, 0.75, c));
+[[-3.5, 2.5], [-1, 2.7], [1.6, 2.4], [3.8, 2.6]].forEach(([z, y], i) =>
+  quadro(U(7.98, y, z), -Math.PI / 2, 0.7, 0.8 + (i % 2) * 0.2, [0x3a2a40, 0x2a3a2a, 0x40302a, 0x2a2a3a][i]));
+
+// Barris (lado direito)
+[[7.2, -4.8], [7.2, -3.9], [6.4, -4.4], [7.2, 4.2]].forEach(([x, z]) => {
+  const p = U(x, 0, z);
+  cilindro(0.38, 0.38, 0.95, M.madeiraClara, p.x, 0.48, p.z, scene, 12);
+  for (const y of [0.18, 0.78]) cilindro(0.395, 0.395, 0.05, M.metal, p.x, y, p.z, scene, 12);
+  circulos.push({ x: p.x, z: p.z, r: 0.45 });
+});
+
+// Luminárias penduradas
+const lampadas = [];
+function luminaria(x, z, intensidade, sombra) {
+  const p = U(x, 0, z);
+  cilindro(0.008, 0.008, 1.1, M.metal, p.x, 3.45, p.z, scene, 4);
+  const cupula = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.22, 12, 1, true), lamb(0x3a2a14, { side: THREE.DoubleSide }));
+  cupula.position.set(p.x, 2.85, p.z); scene.add(cupula);
+  const bulbo = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffd08a, toneMapped: false }));
+  bulbo.position.set(p.x, 2.76, p.z); scene.add(bulbo);
+  const l = new THREE.PointLight(0xffcf96, intensidade, 9, 1.6);
+  l.position.set(p.x, 2.65, p.z); scene.add(l);
+  if (sombra) { l.castShadow = true; l.shadow.mapSize.set(512, 512); l.shadow.bias = -0.002; }
+  lampadas.push(l); return l;
+}
+luminaria(0, 0, 22, true);
+luminaria(-1.8, 4.2, 10); luminaria(1.8, 4.2, 10);
+luminaria(-5, -3, 9); luminaria(5, -3, 9); luminaria(-5, 2.5, 8); luminaria(5, 2.2, 8);
+scene.add(new THREE.AmbientLight(0x4a3c34, 1.2));
+scene.add(new THREE.HemisphereLight(0x5a4a44, 0x1a0c06, 0.7));
+
+// Cadeira (mesmas medidas do Unity). Encosto atrás de quem senta (local -z).
+function cadeira(x, z, rotY, pai = scene) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rotY; pai.add(g);
+  caixa(0.5, 0.06, 0.5, M.madeira, 0, 0.45, 0, g);
+  caixa(0.5, 0.8, 0.06, M.madeira, 0, 0.85, -0.22, g);
+  for (const [a, b] of [[-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2], [0.2, 0.2]]) caixa(0.05, 0.44, 0.05, M.madeiraEscura, a, 0.22, b, g);
+  return g;
+}
+
+// Mesas de fundo (com clientes)
+function mesaRedonda(x, z, raio = 0.6) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); scene.add(g);
+  cilindro(raio, raio, 0.06, M.madeiraClara, 0, 0.74, 0, g, 16);
+  cilindro(0.08, 0.1, 0.72, M.madeiraEscura, 0, 0.36, 0, g, 8);
+  cilindro(0.3, 0.32, 0.04, M.madeiraEscura, 0, 0.02, 0, g, 12);
+  circulos.push({ x, z, r: raio + 0.25 });
+  return g;
+}
+
+// ---------------- Mesa do duelo (Unity: origem) ----------------
+const mesaDuelo = new THREE.Group(); scene.add(mesaDuelo);
+{
+  const tapete = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 3.6), M.tapete);
+  tapete.rotation.x = -Math.PI / 2; tapete.position.y = 0.005; tapete.receiveShadow = true; scene.add(tapete);
+  cilindro(0.75, 0.75, 0.06, M.madeiraEscura, 0, 0.73, 0, mesaDuelo, 32);
+  const f = cilindro(0.7, 0.7, 0.062, M.feltro, 0, 0.75, 0, mesaDuelo, 32); f.name = 'feltro';
+  cilindro(0.12, 0.16, 0.72, M.madeiraEscura, 0, 0.37, 0, mesaDuelo, 10);
+  cilindro(0.35, 0.4, 0.05, M.madeiraEscura, 0, 0.03, 0, mesaDuelo, 14);
+  circulos.push({ x: 0, z: 0, r: 1.0 });
+}
+const TOPO_MESA = 0.781;
+// garrafa (pressão) — fica de lado na mesa
+const garrafa = new THREE.Group(); scene.add(garrafa);
+{
+  const corpo = cilindro(0.055, 0.06, 0.2, M.vidroVerde, 0, 0.1, 0, garrafa, 10);
+  cilindro(0.02, 0.03, 0.1, M.vidroVerde, 0, 0.25, 0, garrafa, 8);
+  const rot = new THREE.Mesh(new THREE.PlaneGeometry(0.08, 0.07), lamb(0xe8d8a8)); rot.position.set(0, 0.11, 0.061); garrafa.add(rot);
+  const est = new THREE.Mesh(new THREE.CircleGeometry(0.022, 5), lamb(0xc0201c)); est.position.set(0, 0.11, 0.062); garrafa.add(est);
+  garrafa.position.set(0.45, TOPO_MESA, 0.1);
+}
+// fichas e caneca
+for (let i = 0; i < 4; i++) cilindro(0.04, 0.04, 0.012, i % 2 ? M.fichaB : M.ficha, -0.42, TOPO_MESA + 0.006 + i * 0.013, -0.18, scene, 12);
+for (let i = 0; i < 3; i++) cilindro(0.04, 0.04, 0.012, M.ficha, -0.33, TOPO_MESA + 0.006 + i * 0.013, -0.26, scene, 12);
+cilindro(0.055, 0.05, 0.13, lamb(0xe0a030, { emissive: 0x2a1404 }), -0.42, TOPO_MESA + 0.065, 0.25, scene, 10);
+
+const cadeiraPurim = cadeira(...[U(0, 0, -1.0).x, U(0, 0, -1.0).z], Math.PI);
+const cadeiraJasper = cadeira(U(0, 0, 1.0).x, U(0, 0, 1.0).z, 0);
+circulos.push({ x: 0, z: -1.05, r: 0.35 });
+const PONTO_SENTAR = U(0, 0, -1.0);
+const PONTO_LEVANTAR = U(0, 0, -1.7);
+
+// anel que indica onde clicar para sentar
+const anel = new THREE.Mesh(new THREE.RingGeometry(0.34, 0.42, 24), new THREE.MeshBasicMaterial({ color: 0xffc04a, transparent: true, opacity: 0.8, toneMapped: false }));
+anel.rotation.x = -Math.PI / 2; anel.position.set(PONTO_LEVANTAR.x, 0.02, PONTO_LEVANTAR.z); scene.add(anel);
+// marcador de clique no chão
+const marcador = new THREE.Mesh(new THREE.RingGeometry(0.12, 0.17, 16), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, toneMapped: false }));
+marcador.rotation.x = -Math.PI / 2; marcador.position.y = 0.02; scene.add(marcador);
+
+// =====================================================================
+//  Personagens (antropomórficos, montados por primitivas)
+//  O modelo olha para +z. Articulações: quadril, tronco, cabeça, braços, pernas, rabo.
+// =====================================================================
+function texRosto(tipo, cores) {
+  // Esfera: u=0.25 é a frente (x=64 de 256), canvas y=0 é o topo.
+  return texCanvas(256, 128, (g, w, h) => {
+    g.fillStyle = cores.pelo; g.fillRect(0, 0, w, h);
+    const cx = 64;
+    if (tipo === 'ragdoll') {
+      // máscara escura com "V" claro invertido e parte de baixo creme
+      g.fillStyle = cores.escuro; g.fillRect(cx - 50, 30, 100, 50);
+      g.fillStyle = cores.creme;
+      g.beginPath(); g.moveTo(cx - 34, 128); g.lineTo(cx - 30, 74); g.lineTo(cx - 6, 66); g.lineTo(cx, 34); g.lineTo(cx + 6, 66); g.lineTo(cx + 30, 74); g.lineTo(cx + 34, 128); g.fill();
+      g.fillRect(cx - 44, 86, 88, 42);
+      g.fillStyle = cores.escuro; g.fillRect(cx - 64, 0, 128, 24);
+    } else if (tipo === 'guaxinim') {
+      g.fillStyle = cores.creme; g.fillRect(cx - 40, 40, 80, 14); g.fillRect(cx - 26, 70, 52, 58);
+      g.fillStyle = '#141414'; g.beginPath(); g.ellipse(cx - 18, 62, 22, 10, -0.2, 0, 7); g.ellipse(cx + 18, 62, 22, 10, 0.2, 0, 7); g.fill();
+      g.fillStyle = cores.escuro; g.fillRect(cx - 3, 30, 6, 40);
+    } else {
+      g.fillStyle = cores.creme; g.beginPath(); g.ellipse(cx, 90, 34, 30, 0, 0, 7); g.fill();
+    }
+    ruido(g, w, h, 150, 0.12);
+  });
+}
+
+function criarPersonagem(o) {
+  const raiz = new THREE.Group();
+  const J = {}; // juntas
+  const mPelo = toon(o.pelo), mEscuro = toon(o.escuro), mCreme = toon(o.creme);
+  const mJaq = toon(o.jaqueta), mGola = toon(o.gola), mCalca = toon(o.calca), mBota = toon(o.bota);
+  const add = (geo, mat, pai, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1) => {
+    const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz);
+    m.castShadow = true; pai.add(m); return m;
+  };
+  const piv = (pai, x, y, z, nome) => { const g = new THREE.Group(); g.position.set(x, y, z); pai.add(g); J[nome] = g; return g; };
+  const cap = (r, l) => new THREE.CapsuleGeometry(r, l, 3, 8);
+  const esf = (r) => new THREE.SphereGeometry(r, 12, 10);
+
+  const quadril = piv(raiz, 0, 0.74, 0, 'quadril');
+  add(cap(0.17, 0.08), mCalca, quadril, 0, 0.02, 0, 1.15, 1, 0.9);
+  add(new THREE.CylinderGeometry(0.2, 0.2, 0.05, 12), toon(0x2a1608), quadril, 0, 0.1, 0); // cinto
+  add(new THREE.BoxGeometry(0.08, 0.06, 0.02), toon(0xc8962a), quadril, 0, 0.1, 0.2); // fivela
+
+  const tronco = piv(quadril, 0, 0.1, 0, 'tronco');
+  add(new THREE.CylinderGeometry(0.22, 0.21, 0.4, 12), mJaq, tronco, 0, 0.22, 0, 1.08, 1, 0.92);
+  add(esf(0.12), mCreme, tronco, 0, 0.22, 0.17, 0.95, 1.5, 0.45); // peito peludo (jaqueta aberta)
+  add(new THREE.TorusGeometry(0.17, 0.065, 6, 14), mGola, tronco, 0, 0.42, 0, 1.05, 1, 0.9).rotation.x = Math.PI / 2;
+  if (o.bandana) {
+    const tri = new THREE.Shape(); tri.moveTo(-0.14, 0); tri.lineTo(0.14, 0); tri.lineTo(0, -0.17); tri.closePath();
+    const b = add(new THREE.ShapeGeometry(tri), toon(o.bandana, { side: THREE.DoubleSide }), tronco, 0, 0.41, 0.2);
+    b.rotation.x = -0.28;
+    add(new THREE.TorusGeometry(0.135, 0.035, 6, 14), toon(o.bandana), tronco, 0, 0.45, 0.01, 1, 1, 0.9).rotation.x = Math.PI / 2;
+  }
+  // bolsos
+  for (const s of [-1, 1]) add(new THREE.BoxGeometry(0.09, 0.08, 0.02), toon(o.jaquetaEscura ?? o.jaqueta), tronco, 0.11 * s, 0.12, 0.2);
+
+  const cabeca = piv(tronco, 0, 0.52, 0, 'cabeca');
+  const rosto = new THREE.MeshToonMaterial({ map: texRosto(o.tipo, { pelo: o.peloCss, escuro: o.escuroCss, creme: o.cremeCss }), gradientMap: tons });
+  add(esf(0.24), rosto, cabeca, 0, 0.17, 0, 1.08, 0.95, 1);
+  add(esf(0.1), mCreme, cabeca, 0, 0.1, 0.17, 1.15, 0.8, 0.9); // focinho
+  for (const s of [-1, 1]) add(esf(0.1), o.tipo === 'ragdoll' ? mCreme : mPelo, cabeca, 0.17 * s, 0.07, 0.07, 0.9, 0.8, 0.9); // bochechas
+  add(new THREE.ConeGeometry(0.035, 0.04, 3), toon(0x1a0f0a), cabeca, 0, 0.15, 0.26).rotation.x = Math.PI / 2 + Math.PI; // nariz
+  for (const s of [-1, 1]) {
+    add(esf(0.052), toon(0xffffff), cabeca, 0.088 * s, 0.205, 0.195, 1, 1.15, 0.55);
+    add(esf(0.036), new THREE.MeshBasicMaterial({ color: o.olho }), cabeca, 0.09 * s, 0.2, 0.218, 1, 1.15, 0.45);
+    add(esf(0.017), new THREE.MeshBasicMaterial({ color: 0x050505 }), cabeca, 0.09 * s, 0.2, 0.232, 0.8, 1.4, 0.4);
+    add(esf(0.008), new THREE.MeshBasicMaterial({ color: 0xffffff }), cabeca, 0.08 * s + 0.004, 0.215, 0.238, 1, 1, 0.5);
+    const orelha = add(new THREE.ConeGeometry(0.085, 0.2, 4), mEscuro, cabeca, 0.14 * s, 0.39, -0.02);
+    orelha.rotation.z = -0.3 * s; orelha.rotation.y = Math.PI / 4;
+    add(new THREE.ConeGeometry(0.05, 0.13, 4), toon(0xd89a8a), orelha, 0, -0.02, 0.03);
+  }
+  // tufo de pelo no topo
+  add(new THREE.ConeGeometry(0.06, 0.1, 4), mEscuro, cabeca, 0.02, 0.4, 0.05).rotation.z = 0.3;
+
+  // braços
+  for (const [s, lado] of [[-1, 'E'], [1, 'D']]) {
+    const ombro = piv(tronco, 0.25 * s, 0.36, 0, 'ombro' + lado);
+    add(cap(0.075, 0.18), mJaq, ombro, 0, -0.13, 0);
+    const cotovelo = piv(ombro, 0, -0.26, 0, 'cotovelo' + lado);
+    add(cap(0.07, 0.15), mJaq, cotovelo, 0, -0.1, 0);
+    add(new THREE.TorusGeometry(0.075, 0.035, 6, 10), mGola, cotovelo, 0, -0.2, 0).rotation.x = Math.PI / 2;
+    add(esf(0.075), o.tipo === 'ragdoll' ? mCreme : toon(o.mao ?? o.escuro), cotovelo, 0, -0.28, 0.01, 1, 0.9, 1.1);
+  }
+  // pernas
+  for (const [s, lado] of [[-1, 'E'], [1, 'D']]) {
+    const coxa = piv(quadril, 0.1 * s, -0.02, 0, 'coxa' + lado);
+    add(cap(0.09, 0.2), mCalca, coxa, 0, -0.16, 0);
+    const joelho = piv(coxa, 0, -0.34, 0, 'joelho' + lado);
+    add(cap(0.085, 0.16), mCalca, joelho, 0, -0.12, 0);
+    add(new THREE.CylinderGeometry(0.1, 0.1, 0.06, 10), mCalca, joelho, 0, -0.22, 0); // barra dobrada
+    add(new THREE.CylinderGeometry(0.085, 0.09, 0.16, 10), mBota, joelho, 0, -0.3, 0);
+    add(new THREE.BoxGeometry(0.15, 0.08, 0.24), mBota, joelho, 0, -0.36, 0.05);
+    add(esf(0.06), mCreme, joelho, 0, -0.35, 0.16, 1.2, 0.6, 0.8);
+  }
+  // rabo peludo (corrente de segmentos)
+  let elo = piv(quadril, 0, -0.02, -0.17, 'rabo0');
+  const tamanhos = [0.08, 0.1, 0.12, 0.12, 0.1, 0.07];
+  J.rabo = [];
+  tamanhos.forEach((r, i) => {
+    const cor = o.raboAneis ? (i % 2 ? toon(0x1a1a1a) : mPelo) : (i === tamanhos.length - 1 ? toon(o.raboPonta ?? o.escuro) : mEscuro);
+    add(esf(r), cor, elo, 0, 0, -r * 0.6, 1, 1, 1.3);
+    J.rabo.push(elo);
+    const prox = new THREE.Group(); prox.position.set(0, 0, -r * 1.4); elo.add(prox); elo = prox;
+  });
+
+  raiz.userData = { J, fase: Math.random() * 6, pose: 'parado', alcance: 0, tremor: 0 };
+  return raiz;
+}
+
+// Purim — ficha do ChatGPT: ragdoll (marrom escuro + creme), olhos azuis, jaqueta de aviador, bandana vermelha.
+const purim = criarPersonagem({
+  tipo: 'ragdoll', pelo: 0x5a3a2a, escuro: 0x2e1c14, creme: 0xf2e6d0, olho: 0x5ab8e8,
+  peloCss: '#5a3a2a', escuroCss: '#2e1c14', cremeCss: '#f2e6d0',
+  jaqueta: 0x5c3a22, jaquetaEscura: 0x482c18, gola: 0xeadbb8, bandana: 0xc41e1a, calca: 0x4e3624, bota: 0x4a2e1a,
+});
+purim.position.copy(U(0, 0, -3.5));
+purim.rotation.y = Math.PI; // olhando para a mesa
+scene.add(purim);
+
+// Jasper (provisório) — guaxinim, como nas artes de referência.
+const jasper = criarPersonagem({
+  tipo: 'guaxinim', pelo: 0x8a8a90, escuro: 0x3a3a40, creme: 0xe8e8e8, olho: 0xf0c020, mao: 0x2a2a2a,
+  peloCss: '#8a8a90', escuroCss: '#3a3a40', cremeCss: '#e8e8e8', raboAneis: true,
+  jaqueta: 0x2a2a30, jaquetaEscura: 0x1f1f24, gola: 0x4a4a50, calca: 0x3a3a48, bota: 0x2a1a12,
+});
+jasper.position.set(cadeiraJasper.position.x, 0, cadeiraJasper.position.z);
+jasper.rotation.y = 0;
+jasper.userData.pose = 'sentado';
+scene.add(jasper);
+
+// Clientes no fundo
+const clientes = [];
+const paletas = [
+  { pelo: 0xc8742a, escuro: 0x8a4a1a, creme: 0xf2e2c8, jaqueta: 0x2a4a6a, olho: 0x3a2a10, css: ['#c8742a', '#8a4a1a', '#f2e2c8'] }, // raposa
+  { pelo: 0xc89a5a, escuro: 0x8a6a3a, creme: 0xf0dcb8, jaqueta: 0x6a2a2a, olho: 0x2a1a0a, css: ['#c89a5a', '#8a6a3a', '#f0dcb8'] }, // vira-lata caramelo
+  { pelo: 0x7a5a3a, escuro: 0x4a3420, creme: 0xd8c098, jaqueta: 0x3a5a3a, olho: 0xf0a020, css: ['#7a5a3a', '#4a3420', '#d8c098'] }, // coruja
+  { pelo: 0x9a9aa8, escuro: 0x5a5a68, creme: 0xe8e8f0, jaqueta: 0x5a3a6a, olho: 0x2a6a2a, css: ['#9a9aa8', '#5a5a68', '#e8e8f0'] },
+  { pelo: 0x5a3a2a, escuro: 0x2a1a10, creme: 0xc8a888, jaqueta: 0x6a5a2a, olho: 0x1a1a1a, css: ['#5a3a2a', '#2a1a10', '#c8a888'] },
+  { pelo: 0xd8b878, escuro: 0xa08040, creme: 0xf8ecd0, jaqueta: 0x2a2a2a, olho: 0x3a2a10, css: ['#d8b878', '#a08040', '#f8ecd0'] },
+];
+[[-5, -3, [[0.95, 0, -Math.PI / 2], [0, -0.95, 0]]], [5, -3, [[-0.95, 0, Math.PI / 2], [0, 0.95, Math.PI]]], [-5, 2.5, [[0.95, 0, -Math.PI / 2]]], [5, 2.2, [[0, -0.95, 0]]]]
+  .forEach(([ux, uz, lugares], mi) => {
+    const p = U(ux, 0, uz);
+    mesaRedonda(p.x, p.z);
+    lugares.forEach(([dx, dz, rot], li) => {
+      const pal = paletas[(mi * 2 + li) % paletas.length];
+      const c = criarPersonagem({
+        tipo: 'outro', pelo: pal.pelo, escuro: pal.escuro, creme: pal.creme, olho: pal.olho,
+        peloCss: pal.css[0], escuroCss: pal.css[1], cremeCss: pal.css[2],
+        jaqueta: pal.jaqueta, gola: pal.creme, calca: 0x3a2a20, bota: 0x2a1a10, raboPonta: pal.creme,
+      });
+      // cadeira atrás e personagem sentado olhando para a mesa
+      const cx = p.x + dx * 1.0, cz = p.z + dz * 1.0;
+      const olhar = Math.atan2(p.x - cx, p.z - cz);
+      cadeira(cx, cz, olhar);
+      c.position.set(cx, 0, cz); c.rotation.y = olhar; c.userData.pose = 'sentado';
+      scene.add(c); clientes.push(c);
+      // caneca na mesa
+      cilindro(0.05, 0.05, 0.12, lamb(0xe0a030, { emissive: 0x2a1404 }), p.x + dx * 0.35, 0.83, p.z + dz * 0.35, scene, 8);
+    });
+  });
+
+// ---------------- Animação dos personagens (poses com amortecimento) ----------------
+const amortecer = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
+function animarPersonagem(p, dt, vel) {
+  const d = p.userData, J = d.J;
+  d.fase += dt * (vel > 0.1 ? vel * 3.4 : 1.6);
+  const f = d.fase;
+  const alvo = {
+    quadrilY: 0.74, quadrilX: 0, tronco: 0, cabecaX: 0, cabecaY: 0,
+    coxaE: 0, coxaD: 0, joelhoE: 0, joelhoD: 0, ombroE: 0, ombroD: 0, cotoveloE: -0.15, cotoveloD: -0.15,
+    ombroZE: 0.12, ombroZD: -0.12,
+  };
+  if (d.pose === 'andando') {
+    const a = Math.min(1, vel / 2.2) * 0.75, s = Math.sin(f);
+    alvo.coxaE = s * a; alvo.coxaD = -s * a;
+    alvo.joelhoE = Math.max(0, -Math.cos(f)) * a * 1.2; alvo.joelhoD = Math.max(0, Math.cos(f)) * a * 1.2;
+    alvo.ombroE = -s * a * 0.8; alvo.ombroD = s * a * 0.8;
+    alvo.quadrilY = 0.74 + Math.abs(Math.cos(f)) * 0.03; alvo.tronco = vel > 3 ? 0.18 : 0.06;
+  } else if (d.pose === 'sentado') {
+    alvo.quadrilY = 0.56; alvo.coxaE = alvo.coxaD = -1.5; alvo.joelhoE = alvo.joelhoD = 1.5;
+    alvo.ombroE = alvo.ombroD = -0.55; alvo.cotoveloE = alvo.cotoveloD = -0.9; alvo.tronco = 0.12;
+    alvo.ombroZE = 0.25; alvo.ombroZD = -0.25;
+    alvo.cabecaX = 0.12 + Math.sin(f * 0.7) * 0.03;
+    if (d.alcance > 0) { // esticar o braço direito para jogar os dados
+      alvo.ombroD = -0.55 - d.alcance * 0.75; alvo.cotoveloD = -0.9 + d.alcance * 0.75; alvo.tronco = 0.12 + d.alcance * 0.15;
+    }
+  } else { // parado
+    alvo.quadrilY = 0.74 + Math.sin(f) * 0.006; alvo.cabecaY = Math.sin(f * 0.4) * 0.15;
+  }
+  // respiração e rabo
+  const k = 12;
+  J.quadril.position.y = amortecer(J.quadril.position.y, alvo.quadrilY, k, dt);
+  J.tronco.rotation.x = amortecer(J.tronco.rotation.x, alvo.tronco, k, dt);
+  J.tronco.scale.y = 1 + Math.sin(f * 1.3) * 0.012;
+  J.cabeca.rotation.x = amortecer(J.cabeca.rotation.x, alvo.cabecaX, 6, dt);
+  J.cabeca.rotation.y = amortecer(J.cabeca.rotation.y, alvo.cabecaY, 4, dt);
+  for (const L of ['E', 'D']) {
+    J['coxa' + L].rotation.x = amortecer(J['coxa' + L].rotation.x, alvo['coxa' + L], k, dt);
+    J['joelho' + L].rotation.x = amortecer(J['joelho' + L].rotation.x, alvo['joelho' + L], k, dt);
+    J['ombro' + L].rotation.x = amortecer(J['ombro' + L].rotation.x, alvo['ombro' + L], k, dt);
+    J['ombro' + L].rotation.z = amortecer(J['ombro' + L].rotation.z, alvo['ombroZ' + L], k, dt);
+    J['cotovelo' + L].rotation.x = amortecer(J['cotovelo' + L].rotation.x, alvo['cotovelo' + L], k, dt);
+  }
+  const sentado = d.pose === 'sentado';
+  J.rabo.forEach((e, i) => {
+    e.rotation.y = Math.sin(f * 0.8 - i * 0.6) * (0.18 + d.tremor * 0.3);
+    e.rotation.x = amortecer(e.rotation.x, sentado ? (i === 0 ? 0.9 : -0.25) : (i === 0 ? 0.6 : -0.18), 8, dt);
+  });
+}
+
+// =====================================================================
+//  Estados: Explorando → Aproximando → Sentando → Duelo → Levantando
+//  (a mesma máquina de estados de docs/arquitetura.md)
+// =====================================================================
+let estado = 'Explorando';
+const estadoEl = document.getElementById('estado');
+function mudarEstado(e) { estado = e; estadoEl.textContent = 'estado: ' + e; atualizarDica(); }
+
+const dica = document.getElementById('dica');
+function atualizarDica() {
+  if (estado === 'Explorando') {
+    dica.innerHTML = toque
+      ? '<b>Toque no chão</b> pra andar · <b>toque na mesa verde</b> pra sentar e jogar'
+      : '<b>WASD</b> ou <b>clique no chão</b> pra andar · <b>Shift</b> corre · <b>roda</b> zoom · <b>clique na mesa verde</b> pra sentar';
+  } else if (estado === 'Aproximando') dica.innerHTML = 'Indo até a cadeira…';
+  else if (estado === 'Sentando' || estado === 'Levantando') dica.innerHTML = '';
+  else dica.innerHTML = '';
+  dica.style.display = dica.innerHTML ? '' : 'none';
+}
+
+// ---------------- Entrada ----------------
+const teclas = {};
+addEventListener('keydown', (e) => { teclas[e.code] = true; if (e.code === 'KeyE' && estado === 'Explorando') irSentar(); });
+addEventListener('keyup', (e) => { teclas[e.code] = false; });
+let zoomDist = 15;
+canvas.addEventListener('wheel', (e) => { if (estado === 'Explorando' || estado === 'Aproximando') zoomDist = THREE.MathUtils.clamp(zoomDist + Math.sign(e.deltaY) * 1.5, 7, 18); }, { passive: true });
+
+const ray = new THREE.Raycaster(); const ponteiro = new THREE.Vector2();
+const alvosSentar = [mesaDuelo, cadeiraPurim, anel];
+let destino = null; let caminho = [];
+canvas.addEventListener('pointerdown', (e) => {
+  if (estado !== 'Explorando' && estado !== 'Aproximando') return;
+  ponteiro.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  ray.setFromCamera(ponteiro, camera);
+  if (ray.intersectObjects(alvosSentar, true).length) { irSentar(); return; }
+  const chao = ray.intersectObject(piso)[0];
+  if (chao) {
+    if (estado === 'Aproximando') mudarEstado('Explorando');
+    definirCaminho(chao.point.x, chao.point.z);
+    marcador.position.set(chao.point.x, 0.02, chao.point.z); marcador.material.opacity = 1; marcador.scale.setScalar(1);
+  }
+});
+
+// caminho simples: se a linha reta cruza a mesa do duelo, desvia por um ponto lateral
+function definirCaminho(x, z) {
+  const ax = purim.position.x, az = purim.position.z;
+  const dx = x - ax, dz = z - az, L = Math.hypot(dx, dz) || 1;
+  const t = THREE.MathUtils.clamp(-(ax * dx + az * dz) / (L * L), 0, 1);
+  const px = ax + dx * t, pz = az + dz * t;
+  caminho = [];
+  if (Math.hypot(px, pz) < 1.35 && t > 0 && t < 1) {
+    let nx = -dz / L, nz = dx / L;
+    if (nx * px + nz * pz < 0) { nx = -nx; nz = -nz; }
+    caminho.push(new THREE.Vector3(nx * 1.6, 0, nz * 1.6));
+  }
+  caminho.push(new THREE.Vector3(x, 0, z));
+  destino = caminho.shift();
+}
+
+function irSentar() {
+  if (estado !== 'Explorando') return;
+  definirCaminho(PONTO_LEVANTAR.x, PONTO_LEVANTAR.z);
+  mudarEstado('Aproximando');
+}
+
+// ---------------- Movimento do Purim ----------------
+let velPurim = 0;
+function moverPurim(dt) {
+  let dir = new THREE.Vector3();
+  if (estado === 'Explorando') {
+    let x = 0, y = 0;
+    if (teclas.KeyA || teclas.ArrowLeft) x -= 1; if (teclas.KeyD || teclas.ArrowRight) x += 1;
+    if (teclas.KeyS || teclas.ArrowDown) y -= 1; if (teclas.KeyW || teclas.ArrowUp) y += 1;
+    if (x || y) {
+      destino = null; caminho = [];
+      const frente = new THREE.Vector3(); camera.getWorldDirection(frente); frente.y = 0; frente.normalize();
+      const direita = new THREE.Vector3(frente.z * -1, 0, frente.x); // perpendicular no chão
+      direita.set(-frente.z, 0, frente.x);
+      dir.addScaledVector(frente, y).addScaledVector(direita, x);
+    }
+  }
+  if (destino && (estado === 'Explorando' || estado === 'Aproximando')) {
+    const d = new THREE.Vector3(destino.x - purim.position.x, 0, destino.z - purim.position.z);
+    if (d.length() < 0.08) {
+      destino = caminho.shift() ?? null;
+      if (!destino && estado === 'Aproximando') { comecarSentar(); return; }
+    } else dir.copy(d);
+  }
+  if (dir.lengthSq() > 1) dir.normalize(); else if (dir.lengthSq() > 0.0001 && destino) dir.normalize();
+  const correr = teclas.ShiftLeft || teclas.ShiftRight;
+  const v = (correr ? 4.5 : 2.2);
+  const alvoVel = dir.lengthSq() > 0.0001 ? v : 0;
+  velPurim = amortecer(velPurim, alvoVel, 14, dt);
+  if (dir.lengthSq() > 0.0001) {
+    const passo = Math.min(velPurim * dt, destino ? purim.position.distanceTo(new THREE.Vector3(destino.x, 0, destino.z)) : 99);
+    purim.position.addScaledVector(dir.clone().normalize(), passo);
+    const ang = Math.atan2(dir.x, dir.z);
+    let delta = ((ang - purim.rotation.y + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+    purim.rotation.y += delta * (1 - Math.exp(-14 * dt));
+  }
+  colidir(purim.position, 0.3);
+  purim.userData.pose = velPurim > 0.15 ? 'andando' : 'parado';
+}
+function colidir(p, r) {
+  for (const c of circulos) {
+    const dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz), min = c.r + r;
+    if (d < min && d > 0.0001) { p.x = c.x + dx / d * min; p.z = c.z + dz / d * min; }
+  }
+  for (const b of retangulos) {
+    if (p.x > b.x0 - r && p.x < b.x1 + r && p.z > b.z0 - r && p.z < b.z1 + r) {
+      const opcoes = [[p.x - (b.x0 - r), 'x', b.x0 - r], [(b.x1 + r) - p.x, 'x', b.x1 + r], [p.z - (b.z0 - r), 'z', b.z0 - r], [(b.z1 + r) - p.z, 'z', b.z1 + r]];
+      opcoes.sort((a, b2) => a[0] - b2[0]); p[opcoes[0][1]] = opcoes[0][2];
+    }
+  }
+  p.x = THREE.MathUtils.clamp(p.x, LIM.x0, LIM.x1); p.z = THREE.MathUtils.clamp(p.z, LIM.z0, LIM.z1);
+}
+
+// ---------------- Sentar / levantar ----------------
+let anim = null; // {t, dur, de, para, rotDe, rotPara, fim}
+function comecarSentar() {
+  mudarEstado('Sentando');
+  velPurim = 0;
+  anim = { t: 0, dur: 1.0, de: purim.position.clone(), para: PONTO_SENTAR.clone(), rotDe: purim.rotation.y, rotPara: Math.PI, fim: () => { mudarEstado('Duelo'); abrirDuelo(); } };
+  purim.userData.pose = 'sentado';
+  iniciarTransicaoCamera('mesa', 2.1);
+}
+function levantar() {
+  fecharDuelo();
+  mudarEstado('Levantando');
+  purim.userData.pose = 'parado'; purim.userData.alcance = 0;
+  anim = { t: 0, dur: 0.8, de: purim.position.clone(), para: PONTO_LEVANTAR.clone(), rotDe: purim.rotation.y, rotPara: Math.PI, fim: () => mudarEstado('Explorando') };
+  iniciarTransicaoCamera('explorar', 1.6);
+}
+function passoAnim(dt) {
+  if (!anim) return;
+  anim.t += dt;
+  const k = Math.min(1, anim.t / anim.dur), e = k * k * (3 - 2 * k);
+  purim.position.lerpVectors(anim.de, anim.para, e);
+  let delta = ((anim.rotPara - anim.rotDe + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+  purim.rotation.y = anim.rotDe + delta * e;
+  if (k >= 1) { const f = anim.fim; anim = null; f(); }
+}
+
+// =====================================================================
+//  Câmera
+//  Explorar: estilo LoL (56°, FOV 40°, 15 m, giro fixo 45°), igual ao CameraSeguir.cs.
+//  Chegando perto da mesa ela desce e aproxima (quadros 2–3);
+//  ao sentar viaja num arco até o ombro do Purim (quadros 4–5) e fica no enquadramento do duelo (quadro 6).
+// =====================================================================
+const GRAU = Math.PI / 180;
+const foco = new THREE.Vector3().copy(purim.position).setY(0.8);
+function poseExplorar() {
+  const distMesa = Math.hypot(purim.position.x, purim.position.z);
+  const perto = estado === 'Aproximando' || estado === 'Explorando' ? THREE.MathUtils.smoothstep(4.2, 1.6, distMesa) : 0;
+  const incl = THREE.MathUtils.lerp(56, 40, perto) * GRAU;
+  const giro = THREE.MathUtils.lerp(45, 30, perto) * GRAU;
+  const dist = THREE.MathUtils.lerp(zoomDist, Math.min(zoomDist, 7.5), perto);
+  const alvo = new THREE.Vector3(purim.position.x, 0.8, purim.position.z).lerp(new THREE.Vector3(0, 0.8, 0), perto * 0.35);
+  const off = new THREE.Vector3(-Math.sin(giro) * Math.cos(incl), Math.sin(incl), Math.cos(giro) * Math.cos(incl)).multiplyScalar(dist);
+  return { pos: alvo.clone().add(off), alvo, fov: 40 };
+}
+// enquadramento do duelo: atrás e à direita do Purim → Purim à esquerda da tela, Jasper à direita (quadro 6)
+const POSE_MESA = { pos: new THREE.Vector3(1.05, 1.78, 2.45), alvo: new THREE.Vector3(-0.22, 0.95, -0.4), fov: 44 };
+
+let cam = { modo: 'explorar', t: 1, dur: 1, de: null, para: null };
+const camPos = new THREE.Vector3(), camAlvo = new THREE.Vector3();
+let camFov = 40, tremorCam = 0;
+function iniciarTransicaoCamera(modo, dur) {
+  cam = { modo, t: 0, dur, de: { pos: camPos.clone(), alvo: camAlvo.clone(), fov: camFov } };
+}
+function atualizarCamera(dt) {
+  let destinoPose = cam.modo === 'mesa' ? POSE_MESA : poseExplorar();
+  if (cam.t < cam.dur) {
+    cam.t += dt;
+    const k = Math.min(1, cam.t / cam.dur);
+    const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+    // arco: o ponto do meio fica acima e por fora, pra câmera "voar" até o ombro
+    const meio = cam.de.pos.clone().lerp(destinoPose.pos, 0.5); meio.y += cam.modo === 'mesa' ? 1.2 : 0.8;
+    const a = cam.de.pos.clone().lerp(meio, e), b = meio.clone().lerp(destinoPose.pos, e);
+    camPos.copy(a.lerp(b, e));
+    camAlvo.copy(cam.de.alvo).lerp(destinoPose.alvo, e);
+    camFov = THREE.MathUtils.lerp(cam.de.fov, destinoPose.fov, e);
+  } else if (cam.modo === 'explorar') {
+    const s = 1 - Math.exp(-10 * dt);
+    camPos.lerp(destinoPose.pos, s); camAlvo.lerp(destinoPose.alvo, s); camFov = THREE.MathUtils.lerp(camFov, 40, s);
+  } else {
+    const t = performance.now() / 1000;
+    camPos.copy(POSE_MESA.pos).add(new THREE.Vector3(Math.sin(t * 0.5) * 0.02, Math.sin(t * 0.7) * 0.015, 0));
+    camAlvo.copy(POSE_MESA.alvo);
+  }
+  tremorCam = Math.max(0, tremorCam - dt * 3);
+  camera.position.copy(camPos);
+  if (tremorCam > 0) camera.position.add(new THREE.Vector3((Math.random() - 0.5) * tremorCam * 0.04, (Math.random() - 0.5) * tremorCam * 0.04, 0));
+  camera.lookAt(camAlvo);
+  if (window.__camDebug) { camera.position.copy(window.__camDebug.pos); camera.lookAt(window.__camDebug.alvo); }
+  // tela em pé (celular): abre o campo de visão para manter a mesma largura de cena de uma tela 16:10
+  let fov = camFov;
+  if (camera.aspect < 1.6) fov = Math.min(88, 2 * Math.atan(Math.tan(camFov * GRAU / 2) * 1.6 / camera.aspect) / GRAU);
+  if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
+}
+{ const p = poseExplorar(); camPos.copy(p.pos); camAlvo.copy(p.alvo); }
+
+// =====================================================================
+//  Dados 3D
+// =====================================================================
+const texFace = (n) => texCanvas(64, 64, (g, w) => {
+  g.fillStyle = '#f7f2e6'; g.fillRect(0, 0, w, w);
+  g.strokeStyle = '#c8bca0'; g.lineWidth = 4; g.strokeRect(2, 2, w - 4, w - 4);
+  g.fillStyle = n === 1 ? '#b8201d' : '#1c120b';
+  const P = { 1: [[32, 32]], 2: [[18, 18], [46, 46]], 3: [[16, 16], [32, 32], [48, 48]], 4: [[18, 18], [46, 18], [18, 46], [46, 46]],
+    5: [[16, 16], [48, 16], [32, 32], [16, 48], [48, 48]], 6: [[18, 14], [46, 14], [18, 32], [46, 32], [18, 50], [46, 50]] }[n];
+  P.forEach(([x, y]) => { g.beginPath(); g.arc(x, y, n === 1 ? 9 : 6, 0, 7); g.fill(); });
+});
+// ordem das faces do BoxGeometry: +x, -x, +y, -y, +z, -z  →  2, 5, 1, 6, 3, 4 (opostos somam 7)
+const FACES = [2, 5, 1, 6, 3, 4];
+const matsDado = FACES.map((n) => lamb(0xffffff, { map: texFace(n) }));
+const geoDado = new THREE.BoxGeometry(0.085, 0.085, 0.085);
+const rotFace = {
+  1: new THREE.Euler(0, 0, 0), 6: new THREE.Euler(Math.PI, 0, 0), 2: new THREE.Euler(0, 0, Math.PI / 2),
+  5: new THREE.Euler(0, 0, -Math.PI / 2), 3: new THREE.Euler(-Math.PI / 2, 0, 0), 4: new THREE.Euler(Math.PI / 2, 0, 0),
+};
+const dados3D = [];
+for (let i = 0; i < 5; i++) {
+  const d = new THREE.Mesh(geoDado, matsDado); d.castShadow = true; d.visible = false;
+  d.userData = { anim: null }; scene.add(d); dados3D.push(d);
+}
+const Y_DADO = TOPO_MESA + 0.0425;
+function quatValor(v, giro) {
+  return new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), giro).multiply(new THREE.Quaternion().setFromEuler(rotFace[v]));
+}
+// lado: +1 = Purim (z positivo), -1 = Jasper
+function posGuardado(i, lado) { return new THREE.Vector3(-0.24 + i * 0.12, Y_DADO, 0.5 * lado); }
+function jogarDados3D(valores, guardados, lado) {
+  const usadas = [];
+  valores.forEach((v, i) => {
+    const d = dados3D[i]; d.visible = true;
+    if (guardados[i]) {
+      d.userData.anim = { t: 0, dur: 0.35, de: d.position.clone(), para: posGuardado(i, lado), qDe: d.quaternion.clone(), qPara: quatValor(v, 0), pulo: 0.03, giros: 0 };
+      return;
+    }
+    let p;
+    for (let tent = 0; tent < 30; tent++) {
+      const a = Math.random() * Math.PI * 2, r = 0.08 + Math.random() * 0.3;
+      p = new THREE.Vector3(Math.cos(a) * r * 1.2, Y_DADO, Math.sin(a) * r * 0.8 - 0.02 * lado);
+      if (usadas.every((u) => u.distanceTo(p) > 0.12) && p.distanceTo(garrafa.position.clone().setY(Y_DADO)) > 0.15) break;
+    }
+    usadas.push(p);
+    const de = new THREE.Vector3((Math.random() - 0.5) * 0.3, Y_DADO + 0.15, 0.55 * lado);
+    d.position.copy(de);
+    d.userData.anim = { t: 0, dur: 0.75 + Math.random() * 0.25, de, para: p, qDe: new THREE.Quaternion().random(), qPara: quatValor(v, Math.random() * Math.PI * 2), pulo: 0.22, giros: 3 + Math.random() * 3, eixo: new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize() };
+  });
+}
+function esconderDados3D() { dados3D.forEach((d) => { d.visible = false; d.userData.anim = null; }); }
+function animarDados(dt) {
+  for (const d of dados3D) {
+    const a = d.userData.anim; if (!a) continue;
+    a.t += dt; const k = Math.min(1, a.t / a.dur);
+    const e = 1 - Math.pow(1 - k, 3);
+    d.position.lerpVectors(a.de, a.para, e);
+    d.position.y = THREE.MathUtils.lerp(a.de.y, a.para.y, e) + Math.abs(Math.sin(k * Math.PI * 2.2)) * a.pulo * (1 - k);
+    if (a.giros > 0 && k < 0.85) {
+      const q = a.qDe.clone().multiply(new THREE.Quaternion().setFromAxisAngle(a.eixo, a.giros * Math.PI * 2 * e));
+      d.quaternion.copy(q).slerp(a.qPara, Math.pow(k / 0.85, 4));
+    } else d.quaternion.slerpQuaternions(a.qDe, a.qPara, a.giros > 0 ? 1 : e);
+    if (k >= 1) { d.position.copy(a.para); d.quaternion.copy(a.qPara); d.userData.anim = null; }
+  }
+}
+
+// =====================================================================
+//  Regras do Duelo X1 — espelho de Assets/Kat4/Regras (Pontuacao.cs, ConfigDuelo.cs)
+// =====================================================================
+const CATS = ['Ás', 'Duque', 'Terno', 'Quadra', 'Quina', 'Sena', 'Full', 'Seguida', 'Quadrada', 'General'];
+const LIMITES = [75, 70, 65, 60, 55, 45, 40, 35, 30, 25];
+const limiteDaRodada = (r) => LIMITES[Math.max(0, Math.min(r, LIMITES.length - 1))];
+function contar(d) { const c = [0, 0, 0, 0, 0, 0]; d.forEach((v) => c[v - 1]++); return c; }
+function pontos(cat, dados, deBoca) {
+  const c = contar(dados), max = Math.max(...c), boca = deBoca ? 5 : 0;
+  if (cat <= 5) return (cat + 1) * c[cat];
+  if (cat === 6) return c.includes(3) && c.includes(2) ? 15 + boca : 0;
+  if (cat === 7) return max === 1 && (c[0] === 0 || c[5] === 0) ? 20 + boca : 0;
+  if (cat === 8) return max >= 4 ? 25 + boca : 0;
+  return max === 5 ? (deBoca ? 100 : 50) : 0;
+}
+const d6 = () => 1 + Math.floor(Math.random() * 6); // sempre 1/6 (lei do Matraqueado)
+
+// ---------- IA "regular": erra ao guardar 50%, anota no óbvio 60%, para cedo 20% ----------
+const IA = { erroGuardar: 0.5, anotarObvio: 0.6, pararCedo: 0.2 };
+const ESPERADO = [2.1, 4.2, 6.3, 8.4, 10.5, 12.6, 9, 9, 6, 4]; // quanto cada casa "costuma" valer
+function iaEscolherGuardar(dados, cartela) {
+  const c = contar(dados), livres = cartela.map((v) => v === null);
+  const opcoes = [];
+  for (let f = 1; f <= 6; f++) if (c[f - 1] > 0) {
+    let valor = c[f - 1] * 2 + f * 0.25 + (livres[f - 1] ? 1.5 : 0);
+    if (c[f - 1] >= 3 && (livres[8] || livres[9] || livres[6])) valor += 3;
+    opcoes.push({ guardar: dados.map((v) => v === f), valor });
+  }
+  if (livres[7]) {
+    for (const seq of [[1, 2, 3, 4, 5], [2, 3, 4, 5, 6]]) {
+      const tem = seq.filter((v) => dados.includes(v));
+      if (tem.length >= 4) {
+        const usado = new Set(); const g = dados.map((v) => { if (seq.includes(v) && !usado.has(v)) { usado.add(v); return true; } return false; });
+        opcoes.push({ guardar: g, valor: 8 + tem.length });
+      }
+    }
+  }
+  if (livres[6] && c.filter((x) => x === 2).length === 2) opcoes.push({ guardar: dados.map((v) => c[v - 1] === 2), valor: 7.5 });
+  opcoes.sort((a, b) => b.valor - a.valor);
+  if (Math.random() < IA.erroGuardar && opcoes.length > 1) return opcoes[1 + Math.floor(Math.random() * (opcoes.length - 1))].guardar;
+  return opcoes[0]?.guardar ?? [false, false, false, false, false];
+}
+function iaEscolherCasa(dados, cartela, deBoca) {
+  const livres = cartela.map((v, i) => (v === null ? i : -1)).filter((i) => i >= 0);
+  if (Math.random() < IA.anotarObvio) {
+    let melhor = livres[0], mp = -1;
+    for (const i of livres) { const p = pontos(i, dados, deBoca); if (p > mp) { mp = p; melhor = i; } }
+    if (mp > 0) return melhor;
+  }
+  let melhor = livres[0], mv = -1e9;
+  for (const i of livres) {
+    const p = pontos(i, dados, deBoca);
+    const v = p - ESPERADO[i] * (p === 0 ? 1.0 : 0.6);
+    if (v > mv) { mv = v; melhor = i; }
+  }
+  return melhor;
+}
+function iaContinuar(dados, cartela, lance, deBoca) {
+  const livres = cartela.map((v, i) => (v === null ? i : -1)).filter((i) => i >= 0);
+  const melhor = Math.max(...livres.map((i) => pontos(i, dados, deBoca) - ESPERADO[i]));
+  if (melhor >= 8) return false;
+  if (lance >= 2 && Math.random() < IA.pararCedo) return false;
+  return true;
+}
+
+// =====================================================================
+//  Duelo (estados: QuemComeca → TurnoJogador ↔ TurnoAdversario → FimDeRodada → Fim)
+// =====================================================================
+const el = (id) => document.getElementById(id);
+const UI = { duelo: el('duelo'), msg: el('msg'), dados: el('linhaDados'), cartela: el('cartela'), rolar: el('btRolar'), levantar: el('btLevantar'),
+  ptsP: el('ptsP'), ptsJ: el('ptsJ'), rodada: el('rodadaInfo'), pressao: document.querySelector('#pressao i'), seta: el('setaGarrafa'),
+  fim: el('fim'), fimT: el('fimTitulo'), fimX: el('fimTexto'), cartelas: el('cartelas') };
+let D = null;
+const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function novoDuelo() {
+  D = { rodada: 0, vez: null, primeiro: null, lance: 0, dados: [1, 1, 1, 1, 1], guardados: [false, false, false, false, false], deBoca: false,
+    cart: { P: Array(10).fill(null), J: Array(10).fill(null) }, total: { P: 0, J: 0 }, ocupado: false, acabou: false, apontaPara: 'J' };
+}
+function abrirDuelo() {
+  UI.duelo.classList.add('on'); UI.fim.classList.remove('on');
+  novoDuelo(); desenharUI(); quemComeca();
+}
+function fecharDuelo() { UI.duelo.classList.remove('on'); UI.cartelas.classList.remove('on'); esconderDados3D(); if (D) D.acabou = true; }
+
+async function quemComeca() {
+  D.ocupado = true;
+  let p, j;
+  do {
+    p = d6(); j = d6();
+    UI.msg.textContent = 'Quem começa? Cada um rola 1 dado…';
+    jogarDados3D([p, j, 1, 1, 1], [false, false, false, false, false], 1);
+    dados3D[2].visible = dados3D[3].visible = dados3D[4].visible = false;
+    dados3D[1].userData.anim.de.z = -0.55;
+    await espera(1100); if (D.acabou) return;
+    UI.msg.textContent = `Purim tirou ${p}, Jasper tirou ${j}` + (p === j ? ' — empate, de novo!' : '');
+    await espera(1100); if (D.acabou) return;
+  } while (p === j);
+  D.primeiro = p > j ? 'P' : 'J';
+  esconderDados3D();
+  iniciarTurno(D.primeiro);
+}
+function iniciarTurno(quem) {
+  D.vez = quem; D.lance = 0; D.guardados = [false, false, false, false, false]; D.ocupado = false;
+  esconderDados3D();
+  if (quem === 'P') { UI.msg.textContent = 'Sua vez — role os dados'; desenharUI(); }
+  else turnoJasper();
+}
+async function rolar() {
+  if (D.ocupado || D.vez !== 'P' || D.lance >= 3) return;
+  D.ocupado = true;
+  D.deBoca = D.guardados.every((g) => !g);
+  D.dados = D.dados.map((v, i) => (D.guardados[i] && D.lance > 0 ? v : d6()));
+  if (D.lance === 0) D.guardados = [false, false, false, false, false];
+  D.lance++;
+  purim.userData.alcance = 1; setTimeout(() => (purim.userData.alcance = 0), 450);
+  await espera(180);
+  jogarDados3D(D.dados, D.guardados, 1); tremorCam = 0.6;
+  desenharUI(true);
+  await espera(950);
+  D.ocupado = false;
+  UI.msg.textContent = D.lance < 3 ? `Lance ${D.lance}/3 — toque nos dados pra guardar, role de novo ou anote` : 'Último lance — escolha onde anotar';
+  desenharUI();
+}
+function anotar(quem, cat) {
+  const p = pontos(cat, D.dados, D.deBoca);
+  D.cart[quem][cat] = p; D.total[quem] += p;
+  return p;
+}
+async function anotarJogador(cat) {
+  if (D.ocupado || D.vez !== 'P' || D.lance === 0 || D.cart.P[cat] !== null) return;
+  D.ocupado = true;
+  const p = anotar('P', cat);
+  UI.msg.textContent = `Purim anotou ${p} em ${CATS[cat]}` + (D.deBoca && cat >= 6 && p > 0 ? ' (de boca!)' : '');
+  desenharUI();
+  await espera(900);
+  fimDoTurno('P');
+}
+async function turnoJasper() {
+  D.ocupado = true; desenharUI();
+  UI.msg.textContent = 'Jasper pega os dados…';
+  await espera(700);
+  let guardados = [false, false, false, false, false];
+  for (let lance = 1; lance <= 3; lance++) {
+    if (D.acabou) return;
+    D.deBoca = guardados.every((g) => !g);
+    D.dados = D.dados.map((v, i) => (guardados[i] && lance > 1 ? v : d6()));
+    D.lance = lance; D.guardados = guardados;
+    jasper.userData.alcance = 1; setTimeout(() => (jasper.userData.alcance = 0), 450);
+    await espera(150);
+    jogarDados3D(D.dados, guardados, -1);
+    UI.msg.textContent = `Jasper — lance ${lance}/3`;
+    desenharUI(true);
+    await espera(1150); if (D.acabou) return;
+    if (lance === 3 || !iaContinuar(D.dados, D.cart.J, lance, D.deBoca)) break;
+    guardados = iaEscolherGuardar(D.dados, D.cart.J);
+    D.guardados = guardados; desenharUI(true);
+    jogarDados3D(D.dados, guardados, -1); // move os guardados para o lado dele
+    await espera(650);
+  }
+  if (D.acabou) return;
+  const cat = iaEscolherCasa(D.dados, D.cart.J, D.deBoca);
+  const p = anotar('J', cat);
+  UI.msg.textContent = `Jasper anotou ${p} em ${CATS[cat]}`;
+  desenharUI(true);
+  await espera(1200);
+  fimDoTurno('J');
+}
+function fimDoTurno(quem) {
+  if (D.acabou) return;
+  const outro = quem === 'P' ? 'J' : 'P';
+  if (quem === D.primeiro) { iniciarTurno(outro); return; }
+  // fim da rodada: confere a garrafa (vale o limite da rodada seguinte)
+  const r = D.rodada, dif = Math.abs(D.total.P - D.total.J);
+  if (D.total.P !== D.total.J) D.apontaPara = D.total.P < D.total.J ? 'P' : 'J';
+  if (r < 9) {
+    const lim = limiteDaRodada(r + 1);
+    if (dif > lim) { terminar(D.apontaPara === 'P' ? 'J' : 'P', `A garrafa estourou em ${D.apontaPara === 'P' ? 'você' : 'Jasper'} (diferença ${dif} > ${lim})`); return; }
+    D.rodada++; desenharUI(); iniciarTurno(D.primeiro);
+  } else {
+    if (D.total.P === D.total.J) terminar(null, 'Empate no fim — ninguém estoura');
+    else terminar(D.total.P > D.total.J ? 'P' : 'J', 'Último tapa: a garrafa estourou em quem estava atrás');
+  }
+}
+function terminar(vencedor, motivo) {
+  D.acabou = true; desenharUI();
+  UI.fimT.textContent = vencedor === 'P' ? 'Você venceu!' : vencedor === 'J' ? 'Jasper venceu' : 'Empate';
+  UI.fimX.textContent = `${motivo}. Placar: Purim ${D.total.P} × ${D.total.J} Jasper`;
+  garrafa.userData.estouro = 1;
+  UI.fim.classList.add('on');
+}
+
+function htmlDado(v) {
+  const P = { 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] }[v] || [];
+  let s = ''; for (let i = 1; i <= 9; i++) s += P.includes(i) ? `<span style="grid-area:${Math.ceil(i / 3)}/${((i - 1) % 3) + 1}"></span>` : '';
+  return s;
+}
+function desenharUI(rolando) {
+  if (!D) return;
+  const minhaVez = D.vez === 'P' && !D.ocupado && !D.acabou;
+  // dados
+  UI.dados.innerHTML = '';
+  D.dados.forEach((v, i) => {
+    const b = document.createElement('div');
+    const vazio = D.lance === 0;
+    b.className = 'dado' + (D.guardados[i] && !vazio ? ' guardado' : '') + (vazio ? ' vazio' : '') + (minhaVez && D.lance > 0 && D.lance < 3 ? '' : ' inativo');
+    b.innerHTML = vazio ? '' : htmlDado(v);
+    b.onclick = () => {
+      if (!(minhaVez && D.lance > 0 && D.lance < 3)) return;
+      D.guardados[i] = !D.guardados[i];
+      const d = dados3D[i];
+      d.userData.anim = { t: 0, dur: 0.3, de: d.position.clone(), para: D.guardados[i] ? posGuardado(i, 1) : new THREE.Vector3((i - 2) * 0.11, Y_DADO, 0.15), qDe: d.quaternion.clone(), qPara: d.quaternion.clone(), pulo: 0.04, giros: 0 };
+      desenharUI();
+    };
+    UI.dados.appendChild(b);
+  });
+  UI.rolar.disabled = !(minhaVez && D.lance < 3);
+  UI.rolar.textContent = D.lance === 0 ? 'Rolar' : `Rolar (${3 - D.lance})`;
+  // cartela de baixo (sempre a do Purim)
+  UI.cartela.innerHTML = '';
+  CATS.forEach((n, i) => {
+    const b = document.createElement('div');
+    const usada = D.cart.P[i] !== null;
+    const pode = minhaVez && D.lance > 0 && !usada;
+    b.className = 'cat' + (usada ? ' usada' : '') + (pode ? ' pode' : ' bloq');
+    let sub = usada ? String(D.cart.P[i]) : (pode ? '+' + pontos(i, D.dados, D.deBoca) : '');
+    b.innerHTML = `${n.toUpperCase()}<small>${sub}</small>`;
+    b.onclick = () => pode && anotarJogador(i);
+    UI.cartela.appendChild(b);
+  });
+  // placar e garrafa
+  UI.ptsP.textContent = D.total.P; UI.ptsJ.textContent = D.total.J;
+  const lim = limiteDaRodada(D.rodada), dif = Math.abs(D.total.P - D.total.J);
+  UI.rodada.textContent = `Rodada ${Math.min(D.rodada + 1, 10)}/10 · limite ${lim}`;
+  const pr = Math.min(1, dif / lim);
+  UI.pressao.style.width = (pr * 100) + '%';
+  UI.seta.style.transform = D.apontaPara === 'P' ? 'rotate(-135deg)' : 'rotate(45deg)';
+  garrafa.userData.pressao = pr;
+  // tabela de cartelas
+  UI.cartelas.innerHTML = '<table><tr><th></th><th>Purim</th><th>Jasper</th></tr>' +
+    CATS.map((n, i) => `<tr><td>${n}</td><td>${D.cart.P[i] ?? '·'}</td><td>${D.cart.J[i] ?? '·'}</td></tr>`).join('') +
+    `<tr><th>Total</th><th>${D.total.P}</th><th>${D.total.J}</th></tr></table>`;
+}
+UI.rolar.onclick = rolar;
+UI.levantar.onclick = levantar;
+el('btFimLevantar').onclick = levantar;
+el('btDeNovo').onclick = () => { esconderDados3D(); UI.fim.classList.remove('on'); garrafa.userData.estouro = 0; novoDuelo(); desenharUI(); quemComeca(); };
+el('btCartelas').onclick = () => UI.cartelas.classList.toggle('on');
+addEventListener('keydown', (e) => {
+  if (estado !== 'Duelo' || !D) return;
+  if (e.code === 'Space') { e.preventDefault(); rolar(); }
+  if (/^Digit[1-5]$/.test(e.code)) UI.dados.children[+e.code.slice(5) - 1]?.click();
+});
+
+// =====================================================================
+//  Laço principal
+// =====================================================================
+const relogio = new THREE.Clock();
+function laco() {
+  const dt = Math.min(0.05, relogio.getDelta());
+  if (estado === 'Explorando' || estado === 'Aproximando') moverPurim(dt);
+  passoAnim(dt);
+  animarPersonagem(purim, dt, velPurim);
+  animarPersonagem(jasper, dt, 0);
+  clientes.forEach((c) => animarPersonagem(c, dt, 0));
+  animarDados(dt);
+  // garrafa treme com a pressão
+  const pr = garrafa.userData.pressao || 0, t = performance.now() / 1000;
+  const tremor = pr > 0.5 ? (pr - 0.5) * 0.12 : 0;
+  garrafa.rotation.z = Math.sin(t * 40) * tremor; garrafa.rotation.x = Math.cos(t * 37) * tremor;
+  jasper.userData.tremor = purim.userData.tremor = pr;
+  // anel pulsando
+  anel.visible = estado === 'Explorando';
+  anel.material.opacity = 0.45 + Math.sin(t * 4) * 0.35;
+  if (marcador.material.opacity > 0) { marcador.material.opacity -= dt * 1.5; marcador.scale.multiplyScalar(1 + dt * 0.8); }
+  // luz da mesa tremula de leve
+  lampadas[0].intensity = 22 + Math.sin(t * 9) * 0.6 + Math.sin(t * 23) * 0.4;
+  atualizarCamera(dt);
+  renderer.render(scene, camera);
+  requestAnimationFrame(laco);
+}
+redimensionar(); mudarEstado('Explorando');
+requestAnimationFrame(laco);
+
+// gancho para testes automáticos
+window.__kat4 = { THREE, irSentar, levantar, get estado() { return estado; }, purim, camera, get duelo() { return D; } };
+</script>
+</body>
+</html>
