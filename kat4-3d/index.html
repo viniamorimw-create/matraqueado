@@ -133,7 +133,7 @@
 <script type="module">
 import * as THREE from 'three';
 
-const VERSAO = 'v7';
+const VERSAO = 'v8';
 document.getElementById('versao').textContent = 'prévia ' + VERSAO;
 const toque = matchMedia('(pointer: coarse)').matches;
 
@@ -353,8 +353,6 @@ const piso = caixa(16, 0.1, 12, M.piso, 0, -0.05, 0); piso.castShadow = false; p
 // Parede do fundo e da esquerda altas; frente e direita baixas (lado da câmera, que vem do canto direito).
 caixa(16.4, 4, 0.2, M.parede, ...U(0, 2, 6.1).toArray()).castShadow = false;
 caixa(0.2, 4, 12, M.paredeLado, ...U(-8.1, 2, 0).toArray()).castShadow = false;
-caixa(16.4, 1, 0.2, M.muretas, ...U(0, 0.5, -6.1).toArray());
-caixa(0.2, 1, 12, M.muretas, ...U(8.1, 0.5, 0).toArray());
 
 // Balcão do bar (Unity: centro z 4.9)
 {
@@ -404,14 +402,6 @@ lamparina(U(3.85, 2.1, FUNDO), 0, new THREE.Vector3(0, -0.1, 0.25));
 lamparina(U(ESQ, 2.1, -2.3), Math.PI / 2, new THREE.Vector3(0.25, -0.1, 0));
 lamparina(U(ESQ, 2.1, 2.9), Math.PI / 2, new THREE.Vector3(0.25, -0.1, 0));
 
-// Barris (lado direito)
-[[7.2, -4.8], [7.2, -3.9], [6.4, -4.4], [7.2, 4.2]].forEach(([x, z]) => {
-  const p = U(x, 0, z);
-  cilindro(0.38, 0.38, 0.95, M.madeiraClara, p.x, 0.48, p.z, scene, 12);
-  for (const y of [0.18, 0.78]) cilindro(0.395, 0.395, 0.05, M.metal, p.x, y, p.z, scene, 12);
-  circulos.push({ x: p.x, z: p.z, r: 0.45 });
-});
-
 // Luminárias penduradas
 const lampadas = [];
 function luminaria(x, z, intensidade, sombra) {
@@ -428,7 +418,6 @@ function luminaria(x, z, intensidade, sombra) {
 }
 luminaria(0, 0, 22, true);
 luminaria(-1.8, 4.2, 10); luminaria(1.8, 4.2, 10);
-luminaria(-5, -3, 9); luminaria(5, -3, 9); luminaria(-5, 2.5, 8); luminaria(5, 2.2, 8);
 scene.add(new THREE.AmbientLight(0x4a3c34, 1.2));
 scene.add(new THREE.HemisphereLight(0x5a4a44, 0x1a0c06, 0.7));
 
@@ -658,10 +647,12 @@ const paletas = [
   { pelo: 0x5a3a2a, escuro: 0x2a1a10, creme: 0xc8a888, jaqueta: 0x6a5a2a, olho: 0x1a1a1a, css: ['#5a3a2a', '#2a1a10', '#c8a888'] },
   { pelo: 0xd8b878, escuro: 0xa08040, creme: 0xf8ecd0, jaqueta: 0x2a2a2a, olho: 0x3a2a10, css: ['#d8b878', '#a08040', '#f8ecd0'] },
 ];
+const mesasFundo = [];
 [[-5, -3, [[0.95, 0, -Math.PI / 2], [0, -0.95, 0]]], [5, -3, [[-0.95, 0, Math.PI / 2], [0, 0.95, Math.PI]]], [-5, 2.5, [[0.95, 0, -Math.PI / 2]]], [5, 2.2, [[0, -0.95, 0]]]]
   .forEach(([ux, uz, lugares], mi) => {
     const p = U(ux, 0, uz);
     mesaRedonda(p.x, p.z);
+    mesasFundo.push({ p, lugares });
     lugares.forEach(([dx, dz, rot], li) => {
       const pal = paletas[(mi * 2 + li) % paletas.length];
       const c = criarPersonagem({
@@ -679,6 +670,151 @@ const paletas = [
       cilindro(0.05, 0.05, 0.12, lamb(0xe0a030, { emissive: 0x2a1404 }), p.x + dx * 0.35, 0.83, p.z + dz * 0.35, scene, 8);
     });
   });
+
+
+// =====================================================================
+//  Densidade: kit de objetos em 3D (textura de madeira do ChatGPT) espalhado pelo salão.
+//  Regra da referência: nenhuma superfície vazia e cada mesa é uma "ilha de luz".
+// =====================================================================
+const K = {
+  latao: lamb(0xc8962a), aro: lamb(0x2e2a26), terracota: lamb(0x9a4a2a), folha: lamb(0x4f9a3a, { emissive: 0x0a2a08 }), folha2: lamb(0x6ab040, { emissive: 0x0c300a }),
+  luz: new THREE.MeshBasicMaterial({ color: 0xffc070, toneMapped: false }),
+  caixote: lamb(0xffe0c8, { map: texMadeira() }), viga: lamb(0x9a7a6a, { map: texMadeira() }),
+  vidros: [lamb(0x2f7a3a, { emissive: 0x0a2a10 }), lamb(0x8a4a14, { emissive: 0x2a1404 }), lamb(0x5a1a12, { emissive: 0x1a0604 }), lamb(0x2a4a7a, { emissive: 0x081428 })],
+  copo: lamb(0xe0a030, { emissive: 0x3a1c04 }),
+};
+const P = (ux, uz) => U(ux, 0, uz); // ponto no chão em coordenadas do Unity
+function grupo(x, y, z, rot = 0) { const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = rot; scene.add(g); return g; }
+
+function barril(x, z, { deitado = false, y = 0, rot = 0, colisao = true } = {}) {
+  const g = grupo(x, y, z, rot);
+  const corpo = new THREE.Group(); g.add(corpo);
+  if (deitado) { corpo.rotation.z = Math.PI / 2; corpo.position.y = 0.38; } else corpo.position.y = 0.48;
+  cilindro(0.36, 0.36, 0.92, M.madeiraClara, 0, 0, 0, corpo, 14);
+  cilindro(0.39, 0.39, 0.5, M.madeiraClara, 0, 0, 0, corpo, 14); // barriga
+  for (const yy of [-0.36, -0.12, 0.12, 0.36]) cilindro(0.395, 0.395, 0.04, K.aro, 0, yy, 0, corpo, 14);
+  if (colisao) circulos.push({ x, z, r: 0.45 });
+  return g;
+}
+function pilhaBarris(x, z, rot = 0) {
+  const g = grupo(x, 0, z, rot);
+  for (const dz of [-0.4, 0.4]) { const b = barril(0, 0, { deitado: true, colisao: false }); g.attach(b); b.position.set(0, 0, dz); b.rotation.y = 0; }
+  const topo = barril(0, 0, { deitado: true, colisao: false }); g.attach(topo); topo.position.set(0, 0.66, 0); topo.rotation.y = 0;
+  const c = new THREE.Vector3(x, 0, z); circulos.push({ x: c.x, z: c.z, r: 0.85 });
+  return g;
+}
+function caixote(x, z, { s = 0.55, y = 0, rot = 0, colisao = true } = {}) {
+  const g = grupo(x, y, z, rot);
+  caixa(s, s, s, K.caixote, 0, s / 2, 0, g);
+  const e = 0.05;
+  for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) caixa(e, s + 0.01, e, M.madeiraEscura, a * (s / 2 - e / 2 + 0.006), s / 2, b * (s / 2 - e / 2 + 0.006), g);
+  for (const yy of [e / 2, s - e / 2]) { caixa(s + 0.012, e, e, M.madeiraEscura, 0, yy, s / 2, g); caixa(s + 0.012, e, e, M.madeiraEscura, 0, yy, -s / 2, g); caixa(e, e, s + 0.012, M.madeiraEscura, s / 2, yy, 0, g); caixa(e, e, s + 0.012, M.madeiraEscura, -s / 2, yy, 0, g); }
+  const diag = caixa(Math.SQRT2 * s * 0.92, e, 0.02, M.madeiraEscura, 0, s / 2, s / 2 + 0.008, g); diag.rotation.z = Math.PI / 4;
+  if (colisao) circulos.push({ x, z, r: s * 0.75 });
+  return g;
+}
+function vasoPlanta(x, z, esc = 1) {
+  const g = grupo(x, 0, z, Math.random() * 6); g.scale.setScalar(esc);
+  cilindro(0.22, 0.16, 0.38, K.terracota, 0, 0.19, 0, g, 10);
+  cilindro(0.235, 0.235, 0.06, K.terracota, 0, 0.36, 0, g, 10);
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * Math.PI * 2, inc = 0.5 + (i % 3) * 0.22;
+    const f = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.75, 4), i % 2 ? K.folha : K.folha2);
+    f.castShadow = true; f.position.set(Math.cos(a) * 0.12, 0.7, Math.sin(a) * 0.12);
+    f.rotation.set(Math.sin(a) * inc, 0, -Math.cos(a) * inc); f.scale.set(1.6, 1, 0.5); g.add(f);
+  }
+  circulos.push({ x, z, r: 0.35 * esc });
+  return g;
+}
+function lampiao(x, y, z, comLuz = true, forca = 4) {
+  const g = grupo(x, y, z);
+  cilindro(0.06, 0.07, 0.03, K.latao, 0, 0.015, 0, g, 8);
+  const vidro = cilindro(0.045, 0.045, 0.12, K.luz, 0, 0.09, 0, g, 8); vidro.castShadow = false;
+  for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) caixa(0.008, 0.12, 0.008, K.latao, a * 0.048, 0.09, b * 0.048, g, false);
+  const tampa = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.06, 8), K.latao); tampa.position.y = 0.18; g.add(tampa);
+  const alca = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.006, 4, 10, Math.PI), K.latao); alca.position.y = 0.21; g.add(alca);
+  if (comLuz) { const l = new THREE.PointLight(0xffa850, forca, 3.6, 1.7); l.position.set(x, y + 0.25, z); scene.add(l); lampioes.push(l); }
+  return g;
+}
+const lampioes = [];
+function garrafaK(x, y, z, k = 0) {
+  const v = K.vidros[k % K.vidros.length];
+  cilindro(0.04, 0.045, 0.16, v, x, y + 0.08, z, scene, 8);
+  cilindro(0.015, 0.02, 0.08, v, x, y + 0.2, z, scene, 6);
+}
+function copo(x, y, z) { cilindro(0.035, 0.03, 0.08, K.copo, x, y + 0.04, z, scene, 8); }
+function tapeteEm(x, z, tam, rot) {
+  const t = new THREE.Mesh(new THREE.PlaneGeometry(tam, tam), M.tapete);
+  t.rotation.x = -Math.PI / 2; t.rotation.z = rot; t.position.set(x, 0.004, z); t.receiveShadow = true; scene.add(t);
+}
+function coluna(x, z) {
+  const g = grupo(x, 0, z);
+  caixa(0.34, 4, 0.34, K.viga, 0, 2, 0, g);
+  caixa(0.46, 0.18, 0.46, M.madeiraEscura, 0, 0.09, 0, g);
+  caixa(0.44, 0.12, 0.44, M.madeiraEscura, 0, 1.1, 0, g);
+  caixa(0.5, 0.2, 0.5, M.madeiraEscura, 0, 3.9, 0, g);
+  circulos.push({ x, z, r: 0.35 });
+}
+// Guarda-corpo de madeira nos lados da câmera (frente e direita), no lugar da mureta
+function guardaCorpo(de, ate) {
+  const a = de.clone(), b = ate.clone(), L = a.distanceTo(b), dir = b.clone().sub(a).normalize();
+  const rot = Math.atan2(dir.x, dir.z);
+  const g = grupo((a.x + b.x) / 2, 0, (a.z + b.z) / 2, rot);
+  caixa(0.14, 0.1, L, M.madeiraEscura, 0, 0.95, 0, g);  // corrimão
+  caixa(0.08, 0.07, L, M.madeiraEscura, 0, 0.45, 0, g); // travessa
+  caixa(0.16, 0.1, L, M.madeiraEscura, 0, 0.05, 0, g);  // base
+  const n = Math.round(L / 0.4);
+  for (let i = 0; i <= n; i++) {
+    const zz = -L / 2 + (i * L) / n, grosso = i % 5 === 0;
+    caixa(grosso ? 0.2 : 0.06, grosso ? 1.15 : 0.9, grosso ? 0.2 : 0.06, grosso ? K.viga : M.madeira, 0, grosso ? 0.575 : 0.5, zz, g);
+    if (grosso) caixa(0.26, 0.08, 0.26, M.madeiraEscura, 0, 1.19, zz, g);
+    if (grosso && (i / 5) % 3 === 1) { // lampião em alguns postes: ilhas de luz na frente
+      const w = a.clone().addScaledVector(dir, zz + L / 2); lampiao(w.x, 1.23, w.z, true, 3.5);
+    }
+  }
+}
+guardaCorpo(P(-8.1, -6.1), P(8.1, -6.1));
+guardaCorpo(P(8.1, -6.1), P(8.1, 6.1));
+
+// Colunas emoldurando o balcão
+coluna(...[P(-4.4, 3.4).x, P(-4.4, 3.4).z]);
+coluna(...[P(4.4, 3.4).x, P(4.4, 3.4).z]);
+
+// Cantos: barris, caixotes e plantas
+{ const p = P(6.7, 4.8); pilhaBarris(p.x, p.z, 0.2); }
+{ const p = P(5.4, 5.25); caixote(p.x, p.z, { rot: 0.1 }); caixote(p.x, p.z, { s: 0.42, y: 0.55, rot: 0.5, colisao: false }); }
+{ const p = P(4.8, 5.3); caixote(p.x, p.z, { s: 0.45, rot: -0.2 }); }
+{ const p = P(7.4, 5.4); vasoPlanta(p.x, p.z, 1.2); }
+{ const p = P(-7.4, 5.4); vasoPlanta(p.x, p.z, 1.3); }
+{ const p = P(-4.75, 5.3); caixote(p.x, p.z, { s: 0.5, rot: 0.3 }); }
+{ const p = P(-7.3, -1.0); barril(p.x, p.z); barril(P(-7.3, -1.85).x, P(-7.3, -1.85).z); }
+{ const p = P(-7.35, -5.35); vasoPlanta(p.x, p.z, 1.1); }
+{ const p = P(6.9, -4.6); pilhaBarris(p.x, p.z, Math.PI / 2 + 0.15); }
+{ const p = P(7.3, -3.3); caixote(p.x, p.z, { rot: 0.4 }); }
+{ const p = P(7.45, -0.6); vasoPlanta(p.x, p.z, 1.0); }
+{ const p = P(7.45, 0.9); barril(p.x, p.z); }
+
+// Balcão: lampiões, garrafas, copos
+{
+  const yB = 1.16;
+  [[-2.7, 4.75], [2.7, 4.75]].forEach(([ux, uz]) => { const p = U(ux, 0, uz); lampiao(p.x, yB, p.z, true, 3); });
+  [[-3.2, 4.9, 0], [-1.3, 5.05, 1], [-1.15, 5.0, 2], [0.6, 5.1, 3], [2.1, 4.95, 1], [3.25, 5.05, 0]].forEach(([ux, uz, k]) => { const p = U(ux, 0, uz); garrafaK(p.x, yB, p.z, k); });
+  [[-0.4, 4.6], [1.2, 4.62], [-2.0, 4.6]].forEach(([ux, uz]) => { const p = U(ux, 0, uz); copo(p.x, yB, p.z); });
+}
+
+// Mesas do fundo: tapete, lampião (ilha de luz), garrafa, copo e cadeiras vazias completando a roda
+mesasFundo.forEach(({ p, lugares }, i) => {
+  tapeteEm(p.x, p.z, 2.5, (i % 2) * Math.PI / 2 + 0.05 * i);
+  lampiao(p.x - 0.12, 0.77, p.z + 0.08, true, 4.5);
+  garrafaK(p.x + 0.2, 0.77, p.z - 0.15, i);
+  const ocupados = lugares.map(([dx, dz]) => Math.atan2(dx, dz));
+  for (const ang of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
+    if (ocupados.some((o) => Math.abs(Math.atan2(Math.sin(o - ang), Math.cos(o - ang))) < 0.3)) continue;
+    const cx = p.x + Math.sin(ang) * 1.0, cz = p.z + Math.cos(ang) * 1.0;
+    cadeira(cx, cz, Math.atan2(p.x - cx, p.z - cz) + (Math.random() - 0.5) * 0.4);
+    circulos.push({ x: cx, z: cz, r: 0.3 });
+  }
+});
 
 // ---------------- Animação dos personagens (poses com amortecimento) ----------------
 const amortecer = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
