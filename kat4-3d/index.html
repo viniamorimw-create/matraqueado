@@ -19,6 +19,11 @@
   .btn:hover { filter:brightness(1.2); }
   .btn:disabled { opacity:.45; cursor:default; filter:none; }
   .ver { font-size:11px; opacity:.7; background:#000a; padding:3px 6px; border-radius:4px; }
+  #painelCam { position:fixed; top:48px; right:8px; background:#000d; border:2px solid #6b3a1a; border-radius:8px; padding:10px 12px; display:none; flex-direction:column; gap:8px; font-size:13px; width:230px; z-index:5; }
+  #painelCam.on { display:flex; }
+  #painelCam label { display:flex; flex-direction:column; gap:4px; }
+  #painelCam label.linha { flex-direction:row; align-items:center; gap:6px; }
+  #painelCam input[type=range] { width:100%; accent-color:var(--ouro); }
   #estado { position:fixed; left:8px; bottom:8px; font-size:11px; background:#000a; padding:3px 7px; border-radius:4px; opacity:.8; pointer-events:none; }
 
   /* ---------- Duelo ---------- */
@@ -81,8 +86,15 @@
   <div id="dica"></div>
   <div id="botoesTopo">
     <span class="ver" id="versao"></span>
+    <button class="btn" id="btCam">Câmera</button>
     <button class="btn" id="btPixel" title="Liga/desliga o filtro pixelado">Pixel: ON</button>
   </div>
+</div>
+<div id="painelCam">
+  <label>Inclinação <b id="vlIncl">35°</b><input type="range" id="rgIncl" min="30" max="60" step="1"></label>
+  <label>Zoom (aproxima ←→ afasta)<input type="range" id="rgZoom" min="5" max="16" step="0.5"></label>
+  <label class="linha"><input type="checkbox" id="ckIso"> Visão isométrica (lente fechada)</label>
+  <button class="btn" id="btCamPadrao">Voltar ao padrão</button>
 </div>
 <div id="estado"></div>
 
@@ -119,7 +131,7 @@
 <script type="module">
 import * as THREE from 'three';
 
-const VERSAO = 'v1';
+const VERSAO = 'v2';
 document.getElementById('versao').textContent = 'prévia ' + VERSAO;
 const toque = matchMedia('(pointer: coarse)').matches;
 
@@ -144,7 +156,7 @@ const ALTURA_PIXEL = 300; // linhas de pixel na vertical com o filtro ligado
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x120906);
 scene.fog = new THREE.Fog(0x120906, 18, 34);
-const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 80);
+const camera = new THREE.PerspectiveCamera(12, 1, 0.1, 200);
 
 function redimensionar() {
   const w = innerWidth, h = innerHeight;
@@ -629,8 +641,7 @@ function atualizarDica() {
 const teclas = {};
 addEventListener('keydown', (e) => { teclas[e.code] = true; if (e.code === 'KeyE' && estado === 'Explorando') irSentar(); });
 addEventListener('keyup', (e) => { teclas[e.code] = false; });
-let zoomDist = 15;
-canvas.addEventListener('wheel', (e) => { if (estado === 'Explorando' || estado === 'Aproximando') zoomDist = THREE.MathUtils.clamp(zoomDist + Math.sign(e.deltaY) * 1.5, 7, 18); }, { passive: true });
+canvas.addEventListener('wheel', (e) => { if (estado === 'Explorando' || estado === 'Aproximando') { CFG_CAM.alturaVista = THREE.MathUtils.clamp(CFG_CAM.alturaVista + Math.sign(e.deltaY) * 1, 5, 16); document.getElementById('rgZoom').value = CFG_CAM.alturaVista; salvarCam(); } }, { passive: true });
 
 const ray = new THREE.Raycaster(); const ponteiro = new THREE.Vector2();
 const alvosSentar = [mesaDuelo, cadeiraPurim, anel];
@@ -750,62 +761,109 @@ function passoAnim(dt) {
 
 // =====================================================================
 //  Câmera
-//  Explorar: estilo LoL (56°, FOV 40°, 15 m, giro fixo 45°), igual ao CameraSeguir.cs.
-//  Chegando perto da mesa ela desce e aproxima (quadros 2–3);
-//  ao sentar viaja num arco até o ombro do Purim (quadros 4–5) e fica no enquadramento do duelo (quadro 6).
+//  Explorar: visão elevada e diagonal "isométrica" — inclinação ~35°, giro fixo 45°,
+//  lente bem fechada (FOV 12°) e câmera longe, para quase não haver distorção de perspectiva.
+//  Chegando perto da mesa ela aproxima (quadros 2–3); ao sentar faz um "dolly zoom":
+//  desce, gira e chega no ombro do Purim enquanto a lente abre (quadros 4–5) até o enquadramento do duelo (quadro 6).
+//  A pose é descrita por parâmetros (alvo, inclinação, giro, altura de cena visível, FOV) e a posição sai deles,
+//  assim a transição interpola os parâmetros e nunca dá saltos de enquadramento.
 // =====================================================================
 const GRAU = Math.PI / 180;
-const foco = new THREE.Vector3().copy(purim.position).setY(0.8);
+const CFG_CAM = { inclinacao: 35, isometrica: true, alturaVista: 9 }; // alturaVista = metros de cena visíveis na vertical
+try { Object.assign(CFG_CAM, JSON.parse(localStorage.getItem('kat4-cam') || '{}')); } catch (e) {}
+const salvarCam = () => { try { localStorage.setItem('kat4-cam', JSON.stringify(CFG_CAM)); } catch (e) {} };
+const FOV_ISO = 12, FOV_PERSP = 40;
+
+// Tela em pé (celular): mantém a mesma largura de cena de uma tela 16:10.
+// Lente fechada (isométrica): a câmera se afasta e a lente continua fechada (não distorce).
+// Lente aberta (duelo): a câmera fica onde está e a lente abre.
+function ajusteTela(fov) {
+  const k = camera.aspect < 1.6 ? 1.6 / camera.aspect : 1;
+  const w = THREE.MathUtils.smoothstep(fov, 14, 32); // 0 = isométrica, 1 = perspectiva
+  const fovAberto = Math.min(88, 2 * Math.atan(Math.tan(fov * GRAU / 2) * k) / GRAU);
+  return { fov: THREE.MathUtils.lerp(fov, fovAberto, w), escalaAltura: THREE.MathUtils.lerp(k, 1, w) };
+}
+function posDaPose(p) {
+  const aj = ajusteTela(p.fov);
+  const dist = (p.altura * aj.escalaAltura / 2) / Math.tan(p.fov * GRAU / 2);
+  const i = p.incl * GRAU, g = p.giro * GRAU;
+  return p.alvo.clone().add(new THREE.Vector3(-Math.sin(g) * Math.cos(i), Math.sin(i), Math.cos(g) * Math.cos(i)).multiplyScalar(dist));
+}
 function poseExplorar() {
   const distMesa = Math.hypot(purim.position.x, purim.position.z);
   const perto = estado === 'Aproximando' || estado === 'Explorando' ? THREE.MathUtils.smoothstep(4.2, 1.6, distMesa) : 0;
-  const incl = THREE.MathUtils.lerp(56, 40, perto) * GRAU;
-  const giro = THREE.MathUtils.lerp(45, 30, perto) * GRAU;
-  const dist = THREE.MathUtils.lerp(zoomDist, Math.min(zoomDist, 7.5), perto);
-  const alvo = new THREE.Vector3(purim.position.x, 0.8, purim.position.z).lerp(new THREE.Vector3(0, 0.8, 0), perto * 0.35);
-  const off = new THREE.Vector3(-Math.sin(giro) * Math.cos(incl), Math.sin(incl), Math.cos(giro) * Math.cos(incl)).multiplyScalar(dist);
-  return { pos: alvo.clone().add(off), alvo, fov: 40 };
+  return {
+    alvo: new THREE.Vector3(purim.position.x, 0.8, purim.position.z).lerp(new THREE.Vector3(0, 0.8, 0), perto * 0.35),
+    incl: CFG_CAM.inclinacao - perto * 5,
+    giro: 45 - perto * 10,
+    altura: CFG_CAM.alturaVista * (1 - perto * 0.35),
+    fov: CFG_CAM.isometrica ? FOV_ISO : FOV_PERSP,
+  };
 }
-// enquadramento do duelo: atrás e à direita do Purim → Purim à esquerda da tela, Jasper à direita (quadro 6)
-const POSE_MESA = { pos: new THREE.Vector3(1.05, 1.78, 2.45), alvo: new THREE.Vector3(-0.22, 0.95, -0.4), fov: 44 };
+// Enquadramento do duelo: atrás e à direita do Purim → Purim à esquerda da tela, Jasper à direita (quadro 6).
+// Equivale à câmera em (1.05, 1.78, 2.45) olhando para (-0.22, 0.95, -0.4).
+const POSE_MESA = { alvo: new THREE.Vector3(-0.22, 0.95, -0.4), incl: 15, giro: -24, altura: 2.6, fov: 44 };
 
-let cam = { modo: 'explorar', t: 1, dur: 1, de: null, para: null };
-const camPos = new THREE.Vector3(), camAlvo = new THREE.Vector3();
-let camFov = 40, tremorCam = 0;
-function iniciarTransicaoCamera(modo, dur) {
-  cam = { modo, t: 0, dur, de: { pos: camPos.clone(), alvo: camAlvo.clone(), fov: camFov } };
+function misturarPose(a, b, e) {
+  // giro pelo caminho mais curto; altura em escala log (o zoom parece constante)
+  let dg = ((b.giro - a.giro + 540) % 360) - 180;
+  return {
+    alvo: a.alvo.clone().lerp(b.alvo, e),
+    incl: THREE.MathUtils.lerp(a.incl, b.incl, e),
+    giro: a.giro + dg * e,
+    altura: Math.exp(THREE.MathUtils.lerp(Math.log(a.altura), Math.log(b.altura), e)),
+    fov: THREE.MathUtils.lerp(a.fov, b.fov, e),
+  };
 }
+const copiarPose = (p) => ({ ...p, alvo: p.alvo.clone() });
+
+let cam = { modo: 'explorar', t: 1, dur: 1, de: null };
+let poseAtual = copiarPose(poseExplorar());
+let tremorCam = 0;
+function iniciarTransicaoCamera(modo, dur) { cam = { modo, t: 0, dur, de: copiarPose(poseAtual) }; }
 function atualizarCamera(dt) {
-  let destinoPose = cam.modo === 'mesa' ? POSE_MESA : poseExplorar();
+  const destinoPose = cam.modo === 'mesa' ? POSE_MESA : poseExplorar();
   if (cam.t < cam.dur) {
     cam.t += dt;
     const k = Math.min(1, cam.t / cam.dur);
     const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
-    // arco: o ponto do meio fica acima e por fora, pra câmera "voar" até o ombro
-    const meio = cam.de.pos.clone().lerp(destinoPose.pos, 0.5); meio.y += cam.modo === 'mesa' ? 1.2 : 0.8;
-    const a = cam.de.pos.clone().lerp(meio, e), b = meio.clone().lerp(destinoPose.pos, e);
-    camPos.copy(a.lerp(b, e));
-    camAlvo.copy(cam.de.alvo).lerp(destinoPose.alvo, e);
-    camFov = THREE.MathUtils.lerp(cam.de.fov, destinoPose.fov, e);
+    poseAtual = misturarPose(cam.de, destinoPose, e);
+    // a lente abre mais no fim da ida (e fecha cedo na volta), dando o efeito de "dolly zoom"
+    const eFov = cam.modo === 'mesa' ? Math.pow(e, 1.8) : 1 - Math.pow(1 - e, 1.8);
+    poseAtual.fov = THREE.MathUtils.lerp(cam.de.fov, destinoPose.fov, eFov);
   } else if (cam.modo === 'explorar') {
-    const s = 1 - Math.exp(-10 * dt);
-    camPos.lerp(destinoPose.pos, s); camAlvo.lerp(destinoPose.alvo, s); camFov = THREE.MathUtils.lerp(camFov, 40, s);
+    poseAtual = misturarPose(poseAtual, destinoPose, 1 - Math.exp(-10 * dt));
   } else {
     const t = performance.now() / 1000;
-    camPos.copy(POSE_MESA.pos).add(new THREE.Vector3(Math.sin(t * 0.5) * 0.02, Math.sin(t * 0.7) * 0.015, 0));
-    camAlvo.copy(POSE_MESA.alvo);
+    poseAtual = copiarPose(POSE_MESA);
+    poseAtual.giro += Math.sin(t * 0.5) * 0.4; poseAtual.incl += Math.sin(t * 0.7) * 0.3;
   }
+  const pos = posDaPose(poseAtual);
   tremorCam = Math.max(0, tremorCam - dt * 3);
-  camera.position.copy(camPos);
+  camera.position.copy(pos);
   if (tremorCam > 0) camera.position.add(new THREE.Vector3((Math.random() - 0.5) * tremorCam * 0.04, (Math.random() - 0.5) * tremorCam * 0.04, 0));
-  camera.lookAt(camAlvo);
+  camera.lookAt(poseAtual.alvo);
   if (window.__camDebug) { camera.position.copy(window.__camDebug.pos); camera.lookAt(window.__camDebug.alvo); }
-  // tela em pé (celular): abre o campo de visão para manter a mesma largura de cena de uma tela 16:10
-  let fov = camFov;
-  if (camera.aspect < 1.6) fov = Math.min(88, 2 * Math.atan(Math.tan(camFov * GRAU / 2) * 1.6 / camera.aspect) / GRAU);
+  const fov = ajusteTela(poseAtual.fov).fov;
   if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
+  // neblina acompanha a distância da câmera (com a lente fechada ela fica longe)
+  const d = pos.distanceTo(poseAtual.alvo);
+  scene.fog.near = d + 6; scene.fog.far = d + 24;
 }
-{ const p = poseExplorar(); camPos.copy(p.pos); camAlvo.copy(p.alvo); }
+
+// ---------- Painel da câmera (para testar ângulos) ----------
+{
+  const bt = document.getElementById('btCam'), pn = document.getElementById('painelCam');
+  const rg = document.getElementById('rgIncl'), vl = document.getElementById('vlIncl'), iso = document.getElementById('ckIso');
+  const rz = document.getElementById('rgZoom');
+  const sync = () => { rg.value = CFG_CAM.inclinacao; vl.textContent = CFG_CAM.inclinacao + '°'; iso.checked = CFG_CAM.isometrica; rz.value = CFG_CAM.alturaVista; };
+  sync();
+  bt.onclick = () => pn.classList.toggle('on');
+  rg.oninput = () => { CFG_CAM.inclinacao = +rg.value; sync(); salvarCam(); };
+  iso.onchange = () => { CFG_CAM.isometrica = iso.checked; salvarCam(); };
+  rz.oninput = () => { CFG_CAM.alturaVista = +rz.value; salvarCam(); };
+  document.getElementById('btCamPadrao').onclick = () => { Object.assign(CFG_CAM, { inclinacao: 35, isometrica: true, alturaVista: 9 }); sync(); salvarCam(); };
+}
 
 // =====================================================================
 //  Dados 3D
