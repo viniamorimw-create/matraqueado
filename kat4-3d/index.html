@@ -94,6 +94,8 @@
   <label>Inclinação <b id="vlIncl">35°</b><input type="range" id="rgIncl" min="30" max="60" step="1"></label>
   <label>Zoom (aproxima ←→ afasta)<input type="range" id="rgZoom" min="6" max="30" step="0.5"></label>
   <label class="linha"><input type="checkbox" id="ckIso"> Visão isométrica (lente fechada)</label>
+  <label class="linha"><input type="checkbox" id="ckContorno"> Contorno e realce</label>
+  <label class="linha"><input type="checkbox" id="ckPaleta"> Paleta da referência</label>
   <button class="btn" id="btCamPadrao">Voltar ao padrão</button>
 </div>
 <div id="estado"></div>
@@ -131,7 +133,7 @@
 <script type="module">
 import * as THREE from 'three';
 
-const VERSAO = 'v6';
+const VERSAO = 'v7';
 document.getElementById('versao').textContent = 'prévia ' + VERSAO;
 const toque = matchMedia('(pointer: coarse)').matches;
 
@@ -151,19 +153,119 @@ renderer.toneMappingExposure = 1.05;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 let pixelado = true;
-const ALTURA_PIXEL = 300; // linhas de pixel na vertical com o filtro ligado
+const ALTURA_PIXEL = 320; // linhas de pixel na vertical com o filtro ligado
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x120906);
 scene.fog = new THREE.Fog(0x120906, 18, 34);
 const camera = new THREE.PerspectiveCamera(12, 1, 0.1, 200);
+camera.layers.enable(1);
+
+// =====================================================================
+//  Filtro de pixel art (pós-processamento na resolução baixa)
+//  1) cena -> textura (cor + profundidade);  2) cena com normais -> textura;
+//  3) passada final: contorno escuro na borda dos objetos da frente, realce claro nas quinas
+//     e troca de cada pixel pela cor mais próxima da paleta tirada da arte de referência.
+// =====================================================================
+const PALETA = [0x130908,0x140e0a,0x1f0a08,0x190e0c,0x200d0c,0x260d09,0x280f0c,0x330e0a,0x31110c,0x39120c,0x41100b,0x41140b,0x4a130a,0x401911,0x50190d,0x63100a,0x591b0c,0x511c14,0x5a1f14,0x621e0e,0x5b2414,0x781d09,0x6a2515,0x1f5a34,0x732713,0x86270c,0x792d13,0x9a300c,0xa43b0b,0x3a7846,0xcd6610,0xff5a46,0x5ab8e8,0xf2ecde,
+  // extras para o elenco: cinzas do Jasper, creme do Purim, dourado, luz, preto, azul do tapete, vermelho da bandana
+  0x3c3c40,0x6e6e76,0xa8a8b0,0xd8d8dc,0xe8d6b4,0xc8aa78,0x8a6a48,0xf0be5a,0xffdc96,0x0a0a0c,0x28283c,0xbe1e1a];
+const FX = { contorno: true, paleta: true };
+try { Object.assign(FX, JSON.parse(localStorage.getItem('kat4-fx') || '{}')); } catch (e) {}
+const alvoCor = new THREE.WebGLRenderTarget(1, 1, { depthTexture: new THREE.DepthTexture(1, 1), type: THREE.HalfFloatType });
+const alvoNormal = new THREE.WebGLRenderTarget(1, 1);
+const matNormal = new THREE.MeshNormalMaterial();
+const passeFinal = new THREE.ShaderMaterial({
+  uniforms: {
+    tCor: { value: alvoCor.texture }, tProf: { value: alvoCor.depthTexture }, tNormal: { value: alvoNormal.texture },
+    res: { value: new THREE.Vector2(1, 1) }, perto: { value: 0.1 }, longe: { value: 100 },
+    contorno: { value: 1 }, usarPaleta: { value: 1 },
+    paleta: { value: PALETA.map((c) => new THREE.Color(c)) },
+  },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+  fragmentShader: `
+    uniform sampler2D tCor, tProf, tNormal; uniform vec2 res; uniform float perto, longe, contorno, usarPaleta;
+    uniform vec3 paleta[${PALETA.length}];
+    varying vec2 vUv;
+    float prof(vec2 uv){ float d = texture2D(tProf, uv).x; float z = d * 2.0 - 1.0; return (2.0 * perto * longe) / (longe + perto - z * (longe - perto)); }
+    vec3 nrm(vec2 uv){ return texture2D(tNormal, uv).xyz * 2.0 - 1.0; }
+    vec3 toLin(vec3 c){ return pow(c, vec3(2.2)); }
+    // A textura sai linear e sem tone mapping; aplicamos aqui o mesmo Neutral do renderizador e a conversão sRGB.
+    vec3 neutro(vec3 c){
+      c *= 1.05;
+      const float ini = 0.76; const float desat = 0.15;
+      float x = min(c.r, min(c.g, c.b)); float off = x < 0.08 ? x - 6.25 * x * x : 0.04; c -= off;
+      float pico = max(c.r, max(c.g, c.b)); if (pico < ini) return c;
+      float d = 1.0 - ini; float novo = 1.0 - d * d / (pico + d - ini); c *= novo / pico;
+      float g = 1.0 - 1.0 / (desat * (pico - novo) + 1.0); return mix(c, vec3(novo), g);
+    }
+    vec3 paraSRGB(vec3 c){ c = clamp(c, 0.0, 1.0); return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
+    vec3 corEm(vec2 uv){ return paraSRGB(neutro(texture2D(tCor, uv).rgb)); }
+    void main(){
+      vec2 px = 1.0 / res;
+      vec3 cor = corEm(vUv); // tela final (sRGB)
+      if (contorno > 0.5) {
+        float d = prof(vUv); vec3 n = nrm(vUv);
+        float lim = 0.08 + d * 0.0006;
+        float bordaProf = 0.0, bordaNorm = 0.0;
+        vec2 viz[4]; viz[0] = vec2(px.x, 0.0); viz[1] = vec2(-px.x, 0.0); viz[2] = vec2(0.0, px.y); viz[3] = vec2(0.0, -px.y);
+        for (int i = 0; i < 4; i++) {
+          float dv = prof(vUv + viz[i]);
+          bordaProf += clamp((dv - d) - lim, 0.0, 1.0);          // vizinho mais longe => eu sou a borda da frente
+          vec3 nv = nrm(vUv + viz[i]);
+          // quina: normal muda e o vizinho não está atrás (realce só no lado de cima/esquerda)
+          float dn = 1.0 - dot(n, nv);
+          if (abs(dv - d) < lim && i != 1 && i != 3) bordaNorm += smoothstep(0.25, 0.6, dn);
+        }
+        if (bordaProf > 0.0) cor *= 0.38;
+        else if (bordaNorm > 0.0 && length(n) > 0.5) cor = min(cor * 1.28 + 0.02, 1.0);
+      }
+      if (usarPaleta > 0.5) {
+        vec3 l = toLin(cor); float melhor = 1e9; vec3 esc = cor;
+        for (int i = 0; i < ${PALETA.length}; i++) {
+          vec3 p = paleta[i]; vec3 dl = toLin(p) - l;
+          float dist = dot(dl * dl, vec3(0.30, 0.59, 0.11)) + 0.25 * pow(dot(p, vec3(0.3,0.59,0.11)) - dot(cor, vec3(0.3,0.59,0.11)), 2.0);
+          if (dist < melhor) { melhor = dist; esc = p; }
+        }
+        cor = esc;
+      }
+      gl_FragColor = vec4(cor, 1.0);
+    }`,
+  depthTest: false, depthWrite: false, toneMapped: false,
+});
+// As cores da paleta são guardadas em sRGB (como na imagem); o shader compara em sRGB.
+passeFinal.uniforms.paleta.value.forEach((c, i) => c.setHex(PALETA[i], THREE.LinearSRGBColorSpace));
+const cenaFinal = new THREE.Scene();
+const camFinal = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+cenaFinal.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), passeFinal));
+let alturaRenderAtual = ALTURA_PIXEL;
+const alturaRender = () => alturaRenderAtual;
+
+function desenhar() {
+  if (!pixelado || (!FX.contorno && !FX.paleta)) { renderer.setRenderTarget(null); renderer.render(scene, camera); return; }
+  // cor + profundidade
+  renderer.setRenderTarget(alvoCor); renderer.render(scene, camera);
+  // normais (sem sprites/marcadores, sem neblina)
+  if (FX.contorno) {
+    const fundo = scene.background, nevoa = scene.fog;
+    scene.background = null; scene.fog = null; scene.overrideMaterial = matNormal; camera.layers.disable(1);
+    renderer.setRenderTarget(alvoNormal); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(scene, camera);
+    scene.overrideMaterial = null; scene.background = fundo; scene.fog = nevoa; camera.layers.enable(1);
+  }
+  const u = passeFinal.uniforms;
+  u.perto.value = camera.near; u.longe.value = camera.far; u.contorno.value = FX.contorno ? 1 : 0; u.usarPaleta.value = FX.paleta ? 1 : 0;
+  renderer.setRenderTarget(null); renderer.render(cenaFinal, camFinal);
+}
 
 function redimensionar() {
   const w = innerWidth, h = innerHeight;
   if (pixelado) {
     const escala = Math.max(1, h / ALTURA_PIXEL);
     renderer.setPixelRatio(1);
-    renderer.setSize(Math.round(w / escala), Math.round(h / escala), false);
+    const rw = Math.round(w / escala), rh = Math.round(h / escala);
+    renderer.setSize(rw, rh, false);
+    alvoCor.setSize(rw, rh); alvoNormal.setSize(rw, rh); passeFinal.uniforms.res.value.set(rw, rh);
+    alturaRenderAtual = rh;
   } else {
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     renderer.setSize(w, h, false);
@@ -184,7 +286,13 @@ const tons = (() => {
   t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t;
 })();
 const toon = (cor, extra = {}) => new THREE.MeshToonMaterial({ color: cor, gradientMap: tons, ...extra });
-const lamb = (cor, extra = {}) => new THREE.MeshLambertMaterial({ color: cor, ...extra });
+// cenário com luz em 4 faixas (sem degradê suave), como pixel art
+const tons4 = (() => {
+  const d = new Uint8Array([60, 120, 185, 255]);
+  const t = new THREE.DataTexture(d, 4, 1, THREE.RedFormat);
+  t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t;
+})();
+const lamb = (cor, extra = {}) => new THREE.MeshToonMaterial({ color: cor, gradientMap: tons4, ...extra });
 
 function texCanvas(w, h, desenhar, repetir) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -273,7 +381,7 @@ function sprite(nome, w, h, p, rotY = 0, brilho = false) {
     ? new THREE.MeshBasicMaterial({ map: tex(nome), transparent: true, alphaTest: 0.1, toneMapped: false })
     : new THREE.MeshLambertMaterial({ map: tex(nome), transparent: true, alphaTest: 0.5 });
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
-  m.position.copy(p); m.rotation.y = rotY; scene.add(m); return m;
+  m.position.copy(p); m.rotation.y = rotY; m.layers.set(1); scene.add(m); return m;
 }
 const FUNDO = 5.97, ESQ = -7.97; // faces internas das paredes altas (coordenadas do Unity)
 // Neon KAT4 House (brilha sozinho) + luz vermelha
@@ -377,10 +485,10 @@ const PONTO_LEVANTAR = U(0, 0, -1.7);
 
 // anel que indica onde clicar para sentar
 const anel = new THREE.Mesh(new THREE.RingGeometry(0.34, 0.42, 24), new THREE.MeshBasicMaterial({ color: 0xffc04a, transparent: true, opacity: 0.8, toneMapped: false }));
-anel.rotation.x = -Math.PI / 2; anel.position.set(PONTO_LEVANTAR.x, 0.02, PONTO_LEVANTAR.z); scene.add(anel);
+anel.rotation.x = -Math.PI / 2; anel.position.set(PONTO_LEVANTAR.x, 0.02, PONTO_LEVANTAR.z); anel.layers.set(1); scene.add(anel);
 // marcador de clique no chão
 const marcador = new THREE.Mesh(new THREE.RingGeometry(0.12, 0.17, 16), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, toneMapped: false }));
-marcador.rotation.x = -Math.PI / 2; marcador.position.y = 0.02; scene.add(marcador);
+marcador.rotation.x = -Math.PI / 2; marcador.position.y = 0.02; marcador.layers.set(1); scene.add(marcador);
 
 // =====================================================================
 //  Personagens (antropomórficos, montados por primitivas)
@@ -776,7 +884,7 @@ const GRAU = Math.PI / 180;
 const CFG_CAM = { inclinacao: 35, isometrica: true, alturaVista: 20 }; // alturaVista = metros de cena visíveis na vertical
 try { Object.assign(CFG_CAM, JSON.parse(localStorage.getItem('kat4-cam-v4') || '{}')); } catch (e) {}
 const salvarCam = () => { try { localStorage.setItem('kat4-cam-v4', JSON.stringify(CFG_CAM)); } catch (e) {} };
-const FOV_ISO = 12, FOV_PERSP = 40;
+const FOV_ISO = 3, FOV_PERSP = 40; // 3° a ~380 m = praticamente ortográfica
 const GIRO_EXPLORAR = -45; // câmera vem do canto da frente à direita
 
 // Tela em pé (celular): mantém a mesma largura de cena de uma tela 16:10.
@@ -845,10 +953,23 @@ function atualizarCamera(dt) {
     poseAtual.giro += Math.sin(t * 0.5) * 0.4; poseAtual.incl += Math.sin(t * 0.7) * 0.3;
   }
   const pos = posDaPose(poseAtual);
+  const alvoFinal = poseAtual.alvo.clone();
+  // Grade de pixels: na visão isométrica a câmera só anda de pixel em pixel da tela baixa,
+  // assim as bordas não "tremem" quando o Purim anda.
+  if (pixelado && poseAtual.fov < 6) {
+    const fovR = ajusteTela(poseAtual.fov).fov * GRAU;
+    const tamPixel = 2 * pos.distanceTo(poseAtual.alvo) * Math.tan(fovR / 2) / alturaRender();
+    const fr = new THREE.Vector3().subVectors(poseAtual.alvo, pos).normalize();
+    const dir = new THREE.Vector3().crossVectors(fr, new THREE.Vector3(0, 1, 0)).normalize();
+    const cima = new THREE.Vector3().crossVectors(dir, fr);
+    const a = pos.dot(dir), b = pos.dot(cima);
+    const ajuste = dir.multiplyScalar(Math.round(a / tamPixel) * tamPixel - a).add(cima.multiplyScalar(Math.round(b / tamPixel) * tamPixel - b));
+    pos.add(ajuste); alvoFinal.add(ajuste);
+  }
   tremorCam = Math.max(0, tremorCam - dt * 3);
   camera.position.copy(pos);
   if (tremorCam > 0) camera.position.add(new THREE.Vector3((Math.random() - 0.5) * tremorCam * 0.04, (Math.random() - 0.5) * tremorCam * 0.04, 0));
-  camera.lookAt(poseAtual.alvo);
+  camera.lookAt(alvoFinal);
   if (window.__camDebug) { camera.position.copy(window.__camDebug.pos); camera.lookAt(window.__camDebug.alvo); }
   const fov = ajusteTela(poseAtual.fov).fov;
   if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
@@ -871,6 +992,11 @@ function atualizarCamera(dt) {
   rg.oninput = () => { CFG_CAM.inclinacao = +rg.value; sync(); salvarCam(); };
   iso.onchange = () => { CFG_CAM.isometrica = iso.checked; salvarCam(); };
   rz.oninput = () => { CFG_CAM.alturaVista = +rz.value; salvarCam(); };
+  const ckC = document.getElementById('ckContorno'), ckP = document.getElementById('ckPaleta');
+  ckC.checked = FX.contorno; ckP.checked = FX.paleta;
+  const salvarFx = () => { try { localStorage.setItem('kat4-fx', JSON.stringify(FX)); } catch (e) {} };
+  ckC.onchange = () => { FX.contorno = ckC.checked; salvarFx(); };
+  ckP.onchange = () => { FX.paleta = ckP.checked; salvarFx(); };
   document.getElementById('btCamPadrao').onclick = () => { Object.assign(CFG_CAM, { inclinacao: 35, isometrica: true, alturaVista: 20 }); sync(); salvarCam(); };
 }
 
@@ -1218,7 +1344,7 @@ function laco() {
   // luz da mesa tremula de leve
   lampadas[0].intensity = 22 + Math.sin(t * 9) * 0.6 + Math.sin(t * 23) * 0.4;
   atualizarCamera(dt);
-  renderer.render(scene, camera);
+  desenhar();
   requestAnimationFrame(laco);
 }
 redimensionar(); mudarEstado('Explorando');
