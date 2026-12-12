@@ -131,7 +131,7 @@
 <script type="module">
 import * as THREE from 'three';
 
-const VERSAO = 'v5';
+const VERSAO = 'v6';
 document.getElementById('versao').textContent = 'prévia ' + VERSAO;
 const toque = matchMedia('(pointer: coarse)').matches;
 
@@ -412,8 +412,11 @@ function texRosto(tipo, cores) {
 function criarPersonagem(o) {
   const raiz = new THREE.Group();
   const J = {}; // juntas
-  const mPelo = toon(o.pelo), mEscuro = toon(o.escuro), mCreme = toon(o.creme);
-  const mJaq = toon(o.jaqueta), mGola = toon(o.gola), mCalca = toon(o.calca), mBota = toon(o.bota);
+  // com texturas (o.mapas) a cor vira só um "tom" multiplicado sobre a imagem
+  const mapa = o.mapas || {};
+  const mt = (cor, nome, rep = 2, tom = 0xffffff) => nome ? toon(tom, { map: tex(nome, [rep, rep]) }) : toon(cor);
+  const mPelo = mt(o.pelo, mapa.pelo, 2), mEscuro = mt(o.escuro, mapa.pelo, 2, 0xb8a0a0), mCreme = mt(o.creme, mapa.creme, 2);
+  const mJaq = mt(o.jaqueta, mapa.couro, 2), mGola = mt(o.gola, mapa.la, 3), mCalca = mt(o.calca, mapa.calca, 2), mBota = mt(o.bota, mapa.bota, 2);
   const add = (geo, mat, pai, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1) => {
     const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.scale.set(sx, sy, sz);
     m.castShadow = true; pai.add(m); return m;
@@ -441,6 +444,26 @@ function criarPersonagem(o) {
   for (const s of [-1, 1]) add(new THREE.BoxGeometry(0.09, 0.08, 0.02), toon(o.jaquetaEscura ?? o.jaqueta), tronco, 0.11 * s, 0.12, 0.2);
 
   const cabeca = piv(tronco, 0, 0.52, 0, 'cabeca');
+  if (o.rostoImg) {
+    // Rosto pintado (ChatGPT): projeção plana de frente na metade da frente da cabeça;
+    // a parte de trás usa a faixa de pelo do topo da mesma imagem.
+    const R = 0.24, geo = new THREE.SphereGeometry(R, 28, 20);
+    const pos = geo.attributes.position, uv = geo.attributes.uv;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+      if (z > -0.02) uv.setXY(i, 0.5 + x / (2 * R), 0.5 + y / (2 * R) - 0.06);
+      else uv.setXY(i, 0.5 + x / (2 * R) * 0.9, 0.96);
+    }
+    const mRosto = new THREE.MeshToonMaterial({ map: tex(o.rostoImg), gradientMap: tons });
+    add(geo, mRosto, cabeca, 0, 0.17, 0, 1.1, 0.98, 0.95);
+    // tufos de pelo nas bochechas (silhueta do ragdoll)
+    for (const s of [-1, 1]) { const t = add(new THREE.ConeGeometry(0.07, 0.16, 5), mCreme, cabeca, 0.24 * s, 0.07, 0.0); t.rotation.z = (Math.PI / 2 + 0.35) * s; }
+    for (const s of [-1, 1]) {
+      const orelha = add(new THREE.ConeGeometry(0.1, 0.24, 4), mEscuro, cabeca, 0.15 * s, 0.42, -0.03);
+      orelha.rotation.z = -0.32 * s; orelha.rotation.y = Math.PI / 4;
+      add(new THREE.ConeGeometry(0.06, 0.16, 4), mCreme, orelha, 0, -0.02, 0.035);
+    }
+  } else {
   const rosto = new THREE.MeshToonMaterial({ map: texRosto(o.tipo, { pelo: o.peloCss, escuro: o.escuroCss, creme: o.cremeCss }), gradientMap: tons });
   add(esf(0.24), rosto, cabeca, 0, 0.17, 0, 1.08, 0.95, 1);
   add(esf(0.1), mCreme, cabeca, 0, 0.1, 0.17, 1.15, 0.8, 0.9); // focinho
@@ -454,6 +477,7 @@ function criarPersonagem(o) {
     const orelha = add(new THREE.ConeGeometry(0.085, 0.2, 4), mEscuro, cabeca, 0.14 * s, 0.39, -0.02);
     orelha.rotation.z = -0.3 * s; orelha.rotation.y = Math.PI / 4;
     add(new THREE.ConeGeometry(0.05, 0.13, 4), toon(0xd89a8a), orelha, 0, -0.02, 0.03);
+  }
   }
   // tufo de pelo no topo
   add(new THREE.ConeGeometry(0.06, 0.1, 4), mEscuro, cabeca, 0.02, 0.4, 0.05).rotation.z = 0.3;
@@ -480,7 +504,7 @@ function criarPersonagem(o) {
   }
   // rabo peludo (corrente de segmentos)
   let elo = piv(quadril, 0, -0.02, -0.17, 'rabo0');
-  const tamanhos = [0.08, 0.1, 0.12, 0.12, 0.1, 0.07];
+  const tamanhos = [0.08, 0.1, 0.12, 0.12, 0.1, 0.07].map((r) => r * (o.escalaRabo ?? 1));
   J.rabo = [];
   tamanhos.forEach((r, i) => {
     const cor = o.raboAneis ? (i % 2 ? toon(0x1a1a1a) : mPelo) : (i === tamanhos.length - 1 ? toon(o.raboPonta ?? o.escuro) : mEscuro);
@@ -498,6 +522,8 @@ const purim = criarPersonagem({
   tipo: 'ragdoll', pelo: 0x5a3a2a, escuro: 0x2e1c14, creme: 0xf2e6d0, olho: 0x5ab8e8,
   peloCss: '#5a3a2a', escuroCss: '#2e1c14', cremeCss: '#f2e6d0',
   jaqueta: 0x5c3a22, jaquetaEscura: 0x482c18, gola: 0xeadbb8, bandana: 0xc41e1a, calca: 0x4e3624, bota: 0x4a2e1a,
+  rostoImg: 'purim_rosto.jpg', escalaRabo: 1.35,
+  mapas: { couro: 'purim_couro.jpg', la: 'purim_la.jpg', calca: 'purim_calca.jpg', bota: 'purim_bota.jpg', pelo: 'purim_pelo.jpg', creme: 'purim_creme.jpg' },
 });
 purim.position.copy(U(0, 0, -3.5));
 purim.rotation.y = Math.PI; // olhando para a mesa
@@ -830,7 +856,7 @@ function atualizarCamera(dt) {
   const d = pos.distanceTo(poseAtual.alvo);
   scene.fog.near = d + 6; scene.fog.far = d + 24;
   // limites de desenho acompanham a distância (câmera longe com lente fechada)
-  const near = Math.max(0.1, d - 30), far = d + 40;
+  const near = window.__camDebug ? 0.1 : Math.max(0.1, d - 30), far = window.__camDebug ? 100 : d + 40;
   if (Math.abs(camera.far - far) > 1 || Math.abs(camera.near - near) > 0.5) { camera.near = near; camera.far = far; camera.updateProjectionMatrix(); }
 }
 
