@@ -131,7 +131,7 @@
 <script type="module">
 import * as THREE from 'three';
 
-const VERSAO = 'v2';
+const VERSAO = 'v3';
 document.getElementById('versao').textContent = 'prévia ' + VERSAO;
 const toque = matchMedia('(pointer: coarse)').matches;
 
@@ -258,11 +258,11 @@ const LIM = { x0: -7.7, x1: 7.7, z0: -5.7, z1: 5.7 };
 
 // ---------------- Salão ----------------
 const piso = caixa(16, 0.1, 12, M.piso, 0, -0.05, 0); piso.castShadow = false; piso.name = 'piso';
-// Parede do fundo e da direita altas; frente e esquerda baixas (lado da câmera), igual ao Unity.
+// Parede do fundo e da esquerda altas; frente e direita baixas (lado da câmera, que vem do canto direito).
 caixa(16.4, 4, 0.2, M.parede, ...U(0, 2, 6.1).toArray()).castShadow = false;
-caixa(0.2, 4, 12, M.parede, ...U(8.1, 2, 0).toArray()).castShadow = false;
+caixa(0.2, 4, 12, M.parede, ...U(-8.1, 2, 0).toArray()).castShadow = false;
 caixa(16.4, 1, 0.2, M.madeiraEscura, ...U(0, 0.5, -6.1).toArray());
-caixa(0.2, 1, 12, M.madeiraEscura, ...U(-8.1, 0.5, 0).toArray());
+caixa(0.2, 1, 12, M.madeiraEscura, ...U(8.1, 0.5, 0).toArray());
 // rodapé dourado
 caixa(16.2, 0.08, 0.05, M.moldura, ...U(0, 1.0, 5.98).toArray(), scene, false);
 
@@ -316,7 +316,7 @@ function quadro(p, rotY, w, h, cor) {
 [[2.7, 2.4, 0x3a2a40], [4.0, 2.7, 0x2a3a2a], [5.4, 2.3, 0x40302a], [6.8, 2.6, 0x2a2a3a]].forEach(([x, y, c], i) =>
   quadro(U(x, y, 5.98), 0, 0.6 + (i % 2) * 0.2, 0.75, c));
 [[-3.5, 2.5], [-1, 2.7], [1.6, 2.4], [3.8, 2.6]].forEach(([z, y], i) =>
-  quadro(U(7.98, y, z), -Math.PI / 2, 0.7, 0.8 + (i % 2) * 0.2, [0x3a2a40, 0x2a3a2a, 0x40302a, 0x2a2a3a][i]));
+  quadro(U(-7.98, y, z), Math.PI / 2, 0.7, 0.8 + (i % 2) * 0.2, [0x3a2a40, 0x2a3a2a, 0x40302a, 0x2a2a3a][i]));
 
 // Barris (lado direito)
 [[7.2, -4.8], [7.2, -3.9], [6.4, -4.4], [7.2, 4.2]].forEach(([x, z]) => {
@@ -761,7 +761,7 @@ function passoAnim(dt) {
 
 // =====================================================================
 //  Câmera
-//  Explorar: visão elevada e diagonal "isométrica" — inclinação ~35°, giro fixo 45°,
+//  Explorar: visão elevada e diagonal "isométrica" — inclinação ~35°, giro fixo -45° (canto direito),
 //  lente bem fechada (FOV 12°) e câmera longe, para quase não haver distorção de perspectiva.
 //  Chegando perto da mesa ela aproxima (quadros 2–3); ao sentar faz um "dolly zoom":
 //  desce, gira e chega no ombro do Purim enquanto a lente abre (quadros 4–5) até o enquadramento do duelo (quadro 6).
@@ -773,6 +773,7 @@ const CFG_CAM = { inclinacao: 35, isometrica: true, alturaVista: 9 }; // alturaV
 try { Object.assign(CFG_CAM, JSON.parse(localStorage.getItem('kat4-cam') || '{}')); } catch (e) {}
 const salvarCam = () => { try { localStorage.setItem('kat4-cam', JSON.stringify(CFG_CAM)); } catch (e) {} };
 const FOV_ISO = 12, FOV_PERSP = 40;
+const GIRO_EXPLORAR = -45; // câmera vem do canto da frente à direita
 
 // Tela em pé (celular): mantém a mesma largura de cena de uma tela 16:10.
 // Lente fechada (isométrica): a câmera se afasta e a lente continua fechada (não distorce).
@@ -795,7 +796,7 @@ function poseExplorar() {
   return {
     alvo: new THREE.Vector3(purim.position.x, 0.8, purim.position.z).lerp(new THREE.Vector3(0, 0.8, 0), perto * 0.35),
     incl: CFG_CAM.inclinacao - perto * 5,
-    giro: 45 - perto * 10,
+    giro: GIRO_EXPLORAR + perto * 10,
     altura: CFG_CAM.alturaVista * (1 - perto * 0.35),
     fov: CFG_CAM.isometrica ? FOV_ISO : FOV_PERSP,
   };
