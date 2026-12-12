@@ -131,7 +131,7 @@
 <script type="module">
 import * as THREE from 'three';
 
-const VERSAO = 'v4';
+const VERSAO = 'v5';
 document.getElementById('versao').textContent = 'prévia ' + VERSAO;
 const toque = matchMedia('(pointer: coarse)').matches;
 
@@ -201,43 +201,27 @@ function ruido(ctx, w, h, n, a) {
     ctx.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * 6, 1);
   }
 }
-const texPiso = texCanvas(128, 128, (g, w, h) => {
-  const cores = ['#5c3720', '#53311c', '#61391f', '#4d2d1a'];
-  for (let i = 0; i < 8; i++) {
-    g.fillStyle = cores[i % 4]; g.fillRect(0, i * 16, w, 16);
-    g.fillStyle = '#2b170c'; g.fillRect(0, i * 16 + 15, w, 1);
-    const off = (i * 37) % 128; g.fillRect(off, i * 16, 1, 16); g.fillRect((off + 64) % 128, i * 16, 1, 16);
-  }
-  ruido(g, w, h, 500, 0.25);
-}, [5, 4]);
-const texParede = texCanvas(64, 128, (g, w, h) => {
-  g.fillStyle = '#4e1c18'; g.fillRect(0, 0, w, h);
-  g.fillStyle = '#5a241e'; for (let x = 0; x < w; x += 8) g.fillRect(x, 0, 3, h * 0.62);
-  g.fillStyle = '#4a2a16'; g.fillRect(0, h * 0.62, w, h * 0.38);
-  g.fillStyle = '#2b170c'; for (let x = 0; x < w; x += 16) g.fillRect(x, h * 0.62, 1, h);
-  g.fillStyle = '#a8742c'; g.fillRect(0, h * 0.61, w, 3);
-  ruido(g, w, h, 200, 0.2);
-}, [8, 1]);
-const texTapete = texCanvas(128, 128, (g, w, h) => {
-  g.fillStyle = '#6b1414'; g.fillRect(0, 0, w, h);
-  g.strokeStyle = '#c99a3a'; g.lineWidth = 4; g.strokeRect(6, 6, w - 12, h - 12);
-  g.strokeStyle = '#2b1a3a'; g.lineWidth = 6; g.strokeRect(14, 14, w - 28, h - 28);
-  g.fillStyle = '#c99a3a';
-  for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) if ((i + j) % 2 === 0) {
-    g.beginPath(); const x = 30 + i * 13.6, y = 30 + j * 13.6;
-    g.moveTo(x, y - 4); g.lineTo(x + 4, y); g.lineTo(x, y + 4); g.lineTo(x - 4, y); g.fill();
-  }
-});
 const texFeltro = texCanvas(64, 64, (g, w, h) => { g.fillStyle = '#1f5a34'; g.fillRect(0, 0, w, h); ruido(g, w, h, 300, 0.15); });
 
+// ---------- Arte do ChatGPT (pasta assets/) ----------
+const carregador = new THREE.TextureLoader();
+function tex(nome, rep) {
+  const t = carregador.load('assets/' + nome);
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...rep); }
+  return t;
+}
+const texMadeira = () => tex('madeira.jpg', [1, 1]);
 const M = {
-  piso: lamb(0xffffff, { map: texPiso }),
-  parede: lamb(0xffffff, { map: texParede }),
-  madeira: lamb(0x7a4a28), madeiraEscura: lamb(0x3a2214), madeiraClara: lamb(0x8f5a30),
+  piso: lamb(0xffffff, { map: tex('piso.jpg', [6.4, 4.8]) }),                 // cada repetição = 2,5 m
+  parede: lamb(0xffffff, { map: tex('parede.jpg', [4.1, 1]) }),              // fundo: 16,4 m / 4 m
+  paredeLado: lamb(0xffffff, { map: tex('parede.jpg', [3, 1]) }),            // esquerda: 12 m / 4 m
+  madeira: lamb(0xffffff, { map: texMadeira() }), madeiraEscura: lamb(0x8a6a5e, { map: texMadeira() }), madeiraClara: lamb(0xffd8c0, { map: texMadeira() }),
+  muretas: lamb(0x9a7a6a, { map: tex('madeira.jpg', [8, 0.5]) }),
   feltro: lamb(0xffffff, { map: texFeltro }),
   vidroVerde: lamb(0x2f7a3a, { emissive: 0x0a2a10 }), vidroAmbar: lamb(0x9a5a18, { emissive: 0x2a1404 }),
   vidroAzul: lamb(0x2a4a7a, { emissive: 0x081428 }),
-  almofada: lamb(0x8e1d1d), metal: lamb(0x8a7a5a), tapete: lamb(0xffffff, { map: texTapete }),
+  almofada: lamb(0x8e1d1d), metal: lamb(0x8a7a5a), tapete: lamb(0xffffff, { map: tex('tapete.jpg') }),
   quadro: lamb(0x2a1a10), moldura: lamb(0xa8742c),
   ficha: lamb(0xc0201c), fichaB: lamb(0xeeeeee),
 };
@@ -260,11 +244,9 @@ const LIM = { x0: -7.7, x1: 7.7, z0: -5.7, z1: 5.7 };
 const piso = caixa(16, 0.1, 12, M.piso, 0, -0.05, 0); piso.castShadow = false; piso.name = 'piso';
 // Parede do fundo e da esquerda altas; frente e direita baixas (lado da câmera, que vem do canto direito).
 caixa(16.4, 4, 0.2, M.parede, ...U(0, 2, 6.1).toArray()).castShadow = false;
-caixa(0.2, 4, 12, M.parede, ...U(-8.1, 2, 0).toArray()).castShadow = false;
-caixa(16.4, 1, 0.2, M.madeiraEscura, ...U(0, 0.5, -6.1).toArray());
-caixa(0.2, 1, 12, M.madeiraEscura, ...U(8.1, 0.5, 0).toArray());
-// rodapé dourado
-caixa(16.2, 0.08, 0.05, M.moldura, ...U(0, 1.0, 5.98).toArray(), scene, false);
+caixa(0.2, 4, 12, M.paredeLado, ...U(-8.1, 2, 0).toArray()).castShadow = false;
+caixa(16.4, 1, 0.2, M.muretas, ...U(0, 0.5, -6.1).toArray());
+caixa(0.2, 1, 12, M.muretas, ...U(8.1, 0.5, 0).toArray());
 
 // Balcão do bar (Unity: centro z 4.9)
 {
@@ -273,17 +255,6 @@ caixa(16.2, 0.08, 0.05, M.moldura, ...U(0, 1.0, 5.98).toArray(), scene, false);
   caixa(7.2, 0.06, 1.1, M.madeiraEscura, ...U(0, 1.13, 4.9).toArray(), g);
   for (let i = 0; i < 6; i++) caixa(0.06, 0.9, 0.02, M.madeiraEscura, ...U(-3 + i * 1.2, 0.55, 4.44).toArray(), g, false);
   retangulos.push({ x0: -3.7, x1: 3.7, z0: -5.45, z1: -4.35 });
-  const vidros = [M.vidroVerde, M.vidroAmbar, M.vidroAzul];
-  for (let i = 0; i < 3; i++) {
-    const y = 1.6 + i * 0.6;
-    caixa(6.2, 0.06, 0.32, M.madeiraEscura, ...U(0, y, 5.85).toArray(), g);
-    for (let k = 0; k < 11; k++) {
-      const p = U(-2.8 + k * 0.56, y + 0.17, 5.85);
-      const vg = vidros[(k + i) % 3];
-      cilindro(0.06, 0.07, 0.26, vg, p.x, p.y, p.z, g, 8);
-      cilindro(0.025, 0.03, 0.1, vg, p.x, p.y + 0.18, p.z, g, 6);
-    }
-  }
   // banquetas
   for (let i = 0; i < 5; i++) {
     const p = U(-2.6 + i * 1.3, 0, 4.0);
@@ -295,28 +266,35 @@ caixa(16.2, 0.08, 0.05, M.moldura, ...U(0, 1.0, 5.98).toArray(), scene, false);
   for (let i = 0; i < 3; i++) { const p = U(-2 + i * 1.8, 1.22, 4.8); cilindro(0.06, 0.06, 0.13, M.vidroAmbar, p.x, p.y, p.z, g, 8); }
 }
 
-// Letreiro neon KAT4 House
-{
-  const tex = texCanvas(256, 128, (g, w, h) => {
-    g.fillStyle = '#1a0606'; g.fillRect(0, 0, w, h);
-    g.strokeStyle = '#ff4a3a'; g.lineWidth = 5; g.strokeRect(8, 8, w - 16, h - 16);
-    g.fillStyle = '#ff6a50'; g.font = 'bold 64px monospace'; g.textAlign = 'center'; g.fillText('KAT4', w / 2, 72);
-    g.font = 'bold 26px monospace'; g.fillText('★ House ★', w / 2, 108);
-  });
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 0.9), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
-  m.position.copy(U(-5.2, 2.6, 5.99)); scene.add(m);
-  const l = new THREE.PointLight(0xff3a2a, 6, 5, 2); l.position.copy(U(-5.2, 2.6, 5.5)); scene.add(l);
+// ---------- Coisas de parede (sprites do ChatGPT com fundo transparente) ----------
+// sprite(nome, largura, altura, posição, giro): um plano iluminado pela cena, recortado pelo alfa
+function sprite(nome, w, h, p, rotY = 0, brilho = false) {
+  const mat = brilho
+    ? new THREE.MeshBasicMaterial({ map: tex(nome), transparent: true, alphaTest: 0.1, toneMapped: false })
+    : new THREE.MeshLambertMaterial({ map: tex(nome), transparent: true, alphaTest: 0.5 });
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+  m.position.copy(p); m.rotation.y = rotY; scene.add(m); return m;
 }
-// Quadros nas paredes
-function quadro(p, rotY, w, h, cor) {
-  const g = new THREE.Group(); g.position.copy(p); g.rotation.y = rotY; scene.add(g);
-  caixa(w + 0.1, h + 0.1, 0.04, M.moldura, 0, 0, 0, g, false);
-  caixa(w, h, 0.05, lamb(cor), 0, 0, 0.005, g, false);
+const FUNDO = 5.97, ESQ = -7.97; // faces internas das paredes altas (coordenadas do Unity)
+// Neon KAT4 House (brilha sozinho) + luz vermelha
+sprite('neon.png', 2.0, 1.75, U(-5.4, 2.55, FUNDO), 0, true);
+{ const l = new THREE.PointLight(0xff3a2a, 7, 5, 2); l.position.copy(U(-5.4, 2.4, 5.4)); scene.add(l); }
+// Duas prateleiras de garrafas atrás do balcão
+sprite('prateleira.png', 3.4, 1.51, U(-1.72, 2.35, FUNDO));
+sprite('prateleira.png', 3.4, 1.51, U(1.72, 2.35, FUNDO));
+// Quadros
+const quadros = ['quadro1.png', 'quadro2.png', 'quadro3.png', 'quadro4.png'];
+[[4.6, 2.55], [5.75, 2.4], [6.9, 2.6]].forEach(([x, y], i) => sprite(quadros[i], 0.78, 0.92, U(x, y, FUNDO)));
+[[-3.6, 2.5], [-1.0, 2.6], [1.6, 2.45], [4.2, 2.55]].forEach(([z, y], i) => sprite(quadros[(i + 3) % 4], 0.8, 0.94, U(ESQ, y, z), Math.PI / 2));
+// Lamparinas de parede, cada uma com uma luzinha
+function lamparina(p, rotY, dentro) {
+  sprite('lamparina.png', 0.4, 0.56, p, rotY);
+  const l = new THREE.PointLight(0xffa850, 2.2, 3.2, 1.8); l.position.copy(p).add(dentro); scene.add(l);
 }
-[[2.7, 2.4, 0x3a2a40], [4.0, 2.7, 0x2a3a2a], [5.4, 2.3, 0x40302a], [6.8, 2.6, 0x2a2a3a]].forEach(([x, y, c], i) =>
-  quadro(U(x, y, 5.98), 0, 0.6 + (i % 2) * 0.2, 0.75, c));
-[[-3.5, 2.5], [-1, 2.7], [1.6, 2.4], [3.8, 2.6]].forEach(([z, y], i) =>
-  quadro(U(-7.98, y, z), Math.PI / 2, 0.7, 0.8 + (i % 2) * 0.2, [0x3a2a40, 0x2a3a2a, 0x40302a, 0x2a2a3a][i]));
+lamparina(U(-3.85, 2.1, FUNDO), 0, new THREE.Vector3(0, -0.1, 0.25));
+lamparina(U(3.85, 2.1, FUNDO), 0, new THREE.Vector3(0, -0.1, 0.25));
+lamparina(U(ESQ, 2.1, -2.3), Math.PI / 2, new THREE.Vector3(0.25, -0.1, 0));
+lamparina(U(ESQ, 2.1, 2.9), Math.PI / 2, new THREE.Vector3(0.25, -0.1, 0));
 
 // Barris (lado direito)
 [[7.2, -4.8], [7.2, -3.9], [6.4, -4.4], [7.2, 4.2]].forEach(([x, z]) => {
