@@ -77,7 +77,7 @@
     #cartelas { top:130px; }
   }
 </style>
-<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }</script>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -132,8 +132,9 @@
 
 <script type="module">
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-const VERSAO = 'v8';
+const VERSAO = 'v9';
 document.getElementById('versao').textContent = 'prévia ' + VERSAO;
 const toque = matchMedia('(pointer: coarse)').matches;
 
@@ -626,6 +627,113 @@ purim.position.copy(U(0, 0, -3.5));
 purim.rotation.y = Math.PI; // olhando para a mesa
 scene.add(purim);
 
+
+// =====================================================================
+//  Purim 3D (modelo gerado no Hunyuan3D a partir da ficha) com esqueleto automático.
+//  O modelo vem parado em pose de A, sem ossos. As articulações foram medidas na malha
+//  (espaço original: altura 2, de -1 a 1, olhando para +z) e cada vértice recebe pesos
+//  por região (rabo, braços, pernas, cabeça, tronco) com transições suaves nas juntas.
+// =====================================================================
+const ESC_PURIM = 0.85; // altura final ~1,7 m
+const ART = {
+  quadril: [0, -0.2, 0.12], tronco: [0, -0.05, 0.15], cabeca: [0, 0.43, 0.19],
+  ombroE: [-0.25, 0.36, 0.18], cotoveloE: [-0.40, 0.15, 0.185], pulsoE: [-0.52, 0.06, 0.19],
+  ombroD: [0.25, 0.36, 0.18], cotoveloD: [0.40, 0.15, 0.185], pulsoD: [0.52, 0.06, 0.19],
+  coxaE: [-0.12, -0.28, 0.10], joelhoE: [-0.15, -0.60, 0.18],
+  coxaD: [0.12, -0.28, 0.10], joelhoD: [0.15, -0.60, 0.18],
+  rabo: [[-0.06, -0.14, -0.14], [-0.21, -0.23, -0.28], [-0.30, -0.42, -0.37], [-0.37, -0.62, -0.42], [-0.38, -0.82, -0.41]],
+};
+const paraCena = (p) => new THREE.Vector3(p[0], p[1] + 1, p[2] - 0.15).multiplyScalar(ESC_PURIM);
+function montarPurim3D(malha) {
+  const sm = THREE.MathUtils.smoothstep;
+  malha.updateWorldMatrix(true, false);
+  const geo = malha.geometry.clone(); geo.applyMatrix4(malha.matrixWorld);
+  const pos = geo.attributes.position, n = pos.count;
+  // ---- ossos ----
+  const ossos = [], idx = {};
+  const osso = (nome, pai, p) => {
+    const b = new THREE.Bone(); b.name = nome; b.userData.mundo = paraCena(p);
+    b.position.copy(b.userData.mundo); if (pai) { b.position.sub(pai.userData.mundo); pai.add(b); }
+    idx[nome] = ossos.length; ossos.push(b); return b;
+  };
+  const quadril = osso('quadril', null, ART.quadril);
+  const tronco = osso('tronco', quadril, ART.tronco);
+  const cabeca = osso('cabeca', tronco, ART.cabeca);
+  const J = { quadril, tronco, cabeca, rabo: [], raboModelo: true };
+  for (const L of ['E', 'D']) {
+    const base = osso('ombroBase' + L, tronco, ART['ombro' + L]);
+    J['ombroBase' + L] = base;
+    J['ombro' + L] = osso('ombro' + L, base, ART['ombro' + L]);
+    J['cotovelo' + L] = osso('cotovelo' + L, J['ombro' + L], ART['cotovelo' + L]);
+    J['coxa' + L] = osso('coxa' + L, quadril, ART['coxa' + L]);
+    J['joelho' + L] = osso('joelho' + L, J['coxa' + L], ART['joelho' + L]);
+  }
+  let paiRabo = quadril;
+  for (let i = 0; i < 4; i++) { paiRabo = osso('rabo' + i, paiRabo, ART.rabo[i]); J.rabo.push(paiRabo); }
+
+  // ---- pesos por região ----
+  const ind = new Uint16Array(n * 4), pes = new Float32Array(n * 4);
+  const R = ART.rabo.map((p) => new THREE.Vector3(...p));
+  const v = new THREE.Vector3(), ab = new THREE.Vector3(), av = new THREE.Vector3();
+  const seg = (a, b) => { ab.subVectors(b, a); av.subVectors(v, a); const t = THREE.MathUtils.clamp(av.dot(ab) / ab.lengthSq(), 0, 1); return { t, d: v.distanceTo(a.clone().addScaledVector(ab, t)) }; };
+  for (let i = 0; i < n; i++) {
+    v.set(pos.getX(i), pos.getY(i), pos.getZ(i));
+    const { x, y, z } = v; const w = {};
+    const soma = (nome, val) => { if (val > 0.001) w[nome] = (w[nome] || 0) + val; };
+    const cauda = (z < -0.22 && y < -0.05) || (x < -0.32 && y < -0.2 && z < 0.1);
+    if (cauda) {
+      let melhor = { d: 1e9 }, s = 0;
+      for (let k = 0; k < 4; k++) { const r = seg(R[k], R[k + 1]); if (r.d < melhor.d) { melhor = r; s = k; } }
+      const t = melhor.t;
+      if (s < 3) { soma('rabo' + s, 1 - t * 0.5); soma('rabo' + (s + 1), t * 0.5); } else soma('rabo3', 1);
+      if (s === 0 && t < 0.3) { const q = (0.3 - t) / 0.3 * 0.5; for (const k in w) w[k] *= 1 - q; soma('quadril', q); }
+    } else {
+      const ax = Math.abs(x), L = x < 0 ? 'E' : 'D';
+      const braco = (y > -0.22 && y < 0.45) ? sm(ax, 0.22, 0.30) : 0;
+      const perna = braco > 0 ? 0 : sm(-y, 0.18, 0.32);
+      const cab = sm(y, 0.38, 0.47);
+      if (braco > 0) {
+        const a = new THREE.Vector3(...ART['ombro' + L]), b = new THREE.Vector3(...ART['pulso' + L]);
+        const t = seg(a, b).t, cot = sm(t, 0.42, 0.6);
+        soma('ombro' + L, braco * (1 - cot)); soma('cotovelo' + L, braco * cot);
+      }
+      if (perna > 0) { const jo = sm(-y, 0.55, 0.66); soma('coxa' + L, perna * (1 - jo)); soma('joelho' + L, perna * jo); }
+      soma('cabeca', cab * (1 - braco));
+      const resto = Math.max(0, 1 - braco - perna - cab * (1 - braco));
+      const tw = sm(y, -0.2, -0.02); soma('tronco', resto * tw); soma('quadril', resto * (1 - tw));
+    }
+    const lista = Object.entries(w).sort((a, b) => b[1] - a[1]).slice(0, 4);
+    const tot = lista.reduce((a, e) => a + e[1], 0) || 1;
+    lista.forEach(([nome, val], k) => { ind[i * 4 + k] = idx[nome]; pes[i * 4 + k] = val / tot; });
+  }
+  // malha para o espaço da cena (pés no chão, corpo centrado)
+  geo.translate(0, 1, -0.15); geo.scale(ESC_PURIM, ESC_PURIM, ESC_PURIM);
+  geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(ind, 4));
+  geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(pes, 4));
+  const mapa = malha.material.map; if (mapa) mapa.colorSpace = THREE.SRGBColorSpace;
+  const mat = new THREE.MeshToonMaterial({ map: mapa, gradientMap: tons, emissive: 0xffffff, emissiveMap: mapa, emissiveIntensity: 0.22 });
+  const pele = new THREE.SkinnedMesh(geo, mat);
+  pele.castShadow = true; pele.frustumCulled = false;
+  pele.add(quadril);
+  pele.bind(new THREE.Skeleton(ossos));
+  // de pose em A para braços caídos (o resto da animação soma por cima)
+  J.ombroBaseE.rotation.z = 0.62; J.ombroBaseD.rotation.z = -0.62;
+  quadril.userData.ajusteY = quadril.position.y - 0.74;
+  return { pele, J };
+}
+let luzPurim = null;
+new GLTFLoader().load('assets/purim.glb', (gltf) => {
+  let malha = null; gltf.scene.traverse((o) => { if (o.isMesh && !malha) malha = o; });
+  if (!malha) return;
+  const { pele, J } = montarPurim3D(malha);
+  while (purim.children.length) purim.remove(purim.children[0]);
+  purim.add(pele);
+  purim.userData.J = J;
+  // luz que acompanha o Purim: destaca o personagem principal no salão escuro
+  luzPurim = new THREE.PointLight(0xffd8b0, 5, 3.6, 1.5); scene.add(luzPurim);
+  window.__purim3d = true;
+}, undefined, (e) => console.warn('Purim 3D não carregou, fica o de blocos', e));
+
 // Jasper (provisório) — guaxinim, como nas artes de referência.
 const jasper = criarPersonagem({
   tipo: 'guaxinim', pelo: 0x8a8a90, escuro: 0x3a3a40, creme: 0xe8e8e8, olho: 0xf0c020, mao: 0x2a2a2a,
@@ -846,7 +954,7 @@ function animarPersonagem(p, dt, vel) {
   }
   // respiração e rabo
   const k = 12;
-  J.quadril.position.y = amortecer(J.quadril.position.y, alvo.quadrilY, k, dt);
+  J.quadril.position.y = amortecer(J.quadril.position.y, alvo.quadrilY + (J.quadril.userData.ajusteY || 0), k, dt);
   J.tronco.rotation.x = amortecer(J.tronco.rotation.x, alvo.tronco, k, dt);
   J.tronco.scale.y = 1 + Math.sin(f * 1.3) * 0.012;
   J.cabeca.rotation.x = amortecer(J.cabeca.rotation.x, alvo.cabecaX, 6, dt);
@@ -859,6 +967,13 @@ function animarPersonagem(p, dt, vel) {
     J['cotovelo' + L].rotation.x = amortecer(J['cotovelo' + L].rotation.x, alvo['cotovelo' + L], k, dt);
   }
   const sentado = d.pose === 'sentado';
+  if (J.raboModelo) { // rabo do modelo 3D: já nasce caído para trás; sentado, a base levanta para não atravessar a cadeira
+    J.rabo.forEach((e, i) => {
+      e.rotation.y = Math.sin(f * 0.8 - i * 0.6) * (0.1 + d.tremor * 0.2);
+      e.rotation.x = amortecer(e.rotation.x, sentado ? (i === 0 ? 0.75 : 0.1) : (i === 0 ? 0.05 : 0.04), 8, dt);
+    });
+    return;
+  }
   J.rabo.forEach((e, i) => {
     e.rotation.y = Math.sin(f * 0.8 - i * 0.6) * (0.18 + d.tremor * 0.3);
     e.rotation.x = amortecer(e.rotation.x, sentado ? (i === 0 ? 0.9 : -0.25) : (i === 0 ? 0.6 : -0.18), 8, dt);
@@ -1107,7 +1222,7 @@ function atualizarCamera(dt) {
   if (tremorCam > 0) camera.position.add(new THREE.Vector3((Math.random() - 0.5) * tremorCam * 0.04, (Math.random() - 0.5) * tremorCam * 0.04, 0));
   camera.lookAt(alvoFinal);
   if (window.__camDebug) { camera.position.copy(window.__camDebug.pos); camera.lookAt(window.__camDebug.alvo); }
-  const fov = ajusteTela(poseAtual.fov).fov;
+  const fov = window.__camDebug ? 40 : ajusteTela(poseAtual.fov).fov;
   if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
   // neblina acompanha a distância da câmera (com a lente fechada ela fica longe)
   const d = pos.distanceTo(poseAtual.alvo);
@@ -1465,6 +1580,7 @@ function laco() {
   if (estado === 'Explorando' || estado === 'Aproximando') moverPurim(dt);
   passoAnim(dt);
   animarPersonagem(purim, dt, velPurim);
+  if (luzPurim) { luzPurim.position.set(purim.position.x + 0.9, 2.0, purim.position.z + 0.9); luzPurim.intensity = estado === 'Duelo' ? 1.5 : 5; }
   animarPersonagem(jasper, dt, 0);
   clientes.forEach((c) => animarPersonagem(c, dt, 0));
   animarDados(dt);
