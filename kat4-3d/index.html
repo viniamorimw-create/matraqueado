@@ -92,7 +92,7 @@
 </div>
 <div id="painelCam">
   <label>Inclinação <b id="vlIncl">35°</b><input type="range" id="rgIncl" min="30" max="60" step="1"></label>
-  <label>Zoom (aproxima ←→ afasta)<input type="range" id="rgZoom" min="5" max="16" step="0.5"></label>
+  <label>Zoom (aproxima ←→ afasta)<input type="range" id="rgZoom" min="6" max="30" step="0.5"></label>
   <label class="linha"><input type="checkbox" id="ckIso"> Visão isométrica (lente fechada)</label>
   <button class="btn" id="btCamPadrao">Voltar ao padrão</button>
 </div>
@@ -131,7 +131,7 @@
 <script type="module">
 import * as THREE from 'three';
 
-const VERSAO = 'v3';
+const VERSAO = 'v4';
 document.getElementById('versao').textContent = 'prévia ' + VERSAO;
 const toque = matchMedia('(pointer: coarse)').matches;
 
@@ -641,7 +641,7 @@ function atualizarDica() {
 const teclas = {};
 addEventListener('keydown', (e) => { teclas[e.code] = true; if (e.code === 'KeyE' && estado === 'Explorando') irSentar(); });
 addEventListener('keyup', (e) => { teclas[e.code] = false; });
-canvas.addEventListener('wheel', (e) => { if (estado === 'Explorando' || estado === 'Aproximando') { CFG_CAM.alturaVista = THREE.MathUtils.clamp(CFG_CAM.alturaVista + Math.sign(e.deltaY) * 1, 5, 16); document.getElementById('rgZoom').value = CFG_CAM.alturaVista; salvarCam(); } }, { passive: true });
+canvas.addEventListener('wheel', (e) => { if (estado === 'Explorando' || estado === 'Aproximando') { CFG_CAM.alturaVista = THREE.MathUtils.clamp(CFG_CAM.alturaVista + Math.sign(e.deltaY) * 1.5, 6, 30); document.getElementById('rgZoom').value = CFG_CAM.alturaVista; salvarCam(); } }, { passive: true });
 
 const ray = new THREE.Raycaster(); const ponteiro = new THREE.Vector2();
 const alvosSentar = [mesaDuelo, cadeiraPurim, anel];
@@ -769,9 +769,9 @@ function passoAnim(dt) {
 //  assim a transição interpola os parâmetros e nunca dá saltos de enquadramento.
 // =====================================================================
 const GRAU = Math.PI / 180;
-const CFG_CAM = { inclinacao: 35, isometrica: true, alturaVista: 9 }; // alturaVista = metros de cena visíveis na vertical
-try { Object.assign(CFG_CAM, JSON.parse(localStorage.getItem('kat4-cam') || '{}')); } catch (e) {}
-const salvarCam = () => { try { localStorage.setItem('kat4-cam', JSON.stringify(CFG_CAM)); } catch (e) {} };
+const CFG_CAM = { inclinacao: 35, isometrica: true, alturaVista: 20 }; // alturaVista = metros de cena visíveis na vertical
+try { Object.assign(CFG_CAM, JSON.parse(localStorage.getItem('kat4-cam-v4') || '{}')); } catch (e) {}
+const salvarCam = () => { try { localStorage.setItem('kat4-cam-v4', JSON.stringify(CFG_CAM)); } catch (e) {} };
 const FOV_ISO = 12, FOV_PERSP = 40;
 const GIRO_EXPLORAR = -45; // câmera vem do canto da frente à direita
 
@@ -782,7 +782,8 @@ function ajusteTela(fov) {
   const k = camera.aspect < 1.6 ? 1.6 / camera.aspect : 1;
   const w = THREE.MathUtils.smoothstep(fov, 14, 32); // 0 = isométrica, 1 = perspectiva
   const fovAberto = Math.min(88, 2 * Math.atan(Math.tan(fov * GRAU / 2) * k) / GRAU);
-  return { fov: THREE.MathUtils.lerp(fov, fovAberto, w), escalaAltura: THREE.MathUtils.lerp(k, 1, w) };
+  // na isométrica o afastamento extra é limitado, senão o personagem some na tela em pé
+  return { fov: THREE.MathUtils.lerp(fov, fovAberto, w), escalaAltura: THREE.MathUtils.lerp(Math.min(k, 1.8), 1, w) };
 }
 function posDaPose(p) {
   const aj = ajusteTela(p.fov);
@@ -850,6 +851,9 @@ function atualizarCamera(dt) {
   // neblina acompanha a distância da câmera (com a lente fechada ela fica longe)
   const d = pos.distanceTo(poseAtual.alvo);
   scene.fog.near = d + 6; scene.fog.far = d + 24;
+  // limites de desenho acompanham a distância (câmera longe com lente fechada)
+  const near = Math.max(0.1, d - 30), far = d + 40;
+  if (Math.abs(camera.far - far) > 1 || Math.abs(camera.near - near) > 0.5) { camera.near = near; camera.far = far; camera.updateProjectionMatrix(); }
 }
 
 // ---------- Painel da câmera (para testar ângulos) ----------
@@ -863,7 +867,7 @@ function atualizarCamera(dt) {
   rg.oninput = () => { CFG_CAM.inclinacao = +rg.value; sync(); salvarCam(); };
   iso.onchange = () => { CFG_CAM.isometrica = iso.checked; salvarCam(); };
   rz.oninput = () => { CFG_CAM.alturaVista = +rz.value; salvarCam(); };
-  document.getElementById('btCamPadrao').onclick = () => { Object.assign(CFG_CAM, { inclinacao: 35, isometrica: true, alturaVista: 9 }); sync(); salvarCam(); };
+  document.getElementById('btCamPadrao').onclick = () => { Object.assign(CFG_CAM, { inclinacao: 35, isometrica: true, alturaVista: 20 }); sync(); salvarCam(); };
 }
 
 // =====================================================================
