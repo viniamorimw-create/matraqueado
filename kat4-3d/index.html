@@ -134,7 +134,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-const VERSAO = 'v9';
+const VERSAO = 'v10';
 document.getElementById('versao').textContent = 'prévia ' + VERSAO;
 const toque = matchMedia('(pointer: coarse)').matches;
 
@@ -150,7 +150,7 @@ const canvas = document.getElementById('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.NeutralToneMapping;
-renderer.toneMappingExposure = 1.05;
+renderer.toneMappingExposure = 1.55;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 let pixelado = true;
@@ -172,7 +172,7 @@ const PALETA = [0x130908,0x140e0a,0x1f0a08,0x190e0c,0x200d0c,0x260d09,0x280f0c,0
   // extras para o elenco: cinzas do Jasper, creme do Purim, dourado, luz, preto, azul do tapete, vermelho da bandana
   0x3c3c40,0x6e6e76,0xa8a8b0,0xd8d8dc,0xe8d6b4,0xc8aa78,0x8a6a48,0xf0be5a,0xffdc96,0x0a0a0c,0x28283c,0xbe1e1a];
 const FX = { contorno: true, paleta: true };
-try { Object.assign(FX, JSON.parse(localStorage.getItem('kat4-fx') || '{}')); } catch (e) {}
+try { Object.assign(FX, JSON.parse(localStorage.getItem('kat4-fx-v10') || '{}')); } catch (e) {}
 const alvoCor = new THREE.WebGLRenderTarget(1, 1, { depthTexture: new THREE.DepthTexture(1, 1), type: THREE.HalfFloatType });
 const alvoNormal = new THREE.WebGLRenderTarget(1, 1);
 const matNormal = new THREE.MeshNormalMaterial();
@@ -193,7 +193,7 @@ const passeFinal = new THREE.ShaderMaterial({
     vec3 toLin(vec3 c){ return pow(c, vec3(2.2)); }
     // A textura sai linear e sem tone mapping; aplicamos aqui o mesmo Neutral do renderizador e a conversão sRGB.
     vec3 neutro(vec3 c){
-      c *= 1.05;
+      c *= 1.55;
       const float ini = 0.76; const float desat = 0.15;
       float x = min(c.r, min(c.g, c.b)); float off = x < 0.08 ? x - 6.25 * x * x : 0.04; c -= off;
       float pico = max(c.r, max(c.g, c.b)); if (pico < ini) return c;
@@ -419,8 +419,8 @@ function luminaria(x, z, intensidade, sombra) {
 }
 luminaria(0, 0, 22, true);
 luminaria(-1.8, 4.2, 10); luminaria(1.8, 4.2, 10);
-scene.add(new THREE.AmbientLight(0x4a3c34, 1.2));
-scene.add(new THREE.HemisphereLight(0x5a4a44, 0x1a0c06, 0.7));
+scene.add(new THREE.AmbientLight(0x5a463a, 1.9));
+scene.add(new THREE.HemisphereLight(0x7a5a48, 0x2a140a, 1.1));
 
 // Cadeira (mesmas medidas do Unity). Encosto atrás de quem senta (local -z).
 function cadeira(x, z, rotY, pai = scene) {
@@ -1132,9 +1132,9 @@ function passoAnim(dt) {
 //  assim a transição interpola os parâmetros e nunca dá saltos de enquadramento.
 // =====================================================================
 const GRAU = Math.PI / 180;
-const CFG_CAM = { inclinacao: 35, isometrica: true, alturaVista: 20 }; // alturaVista = metros de cena visíveis na vertical
-try { Object.assign(CFG_CAM, JSON.parse(localStorage.getItem('kat4-cam-v4') || '{}')); } catch (e) {}
-const salvarCam = () => { try { localStorage.setItem('kat4-cam-v4', JSON.stringify(CFG_CAM)); } catch (e) {} };
+const CFG_CAM = { inclinacao: 35, isometrica: true, alturaVista: 8 }; // alturaVista = metros de cena visíveis na vertical
+try { Object.assign(CFG_CAM, JSON.parse(localStorage.getItem('kat4-cam-v10') || '{}')); } catch (e) {}
+const salvarCam = () => { try { localStorage.setItem('kat4-cam-v10', JSON.stringify(CFG_CAM)); } catch (e) {} };
 const FOV_ISO = 3, FOV_PERSP = 40; // 3° a ~380 m = praticamente ortográfica
 const GIRO_EXPLORAR = -45; // câmera vem do canto da frente à direita
 
@@ -1245,10 +1245,10 @@ function atualizarCamera(dt) {
   rz.oninput = () => { CFG_CAM.alturaVista = +rz.value; salvarCam(); };
   const ckC = document.getElementById('ckContorno'), ckP = document.getElementById('ckPaleta');
   ckC.checked = FX.contorno; ckP.checked = FX.paleta;
-  const salvarFx = () => { try { localStorage.setItem('kat4-fx', JSON.stringify(FX)); } catch (e) {} };
+  const salvarFx = () => { try { localStorage.setItem('kat4-fx-v10', JSON.stringify(FX)); } catch (e) {} };
   ckC.onchange = () => { FX.contorno = ckC.checked; salvarFx(); };
   ckP.onchange = () => { FX.paleta = ckP.checked; salvarFx(); };
-  document.getElementById('btCamPadrao').onclick = () => { Object.assign(CFG_CAM, { inclinacao: 35, isometrica: true, alturaVista: 20 }); sync(); salvarCam(); };
+  document.getElementById('btCamPadrao').onclick = () => { Object.assign(CFG_CAM, { inclinacao: 35, isometrica: true, alturaVista: 8 }); sync(); salvarCam(); };
 }
 
 // =====================================================================
