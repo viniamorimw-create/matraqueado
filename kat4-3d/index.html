@@ -134,7 +134,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-const VERSAO = 'v12';
+const VERSAO = 'v13';
 document.getElementById('versao').textContent = 'prévia ' + VERSAO;
 const toque = matchMedia('(pointer: coarse)').matches;
 
@@ -744,6 +744,7 @@ const jasper = criarPersonagem({
 jasper.position.set(cadeiraJasper.position.x, 0, cadeiraJasper.position.z);
 jasper.rotation.y = 0;
 jasper.userData.pose = 'sentado';
+jasper.visible = false; // Jasper de blocos fora até termos o modelo 3D (o duelo continua contra ele)
 scene.add(jasper);
 
 // Clientes no fundo
