@@ -133,7 +133,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-const VERSAO = 'v15';
+const VERSAO = 'v16';
 document.getElementById('versao').textContent = 'prévia ' + VERSAO;
 const toque = matchMedia('(pointer: coarse)').matches;
 
@@ -174,17 +174,19 @@ const FX = { contorno: true, paleta: true };
 try { Object.assign(FX, JSON.parse(localStorage.getItem('kat4-fx-v10') || '{}')); } catch (e) {}
 const alvoCor = new THREE.WebGLRenderTarget(1, 1, { depthTexture: new THREE.DepthTexture(1, 1), type: THREE.HalfFloatType });
 const alvoNormal = new THREE.WebGLRenderTarget(1, 1);
+// sem o filtro de pixel: cena em resolução cheia, com antisserrilhado, e só a correção de cor no quadro final
+const alvoSuave = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
 const matNormal = new THREE.MeshNormalMaterial();
 const passeFinal = new THREE.ShaderMaterial({
   uniforms: {
     tCor: { value: alvoCor.texture }, tProf: { value: alvoCor.depthTexture }, tNormal: { value: alvoNormal.texture },
     res: { value: new THREE.Vector2(1, 1) }, perto: { value: 0.1 }, longe: { value: 100 },
-    contorno: { value: 1 }, usarPaleta: { value: 1 },
+    contorno: { value: 1 }, usarPaleta: { value: 1 }, satur: { value: 0.88 }, vinheta: { value: 0.35 },
     paleta: { value: PALETA.map((c) => new THREE.Color(c)) },
   },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
   fragmentShader: `
-    uniform sampler2D tCor, tProf, tNormal; uniform vec2 res; uniform float perto, longe, contorno, usarPaleta;
+    uniform sampler2D tCor, tProf, tNormal; uniform vec2 res; uniform float perto, longe, contorno, usarPaleta, satur, vinheta;
     uniform vec3 paleta[${PALETA.length}];
     varying vec2 vUv;
     float prof(vec2 uv){ float d = texture2D(tProf, uv).x; float z = d * 2.0 - 1.0; return (2.0 * perto * longe) / (longe + perto - z * (longe - perto)); }
@@ -220,6 +222,12 @@ const passeFinal = new THREE.ShaderMaterial({
         if (bordaProf > 0.0) cor *= 0.38;
         else if (bordaNorm > 0.0 && length(n) > 0.5) cor = min(cor * 1.28 + 0.02, 1.0);
       }
+      // correção de cor: menos saturação (a referência tem marrons mais neutros), pretos levemente erguidos e vinheta
+      float lum = dot(cor, vec3(0.299, 0.587, 0.114));
+      cor = mix(vec3(lum), cor, satur);
+      cor = cor * 0.96 + vec3(0.03, 0.026, 0.028);
+      float vg = smoothstep(0.95, 0.35, length((vUv - 0.5) * vec2(1.15, 1.0)) * 1.25);
+      cor *= mix(1.0 - vinheta, 1.0, vg);
       if (usarPaleta > 0.5) {
         vec3 l = toLin(cor); float melhor = 1e9; vec3 esc = cor;
         for (int i = 0; i < ${PALETA.length}; i++) {
@@ -242,7 +250,13 @@ let alturaRenderAtual = ALTURA_PIXEL;
 const alturaRender = () => alturaRenderAtual;
 
 function desenhar() {
-  if (!pixelado || (!FX.contorno && !FX.paleta)) { renderer.setRenderTarget(null); renderer.render(scene, camera); return; }
+  const u = passeFinal.uniforms;
+  if (!pixelado) {
+    renderer.setRenderTarget(alvoSuave); renderer.render(scene, camera);
+    u.tCor.value = alvoSuave.texture; u.contorno.value = 0; u.usarPaleta.value = 0;
+    renderer.setRenderTarget(null); renderer.render(cenaFinal, camFinal); return;
+  }
+  u.tCor.value = alvoCor.texture;
   // cor + profundidade
   renderer.setRenderTarget(alvoCor); renderer.render(scene, camera);
   // normais (sem sprites/marcadores, sem neblina)
@@ -252,7 +266,6 @@ function desenhar() {
     renderer.setRenderTarget(alvoNormal); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(scene, camera);
     scene.overrideMaterial = null; scene.background = fundo; scene.fog = nevoa; camera.layers.enable(1);
   }
-  const u = passeFinal.uniforms;
   u.perto.value = camera.near; u.longe.value = camera.far; u.contorno.value = FX.contorno ? 1 : 0; u.usarPaleta.value = FX.paleta ? 1 : 0;
   renderer.setRenderTarget(null); renderer.render(cenaFinal, camFinal);
 }
@@ -269,6 +282,7 @@ function redimensionar() {
   } else {
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     renderer.setSize(w, h, false);
+    const pr = renderer.getPixelRatio(); alvoSuave.setSize(Math.round(w * pr), Math.round(h * pr));
   }
   canvas.classList.toggle('suave', !pixelado);
   camera.aspect = w / h;
@@ -349,6 +363,10 @@ const LIM = { x0: -7.7, x1: 7.7, z0: -5.7, z1: 5.7 };
 
 // ---------------- Salão ----------------
 const piso = caixa(16, 0.1, 12, M.piso, 0, -0.05, 0); piso.castShadow = false; piso.name = 'piso';
+{ // varanda: o assoalho segue escuro além do guarda-corpo (lado da câmera)
+  const fora = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshBasicMaterial({ color: 0x2c1e18, map: tex('piso.jpg', [24, 24]) }));
+  fora.rotation.x = -Math.PI / 2; fora.position.y = -0.11; fora.receiveShadow = true; scene.add(fora);
+}
 // Parede do fundo e da esquerda altas; frente e direita baixas (lado da câmera, que vem do canto direito).
 caixa(16.4, 4, 0.2, M.parede, ...U(0, 2, 6.1).toArray()).castShadow = false;
 caixa(0.2, 4, 12, M.paredeLado, ...U(8.1, 2, 0).toArray()).castShadow = false;
@@ -369,6 +387,19 @@ caixa(0.2, 4, 12, M.paredeLado, ...U(8.1, 2, 0).toArray()).castShadow = false;
   }
   // canecas no balcão
   for (let i = 0; i < 3; i++) { const p = U(-2 + i * 1.8, 1.22, 4.8); cilindro(0.06, 0.06, 0.13, M.vidroAmbar, p.x, p.y, p.z, g, 8); }
+}
+
+// Halo de luz (brilho em volta das lâmpadas, como na direção de arte): sprite aditivo com degradê radial
+const texHalo = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+  const r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  r.addColorStop(0, 'rgba(255,214,140,1)'); r.addColorStop(0.18, 'rgba(255,180,90,0.55)'); r.addColorStop(0.5, 'rgba(255,140,50,0.15)'); r.addColorStop(1, 'rgba(255,120,40,0)');
+  g.fillStyle = r; g.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+})();
+const halos = [];
+function halo(x, y, z, tam = 0.9, forca = 0.9) {
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: texHalo, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: forca, toneMapped: false }));
+  sp.position.set(x, y, z); sp.scale.setScalar(tam); sp.layers.set(1); sp.renderOrder = 5; scene.add(sp); halos.push(sp); return sp;
 }
 
 // ---------- Coisas de parede (sprites do ChatGPT com fundo transparente) ----------
@@ -394,6 +425,7 @@ const quadros = ['quadro1.png', 'quadro2.png', 'quadro3.png', 'quadro4.png'];
 // Lamparinas de parede, cada uma com uma luzinha
 function lamparina(p, rotY, dentro) {
   sprite('lamparina.png', 0.4, 0.56, p, rotY);
+  { const h = p.clone().add(dentro.clone().multiplyScalar(0.6)); halo(h.x, h.y - 0.08, h.z, 0.9, 0.85); }
   const l = new THREE.PointLight(0xffc070, 5, 4, 1.6); l.position.copy(p).add(dentro); scene.add(l);
 }
 lamparina(U(-3.85, 2.1, FUNDO), 0, new THREE.Vector3(0, -0.1, 0.25));
@@ -411,6 +443,7 @@ function luminaria(x, z, intensidade, sombra, soLuz = false) {
   cupula.position.set(p.x, 2.85, p.z); scene.add(cupula);
   const bulbo = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffd08a, toneMapped: false }));
   bulbo.position.set(p.x, 2.76, p.z); scene.add(bulbo);
+  halo(p.x, 2.7, p.z, 1.3, 0.9);
   const l = new THREE.PointLight(0xffcf96, intensidade, 9, 1.6);
   l.position.set(p.x, 2.65, p.z); scene.add(l);
   if (sombra) { l.castShadow = true; l.shadow.mapSize.set(512, 512); l.shadow.bias = -0.002; }
@@ -844,7 +877,8 @@ function lampiao(x, y, z, comLuz = true, forca = 4) {
   for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) caixa(0.008, 0.12, 0.008, K.latao, a * 0.048, 0.09, b * 0.048, g, false);
   const tampa = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.06, 8), K.latao); tampa.position.y = 0.18; g.add(tampa);
   const alca = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.006, 4, 10, Math.PI), K.latao); alca.position.y = 0.21; g.add(alca);
-  if (comLuz) { const l = new THREE.PointLight(0xffcf86, forca * 0.85, 3.6, 1.7); l.position.set(x, y + 0.25, z); scene.add(l); lampioes.push(l); }
+  if (comLuz) { const l = new THREE.PointLight(0xffcf86, forca * 1.3, 3.8, 1.6); l.position.set(x, y + 0.25, z); scene.add(l); lampioes.push(l); }
+  halo(x, y + 0.1, z, 1.25, 1.0);
   return g;
 }
 const lampioes = [];
@@ -1135,9 +1169,9 @@ function passoAnim(dt) {
 //  assim a transição interpola os parâmetros e nunca dá saltos de enquadramento.
 // =====================================================================
 const GRAU = Math.PI / 180;
-const CFG_CAM = { inclinacao: 35, isometrica: true, alturaVista: 12.5 }; // alturaVista = metros de cena visíveis na vertical
-try { Object.assign(CFG_CAM, JSON.parse(localStorage.getItem('kat4-cam-v15') || '{}')); } catch (e) {}
-const salvarCam = () => { try { localStorage.setItem('kat4-cam-v15', JSON.stringify(CFG_CAM)); } catch (e) {} };
+const CFG_CAM = { inclinacao: 30, isometrica: true, alturaVista: 12.5 }; // alturaVista = metros de cena visíveis na vertical
+try { Object.assign(CFG_CAM, JSON.parse(localStorage.getItem('kat4-cam-v16') || '{}')); } catch (e) {}
+const salvarCam = () => { try { localStorage.setItem('kat4-cam-v16', JSON.stringify(CFG_CAM)); } catch (e) {} };
 const FOV_ISO = 3, FOV_PERSP = 40; // 3° a ~380 m = praticamente ortográfica
 const GIRO_EXPLORAR = 45; // câmera vem do canto da frente à esquerda (mesmo lado do quadro 1)
 
@@ -1258,7 +1292,7 @@ function atualizarCamera(dt) {
   const salvarFx = () => { try { localStorage.setItem('kat4-fx-v10', JSON.stringify(FX)); } catch (e) {} };
   ckC.onchange = () => { FX.contorno = ckC.checked; salvarFx(); };
   ckP.onchange = () => { FX.paleta = ckP.checked; salvarFx(); };
-  document.getElementById('btCamPadrao').onclick = () => { Object.assign(CFG_CAM, { inclinacao: 35, isometrica: true, alturaVista: 12.5 }); sync(); salvarCam(); };
+  document.getElementById('btCamPadrao').onclick = () => { Object.assign(CFG_CAM, { inclinacao: 30, isometrica: true, alturaVista: 12.5 }); sync(); salvarCam(); };
 }
 
 // =====================================================================
