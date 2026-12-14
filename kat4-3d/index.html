@@ -134,7 +134,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-const VERSAO = 'v11';
+const VERSAO = 'v12';
 document.getElementById('versao').textContent = 'prévia ' + VERSAO;
 const toque = matchMedia('(pointer: coarse)').matches;
 
@@ -748,6 +748,7 @@ scene.add(jasper);
 
 // Clientes no fundo
 const clientes = [];
+const MOSTRAR_CLIENTES = false; // clientes de blocos fora até termos os modelos 3D (as cadeiras ficam)
 const paletas = [
   { pelo: 0xc8742a, escuro: 0x8a4a1a, creme: 0xf2e2c8, jaqueta: 0x2a4a6a, olho: 0x3a2a10, css: ['#c8742a', '#8a4a1a', '#f2e2c8'] }, // raposa
   { pelo: 0xc89a5a, escuro: 0x8a6a3a, creme: 0xf0dcb8, jaqueta: 0x6a2a2a, olho: 0x2a1a0a, css: ['#c89a5a', '#8a6a3a', '#f0dcb8'] }, // vira-lata caramelo
@@ -774,7 +775,7 @@ const mesasFundo = [];
       const olhar = Math.atan2(p.x - cx, p.z - cz);
       cadeira(cx, cz, olhar);
       c.position.set(cx, 0, cz); c.rotation.y = olhar; c.userData.pose = 'sentado';
-      scene.add(c); clientes.push(c);
+      if (MOSTRAR_CLIENTES) { scene.add(c); clientes.push(c); }
       // caneca na mesa
       cilindro(0.05, 0.05, 0.12, lamb(0xe0a030, { emissive: 0x2a1404 }), p.x + dx * 0.35, 0.83, p.z + dz * 0.35, scene, 8);
     });
