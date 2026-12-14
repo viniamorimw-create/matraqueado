@@ -133,7 +133,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-const VERSAO = 'v16';
+const VERSAO = 'v17';
 document.getElementById('versao').textContent = 'prévia ' + VERSAO;
 const toque = matchMedia('(pointer: coarse)').matches;
 
@@ -142,7 +142,11 @@ const toque = matchMedia('(pointer: coarse)').matches;
 //  Unity é mão esquerda; aqui é mão direita, então z do Unity vira -z.
 //  O salão tem 16 x 12 m, a mesa do duelo fica na origem.
 // =====================================================================
-const U = (x, y, z) => new THREE.Vector3(x, y, -z);
+// Salão compacto (como na direção de arte): o que fica longe da mesa do duelo se aproxima.
+// Até 2 m (x) e 1,5 m (z) do centro nada muda; daí pra fora as distâncias encolhem.
+const compX = (x) => Math.abs(x) <= 2 ? x : Math.sign(x) * (2 + (Math.abs(x) - 2) * 0.75);
+const compZ = (z) => z >= 1.5 ? 1.5 + (z - 1.5) * 0.65 : z <= -1.5 ? -1.5 + (z + 1.5) * 0.75 : z;
+const U = (x, y, z) => new THREE.Vector3(compX(x), y, -compZ(z));
 
 // ---------------- Renderizador e filtro pixelado ----------------
 const canvas = document.getElementById('c');
@@ -359,17 +363,17 @@ function cilindro(rt, rb, h, mat, x, y, z, pai = scene, seg = 16) {
 // ---------------- Obstáculos (colisão simples no chão) ----------------
 const circulos = []; // {x,z,r}
 const retangulos = []; // {x0,x1,z0,z1}
-const LIM = { x0: -7.7, x1: 7.7, z0: -5.7, z1: 5.7 };
+const LIM = { x0: -compX(7.7), x1: compX(7.7), z0: -compZ(5.7), z1: -compZ(-5.7) };
 
 // ---------------- Salão ----------------
-const piso = caixa(16, 0.1, 12, M.piso, 0, -0.05, 0); piso.castShadow = false; piso.name = 'piso';
+const piso = caixa(compX(8) * 2, 0.1, compZ(6) - compZ(-6), M.piso, 0, -0.05, -(compZ(6) + compZ(-6)) / 2); piso.castShadow = false; piso.name = 'piso';
 { // varanda: o assoalho segue escuro além do guarda-corpo (lado da câmera)
   const fora = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshBasicMaterial({ color: 0x2c1e18, map: tex('piso.jpg', [24, 24]) }));
   fora.rotation.x = -Math.PI / 2; fora.position.y = -0.11; fora.receiveShadow = true; scene.add(fora);
 }
 // Parede do fundo e da esquerda altas; frente e direita baixas (lado da câmera, que vem do canto direito).
-caixa(16.4, 4, 0.2, M.parede, ...U(0, 2, 6.1).toArray()).castShadow = false;
-caixa(0.2, 4, 12, M.paredeLado, ...U(8.1, 2, 0).toArray()).castShadow = false;
+caixa(compX(8.2) * 2, 4, 0.2, M.parede, ...U(0, 2, 6.1).toArray()).castShadow = false;
+caixa(0.2, 4, compZ(6) - compZ(-6), M.paredeLado, ...U(8.1, 2, (compZ(6) + compZ(-6)) / 2).toArray()).castShadow = false;
 
 // Balcão do bar (Unity: centro z 4.9)
 {
@@ -377,7 +381,7 @@ caixa(0.2, 4, 12, M.paredeLado, ...U(8.1, 2, 0).toArray()).castShadow = false;
   caixa(7, 1.1, 0.9, M.madeira, ...U(0, 0.55, 4.9).toArray(), g);
   caixa(7.2, 0.06, 1.1, M.madeiraEscura, ...U(0, 1.13, 4.9).toArray(), g);
   for (let i = 0; i < 6; i++) caixa(0.06, 0.9, 0.02, M.madeiraEscura, ...U(-3 + i * 1.2, 0.55, 4.44).toArray(), g, false);
-  retangulos.push({ x0: -3.7, x1: 3.7, z0: -5.45, z1: -4.35 });
+  retangulos.push({ x0: -3.7, x1: 3.7, z0: -compZ(5.45), z1: -compZ(4.35) });
   // banquetas
   for (let i = 0; i < 5; i++) {
     const p = U(-2.6 + i * 1.3, 0, 4.0);
@@ -411,17 +415,19 @@ function sprite(nome, w, h, p, rotY = 0, brilho = false) {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
   m.position.copy(p); m.rotation.y = rotY; m.layers.set(1); scene.add(m); return m;
 }
-const FUNDO = 5.97, LADO = 7.97; // faces internas das paredes altas (fundo e direita, coordenadas do Unity)
+const FUNDO = 5.9, LADO = 7.83; // com o salão compacto, isto cai logo à frente da face interna das paredes // faces internas das paredes altas (fundo e direita, coordenadas do Unity)
 // Neon KAT4 House (brilha sozinho) + luz vermelha
-sprite('neon.png', 2.0, 1.75, U(-5.4, 2.55, FUNDO), 0, true);
-{ const l = new THREE.PointLight(0xff3a2a, 7, 5, 2); l.position.copy(U(-5.4, 2.4, 5.4)); scene.add(l); }
+sprite('neon.png', 2.0, 1.75, U(LADO, 2.6, 3.7), -Math.PI / 2, true); // neon na parede da direita, como na direção de arte
+{ const l = new THREE.PointLight(0xff3a2a, 8, 5, 2); l.position.copy(U(7.3, 2.4, 3.7)); scene.add(l); }
+halo(...U(7.85, 2.6, 3.7).toArray(), 2.4, 0.35);
 // Duas prateleiras de garrafas atrás do balcão
 sprite('prateleira.png', 3.4, 1.51, U(-1.72, 2.35, FUNDO));
 sprite('prateleira.png', 3.4, 1.51, U(1.72, 2.35, FUNDO));
 // Quadros
 const quadros = ['quadro1.png', 'quadro2.png', 'quadro3.png', 'quadro4.png'];
 [[4.6, 2.55], [5.75, 2.4], [6.9, 2.6]].forEach(([x, y], i) => sprite(quadros[i], 0.78, 0.92, U(x, y, FUNDO)));
-[[-3.6, 2.5], [-1.0, 2.6], [1.6, 2.45], [4.2, 2.55]].forEach(([z, y], i) => sprite(quadros[(i + 3) % 4], 0.8, 0.94, U(LADO, y, z), -Math.PI / 2));
+[[-3.6, 2.5], [-1.0, 2.6], [1.2, 2.45]].forEach(([z, y], i) => sprite(quadros[(i + 3) % 4], 0.8, 0.94, U(LADO, y, z), -Math.PI / 2));
+[[-6.0, 2.5], [-5.0, 2.62]].forEach(([x, y], i) => sprite(quadros[(i + 1) % 4], 0.72, 0.86, U(x, y, FUNDO)));
 // Lamparinas de parede, cada uma com uma luzinha
 function lamparina(p, rotY, dentro) {
   sprite('lamparina.png', 0.4, 0.56, p, rotY);
@@ -431,7 +437,7 @@ function lamparina(p, rotY, dentro) {
 lamparina(U(-3.85, 2.1, FUNDO), 0, new THREE.Vector3(0, -0.1, 0.25));
 lamparina(U(3.85, 2.1, FUNDO), 0, new THREE.Vector3(0, -0.1, 0.25));
 lamparina(U(LADO, 2.1, -2.3), -Math.PI / 2, new THREE.Vector3(-0.25, -0.1, 0));
-lamparina(U(LADO, 2.1, 2.9), -Math.PI / 2, new THREE.Vector3(-0.25, -0.1, 0));
+lamparina(U(LADO, 2.1, 0.1), -Math.PI / 2, new THREE.Vector3(-0.25, -0.1, 0));
 
 // Luminárias penduradas
 const lampadas = [];
@@ -452,7 +458,7 @@ function luminaria(x, z, intensidade, sombra, soLuz = false) {
 luminaria(0, 0, 22, true);
 luminaria(-1.8, 4.2, 16); luminaria(1.8, 4.2, 16);
 // luz sobre as mesas do fundo sem a cúpula (vista de cima ela parecia um cone flutuando)
-luminaria(-5, -3, 12, false, true); luminaria(5, -3, 12, false, true); luminaria(-5, 2.5, 12, false, true); luminaria(5, 2.2, 12, false, true);
+luminaria(-5, -3, 12, false, true); luminaria(5, -3, 12, false, true); luminaria(-5, 1.2, 12, false, true); luminaria(5, 1.2, 12, false, true);
 scene.add(new THREE.AmbientLight(0x40404c, 1.15)); // ambiente levemente frio: tira o excesso de laranja das sombras
 scene.add(new THREE.HemisphereLight(0x5a4a48, 0x1a0c06, 0.7));
 
@@ -657,7 +663,7 @@ const purim = criarPersonagem({
   rostoImg: 'purim_rosto.jpg', escalaRabo: 1.35,
   mapas: { couro: 'purim_couro.jpg', la: 'purim_la.jpg', calca: 'purim_calca.jpg', bota: 'purim_bota.jpg', pelo: 'purim_pelo.jpg', creme: 'purim_creme.jpg' },
 });
-purim.position.copy(U(-3.2, 0, -1.2));
+purim.position.copy(U(-2.6, 0, -0.2));
 purim.rotation.y = Math.PI / 2 + 0.35; // começa à esquerda da mesa, como no quadro 1
 scene.add(purim);
 
@@ -668,7 +674,7 @@ scene.add(purim);
 //  (espaço original: altura 2, de -1 a 1, olhando para +z) e cada vértice recebe pesos
 //  por região (rabo, braços, pernas, cabeça, tronco) com transições suaves nas juntas.
 // =====================================================================
-const ESC_PURIM = 0.85; // altura final ~1,7 m
+const ESC_PURIM = 0.68; // chibi: corpo ~1,35 m, cabeça aumentada pelo osso
 const ART = {
   quadril: [0, -0.2, 0.12], tronco: [0, -0.05, 0.15], cabeca: [0, 0.43, 0.19],
   ombroE: [-0.25, 0.36, 0.18], cotoveloE: [-0.40, 0.15, 0.185], pulsoE: [-0.52, 0.06, 0.19],
@@ -752,6 +758,8 @@ function montarPurim3D(malha) {
   pele.bind(new THREE.Skeleton(ossos));
   // de pose em A para braços caídos (o resto da animação soma por cima)
   J.ombroBaseE.rotation.z = 0.62; J.ombroBaseD.rotation.z = -0.62;
+  cabeca.scale.setScalar(1.32); // proporção chibi da direção de arte
+  quadril.userData.sentadoY = 0.55; // altura do quadril sentado no assento (0,48 m)
   quadril.userData.ajusteY = quadril.position.y - 0.74;
   return { pele, J };
 }
@@ -792,7 +800,7 @@ const paletas = [
   { pelo: 0xd8b878, escuro: 0xa08040, creme: 0xf8ecd0, jaqueta: 0x2a2a2a, olho: 0x3a2a10, css: ['#d8b878', '#a08040', '#f8ecd0'] },
 ];
 const mesasFundo = [];
-[[-5, -3, [[0.95, 0, -Math.PI / 2], [0, -0.95, 0]]], [5, -3, [[-0.95, 0, Math.PI / 2], [0, 0.95, Math.PI]]], [-5, 2.5, [[0.95, 0, -Math.PI / 2]]], [5, 2.2, [[0, -0.95, 0]]]]
+[[-5, -3, [[0.95, 0, -Math.PI / 2], [0, -0.95, 0]]], [5, -3, [[-0.95, 0, Math.PI / 2], [0, 0.95, Math.PI]]], [-5, 1.2, [[0.95, 0, -Math.PI / 2]]], [5, 1.2, [[0, -0.95, 0]]]]
   .forEach(([ux, uz, lugares], mi) => {
     const p = U(ux, 0, uz);
     mesaRedonda(p.x, p.z);
@@ -926,10 +934,11 @@ coluna(...[P(-4.4, 3.4).x, P(-4.4, 3.4).z]);
 coluna(...[P(4.4, 3.4).x, P(4.4, 3.4).z]);
 
 // Cantos: barris, caixotes e plantas
-{ const p = P(6.7, 4.8); pilhaBarris(p.x, p.z, 0.2); }
-{ const p = P(5.4, 5.25); caixote(p.x, p.z, { rot: 0.1 }); caixote(p.x, p.z, { s: 0.42, y: 0.55, rot: 0.5, colisao: false }); }
-{ const p = P(4.8, 5.3); caixote(p.x, p.z, { s: 0.45, rot: -0.2 }); }
-{ const p = P(7.4, 5.4); vasoPlanta(p.x, p.z, 1.2); }
+{ const p = P(5.9, 5.0); pilhaBarris(p.x, p.z, 0.15); }
+{ const p = P(7.2, 4.4); barril(p.x, p.z); }
+{ const p = P(4.75, 4.85); caixote(p.x, p.z, { s: 0.6, rot: 0.1 }); caixote(p.x, p.z, { s: 0.42, y: 0.6, rot: 0.5, colisao: false }); }
+{ const p = P(5.0, 4.15); caixote(p.x, p.z, { s: 0.45, rot: -0.2 }); }
+{ const p = P(7.35, 5.4); vasoPlanta(p.x, p.z, 1.4); }
 { const p = P(-7.4, 5.4); vasoPlanta(p.x, p.z, 1.3); }
 { const p = P(-4.75, 5.3); caixote(p.x, p.z, { s: 0.5, rot: 0.3 }); }
 { const p = P(-7.3, -1.0); barril(p.x, p.z); barril(P(-7.3, -1.85).x, P(-7.3, -1.85).z); }
@@ -991,7 +1000,8 @@ function animarPersonagem(p, dt, vel) {
   }
   // respiração e rabo
   const k = 12;
-  J.quadril.position.y = amortecer(J.quadril.position.y, alvo.quadrilY + (J.quadril.userData.ajusteY || 0), k, dt);
+  const qy = (d.pose === 'sentado' && J.quadril.userData.sentadoY) ? J.quadril.userData.sentadoY + (alvo.quadrilY - 0.56) : alvo.quadrilY + (J.quadril.userData.ajusteY || 0);
+  J.quadril.position.y = amortecer(J.quadril.position.y, qy, k, dt);
   J.tronco.rotation.x = amortecer(J.tronco.rotation.x, alvo.tronco, k, dt);
   J.tronco.scale.y = 1 + Math.sin(f * 1.3) * 0.012;
   J.cabeca.rotation.x = amortecer(J.cabeca.rotation.x, alvo.cabecaX, 6, dt);
@@ -1106,7 +1116,7 @@ function moverPurim(dt) {
   }
   if (dir.lengthSq() > 1) dir.normalize(); else if (dir.lengthSq() > 0.0001 && destino) dir.normalize();
   const correr = teclas.ShiftLeft || teclas.ShiftRight;
-  const v = (correr ? 4.5 : 2.2);
+  const v = (correr ? 4.0 : 1.9);
   const alvoVel = dir.lengthSq() > 0.0001 ? v : 0;
   velPurim = amortecer(velPurim, alvoVel, 14, dt);
   if (dir.lengthSq() > 0.0001) {
@@ -1169,9 +1179,9 @@ function passoAnim(dt) {
 //  assim a transição interpola os parâmetros e nunca dá saltos de enquadramento.
 // =====================================================================
 const GRAU = Math.PI / 180;
-const CFG_CAM = { inclinacao: 30, isometrica: true, alturaVista: 12.5 }; // alturaVista = metros de cena visíveis na vertical
-try { Object.assign(CFG_CAM, JSON.parse(localStorage.getItem('kat4-cam-v16') || '{}')); } catch (e) {}
-const salvarCam = () => { try { localStorage.setItem('kat4-cam-v16', JSON.stringify(CFG_CAM)); } catch (e) {} };
+const CFG_CAM = { inclinacao: 30, isometrica: true, alturaVista: 10.5 }; // alturaVista = metros de cena visíveis na vertical
+try { Object.assign(CFG_CAM, JSON.parse(localStorage.getItem('kat4-cam-v17') || '{}')); } catch (e) {}
+const salvarCam = () => { try { localStorage.setItem('kat4-cam-v17', JSON.stringify(CFG_CAM)); } catch (e) {} };
 const FOV_ISO = 3, FOV_PERSP = 40; // 3° a ~380 m = praticamente ortográfica
 const GIRO_EXPLORAR = 45; // câmera vem do canto da frente à esquerda (mesmo lado do quadro 1)
 
@@ -1198,9 +1208,9 @@ function poseExplorar() {
     // mira um pouco "acima" do Purim na tela (rumo ao fundo do salão) para as paredes entrarem no quadro;
     // o alvo fica dentro do salão para não mostrar o vazio de fora
     alvo: (() => {
-      const g = GIRO_EXPLORAR * GRAU, sobe = 3.4 * (1 - perto);
+      const g = GIRO_EXPLORAR * GRAU, sobe = 4.4 * (1 - perto);
       const a = new THREE.Vector3(purim.position.x + Math.sin(g) * sobe, 0.8, purim.position.z - Math.cos(g) * sobe);
-      a.x = THREE.MathUtils.clamp(a.x, -4.5, 4.5); a.z = THREE.MathUtils.clamp(a.z, -3.8, 2.5);
+      a.x = THREE.MathUtils.clamp(a.x, -3.8, 4.0); a.z = THREE.MathUtils.clamp(a.z, -3.4, 2.3);
       return a.lerp(new THREE.Vector3(0, 0.8, 0), perto * 0.35);
     })(),
     incl: CFG_CAM.inclinacao - perto * 5,
@@ -1292,7 +1302,7 @@ function atualizarCamera(dt) {
   const salvarFx = () => { try { localStorage.setItem('kat4-fx-v10', JSON.stringify(FX)); } catch (e) {} };
   ckC.onchange = () => { FX.contorno = ckC.checked; salvarFx(); };
   ckP.onchange = () => { FX.paleta = ckP.checked; salvarFx(); };
-  document.getElementById('btCamPadrao').onclick = () => { Object.assign(CFG_CAM, { inclinacao: 30, isometrica: true, alturaVista: 12.5 }); sync(); salvarCam(); };
+  document.getElementById('btCamPadrao').onclick = () => { Object.assign(CFG_CAM, { inclinacao: 30, isometrica: true, alturaVista: 10.5 }); sync(); salvarCam(); };
 }
 
 // =====================================================================
