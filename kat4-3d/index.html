@@ -133,7 +133,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-const VERSAO = 'v14';
+const VERSAO = 'v15';
 document.getElementById('versao').textContent = 'prévia ' + VERSAO;
 const toque = matchMedia('(pointer: coarse)').matches;
 
@@ -149,7 +149,7 @@ const canvas = document.getElementById('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.NeutralToneMapping;
-renderer.toneMappingExposure = 1.55;
+renderer.toneMappingExposure = 1.2;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 let pixelado = false; // visual sem filtro de pixel art (o filtro continua no código, desligado)
@@ -192,7 +192,7 @@ const passeFinal = new THREE.ShaderMaterial({
     vec3 toLin(vec3 c){ return pow(c, vec3(2.2)); }
     // A textura sai linear e sem tone mapping; aplicamos aqui o mesmo Neutral do renderizador e a conversão sRGB.
     vec3 neutro(vec3 c){
-      c *= 1.55;
+      c *= 1.2;
       const float ini = 0.76; const float desat = 0.15;
       float x = min(c.r, min(c.g, c.b)); float off = x < 0.08 ? x - 6.25 * x * x : 0.04; c -= off;
       float pico = max(c.r, max(c.g, c.b)); if (pico < ini) return c;
@@ -320,8 +320,8 @@ function tex(nome, rep) {
 const texMadeira = () => tex('madeira.jpg', [1, 1]);
 const M = {
   piso: lamb(0xffffff, { map: tex('piso.jpg', [6.4, 4.8]) }),                 // cada repetição = 2,5 m
-  parede: lamb(0xffffff, { map: tex('parede.jpg', [4.1, 1]) }),              // fundo: 16,4 m / 4 m
-  paredeLado: lamb(0xffffff, { map: tex('parede.jpg', [3, 1]) }),            // esquerda: 12 m / 4 m
+  parede: lamb(0xffffff, { map: tex('parede_tijolo.jpg', [4.1, 1]) }),              // fundo: 16,4 m / 4 m
+  paredeLado: lamb(0xffffff, { map: tex('parede_tijolo.jpg', [3, 1]) }),            // esquerda: 12 m / 4 m
   madeira: lamb(0xffffff, { map: texMadeira() }), madeiraEscura: lamb(0x8a6a5e, { map: texMadeira() }), madeiraClara: lamb(0xffd8c0, { map: texMadeira() }),
   tampo: lamb(0xd8c8a0, { map: texMadeira() }), // tampo das mesas puxado pro âmbar (menos vermelho sob os lampiões)
   muretas: lamb(0x9a7a6a, { map: tex('madeira.jpg', [8, 0.5]) }),
@@ -394,7 +394,7 @@ const quadros = ['quadro1.png', 'quadro2.png', 'quadro3.png', 'quadro4.png'];
 // Lamparinas de parede, cada uma com uma luzinha
 function lamparina(p, rotY, dentro) {
   sprite('lamparina.png', 0.4, 0.56, p, rotY);
-  const l = new THREE.PointLight(0xffcf86, 2.2, 3.2, 1.8); l.position.copy(p).add(dentro); scene.add(l);
+  const l = new THREE.PointLight(0xffc070, 5, 4, 1.6); l.position.copy(p).add(dentro); scene.add(l);
 }
 lamparina(U(-3.85, 2.1, FUNDO), 0, new THREE.Vector3(0, -0.1, 0.25));
 lamparina(U(3.85, 2.1, FUNDO), 0, new THREE.Vector3(0, -0.1, 0.25));
@@ -403,8 +403,9 @@ lamparina(U(LADO, 2.1, 2.9), -Math.PI / 2, new THREE.Vector3(-0.25, -0.1, 0));
 
 // Luminárias penduradas
 const lampadas = [];
-function luminaria(x, z, intensidade, sombra) {
+function luminaria(x, z, intensidade, sombra, soLuz = false) {
   const p = U(x, 0, z);
+  if (soLuz) { const l = new THREE.PointLight(0xffc888, intensidade, 7, 1.6); l.position.set(p.x, 2.4, p.z); scene.add(l); lampadas.push(l); return l; }
   cilindro(0.008, 0.008, 1.1, M.metal, p.x, 3.45, p.z, scene, 4);
   const cupula = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.22, 12, 1, true), lamb(0x3a2a14, { side: THREE.DoubleSide }));
   cupula.position.set(p.x, 2.85, p.z); scene.add(cupula);
@@ -416,9 +417,11 @@ function luminaria(x, z, intensidade, sombra) {
   lampadas.push(l); return l;
 }
 luminaria(0, 0, 22, true);
-luminaria(-1.8, 4.2, 10); luminaria(1.8, 4.2, 10);
-scene.add(new THREE.AmbientLight(0x5a463a, 1.9));
-scene.add(new THREE.HemisphereLight(0x7a5a48, 0x2a140a, 1.1));
+luminaria(-1.8, 4.2, 16); luminaria(1.8, 4.2, 16);
+// luz sobre as mesas do fundo sem a cúpula (vista de cima ela parecia um cone flutuando)
+luminaria(-5, -3, 12, false, true); luminaria(5, -3, 12, false, true); luminaria(-5, 2.5, 12, false, true); luminaria(5, 2.2, 12, false, true);
+scene.add(new THREE.AmbientLight(0x40404c, 1.15)); // ambiente levemente frio: tira o excesso de laranja das sombras
+scene.add(new THREE.HemisphereLight(0x5a4a48, 0x1a0c06, 0.7));
 
 // Cadeira (mesmas medidas do Unity). Encosto atrás de quem senta (local -z).
 function cadeira(x, z, rotY, pai = scene) {
@@ -1132,9 +1135,9 @@ function passoAnim(dt) {
 //  assim a transição interpola os parâmetros e nunca dá saltos de enquadramento.
 // =====================================================================
 const GRAU = Math.PI / 180;
-const CFG_CAM = { inclinacao: 35, isometrica: true, alturaVista: 8 }; // alturaVista = metros de cena visíveis na vertical
-try { Object.assign(CFG_CAM, JSON.parse(localStorage.getItem('kat4-cam-v10') || '{}')); } catch (e) {}
-const salvarCam = () => { try { localStorage.setItem('kat4-cam-v10', JSON.stringify(CFG_CAM)); } catch (e) {} };
+const CFG_CAM = { inclinacao: 35, isometrica: true, alturaVista: 12.5 }; // alturaVista = metros de cena visíveis na vertical
+try { Object.assign(CFG_CAM, JSON.parse(localStorage.getItem('kat4-cam-v15') || '{}')); } catch (e) {}
+const salvarCam = () => { try { localStorage.setItem('kat4-cam-v15', JSON.stringify(CFG_CAM)); } catch (e) {} };
 const FOV_ISO = 3, FOV_PERSP = 40; // 3° a ~380 m = praticamente ortográfica
 const GIRO_EXPLORAR = 45; // câmera vem do canto da frente à esquerda (mesmo lado do quadro 1)
 
@@ -1158,7 +1161,14 @@ function poseExplorar() {
   const distMesa = Math.hypot(purim.position.x, purim.position.z);
   const perto = estado === 'Aproximando' || estado === 'Explorando' ? THREE.MathUtils.smoothstep(4.2, 1.6, distMesa) : 0;
   return {
-    alvo: new THREE.Vector3(purim.position.x, 0.8, purim.position.z).lerp(new THREE.Vector3(0, 0.8, 0), perto * 0.35),
+    // mira um pouco "acima" do Purim na tela (rumo ao fundo do salão) para as paredes entrarem no quadro;
+    // o alvo fica dentro do salão para não mostrar o vazio de fora
+    alvo: (() => {
+      const g = GIRO_EXPLORAR * GRAU, sobe = 3.4 * (1 - perto);
+      const a = new THREE.Vector3(purim.position.x + Math.sin(g) * sobe, 0.8, purim.position.z - Math.cos(g) * sobe);
+      a.x = THREE.MathUtils.clamp(a.x, -4.5, 4.5); a.z = THREE.MathUtils.clamp(a.z, -3.8, 2.5);
+      return a.lerp(new THREE.Vector3(0, 0.8, 0), perto * 0.35);
+    })(),
     incl: CFG_CAM.inclinacao - perto * 5,
     giro: GIRO_EXPLORAR - perto * 10,
     altura: CFG_CAM.alturaVista * (1 - perto * 0.35),
@@ -1248,7 +1258,7 @@ function atualizarCamera(dt) {
   const salvarFx = () => { try { localStorage.setItem('kat4-fx-v10', JSON.stringify(FX)); } catch (e) {} };
   ckC.onchange = () => { FX.contorno = ckC.checked; salvarFx(); };
   ckP.onchange = () => { FX.paleta = ckP.checked; salvarFx(); };
-  document.getElementById('btCamPadrao').onclick = () => { Object.assign(CFG_CAM, { inclinacao: 35, isometrica: true, alturaVista: 8 }); sync(); salvarCam(); };
+  document.getElementById('btCamPadrao').onclick = () => { Object.assign(CFG_CAM, { inclinacao: 35, isometrica: true, alturaVista: 12.5 }); sync(); salvarCam(); };
 }
 
 // =====================================================================
