@@ -87,15 +87,14 @@
   <div id="botoesTopo">
     <span class="ver" id="versao"></span>
     <button class="btn" id="btCam">Câmera</button>
-    <button class="btn" id="btPixel" title="Liga/desliga o filtro pixelado">Pixel: ON</button>
   </div>
 </div>
 <div id="painelCam">
   <label>Inclinação <b id="vlIncl">35°</b><input type="range" id="rgIncl" min="30" max="60" step="1"></label>
   <label>Zoom (aproxima ←→ afasta)<input type="range" id="rgZoom" min="6" max="30" step="0.5"></label>
   <label class="linha"><input type="checkbox" id="ckIso"> Visão isométrica (lente fechada)</label>
-  <label class="linha"><input type="checkbox" id="ckContorno"> Contorno e realce</label>
-  <label class="linha"><input type="checkbox" id="ckPaleta"> Paleta da referência</label>
+  <label class="linha" style="display:none"><input type="checkbox" id="ckContorno"> Contorno e realce</label>
+  <label class="linha" style="display:none"><input type="checkbox" id="ckPaleta"> Paleta da referência</label>
   <button class="btn" id="btCamPadrao">Voltar ao padrão</button>
 </div>
 <div id="estado"></div>
@@ -134,7 +133,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-const VERSAO = 'v13';
+const VERSAO = 'v14';
 document.getElementById('versao').textContent = 'prévia ' + VERSAO;
 const toque = matchMedia('(pointer: coarse)').matches;
 
@@ -153,7 +152,7 @@ renderer.toneMapping = THREE.NeutralToneMapping;
 renderer.toneMappingExposure = 1.55;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
-let pixelado = true;
+let pixelado = false; // visual sem filtro de pixel art (o filtro continua no código, desligado)
 const ALTURA_PIXEL = 320; // linhas de pixel na vertical com o filtro ligado
 
 const scene = new THREE.Scene();
@@ -276,9 +275,7 @@ function redimensionar() {
   camera.updateProjectionMatrix();
 }
 addEventListener('resize', redimensionar);
-document.getElementById('btPixel').onclick = (e) => {
-  pixelado = !pixelado; e.target.textContent = 'Pixel: ' + (pixelado ? 'ON' : 'OFF'); redimensionar();
-};
+
 
 // ---------------- Materiais e texturas ----------------
 const tons = (() => {
