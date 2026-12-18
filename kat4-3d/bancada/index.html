@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>KAT4 — Bancada 3D</title>
+<style>
+  :root { --ouro:#f2b233; --ouro2:#ffd36b; --creme:#f4e6c8; --fundo:#140b07; --painel:#1d110b; --borda:#6b3a1a; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; height:100%; background:var(--fundo); color:var(--creme); font-family:"Trebuchet MS",system-ui,sans-serif; overflow:hidden; }
+  #palco { position:fixed; left:0; top:48px; right:320px; bottom:0; }
+  #c { width:100%; height:100%; display:block; touch-action:none; }
+  #c.pixel { image-rendering:pixelated; image-rendering:crisp-edges; }
+  #barra { position:fixed; left:0; right:0; top:0; height:48px; display:flex; align-items:center; gap:6px; padding:0 8px; background:#0e0704; border-bottom:2px solid var(--borda); overflow-x:auto; white-space:nowrap; z-index:5; }
+  #barra h1 { font-size:15px; margin:0 8px 0 2px; color:var(--ouro2); letter-spacing:1px; }
+  .btn { background:linear-gradient(#5a2f17,#3a1c0d); color:var(--creme); border:2px solid var(--ouro); border-radius:6px; padding:5px 10px; font:inherit; font-size:13px; font-weight:700; cursor:pointer; }
+  .btn:hover { filter:brightness(1.2); }
+  .btn.on { background:linear-gradient(#a8741c,#6a4410); color:#fff; }
+  .btn:disabled { opacity:.4; cursor:default; }
+  .sep { width:1px; height:26px; background:var(--borda); margin:0 4px; }
+  #painel { position:fixed; right:0; top:48px; bottom:0; width:320px; background:var(--painel); border-left:2px solid var(--borda); overflow-y:auto; padding:10px 12px 40px; font-size:13px; z-index:4; }
+  #painel h2 { font-size:13px; color:var(--ouro2); margin:14px 0 6px; text-transform:uppercase; letter-spacing:1px; border-bottom:1px solid var(--borda); padding-bottom:3px; }
+  #painel h2:first-child { margin-top:2px; }
+  .linha { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:5px 0; }
+  .linha label { flex:1; }
+  .linha input[type=range] { flex:1.4; accent-color:var(--ouro); }
+  .linha input[type=number] { width:76px; background:#0e0704; color:var(--creme); border:1px solid var(--borda); border-radius:4px; padding:3px 5px; font:inherit; }
+  .opcoes { display:flex; flex-wrap:wrap; gap:5px; margin:4px 0; }
+  .opcoes .btn { font-size:12px; padding:4px 8px; }
+  .checks label { display:inline-flex; align-items:center; gap:5px; margin:3px 10px 3px 0; }
+  .checks input { accent-color:var(--ouro); }
+  #info { font-family:"Courier New",monospace; font-size:12px; line-height:1.5; background:#0e0704; border:1px solid var(--borda); border-radius:6px; padding:6px 8px; white-space:pre-wrap; }
+  .aviso { color:#ff9a6a; }
+  .ok { color:#9ad87a; }
+  #dica { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); text-align:center; background:#000a; border:2px dashed var(--ouro); border-radius:12px; padding:18px 24px; font-size:15px; line-height:1.5; pointer-events:none; }
+  #dica b { color:var(--ouro2); }
+  #soltar { position:fixed; inset:0; background:#f2b23333; border:4px dashed var(--ouro); display:none; align-items:center; justify-content:center; font-size:26px; font-weight:900; z-index:9; pointer-events:none; }
+  #soltar.on { display:flex; }
+  #refBox { position:absolute; right:8px; bottom:8px; width:36%; max-width:520px; border:2px solid var(--ouro); border-radius:6px; overflow:hidden; display:none; background:#000; }
+  #refBox img { width:100%; display:block; }
+  #refBox.sobre { inset:0; width:auto; max-width:none; border:none; background:transparent; pointer-events:none; }
+  #refBox.sobre img { width:100%; height:100%; object-fit:contain; }
+  #legenda { position:absolute; left:8px; bottom:8px; font-size:11px; background:#000a; padding:3px 7px; border-radius:4px; pointer-events:none; }
+  #btPainel { display:none; }
+  @media (max-width:760px) {
+    #palco { right:0; bottom:46%; }
+    #painel { top:auto; height:46%; width:100%; border-left:none; border-top:2px solid var(--borda); }
+    #painel.fechado { height:0; padding:0; border:none; }
+    #palco.cheio { bottom:0; }
+    #btPainel { display:inline-block; }
+    #barra h1 { display:none; }
+  }
+</style>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
+</head>
+<body>
+<div id="barra">
+  <h1>BANCADA 3D</h1>
+  <button class="btn" id="btAbrir">Abrir .glb</button>
+  <input type="file" id="arquivo" accept=".glb,.gltf" hidden>
+  <button class="btn" id="btExemplo">Exemplo: Purim</button>
+  <span class="sep"></span>
+  <button class="btn cam" data-cam="jogo">Câmera do jogo</button>
+  <button class="btn cam" data-cam="duelo">Câmera do duelo</button>
+  <button class="btn cam" data-cam="livre">Livre</button>
+  <button class="btn" id="btGirar">Girar 360°</button>
+  <span class="sep"></span>
+  <button class="btn" id="btExportar" disabled>Exportar .glb</button>
+  <button class="btn" id="btPrint">Print</button>
+  <button class="btn" id="btPainel">Painel</button>
+</div>
+
+<div id="palco">
+  <canvas id="c"></canvas>
+  <div id="dica"><b>Abra um .glb</b> (botão, ou arraste o arquivo pra cá)<br>ou carregue o <b>exemplo do Purim</b>.<br><small>O arquivo fica só no seu aparelho, nada é enviado.</small></div>
+  <div id="refBox"><img id="refImg" alt=""></div>
+  <div id="legenda">referências: Purim 1,35 m · cadeira · mesa · régua de 1 m (faixas de 10 cm)</div>
+</div>
+<div id="soltar">Solte o .glb aqui</div>
+
+<div id="painel">
+  <h2>Objeto</h2>
+  <div id="info">Nenhum objeto carregado.</div>
+
+  <h2>Ajustes</h2>
+  <div class="linha"><label for="nAltura">Altura (m)</label><input type="range" id="rAltura" min="0.05" max="4" step="0.01"><input type="number" id="nAltura" min="0.01" max="20" step="0.01"></div>
+  <div class="linha"><label for="nGiro">Giro (°)</label><input type="range" id="rGiro" min="-180" max="180" step="1"><input type="number" id="nGiro" min="-180" max="180" step="1"></div>
+  <div class="opcoes">
+    <button class="btn" id="btChao">Apoiar no chão</button>
+    <button class="btn" id="btCentro">Centralizar</button>
+    <button class="btn" id="btResetar">Desfazer ajustes</button>
+  </div>
+
+  <h2>Material</h2>
+  <div class="opcoes" id="opMaterial">
+    <button class="btn on" data-v="original">Original</button>
+    <button class="btn" data-v="jogo">Estilo do jogo (faixas)</button>
+    <button class="btn" data-v="argila">Só a forma (cinza)</button>
+  </div>
+
+  <h2>Luz</h2>
+  <div class="opcoes" id="opLuz">
+    <button class="btn on" data-v="salao">Salão (lampiões)</button>
+    <button class="btn" data-v="estudio">Estúdio (neutra)</button>
+    <button class="btn" data-v="duelo">Mesa do duelo</button>
+  </div>
+  <div class="linha"><label for="rExpo">Exposição</label><input type="range" id="rExpo" min="0.4" max="2.5" step="0.05" value="1.2"></div>
+
+  <h2>Referências de escala</h2>
+  <div class="checks">
+    <label><input type="checkbox" id="ckPurim" checked> Purim</label>
+    <label><input type="checkbox" id="ckCadeira" checked> Cadeira</label>
+    <label><input type="checkbox" id="ckMesa" checked> Mesa</label>
+    <label><input type="checkbox" id="ckRegua" checked> Régua 1 m</label>
+    <label><input type="checkbox" id="ckGrade" checked> Grade</label>
+  </div>
+
+  <h2>Efeitos do jogo</h2>
+  <div class="checks">
+    <label><input type="checkbox" id="ckPixel"> Pixel art</label>
+    <label><input type="checkbox" id="ckContorno"> Contorno</label>
+  </div>
+
+  <h2>Imagem de referência</h2>
+  <div class="opcoes">
+    <button class="btn" id="btRef">Abrir imagem</button>
+    <input type="file" id="arqRef" accept="image/*" hidden>
+    <button class="btn" id="btRefModo" disabled>Sobrepor</button>
+    <button class="btn" id="btRefTirar" disabled>Tirar</button>
+  </div>
+  <div class="linha"><label for="rRefOpac">Transparência</label><input type="range" id="rRefOpac" min="0.1" max="1" step="0.05" value="1"></div>
+
+  <h2>Como usar</h2>
+  <div style="line-height:1.5;opacity:.85">
+    Arraste pra girar a câmera, roda/pinça pra zoom, botão direito (ou dois dedos) pra mover.<br>
+    Ajuste a altura comparando com o Purim e a régua, apoie no chão e exporte: o .glb exportado já sai com escala, giro e base certos, pronto pro jogo (Godot, Unity ou a prévia).
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const $ = (id) => document.getElementById(id);
+const GRAU = Math.PI / 180;
+const ASSETS = '../assets/';
+
+// ---------------- Renderizador ----------------
+const canvas = $('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.toneMappingExposure = 1.2;
+renderer.shadowMap.enabled = true;
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(35, 1, 0.05, 2000);
+camera.layers.enable(1);
+const controles = new OrbitControls(camera, canvas);
+controles.enableDamping = true; controles.target.set(0, 0.8, 0);
+
+const carregador = new THREE.TextureLoader();
+const tex = (nome, rep) => { const t = carregador.load(ASSETS + nome); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...rep); } return t; };
+const tons = (() => { const t = new THREE.DataTexture(new Uint8Array([125, 195, 255]), 3, 1, THREE.RedFormat); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t; })();
+
+// ---------------- Palco: chão, grade, referências ----------------
+const chao = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.MeshLambertMaterial({ color: 0xffffff, map: tex('piso.jpg', [5.6, 5.6]) }));
+chao.rotation.x = -Math.PI / 2; chao.receiveShadow = true; scene.add(chao);
+const grade = new THREE.GridHelper(14, 28, 0xf2b233, 0x6b3a1a); grade.position.y = 0.003; grade.material.transparent = true; grade.material.opacity = 0.35; scene.add(grade);
+
+const refs = { purim: new THREE.Group(), cadeira: new THREE.Group(), mesa: new THREE.Group(), regua: new THREE.Group() };
+Object.values(refs).forEach((g) => scene.add(g));
+refs.purim.position.set(-1.3, 0, 0); refs.regua.position.set(-2.15, 0, 0.1);
+refs.cadeira.position.set(1.35, 0, 0); refs.mesa.position.set(2.9, 0, -0.2);
+const madeira = new THREE.MeshLambertMaterial({ map: tex('madeira.jpg', [1, 1]) });
+const caixa = (w, h, d, m, x, y, z, pai) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.castShadow = b.receiveShadow = true; pai.add(b); return b; };
+const cil = (rt, rb, h, m, x, y, z, pai, s = 24) => { const c = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, s), m); c.position.set(x, y, z); c.castShadow = c.receiveShadow = true; pai.add(c); return c; };
+// cadeira e mesa com as medidas do jogo
+caixa(0.5, 0.06, 0.5, madeira, 0, 0.45, 0, refs.cadeira); caixa(0.5, 0.8, 0.06, madeira, 0, 0.85, -0.22, refs.cadeira);
+for (const [a, b] of [[-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2], [0.2, 0.2]]) caixa(0.05, 0.44, 0.05, madeira, a, 0.22, b, refs.cadeira);
+cil(0.75, 0.75, 0.06, madeira, 0, 0.73, 0, refs.mesa, 32);
+cil(0.7, 0.7, 0.062, new THREE.MeshLambertMaterial({ color: 0x1f5a34 }), 0, 0.75, 0, refs.mesa, 32);
+cil(0.12, 0.16, 0.72, madeira, 0, 0.37, 0, refs.mesa, 12); cil(0.35, 0.4, 0.05, madeira, 0, 0.03, 0, refs.mesa, 16);
+// régua de 1 m com faixas de 10 cm
+{
+  const c = document.createElement('canvas'); c.width = 16; c.height = 160; const g = c.getContext('2d');
+  for (let i = 0; i < 10; i++) { g.fillStyle = i % 2 ? '#f4e6c8' : '#c0201c'; g.fillRect(0, i * 16, 16, 16); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.NearestFilter;
+  caixa(0.06, 1, 0.06, new THREE.MeshLambertMaterial({ map: t }), 0, 0.5, 0, refs.regua);
+  caixa(0.2, 0.02, 0.2, new THREE.MeshLambertMaterial({ color: 0x3a2214 }), 0, 0.01, 0, refs.regua);
+}
+// Purim de referência (modelo do jogo, parado, na altura chibi de 1,35 m)
+new GLTFLoader().load(ASSETS + 'purim.glb', (g) => {
+  const m = g.scene; ajustarAltura(m, 1.35); apoiar(m); m.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  refs.purim.add(m);
+});
+
+// ---------------- Luzes (3 cenários) ----------------
+const luzes = new THREE.Group(); scene.add(luzes);
+function luzCenario(nome) {
+  luzes.clear();
+  if (nome === 'estudio') {
+    scene.background = new THREE.Color(0x2a2a2e); scene.fog = null; chao.material.color.set(0x8a8a90);
+    luzes.add(new THREE.HemisphereLight(0xffffff, 0x444450, 1.6));
+    const k = new THREE.DirectionalLight(0xffffff, 2.4); k.position.set(3, 5, 4); k.castShadow = true; k.shadow.mapSize.set(1024, 1024);
+    Object.assign(k.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5 }); luzes.add(k);
+    const f = new THREE.DirectionalLight(0xcfd8ff, 0.8); f.position.set(-4, 3, -2); luzes.add(f);
+  } else {
+    scene.background = new THREE.Color(0x140a07); scene.fog = new THREE.Fog(0x140a07, 30, 2000); chao.material.color.set(0xffffff);
+    luzes.add(new THREE.AmbientLight(0x40404c, 1.15));
+    luzes.add(new THREE.HemisphereLight(0x5a4a48, 0x1a0c06, 0.7));
+    const p = new THREE.PointLight(0xffcf96, nome === 'duelo' ? 26 : 18, 9, 1.6); p.position.set(0, 2.65, 0); p.castShadow = true; p.shadow.mapSize.set(1024, 1024); luzes.add(p);
+    const lamp = new THREE.PointLight(0xffcf86, 6, 4, 1.6); lamp.position.set(1.6, 1.1, 1.2); luzes.add(lamp);
+    const lamp2 = new THREE.PointLight(0xffc070, 5, 4, 1.6); lamp2.position.set(-2.2, 2.1, -1.4); luzes.add(lamp2);
+    if (nome === 'duelo') { const r = new THREE.PointLight(0xff3a2a, 4, 5, 2); r.position.set(-3, 2.4, -2.5); luzes.add(r); }
+  }
+}
+
+// ---------------- Objeto em teste ----------------
+let obj = null, objNome = '', objBytes = 0;
+const raiz = new THREE.Group(); scene.add(raiz); // raiz = ajustes (giro), obj dentro com escala/posição
+const materiaisOriginais = new Map();
+function caixaDe(o) { o.updateWorldMatrix(true, true); return new THREE.Box3().setFromObject(o); }
+function ajustarAltura(o, h) { const b = caixaDe(o); const atual = b.max.y - b.min.y; if (atual > 0) o.scale.multiplyScalar(h / atual); }
+function apoiar(o) { const b = caixaDe(o); o.position.y -= b.min.y; }
+function centralizar(o) { const b = caixaDe(o); const c = b.getCenter(new THREE.Vector3()); o.position.x -= c.x; o.position.z -= c.z; }
+
+function carregarDeURL(url, nome, bytes) {
+  new GLTFLoader().load(url, (g) => usarModelo(g.scene, nome, bytes), undefined, (e) => { $('info').innerHTML = '<span class="aviso">Não consegui abrir esse arquivo.</span>\n' + (e.message || e); });
+}
+function usarModelo(m, nome, bytes) {
+  if (obj) { raiz.remove(obj); }
+  obj = m; objNome = nome; objBytes = bytes || 0;
+  materiaisOriginais.clear();
+  obj.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; materiaisOriginais.set(o, o.material); } });
+  raiz.rotation.y = 0; raiz.add(obj);
+  obj.userData.escalaInicial = obj.scale.clone(); obj.userData.posInicial = obj.position.clone();
+  const b = caixaDe(obj), h = b.max.y - b.min.y;
+  // modelos fora de escala (ex.: o Hunyuan3D sai com 2 de altura) entram com a altura do Purim
+  if (h > 5 || h < 0.05) ajustarAltura(obj, 1.35);
+  apoiar(obj); centralizar(obj);
+  $('dica').style.display = 'none'; $('btExportar').disabled = false;
+  aplicarMaterial(modoMaterial); atualizarCampos(); atualizarInfo(); enquadrar(camModo);
+}
+function alturaAtual() { if (!obj) return 0; const b = caixaDe(obj); return b.max.y - b.min.y; }
+
+function atualizarInfo() {
+  if (!obj) return;
+  let tris = 0, verts = 0, malhas = 0; const mats = new Set(), texs = new Map();
+  obj.traverse((o) => {
+    if (!o.isMesh) return; malhas++;
+    const g = o.geometry; verts += g.attributes.position.count; tris += (g.index ? g.index.count : g.attributes.position.count) / 3;
+    const ml = materiaisOriginais.get(o) || o.material; (Array.isArray(ml) ? ml : [ml]).forEach((m) => {
+      mats.add(m);
+      ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'aoMap'].forEach((k) => { const t = m[k]; if (t && t.image) texs.set(t, `${k} ${t.image.width}×${t.image.height}`); });
+    });
+  });
+  const b = caixaDe(obj), d = b.getSize(new THREE.Vector3());
+  const nivel = tris > 60000 ? '<span class="aviso">pesado pro celular</span>' : tris > 25000 ? 'médio' : '<span class="ok">leve</span>';
+  $('info').innerHTML =
+    `<b>${objNome}</b>${objBytes ? ` · ${(objBytes / 1048576).toFixed(2)} MB` : ''}\n` +
+    `Triângulos: ${Math.round(tris).toLocaleString('pt-BR')} (${nivel})\nVértices: ${verts.toLocaleString('pt-BR')} · malhas: ${malhas}\n` +
+    `Materiais: ${mats.size} · texturas: ${texs.size}\n${[...texs.values()].map((t) => '  ' + t).join('\n')}${texs.size ? '\n' : ''}` +
+    `Tamanho: ${d.x.toFixed(2)} × ${d.y.toFixed(2)} × ${d.z.toFixed(2)} m\n(largura × altura × profundidade)`;
+}
+
+// ---------------- Ajustes ----------------
+function atualizarCampos() {
+  const h = alturaAtual(); $('rAltura').value = Math.min(4, h); $('nAltura').value = h.toFixed(2);
+  const g = Math.round(raiz.rotation.y / GRAU); $('rGiro').value = g; $('nGiro').value = g;
+}
+function definirAltura(h) { if (!obj || !(h > 0)) return; ajustarAltura(obj, h); apoiar(obj); atualizarCampos(); atualizarInfo(); }
+$('rAltura').oninput = (e) => definirAltura(+e.target.value);
+$('nAltura').onchange = (e) => definirAltura(+e.target.value);
+const definirGiro = (g) => { raiz.rotation.y = g * GRAU; atualizarCampos(); atualizarInfo(); };
+$('rGiro').oninput = (e) => definirGiro(+e.target.value);
+$('nGiro').onchange = (e) => definirGiro(+e.target.value);
+$('btChao').onclick = () => { if (obj) { apoiar(obj); atualizarInfo(); } };
+$('btCentro').onclick = () => { if (obj) { centralizar(obj); apoiar(obj); atualizarInfo(); } };
+$('btResetar').onclick = () => { if (!obj) return; obj.scale.copy(obj.userData.escalaInicial); obj.position.copy(obj.userData.posInicial); raiz.rotation.y = 0; apoiar(obj); centralizar(obj); atualizarCampos(); atualizarInfo(); };
+
+// ---------------- Material ----------------
+let modoMaterial = 'original';
+const argila = new THREE.MeshStandardMaterial({ color: 0xb8aea4, roughness: 0.9 });
+function aplicarMaterial(modo) {
+  modoMaterial = modo;
+  if (!obj) return;
+  obj.traverse((o) => {
+    if (!o.isMesh) return; const orig = materiaisOriginais.get(o);
+    if (modo === 'original') o.material = orig;
+    else if (modo === 'argila') o.material = argila;
+    else {
+      const conv = (m) => new THREE.MeshToonMaterial({ color: m.color ? m.color.clone() : 0xffffff, map: m.map || null, gradientMap: tons, transparent: m.transparent, alphaTest: m.alphaTest, side: m.side });
+      o.material = Array.isArray(orig) ? orig.map(conv) : conv(orig);
+    }
+  });
+}
+document.querySelectorAll('#opMaterial .btn').forEach((b) => b.onclick = () => { marcar('#opMaterial', b); aplicarMaterial(b.dataset.v); });
+document.querySelectorAll('#opLuz .btn').forEach((b) => b.onclick = () => { marcar('#opLuz', b); luzCenario(b.dataset.v); });
+function marcar(grupo, b) { document.querySelectorAll(grupo + ' .btn').forEach((x) => x.classList.toggle('on', x === b)); }
+$('rExpo').oninput = (e) => { renderer.toneMappingExposure = +e.target.value; };
+
+// ---------------- Referências ----------------
+const ligar = (id, alvo) => { $(id).onchange = (e) => { alvo.visible = e.target.checked; }; };
+ligar('ckPurim', refs.purim); ligar('ckCadeira', refs.cadeira); ligar('ckMesa', refs.mesa); ligar('ckRegua', refs.regua); ligar('ckGrade', grade);
+
+// ---------------- Câmeras ----------------
+// jogo: mesma visão isométrica da prévia (giro 45°, inclinação 30°, lente de 3° = quase ortográfica)
+// duelo: lente aberta, altura dos olhos de quem está sentado, como no enquadramento do ombro
+let camModo = 'jogo', girando = false;
+function enquadrar(modo) {
+  camModo = modo;
+  document.querySelectorAll('.cam').forEach((b) => b.classList.toggle('on', b.dataset.cam === modo));
+  const h = Math.max(alturaAtual() || 1.35, 1.35);
+  const alvo = new THREE.Vector3(0, h * 0.5, 0);
+  if (modo === 'jogo') {
+    camera.fov = 3; const vista = Math.max(h * 2.4, 3.2), dist = (vista / 2) / Math.tan(1.5 * GRAU);
+    const i = 30 * GRAU, g = 45 * GRAU;
+    camera.position.set(-Math.sin(g) * Math.cos(i), Math.sin(i), Math.cos(g) * Math.cos(i)).multiplyScalar(dist).add(alvo);
+  } else if (modo === 'duelo') {
+    camera.fov = 44; alvo.y = Math.min(h * 0.55, 1.0);
+    camera.position.set(0.9, 1.25, Math.max(1.6, h * 1.3));
+  } else {
+    camera.fov = 35; camera.position.set(2.2, 1.4 + h * 0.4, 3.2 + h * 0.6);
+  }
+  camera.near = modo === 'jogo' ? camera.position.distanceTo(alvo) - 20 : 0.05;
+  camera.far = modo === 'jogo' ? camera.position.distanceTo(alvo) + 40 : 200;
+  camera.updateProjectionMatrix(); controles.target.copy(alvo); controles.update();
+}
+document.querySelectorAll('.cam').forEach((b) => b.onclick = () => enquadrar(b.dataset.cam));
+$('btGirar').onclick = () => { girando = !girando; $('btGirar').classList.toggle('on', girando); };
+
+// ---------------- Efeitos: pixel art e contorno (mesmo filtro da prévia) ----------------
+const alvoCor = new THREE.WebGLRenderTarget(1, 1, { depthTexture: new THREE.DepthTexture(1, 1), type: THREE.HalfFloatType });
+const alvoNormal = new THREE.WebGLRenderTarget(1, 1);
+const matNormal = new THREE.MeshNormalMaterial();
+const passe = new THREE.ShaderMaterial({
+  uniforms: { tCor: { value: alvoCor.texture }, tProf: { value: alvoCor.depthTexture }, tNormal: { value: alvoNormal.texture }, res: { value: new THREE.Vector2(1, 1) }, perto: { value: 0.1 }, longe: { value: 100 }, contorno: { value: 1 }, expo: { value: 1.2 } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+  fragmentShader: `
+    uniform sampler2D tCor, tProf, tNormal; uniform vec2 res; uniform float perto, longe, contorno, expo; varying vec2 vUv;
+    float prof(vec2 uv){ float d = texture2D(tProf, uv).x; float z = d * 2.0 - 1.0; return (2.0 * perto * longe) / (longe + perto - z * (longe - perto)); }
+    vec3 nrm(vec2 uv){ return texture2D(tNormal, uv).xyz * 2.0 - 1.0; }
+    vec3 neutro(vec3 c){ c *= expo; const float ini = 0.76; const float desat = 0.15;
+      float x = min(c.r, min(c.g, c.b)); float off = x < 0.08 ? x - 6.25 * x * x : 0.04; c -= off;
+      float pico = max(c.r, max(c.g, c.b)); if (pico < ini) return c;
+      float d = 1.0 - ini; float novo = 1.0 - d * d / (pico + d - ini); c *= novo / pico;
+      float g = 1.0 - 1.0 / (desat * (pico - novo) + 1.0); return mix(c, vec3(novo), g); }
+    vec3 srgb(vec3 c){ c = clamp(c, 0.0, 1.0); return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
+    void main(){
+      vec2 px = 1.0 / res; vec3 cor = srgb(neutro(texture2D(tCor, vUv).rgb));
+      if (contorno > 0.5) {
+        float d = prof(vUv); vec3 n = nrm(vUv); float lim = 0.04 + d * 0.0006; float bp = 0.0, bn = 0.0;
+        vec2 viz[4]; viz[0] = vec2(px.x, 0.0); viz[1] = vec2(-px.x, 0.0); viz[2] = vec2(0.0, px.y); viz[3] = vec2(0.0, -px.y);
+        for (int i = 0; i < 4; i++) { float dv = prof(vUv + viz[i]); bp += clamp((dv - d) - lim, 0.0, 1.0);
+          if (abs(dv - d) < lim && i != 1 && i != 3) bn += smoothstep(0.25, 0.6, 1.0 - dot(n, nrm(vUv + viz[i]))); }
+        if (bp > 0.0) cor *= 0.38; else if (bn > 0.0 && length(n) > 0.5) cor = min(cor * 1.28 + 0.02, 1.0);
+      }
+      gl_FragColor = vec4(cor, 1.0);
+    }`,
+  depthTest: false, depthWrite: false, toneMapped: false,
+});
+const cenaFinal = new THREE.Scene(); cenaFinal.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), passe));
+const camFinal = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+const FX = { pixel: false, contorno: false };
+$('ckPixel').onchange = (e) => { FX.pixel = e.target.checked; redimensionar(); };
+$('ckContorno').onchange = (e) => { FX.contorno = e.target.checked; };
+
+function desenhar() {
+  if (!FX.pixel && !FX.contorno) { renderer.setRenderTarget(null); renderer.render(scene, camera); return; }
+  renderer.setRenderTarget(alvoCor); renderer.render(scene, camera);
+  if (FX.contorno) {
+    const bg = scene.background, fog = scene.fog; scene.background = null; scene.fog = null; scene.overrideMaterial = matNormal; camera.layers.disable(1);
+    renderer.setRenderTarget(alvoNormal); renderer.setClearColor(0, 0); renderer.clear(); renderer.render(scene, camera);
+    scene.overrideMaterial = null; scene.background = bg; scene.fog = fog; camera.layers.enable(1);
+  }
+  const u = passe.uniforms; u.perto.value = camera.near; u.longe.value = camera.far; u.contorno.value = FX.contorno ? 1 : 0; u.expo.value = renderer.toneMappingExposure;
+  renderer.setRenderTarget(null); renderer.render(cenaFinal, camFinal);
+}
+
+// ---------------- Tamanho da tela ----------------
+const palco = $('palco');
+function redimensionar() {
+  const w = palco.clientWidth, h = palco.clientHeight;
+  if (FX.pixel) { const esc = Math.max(1, h / 320); renderer.setPixelRatio(1); renderer.setSize(Math.round(w / esc), Math.round(h / esc), false); }
+  else { renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(w, h, false); }
+  const sz = renderer.getDrawingBufferSize(new THREE.Vector2());
+  alvoCor.setSize(sz.x, sz.y); alvoNormal.setSize(sz.x, sz.y); passe.uniforms.res.value.copy(sz);
+  canvas.classList.toggle('pixel', FX.pixel);
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+new ResizeObserver(redimensionar).observe(palco);
+$('btPainel').onclick = () => { $('painel').classList.toggle('fechado'); palco.classList.toggle('cheio'); };
+
+// ---------------- Abrir arquivo (botão ou arrastar) ----------------
+function abrirArquivo(f) {
+  if (!f) return;
+  if (!/\.(glb|gltf)$/i.test(f.name)) { $('info').innerHTML = '<span class="aviso">Use um arquivo .glb (ou .gltf).</span>'; return; }
+  const url = URL.createObjectURL(f); carregarDeURL(url, f.name, f.size);
+}
+$('btAbrir').onclick = () => $('arquivo').click();
+$('arquivo').onchange = (e) => abrirArquivo(e.target.files[0]);
+$('btExemplo').onclick = () => fetch(ASSETS + 'purim.glb').then((r) => r.blob()).then((b) => carregarDeURL(URL.createObjectURL(b), 'purim.glb (exemplo)', b.size));
+addEventListener('dragover', (e) => { e.preventDefault(); $('soltar').classList.add('on'); });
+addEventListener('dragleave', (e) => { if (!e.relatedTarget) $('soltar').classList.remove('on'); });
+addEventListener('drop', (e) => { e.preventDefault(); $('soltar').classList.remove('on'); abrirArquivo(e.dataTransfer.files[0]); });
+
+// ---------------- Imagem de referência ----------------
+let refModo = 'janela';
+$('btRef').onclick = () => $('arqRef').click();
+$('arqRef').onchange = (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  $('refImg').src = URL.createObjectURL(f); $('refBox').style.display = 'block';
+  $('btRefModo').disabled = $('btRefTirar').disabled = false;
+};
+$('btRefModo').onclick = () => {
+  refModo = refModo === 'janela' ? 'sobre' : 'janela';
+  $('refBox').classList.toggle('sobre', refModo === 'sobre'); $('btRefModo').textContent = refModo === 'sobre' ? 'Janela no canto' : 'Sobrepor';
+  if (refModo === 'sobre' && +$('rRefOpac').value > 0.7) { $('rRefOpac').value = 0.5; $('refImg').style.opacity = 0.5; }
+};
+$('btRefTirar').onclick = () => { $('refBox').style.display = 'none'; $('btRefModo').disabled = $('btRefTirar').disabled = true; };
+$('rRefOpac').oninput = (e) => { $('refImg').style.opacity = e.target.value; };
+
+// ---------------- Exportar e print ----------------
+function baixar(blob, nome) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+$('btExportar').onclick = () => {
+  if (!obj) return;
+  const modo = modoMaterial; aplicarMaterial('original'); // exporta sempre com os materiais originais
+  raiz.updateWorldMatrix(true, true);
+  const copia = new THREE.Group(); const filho = obj.clone(true);
+  filho.applyMatrix4(raiz.matrix); copia.add(filho); // giro da bancada vai junto
+  new GLTFExporter().parse(copia, (res) => {
+    baixar(new Blob([res], { type: 'model/gltf-binary' }), objNome.replace(/\s*\(.*\)$/, '').replace(/\.(glb|gltf)$/i, '') + '_ajustado.glb');
+    aplicarMaterial(modo);
+  }, (err) => { $('info').innerHTML += '\n<span class="aviso">Erro ao exportar: ' + err + '</span>'; aplicarMaterial(modo); }, { binary: true });
+};
+$('btPrint').onclick = () => { desenhar(); canvas.toBlob((b) => baixar(b, 'bancada_' + (objNome || 'vazia').replace(/\.(glb|gltf)$/i, '') + '.png')); };
+
+// ---------------- Laço ----------------
+luzCenario('salao'); enquadrar('jogo'); redimensionar();
+const relogio = new THREE.Clock();
+function laco() {
+  const dt = Math.min(0.05, relogio.getDelta());
+  if (girando) raiz.rotation.y += dt * 0.6;
+  if (girando && obj) { $('rGiro').value = $('nGiro').value = Math.round(((raiz.rotation.y / GRAU + 180) % 360) - 180); }
+  controles.update(); desenhar(); requestAnimationFrame(laco);
+}
+requestAnimationFrame(laco);
+const q = new URLSearchParams(location.search).get('modelo');
+if (q) carregarDeURL(q, q.split('/').pop());
+window.__bancada = { get obj() { return obj; }, enquadrar, FX, aplicarMaterial, luzCenario, definirAltura };
+</script>
+</body>
+</html>
