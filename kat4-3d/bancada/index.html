@@ -494,6 +494,8 @@ function criarMesaDeJogo() {
     if (!o.isMesh) return; o.castShadow = true;
     (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { m.shadowSide = THREE.FrontSide; });
   });
+  // o copo é um cilindro aberto: as paredes fazem sombra pelos dois lados, senão só a parede da frente conta e a sombra vira meia-lua
+  copo.traverse((o) => { if (o.isMesh) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { m.shadowSide = THREE.DoubleSide; }); });
   return conj;
 }
 
@@ -513,7 +515,7 @@ function luzCenario(nome) {
     luzes.add(new THREE.AmbientLight(0x4a3428, 1.0));
     luzes.add(new THREE.HemisphereLight(0x7a5238, 0x0a0503, 0.7));
     const p = new THREE.SpotLight(0xffc88e, nome === 'duelo' ? 18 : 14, 9, 0.8, 0.6, 1.5); p.position.set(0.25, 2.4, 0.45); p.target.position.set(0, 0.55, 0);
-    p.castShadow = true; p.shadow.mapSize.set(2048, 2048); p.shadow.bias = -0.0003; p.shadow.normalBias = 0.012; luzes.add(p, p.target);
+    p.castShadow = true; p.shadow.mapSize.set(2048, 2048); p.shadow.bias = -0.0004; p.shadow.normalBias = 0.004; luzes.add(p, p.target);
     const contra = new THREE.DirectionalLight(0xff9a50, 0.55); contra.position.set(2.5, 2.6, -2.5); luzes.add(contra);
     const lamp = new THREE.PointLight(0xffb070, 1.2, 4, 1.6); lamp.position.set(-1.6, 1.2, 1.4); luzes.add(lamp);
     const lamp2 = new THREE.PointLight(0xffa860, 1.5, 4, 1.6); lamp2.position.set(-2.2, 2.1, -1.4); luzes.add(lamp2);
