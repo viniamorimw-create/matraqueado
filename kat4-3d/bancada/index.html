@@ -129,6 +129,8 @@
     <label><input type="checkbox" id="ckPixel"> Pixel art</label>
     <label><input type="checkbox" id="ckContorno" checked> Contorno</label>
   </div>
+  <div class="linha"><label for="rPixel">Pixelado</label><input type="range" id="rPixel" min="1.5" max="10" step="0.5" value="2.5"><span id="vPixel" style="min-width:3.2em;text-align:right">2,5×</span></div>
+  <div class="linha"><label for="rContorno">Espessura do contorno</label><input type="range" id="rContorno" min="1" max="5" step="0.5" value="1"><span id="vContorno" style="min-width:3.2em;text-align:right">1 px</span></div>
 
   <h2>Imagem de referência</h2>
   <div class="opcoes">
@@ -732,10 +734,10 @@ const alvoCor = new THREE.WebGLRenderTarget(1, 1, { depthTexture: new THREE.Dept
 const alvoNormal = new THREE.WebGLRenderTarget(1, 1);
 const matNormal = new THREE.MeshNormalMaterial();
 const passe = new THREE.ShaderMaterial({
-  uniforms: { tCor: { value: alvoCor.texture }, tProf: { value: alvoCor.depthTexture }, tNormal: { value: alvoNormal.texture }, res: { value: new THREE.Vector2(1, 1) }, perto: { value: 0.1 }, longe: { value: 100 }, contorno: { value: 1 }, expo: { value: 1.2 } },
+  uniforms: { tCor: { value: alvoCor.texture }, tProf: { value: alvoCor.depthTexture }, tNormal: { value: alvoNormal.texture }, res: { value: new THREE.Vector2(1, 1) }, perto: { value: 0.1 }, longe: { value: 100 }, contorno: { value: 1 }, espessura: { value: 1 }, expo: { value: 1.2 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
   fragmentShader: `
-    uniform sampler2D tCor, tProf, tNormal; uniform vec2 res; uniform float perto, longe, contorno, expo; varying vec2 vUv;
+    uniform sampler2D tCor, tProf, tNormal; uniform vec2 res; uniform float perto, longe, contorno, espessura, expo; varying vec2 vUv;
     float prof(vec2 uv){ float d = texture2D(tProf, uv).x; float z = d * 2.0 - 1.0; return (2.0 * perto * longe) / (longe + perto - z * (longe - perto)); }
     vec3 nrm(vec2 uv){ return texture2D(tNormal, uv).xyz * 2.0 - 1.0; }
     vec3 neutro(vec3 c){ c *= expo; const float ini = 0.76; const float desat = 0.15;
@@ -748,7 +750,7 @@ const passe = new THREE.ShaderMaterial({
       vec2 px = 1.0 / res; vec3 cor = srgb(neutro(texture2D(tCor, vUv).rgb));
       if (contorno > 0.5) {
         float d = prof(vUv); vec3 n = nrm(vUv); float lim = 0.04 + d * 0.0006; float bp = 0.0, bn = 0.0;
-        vec2 viz[4]; viz[0] = vec2(px.x, 0.0); viz[1] = vec2(-px.x, 0.0); viz[2] = vec2(0.0, px.y); viz[3] = vec2(0.0, -px.y);
+        vec2 e = px * espessura; vec2 viz[4]; viz[0] = vec2(e.x, 0.0); viz[1] = vec2(-e.x, 0.0); viz[2] = vec2(0.0, e.y); viz[3] = vec2(0.0, -e.y);
         for (int i = 0; i < 4; i++) { float dv = prof(vUv + viz[i]); bp += clamp((dv - d) - lim, 0.0, 1.0);
           if (abs(dv - d) < lim && i != 1 && i != 3) bn += smoothstep(0.25, 0.6, 1.0 - dot(n, nrm(vUv + viz[i]))); }
         if (bp > 0.0) cor *= 0.5; else if (bn > 0.0 && length(n) > 0.5) cor = min(cor * 1.12 + 0.01, 1.0);
@@ -759,9 +761,14 @@ const passe = new THREE.ShaderMaterial({
 });
 const cenaFinal = new THREE.Scene(); cenaFinal.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), passe));
 const camFinal = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-const FX = { pixel: false, contorno: true }; // v27: contorno escuro sutil ligado (acabamento de asset de jogo)
+const FX = { pixel: false, contorno: true, tamPixel: 2.5, espessura: 1 }; // v27: contorno escuro sutil ligado (acabamento de asset de jogo)
 $('ckPixel').onchange = (e) => { FX.pixel = e.target.checked; redimensionar(); };
 $('ckContorno').onchange = (e) => { FX.contorno = e.target.checked; };
+// v32: controles do tamanho do pixel (cada pixel do jogo vira N pixels da tela) e da espessura do contorno
+$('rPixel').oninput = (e) => { FX.tamPixel = +e.target.value; $('vPixel').textContent = String(FX.tamPixel).replace('.', ',') + '×';
+  if (!FX.pixel) { FX.pixel = true; $('ckPixel').checked = true; } redimensionar(); };
+$('rContorno').oninput = (e) => { FX.espessura = +e.target.value; $('vContorno').textContent = String(FX.espessura).replace('.', ',') + ' px';
+  if (!FX.contorno) { FX.contorno = true; $('ckContorno').checked = true; } };
 
 function desenhar() {
   if (!FX.pixel && !FX.contorno) { renderer.setRenderTarget(null); renderer.render(scene, camera); return; }
@@ -771,7 +778,7 @@ function desenhar() {
     renderer.setRenderTarget(alvoNormal); renderer.setClearColor(0, 0); renderer.clear(); renderer.render(scene, camera);
     scene.overrideMaterial = null; scene.background = bg; scene.fog = fog; camera.layers.enable(1);
   }
-  const u = passe.uniforms; u.perto.value = camera.near; u.longe.value = camera.far; u.contorno.value = FX.contorno ? 1 : 0; u.expo.value = renderer.toneMappingExposure;
+  const u = passe.uniforms; u.perto.value = camera.near; u.longe.value = camera.far; u.contorno.value = FX.contorno ? 1 : 0; u.espessura.value = FX.espessura; u.expo.value = renderer.toneMappingExposure;
   renderer.setRenderTarget(null); renderer.render(cenaFinal, camFinal);
 }
 
@@ -779,7 +786,7 @@ function desenhar() {
 const palco = $('palco');
 function redimensionar() {
   const w = palco.clientWidth, h = palco.clientHeight;
-  if (FX.pixel) { const esc = Math.max(1, h / 320); renderer.setPixelRatio(1); renderer.setSize(Math.round(w / esc), Math.round(h / esc), false); }
+  if (FX.pixel) { const esc = FX.tamPixel; renderer.setPixelRatio(1); renderer.setSize(Math.round(w / esc), Math.round(h / esc), false); }
   else { renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(w, h, false); }
   const sz = renderer.getDrawingBufferSize(new THREE.Vector2());
   alvoCor.setSize(sz.x, sz.y); alvoNormal.setSize(sz.x, sz.y); passe.uniforms.res.value.copy(sz);
