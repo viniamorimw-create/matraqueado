@@ -111,7 +111,6 @@
     <label><input type="checkbox" id="ckCadeiras" checked> Cadeiras</label>
     <label><input type="checkbox" id="ckGarrafa" checked> Garrafa</label>
     <label><input type="checkbox" id="ckFichas" checked> Fichas</label>
-    <label><input type="checkbox" id="ckCopos" checked> Copos</label>
   </div>
   <div style="opacity:.75;font-size:12px">O que estiver desmarcado também fica fora do .glb exportado.</div>
 
@@ -298,15 +297,6 @@ function criarMesaDeJogo() {
       f.rotation.y = Math.random() * Math.PI * 2; f.castShadow = true; fichas.add(f);
     }
   });
-  // copos com bebida âmbar
-  const copos = new THREE.Group(); copos.name = 'copos'; conj.add(copos);
-  const vidroCopo = new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, roughness: 0.05 });
-  const bebida = new THREE.MeshStandardMaterial({ color: 0xd88a20, emissive: 0x4a2000, roughness: 0.2 });
-  [[-0.2, 0.1], [0.05, 0.22]].forEach(([x, z]) => {
-    const c = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.026, 0.07, 20, 1, true), vidroCopo); c.position.set(x, H - 0.012 + 0.035, z); copos.add(c);
-    const f = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.006, 20), vidroCopo); f.position.set(x, H - 0.012 + 0.003, z); copos.add(f);
-    const b = new THREE.Mesh(new THREE.CylinderGeometry(0.027, 0.025, 0.035, 20), bebida); b.position.set(x, H - 0.012 + 0.02, z); copos.add(b);
-  });
   return conj;
 }
 
@@ -417,7 +407,7 @@ $('rExpo').oninput = (e) => { renderer.toneMappingExposure = +e.target.value; };
 
 // ---------------- Referências ----------------
 const ligar = (id, alvo) => { $(id).onchange = (e) => { alvo.visible = e.target.checked; }; };
-['Cadeiras', 'Garrafa', 'Fichas', 'Copos'].forEach((n) => { $('ck' + n).onchange = (e) => { const g = obj && obj.getObjectByName(n.toLowerCase()); if (g) g.visible = e.target.checked; atualizarInfo(); }; });
+['Cadeiras', 'Garrafa', 'Fichas'].forEach((n) => { $('ck' + n).onchange = (e) => { const g = obj && obj.getObjectByName(n.toLowerCase()); if (g) g.visible = e.target.checked; atualizarInfo(); }; });
 
 // ---------------- Câmeras ----------------
 // jogo: mesma visão isométrica da prévia (giro 45°, inclinação 30°, lente de 3° = quase ortográfica)
