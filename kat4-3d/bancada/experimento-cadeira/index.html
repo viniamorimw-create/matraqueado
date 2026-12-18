@@ -191,9 +191,9 @@ const texMadeira = (rep = [1, 1]) => tex('madeira_mesa.jpg', rep);
 let semente = 20261218;
 const rnd = () => (semente = (semente * 16807) % 2147483647) / 2147483647;
 const PALETA = {
-  escuro: { base: [78, 26, 15], sombra: [36, 10, 5], luz: [118, 44, 22], brilho: [214, 130, 58] },
-  medio: { base: [104, 38, 20], sombra: [48, 14, 7], luz: [146, 60, 28], brilho: [232, 152, 70] },
-  claro: { base: [128, 52, 24], sombra: [60, 20, 8], luz: [170, 80, 34], brilho: [244, 170, 84] },
+  escuro: { base: [ 60,  30,  20], sombra: [28, 14, 10], luz: [91, 48, 32], brilho: [142, 91, 59] },
+  medio: { base: [ 80,  40,  26], sombra: [36, 17, 11], luz: [116, 62, 39], brilho: [166, 109, 69] },
+  claro: { base: [104, 57, 36], sombra: [46, 23, 14], luz: [139, 82, 52], brilho: [184, 126, 83] },
 };
 const VINHO = [104, 30, 26], QUEIMADO = [160, 82, 26];
 const mistura = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
@@ -547,17 +547,23 @@ function criarMesaDeJogo() {
   const feltro = new THREE.Mesh(new THREE.CircleGeometry(0.388, 64), new THREE.MeshStandardMaterial({ map: texFeltro(), roughness: 1, metalness: 0 }));
   feltro.rotation.x = -Math.PI / 2; feltro.position.y = H - 0.012; feltro.receiveShadow = true; mesa.add(feltro);
   const fundoTampo = new THREE.Mesh(new THREE.CylinderGeometry(0.39, 0.39, 0.04, 48), madeiraLisa); fundoTampo.position.y = H - 0.035; mesa.add(fundoTampo);
-  // Pedestal de marcenaria: corpo cilíndrico revestido por veio vertical e dois degraus torneados.
-  const colarinhoPe = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.05, 48), madeiraLisa);
-  colarinhoPe.position.y = H - 0.15; colarinhoPe.castShadow = colarinhoPe.receiveShadow = true; mesa.add(colarinhoPe);
-  const nucleo = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.13, 0.50, 48, 1), madeiraLisa);
-  nucleo.position.y = 0.36; nucleo.castShadow = nucleo.receiveShadow = true; mesa.add(nucleo);
-  const cintaPe = new THREE.Mesh(new THREE.CylinderGeometry(0.155, 0.155, 0.035, 48), madeiraLisa);
-  cintaPe.position.y = 0.30; cintaPe.castShadow = cintaPe.receiveShadow = true; mesa.add(cintaPe);
-  const basePe = new THREE.Mesh(new THREE.CylinderGeometry(0.245, 0.245, 0.055, 64), madeiraLisa);
-  basePe.position.y = 0.06; basePe.castShadow = basePe.receiveShadow = true; mesa.add(basePe);
-  const rodapePe = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.30, 0.06, 64), madeiraLisa);
-  rodapePe.position.y = 0.0; rodapePe.castShadow = rodapePe.receiveShadow = true; mesa.add(rodapePe);
+  // Pedestal torneado em peça única: base abaulada, pé afunilado e gola integrada.
+  // O perfil contínuo elimina o aspecto de cilindros empilhados e dá leitura de marcenaria artesanal.
+  const perfilPe = [
+    [0, 0.018], [0.19, 0.018], [0.245, 0.026], [0.278, 0.045],
+    [0.292, 0.066], [0.289, 0.083], [0.27, 0.101], [0.225, 0.118],
+    [0.178, 0.132], [0.145, 0.15], [0.128, 0.176], [0.119, 0.205],
+    [0.112, 0.245], [0.105, 0.30], [0.101, 0.36], [0.105, 0.415],
+    [0.116, 0.465], [0.132, 0.505], [0.15, 0.526], [0.166, 0.54],
+    [0.171, 0.557], [0.166, 0.572], [0.15, 0.584], [0, 0.584]
+  ];
+  const geoPe = new THREE.LatheGeometry(perfilPe.map(([r, y]) => new THREE.Vector2(r, y)), 96);
+  geoPe.computeVertexNormals();
+  const pedestal = new THREE.Mesh(geoPe, madeiraLisa);
+  pedestal.name = 'pedestal_torneado'; pedestal.castShadow = pedestal.receiveShadow = true; mesa.add(pedestal);
+  // Friso fino de separação entre tampo e coluna, integrado ao desenho do pé.
+  const frisoPe = new THREE.Mesh(new THREE.TorusGeometry(0.153, 0.004, 8, 96), MAT.ouro);
+  frisoPe.rotation.x = Math.PI / 2; frisoPe.position.y = H - 0.145; frisoPe.castShadow = true; mesa.add(frisoPe);
   // cadeiras viradas pra mesa
   const cadeiras = new THREE.Group(); cadeiras.name = 'cadeiras'; conj.add(cadeiras);
   for (let i = 0; i < 2; i++) { // duas cadeiras, uma de frente pra outra (duelo)
@@ -651,17 +657,17 @@ function luzCenario(nome) {
   } else {
     // v24 (referência KAT4): luz âmbar que deixa o conjunto legível, sombras marcadas embaixo dos móveis,
     // fundo e piso marrom-escuros pra separar a mesa do ambiente; spot de cima e contraluz mantidos
-    scene.background = new THREE.Color(0x2a1e17); scene.fog = new THREE.Fog(0x2a1e17, 30, 2000); chao.material.map = null; chao.material.color.set(0x38271f);
-    luzes.add(new THREE.AmbientLight(0x5a3c2a, 1.05));
-    luzes.add(new THREE.HemisphereLight(0xa06a44, 0x140a06, 0.9));
-    const k = new THREE.DirectionalLight(0xffb27a, nome === 'duelo' ? 2.6 : 2.4); k.position.set(-1.6, 3.2, 1.8); k.target.position.set(0, 0.4, 0);
+    scene.background = new THREE.Color(0x17100d); scene.fog = new THREE.Fog(0x17100d, 30, 2000); chao.material.map = null; chao.material.color.set(0x241812);
+    luzes.add(new THREE.AmbientLight(0x806047, 1.35));
+    luzes.add(new THREE.HemisphereLight(0xc18b5b, 0x100906, 1.15));
+    const k = new THREE.DirectionalLight(0xffc28c, nome === 'duelo' ? 2.35 : 2.15); k.position.set(-1.6, 3.2, 1.8); k.target.position.set(0, 0.4, 0);
     k.castShadow = true; k.shadow.mapSize.set(2048, 2048); k.shadow.bias = -0.0004; k.shadow.normalBias = 0.004;
     Object.assign(k.shadow.camera, { left: -1.4, right: 1.4, top: 1.4, bottom: -1.4, near: 0.5, far: 8 }); luzes.add(k, k.target);
-    const p = new THREE.SpotLight(0xffc88e, nome === 'duelo' ? 11 : 8, 9, 0.8, 0.6, 1.5); p.position.set(0.25, 2.4, 0.45); p.target.position.set(0, 0.55, 0);
+    const p = new THREE.SpotLight(0xffd3a0, nome === 'duelo' ? 9 : 7.5, 9, 0.92, 0.72, 1.5); p.position.set(0.25, 2.4, 0.45); p.target.position.set(0, 0.55, 0);
     p.castShadow = true; p.shadow.mapSize.set(2048, 2048); p.shadow.bias = -0.0004; p.shadow.normalBias = 0.004; luzes.add(p, p.target);
-    const contra = new THREE.DirectionalLight(0xff9a50, 0.7); contra.position.set(2.5, 2.6, -2.5); luzes.add(contra);
-    const lamp = new THREE.PointLight(0xffb070, 1.2, 4, 1.6); lamp.position.set(-1.6, 1.2, 1.4); luzes.add(lamp);
-    const lamp2 = new THREE.PointLight(0xffa860, 1.5, 4, 1.6); lamp2.position.set(-2.2, 2.1, -1.4); luzes.add(lamp2);
+    const contra = new THREE.DirectionalLight(0xffb06b, 0.9); contra.position.set(2.5, 2.6, -2.5); luzes.add(contra);
+    const lamp = new THREE.PointLight(0xffc080, 1.45, 4, 1.6); lamp.position.set(-1.6, 1.2, 1.4); luzes.add(lamp);
+    const lamp2 = new THREE.PointLight(0xffb875, 1.65, 4, 1.6); lamp2.position.set(-2.2, 2.1, -1.4); luzes.add(lamp2);
     if (nome === 'duelo') { const r = new THREE.PointLight(0xff3a2a, 4, 5, 2); r.position.set(-3, 2.4, -2.5); luzes.add(r); }
   }
 }
