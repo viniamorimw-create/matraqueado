@@ -749,11 +749,11 @@ const passe = new THREE.ShaderMaterial({
     void main(){
       vec2 px = 1.0 / res; vec3 cor = srgb(neutro(texture2D(tCor, vUv).rgb));
       if (contorno > 0.5) {
-        float d = prof(vUv); vec3 n = nrm(vUv); float lim = 0.04 + d * 0.0006; float bp = 0.0, bn = 0.0;
+        float d = prof(vUv); vec3 n = nrm(vUv); float lim = (0.04 + d * 0.0006) * espessura; /* v33: o limite cresce com a distância da amostra (senão o chão inclinado vira borda) */ float bp = 0.0, bn = 0.0;
         vec2 e = px * espessura; vec2 viz[4]; viz[0] = vec2(e.x, 0.0); viz[1] = vec2(-e.x, 0.0); viz[2] = vec2(0.0, e.y); viz[3] = vec2(0.0, -e.y);
         for (int i = 0; i < 4; i++) { float dv = prof(vUv + viz[i]); bp += clamp((dv - d) - lim, 0.0, 1.0);
           if (abs(dv - d) < lim && i != 1 && i != 3) bn += smoothstep(0.25, 0.6, 1.0 - dot(n, nrm(vUv + viz[i]))); }
-        if (bp > 0.0) cor *= 0.5; else if (bn > 0.0 && length(n) > 0.5) cor = min(cor * 1.12 + 0.01, 1.0);
+        if (bp > 0.0) cor = vec3(0.0); /* v33: contorno preto puro */ else if (bn > 0.0 && length(n) > 0.5) cor = min(cor * 1.12 + 0.01, 1.0);
       }
       gl_FragColor = vec4(cor, 1.0);
     }`,
