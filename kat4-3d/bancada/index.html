@@ -264,15 +264,17 @@ function criarMesaDeJogo() {
   anelDeTabuas(mesa, 0.0, 0.15, 0.3, 0.035, 8, MAT.madeiraEsc, 0.4);
   anelDeTabuas(mesa, 0.0, 0.24, 0.06, 0.05, 10, MAT.madeira, 0.1);
   anelDeTabuas(mesa, 0.0, 0.31, 0.0, 0.06, 12, MAT.madeiraEsc, 0.25);
-  // 4 cadeiras viradas pra mesa
+  // cadeiras viradas pra mesa
   const cadeiras = new THREE.Group(); cadeiras.name = 'cadeiras'; conj.add(cadeiras);
-  for (let i = 0; i < 4; i++) {
-    const a = i * Math.PI / 2, c = cadeiraDeRipas(), d = 0.64;
+  for (let i = 0; i < 2; i++) { // duas cadeiras, uma de frente pra outra (duelo)
+    const a = i * Math.PI, c = cadeiraDeRipas(), d = 0.64;
     c.position.set(Math.sin(a) * d, 0, Math.cos(a) * d); c.rotation.y = a + Math.PI; cadeiras.add(c);
   }
   // garrafa long neck (ficha da garrafa): perfil girado, rótulo de estrela recortado da ficha, tampinha dourada
-  const garrafa = new THREE.Group(); garrafa.name = 'garrafa'; conj.add(garrafa); garrafa.position.set(0.17, H - 0.012, -0.12);
-  garrafa.rotation.y = Math.PI * 0.75; // estrela virada pra câmera do jogo
+  // deitada no centro da mesa, com a estrela pra cima: o eixo da garrafa vira o eixo x e a frente do rótulo (-z local) aponta pra cima
+  const garrafa = new THREE.Group(); garrafa.name = 'garrafa'; conj.add(garrafa);
+  garrafa.setRotationFromMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, -1), new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, -1, 0)));
+  garrafa.position.set(-0.131, H - 0.012 + 0.038, 0);
   const perfil = [[0, 0], [0.034, 0], [0.037, 0.006], [0.038, 0.02], [0.038, 0.14], [0.036, 0.155], [0.03, 0.172], [0.02, 0.19], [0.0145, 0.205], [0.013, 0.24], [0.014, 0.25], [0.0158, 0.254], [0.0158, 0.262], [0, 0.262]].map(([r, y]) => new THREE.Vector2(r, y));
   const vidro = new THREE.MeshPhysicalMaterial({ color: 0x5a2208, roughness: 0.1, clearcoat: 1, clearcoatRoughness: 0.05, emissive: 0x1a0602 });
   const corpo = new THREE.Mesh(new THREE.LatheGeometry(perfil, 28), vidro); corpo.castShadow = true; garrafa.add(corpo);
