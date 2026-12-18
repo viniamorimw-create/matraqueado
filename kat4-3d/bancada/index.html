@@ -228,7 +228,7 @@ function pintarMadeira(pal, borda) {
     for (let i = 0; i < 10; i++) { const lado = rnd() * 4 | 0, q = rnd(); g.fillStyle = css(P.sombra, 0.9); const L = 3 + rnd() * 6; if (lado === 0) g.fillRect(q * W, 4, L, 8); else if (lado === 1) g.fillRect(q * W, H - 12, L, 8); else if (lado === 2) g.fillRect(4, q * H, 8, L); else g.fillRect(W - 12, q * H, 8, L); }
     g.strokeStyle = 'rgba(20,6,3,0.95)'; g.lineWidth = 10; g.strokeRect(0, 0, W, H);
   }
-  const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.magFilter = THREE.NearestFilter; tx.anisotropy = 4;
+  const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4;
   if (!borda) { tx.wrapS = tx.wrapT = THREE.RepeatWrapping; }
   return tx;
 }
@@ -343,7 +343,7 @@ function matDaFolha(peca) {
   // 16 peças: cada tábua da folha foi cortada ao meio e cada metade tem as duas pontas pintadas
   const tabua = peca >> 1, ox = (peca & 1) * 0.5, oy = 1 - (tabua * 256 + 240) / 2048;
   const [c, r] = [FOLHA.cor.clone(), FOLHA.rug.clone()];
-  for (const t of [c, r]) { t.repeat.set(0.5, FOLHA.alt); t.offset.set(ox, oy); t.magFilter = THREE.NearestFilter; }
+  for (const t of [c, r]) { t.repeat.set(0.5, FOLHA.alt); t.offset.set(ox, oy); }
   return matFolha(c, r);
 }
 // folha 2: as 8 tábuas inteiras (peças compridas das cadeiras)
@@ -356,7 +356,7 @@ function matDaFolhaInteira(prop) {
   const linha = (linhaCadeira = (linhaCadeira + 3) % 8) + (prop > 7 ? 8 : 0), frac = prop >= 3.5 ? 1 : Math.min(1, prop / FOLHA2.prop);
   const ox = rnd() * (1 - frac), oy = 1 - (linha * 128 + 120) / 2048;
   const [c, r] = [FOLHA2.cor.clone(), FOLHA2.rug.clone()];
-  for (const t of [c, r]) { t.repeat.set(frac, FOLHA2.alt); t.offset.set(ox, oy); t.magFilter = THREE.NearestFilter; }
+  for (const t of [c, r]) { t.repeat.set(frac, FOLHA2.alt); t.offset.set(ox, oy); }
   return matFolha(c, r);
 }
 function anelDeTabuas(pai, r0, r1, y, altura, n, mat, giro = 0, folha = null) {
