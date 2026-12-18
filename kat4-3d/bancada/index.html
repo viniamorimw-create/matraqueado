@@ -290,9 +290,8 @@ function texFeltro() {
   for (let i = 0; i < 26000; i++) { g.fillStyle = rf() < 0.5 ? 'rgba(16,28,8,0.16)' : 'rgba(110,140,70,0.12)'; g.fillRect(rf() * N, rf() * N, 1 + (rf() < 0.2), 1); }
   // fiapos e pelos do feltro
   for (let i = 0; i < 500; i++) { const x = rf() * N, y = rf() * N, a = rf() * 6.3; g.strokeStyle = 'rgba(120,150,84,0.18)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * 5, y + Math.sin(a) * 5); g.stroke(); }
-  // manchas de bebida e marcas de copo
+  // manchas de bebida (sem anéis de copo: pareciam sombra de vidro transparente)
   for (let i = 0; i < 6; i++) { const a = rf() * 6.3, d = 120 + rf() * 260; mancha(512 + Math.cos(a) * d, 512 + Math.sin(a) * d, 18 + rf() * 30, '24,34,12', 0.35); }
-  for (let i = 0; i < 5; i++) { const a = rf() * 6.3, d = 150 + rf() * 250, r = 22 + rf() * 10; g.strokeStyle = 'rgba(22,30,10,0.32)'; g.lineWidth = 2 + rf() * 2; g.beginPath(); g.arc(512 + Math.cos(a) * d, 512 + Math.sin(a) * d, r, rf() * 2, rf() * 2 + 4.5); g.stroke(); }
   // borda mais escura (sombra do aro)
   const r = g.createRadialGradient(512, 512, 300, 512, 512, 520); r.addColorStop(0, 'rgba(0,0,0,0)'); r.addColorStop(0.75, 'rgba(8,12,4,0.25)'); r.addColorStop(1, 'rgba(8,12,4,0.6)'); g.fillStyle = r; g.fillRect(0, 0, N, N);
   // fio dourado e naipes (os mesmos de antes), com ouro envelhecido e falhas de desgaste
@@ -490,6 +489,11 @@ function criarMesaDeJogo() {
   const copo = criarCopo(); copo.position.set(0.2, H - 0.012, 0.24); conj.add(copo);
   // cartela na prancheta, à esquerda, de frente pro jogador
   const cartela = criarCartela(); cartela.position.set(-0.255, H - 0.012, 0.02); cartela.rotation.y = 0.12; conj.add(cartela);
+  // objetos encostados no feltro: a sombra sai da face de cima (com a de baixo, o miolo da sombra sumia e ficava só o contorno)
+  for (const grupo of [garrafa, fichas, dados, copo]) grupo.traverse((o) => {
+    if (!o.isMesh) return; o.castShadow = true;
+    (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { m.shadowSide = THREE.FrontSide; });
+  });
   return conj;
 }
 
