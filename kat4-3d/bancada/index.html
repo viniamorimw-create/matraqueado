@@ -329,6 +329,16 @@ function matFolha(c, r) {
   const tom = new THREE.Color().setHSL(0.02 + rnd() * 0.05, 0.12 + rnd() * 0.3, 0.86 + rnd() * 0.12);
   return escurecerBase(new THREE.MeshPhysicalMaterial({ color: tom, map: c, roughnessMap: r, roughness: 1, metalness: 0, specularIntensity: 0.3 }));
 }
+// folha própria do tampo (linguagem da madeira em aprovação): paleta menos saturada, veios curvos, ouro só no desgaste
+const FOLHA_T = { cor: tex('madeira_tampo.jpg'), rug: carregador.load(ASSETS + 'madeira_tampo_rug.jpg'), alt: 224 / 2048 };
+FOLHA_T.rug.userData.mimeType = 'image/jpeg';
+function matDoTampo(peca) {
+  const tabua = peca >> 1, ox = (peca & 1) * 0.5, oy = 1 - (tabua * 256 + 240) / 2048;
+  const [c, r] = [FOLHA_T.cor.clone(), FOLHA_T.rug.clone()];
+  for (const t of [c, r]) { t.repeat.set(0.5, FOLHA_T.alt); t.offset.set(ox, oy); } // filtro suave: sem blocos de pixel
+  const tom = new THREE.Color().setHSL(0.02 + rnd() * 0.04, 0.1 + rnd() * 0.2, 0.9 + rnd() * 0.1);
+  return escurecerBase(new THREE.MeshPhysicalMaterial({ color: tom, map: c, roughnessMap: r, roughness: 1, metalness: 0, specularIntensity: 0.35, specularColor: new THREE.Color(0xffc890) }));
+}
 function matDaFolha(peca) {
   // 16 peças: cada tábua da folha foi cortada ao meio e cada metade tem as duas pontas pintadas
   const tabua = peca >> 1, ox = (peca & 1) * 0.5, oy = 1 - (tabua * 256 + 240) / 2048;
@@ -355,7 +365,7 @@ function anelDeTabuas(pai, r0, r1, y, altura, n, mat, giro = 0, folha = null) {
     const a0 = giro + (i / n) * Math.PI * 2 + fresta / 2, a1 = giro + ((i + 1) / n) * Math.PI * 2 - fresta / 2;
     const tom = i % 3 === 1 ? MAT.madeiraEsc : mat;
     if (folha) { // tábuas da folha pintada, vizinhas sempre diferentes; proporção do trecho = proporção da peça
-      const m = new THREE.Mesh(setorAnel(r0, r1, a0, a1, altura, folha.chanfro, true, folha.faixa ? r1 - folha.faixa : r0), matDaFolha((i * 5 + folha.k) % 16));
+      const m = new THREE.Mesh(setorAnel(r0, r1, a0, a1, altura, folha.chanfro, true, folha.faixa ? r1 - folha.faixa : r0), (folha.tampo ? matDoTampo : matDaFolha)((i * 5 + folha.k) % 16));
       m.position.y = y; m.castShadow = m.receiveShadow = true; pai.add(m); continue;
     }
     const m = new THREE.Mesh(setorAnel(r0, r1, a0, a1, altura), typeof tom === 'string' ? madeiraPintada(tom) : tom);
@@ -477,8 +487,8 @@ function criarMesaDeJogo() {
   const mesa = new THREE.Group(); mesa.name = 'mesa'; conj.add(mesa);
   const R = 0.45, H = 0.72;
   // tampo: borda de 16 tábuas curvas, aro de baixo e feltro rebaixado
-  anelDeTabuas(mesa, 0.385, R, H - 0.055, 0.055, 16, MAT.madeira, 0, { chanfro: 0.009, k: 0 }); // borda do tampo: folha pintada, chanfro maior
-  anelDeTabuas(mesa, 0.30, R - 0.02, H - 0.1, 0.045, 12, MAT.madeiraEsc, 0.13, { chanfro: 0.008, k: 5 });
+  anelDeTabuas(mesa, 0.385, R, H - 0.055, 0.055, 16, MAT.madeira, 0, { chanfro: 0.009, k: 0, tampo: true }); // borda do tampo: folha pintada, chanfro maior
+  anelDeTabuas(mesa, 0.30, R - 0.02, H - 0.1, 0.045, 12, MAT.madeiraEsc, 0.13, { chanfro: 0.008, k: 5, tampo: true });
   const feltro = new THREE.Mesh(new THREE.CircleGeometry(0.388, 64), new THREE.MeshStandardMaterial({ map: texFeltro(), roughness: 1, metalness: 0 }));
   feltro.rotation.x = -Math.PI / 2; feltro.position.y = H - 0.012; feltro.receiveShadow = true; mesa.add(feltro);
   const fundoTampo = new THREE.Mesh(new THREE.CylinderGeometry(0.39, 0.39, 0.04, 48), madeiraLisa); fundoTampo.position.y = H - 0.035; mesa.add(fundoTampo);
