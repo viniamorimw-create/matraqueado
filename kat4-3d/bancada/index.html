@@ -51,6 +51,7 @@
     #barra h1 { display:none; }
   }
 </style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap">
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
 </head>
 <body>
@@ -111,6 +112,14 @@
     <label><input type="checkbox" id="ckCadeiras" checked> Cadeiras</label>
     <label><input type="checkbox" id="ckGarrafa" checked> Garrafa</label>
     <label><input type="checkbox" id="ckFichas" checked> Fichas</label>
+    <label><input type="checkbox" id="ckDados" checked> Dados</label>
+    <label><input type="checkbox" id="ckCopo" checked> Copo</label>
+    <label><input type="checkbox" id="ckCartela" checked> Cartela</label>
+  </div>
+  <div class="checks">
+    <label><input type="checkbox" id="ckVirado"> Copo virado</label>
+    <label><input type="checkbox" id="ckNumeros" checked> Números de exemplo na cartela</label>
+    <button class="btn" id="btRolarDados" style="font-size:12px;padding:3px 8px">Rolar dados</button>
   </div>
   <div style="opacity:.75;font-size:12px">O que estiver desmarcado também fica fora do .glb exportado.</div>
 
@@ -242,6 +251,75 @@ function texFicha(cor) {
   g.fillStyle = cor; g.fillRect(0, 0, 256, 16); g.fillStyle = '#f4efe4'; for (let i = 0; i < 8; i++) g.fillRect(i * 32 + 4, 0, 12, 16);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
+
+// ---------- Dados, copo de couro e cartela (fichas do ChatGPT) ----------
+// faces do BoxGeometry: +x, -x, +y, -y, +z, -z  ->  2, 5, 1, 6, 3, 4 (opostos somam 7)
+const FACES_DADO = [2, 5, 1, 6, 3, 4];
+const matsDado = FACES_DADO.map((n) => new THREE.MeshStandardMaterial({ map: tex('dado_' + n + '.jpg'), roughness: 0.55 }));
+const giroFace = { 1: [0, 0, 0], 6: [Math.PI, 0, 0], 2: [0, 0, Math.PI / 2], 5: [0, 0, -Math.PI / 2], 3: [-Math.PI / 2, 0, 0], 4: [Math.PI / 2, 0, 0] };
+function rolarDados(grupo) {
+  grupo.children.forEach((d) => {
+    const v = 1 + Math.floor(Math.random() * 6);
+    d.quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.random() * Math.PI * 2).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(...giroFace[v])));
+    d.userData.valor = v;
+  });
+}
+function criarCopo() {
+  const g = new THREE.Group(); g.name = 'copo';
+  const corpo = new THREE.Group(); g.add(corpo); corpo.name = 'corpo';
+  const latao = new THREE.MeshStandardMaterial({ color: 0xc89a3a, metalness: 0.7, roughness: 0.4 });
+  const couro = tex('copo_couro.jpg');
+  const lado = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.037, 0.1, 40, 1, true), new THREE.MeshStandardMaterial({ map: couro, roughness: 0.8 }));
+  lado.position.y = 0.05; lado.rotation.y = -1.95; lado.castShadow = true; corpo.add(lado); // pata virada pro jogador
+  const dentro = new THREE.Mesh(new THREE.CylinderGeometry(0.039, 0.034, 0.098, 32, 1, true), new THREE.MeshStandardMaterial({ color: 0x2a140a, roughness: 0.95, side: THREE.BackSide }));
+  dentro.position.y = 0.051; corpo.add(dentro);
+  const fundo = new THREE.Mesh(new THREE.CylinderGeometry(0.037, 0.037, 0.006, 32), new THREE.MeshStandardMaterial({ color: 0x3a1c0e, roughness: 0.9 })); fundo.position.y = 0.003; corpo.add(fundo);
+  const aroBoca = new THREE.Mesh(new THREE.TorusGeometry(0.0415, 0.0035, 8, 40), latao); aroBoca.rotation.x = Math.PI / 2; aroBoca.position.y = 0.1; corpo.add(aroBoca);
+  const aroBase = new THREE.Mesh(new THREE.TorusGeometry(0.0372, 0.003, 8, 40), latao); aroBase.rotation.x = Math.PI / 2; aroBase.position.y = 0.003; corpo.add(aroBase);
+  return g;
+}
+// cartela: imagem vazia da ficha + números escritos por código (posições medidas na imagem)
+const CARTELA = {
+  colunas: [0.0888, 0.3538, 0.6554, 0.9234], linhas: [0.2752, 0.4420, 0.6132, 0.7812, 0.9036],
+  ordem: [['as', 'full', 'quadra'], ['duque', 'seguida', 'quina'], ['terno', 'quadrada', 'sena']],
+};
+const EXEMPLO = { as: 3, full: 15, quadra: 12, duque: 6, seguida: 20, quina: '0', terno: 9, quadrada: 25, sena: 24, general: '' };
+function texCartela(valores) {
+  const c = document.createElement('canvas'); c.width = 640; c.height = 905; const g = c.getContext('2d');
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  const img = new Image(); img.src = ASSETS + 'cartela.png';
+  const desenhar = () => {
+    g.clearRect(0, 0, 640, 905); g.drawImage(img, 0, 0, 640, 905);
+    if (valores) {
+      const W = 640, H = 905, fonte = "'Patrick Hand', 'Comic Sans MS', cursive";
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      const escrever = (txt, cx, cy, tam, riscada) => {
+        if (txt === '' || txt === undefined) return;
+        g.font = `${tam}px ${fonte}`; g.fillStyle = '#2a1a12'; g.save(); g.translate(cx, cy); g.rotate((Math.random() - 0.5) * 0.08); g.fillText(String(txt), 0, 0); g.restore();
+        if (riscada) { g.strokeStyle = 'rgba(168,23,32,0.9)'; g.lineWidth = 6; g.lineCap = 'round'; g.beginPath(); g.moveTo(cx - 40, cy - 22); g.lineTo(cx + 40, cy + 22); g.moveTo(cx + 40, cy - 22); g.lineTo(cx - 40, cy + 22); g.stroke(); }
+      };
+      CARTELA.ordem.forEach((linha, li) => linha.forEach((id, ci) => {
+        const cx = (CARTELA.colunas[ci] + CARTELA.colunas[ci + 1]) / 2 * W;
+        const cy = (CARTELA.linhas[li] + (CARTELA.linhas[li + 1] - CARTELA.linhas[li]) * 0.74) * H;
+        const v = valores[id]; escrever(v, cx, cy, 54, v === '0' || v === 0);
+      }));
+      const gy = (CARTELA.linhas[3] + (CARTELA.linhas[4] - CARTELA.linhas[3]) * 0.78) * H;
+      escrever(valores.general, 0.5 * W + 150, gy, 54, valores.general === '0');
+    }
+    t.needsUpdate = true;
+  };
+  img.onload = () => (document.fonts ? document.fonts.ready : Promise.resolve()).then(desenhar);
+  return t;
+}
+function criarCartela() {
+  const g = new THREE.Group(); g.name = 'cartela';
+  const L = 0.18, A = L * 905 / 640; // proporção da imagem
+  const prancha = new THREE.Mesh(new RoundedBoxGeometry(L * 0.97, 0.008, A * 0.94, 1, 0.003), MAT.madeiraEsc);
+  prancha.position.set(0, 0.004, A * 0.025); prancha.castShadow = prancha.receiveShadow = true; g.add(prancha);
+  const folha = new THREE.Mesh(new THREE.PlaneGeometry(L, A), new THREE.MeshStandardMaterial({ map: texCartela(EXEMPLO), transparent: true, alphaTest: 0.5, roughness: 0.9 }));
+  folha.rotation.x = -Math.PI / 2; folha.position.y = 0.0085; folha.receiveShadow = true; folha.name = 'folha'; g.add(folha);
+  return g;
+}
 function criarMesaDeJogo() {
   const conj = new THREE.Group(); conj.name = 'mesa_de_jogo';
   const mesa = new THREE.Group(); mesa.name = 'mesa'; conj.add(mesa);
@@ -297,6 +375,17 @@ function criarMesaDeJogo() {
       f.rotation.y = Math.random() * Math.PI * 2; f.castShadow = true; fichas.add(f);
     }
   });
+  // dados: 5 na frente do jogador (lado +z), valores sorteados com a face certa pra cima
+  const dados = new THREE.Group(); dados.name = 'dados'; conj.add(dados);
+  const geoDado = new RoundedBoxGeometry(0.022, 0.022, 0.022, 2, 0.0045);
+  [[-0.09, 0.19], [-0.045, 0.235], [0.0, 0.18], [0.05, 0.225], [0.095, 0.175]].forEach(([x, z]) => {
+    const d = new THREE.Mesh(geoDado, matsDado); d.position.set(x, H - 0.012 + 0.011, z); d.castShadow = true; dados.add(d);
+  });
+  rolarDados(dados);
+  // copo de couro em pé, à direita do jogador
+  const copo = criarCopo(); copo.position.set(0.2, H - 0.012, 0.24); conj.add(copo);
+  // cartela na prancheta, à esquerda, de frente pro jogador
+  const cartela = criarCartela(); cartela.position.set(-0.255, H - 0.012, 0.02); cartela.rotation.y = 0.12; conj.add(cartela);
   return conj;
 }
 
@@ -407,7 +496,7 @@ $('rExpo').oninput = (e) => { renderer.toneMappingExposure = +e.target.value; };
 
 // ---------------- Referências ----------------
 const ligar = (id, alvo) => { $(id).onchange = (e) => { alvo.visible = e.target.checked; }; };
-['Cadeiras', 'Garrafa', 'Fichas'].forEach((n) => { $('ck' + n).onchange = (e) => { const g = obj && obj.getObjectByName(n.toLowerCase()); if (g) g.visible = e.target.checked; atualizarInfo(); }; });
+['Cadeiras', 'Garrafa', 'Fichas', 'Dados', 'Copo', 'Cartela'].forEach((n) => { $('ck' + n).onchange = (e) => { const g = obj && obj.getObjectByName(n.toLowerCase()); if (g) g.visible = e.target.checked; atualizarInfo(); }; });
 
 // ---------------- Câmeras ----------------
 // jogo: mesma visão isométrica da prévia (giro 45°, inclinação 30°, lente de 3° = quase ortográfica)
@@ -506,6 +595,9 @@ function abrirArquivo(f) {
 $('btAbrir').onclick = () => $('arquivo').click();
 $('arquivo').onchange = (e) => abrirArquivo(e.target.files[0]);
 $('btMesa').onclick = () => usarModelo(criarMesaDeJogo(), 'mesa_de_jogo', 0);
+$('ckVirado').onchange = (e) => { const c = obj && obj.getObjectByName('corpo'); if (c) { c.rotation.x = e.target.checked ? Math.PI : 0; c.position.y = e.target.checked ? 0.1 : 0; } };
+$('ckNumeros').onchange = (e) => { const f = obj && obj.getObjectByName('folha'); if (f) { f.material.map = texCartela(e.target.checked ? EXEMPLO : null); f.material.needsUpdate = true; } };
+$('btRolarDados').onclick = () => { const d = obj && obj.getObjectByName('dados'); if (d) rolarDados(d); };
 addEventListener('dragover', (e) => { e.preventDefault(); $('soltar').classList.add('on'); });
 addEventListener('dragleave', (e) => { if (!e.relatedTarget) $('soltar').classList.remove('on'); });
 addEventListener('drop', (e) => { e.preventDefault(); $('soltar').classList.remove('on'); abrirArquivo(e.dataTransfer.files[0]); });
