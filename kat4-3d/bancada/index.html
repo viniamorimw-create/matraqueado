@@ -127,7 +127,7 @@
   <h2>Efeitos do jogo</h2>
   <div class="checks">
     <label><input type="checkbox" id="ckPixel"> Pixel art</label>
-    <label><input type="checkbox" id="ckContorno"> Contorno</label>
+    <label><input type="checkbox" id="ckContorno" checked> Contorno</label>
   </div>
 
   <h2>Imagem de referência</h2>
@@ -177,6 +177,11 @@ const tons = (() => { const t = new THREE.DataTexture(new Uint8Array([125, 195, 
 // ---------------- Palco: chão, grade, referências ----------------
 const chao = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.MeshLambertMaterial({ color: 0xffffff, map: tex('piso.jpg', [5.6, 5.6]) }));
 chao.rotation.x = -Math.PI / 2; chao.receiveShadow = true; scene.add(chao);
+// v27: canto de parede de tijolo escura ao fundo (lado oposto à câmera do jogo), como na referência; não entra no .glb
+const paredes = new THREE.Group(); scene.add(paredes);
+{ const mp = new THREE.MeshStandardMaterial({ map: tex('parede_tijolo.jpg', [3, 1.6]), color: 0x6a4a3a, roughness: 1 });
+  const a = new THREE.Mesh(new THREE.PlaneGeometry(6, 2.6), mp); a.position.set(0.4, 1.3, -1.7); a.receiveShadow = true; paredes.add(a);
+  const b = new THREE.Mesh(new THREE.PlaneGeometry(6, 2.6), mp); b.rotation.y = -Math.PI / 2; b.position.set(1.7, 1.3, 0.4); b.receiveShadow = true; paredes.add(b); }
 const ASSET_MESA = true;
 
 
@@ -321,7 +326,7 @@ FOLHA.rug.userData.mimeType = 'image/jpeg';
 // madeira das folhas: fosca (reflexo especular baixo, o realce vem da pintura) e cada peça com um leve desvio de tom e desgaste
 function matFolha(c, r) {
   const tom = new THREE.Color().setHSL(0.07 + rnd() * 0.03, 0.08 + rnd() * 0.12, 0.88 + rnd() * 0.1); // v24: variação por peça puxando pro vermelho
-  return escurecerBase(new THREE.MeshPhysicalMaterial({ color: tom, map: c, roughnessMap: r, metalnessMap: r, roughness: 1, metalness: 0, specularIntensity: 0.3 }));
+  return escurecerBase(new THREE.MeshPhysicalMaterial({ color: tom, map: c, roughnessMap: r, metalnessMap: r, roughness: 1, metalness: 0, specularIntensity: 0.15 }));
 }
 // folha própria do tampo (linguagem da madeira em aprovação): paleta menos saturada, veios curvos, ouro só no desgaste
 const FOLHA_T = { cor: tex('madeira26_tampo.jpg'), rug: carregador.load(ASSETS + 'madeira26_tampo_rug.jpg'), alt: 224 / 2048 };
@@ -331,7 +336,7 @@ function matDoTampo(peca) {
   const [c, r] = [FOLHA_T.cor.clone(), FOLHA_T.rug.clone()];
   for (const t of [c, r]) { t.repeat.set(0.5, FOLHA_T.alt); t.offset.set(ox, oy); } // filtro suave: sem blocos de pixel
   const tom = new THREE.Color().setHSL(0.07 + rnd() * 0.03, 0.08 + rnd() * 0.12, 0.88 + rnd() * 0.1); // v24
-  return escurecerBase(new THREE.MeshPhysicalMaterial({ color: tom, map: c, roughnessMap: r, metalnessMap: r, roughness: 1, metalness: 0, specularIntensity: 0.35, specularColor: new THREE.Color(0xffc890) }));
+  return escurecerBase(new THREE.MeshPhysicalMaterial({ color: tom, map: c, roughnessMap: r, metalnessMap: r, roughness: 1, metalness: 0, specularIntensity: 0.18, specularColor: new THREE.Color(0xffc890) }));
 }
 function matDaFolha(peca) {
   // 16 peças: cada tábua da folha foi cortada ao meio e cada metade tem as duas pontas pintadas
@@ -378,6 +383,8 @@ const tabua = (w, h, d, mat, x, y, z, pai, raio = 0.008) => {
   const m = new THREE.Mesh(typeof mat === 'string' ? uvTabua(geo, w, h, d) : geo, typeof mat === 'string' ? madeiraPintada(mat) : mat);
   m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; pai.add(m); return m;
 };
+const FERRO = new THREE.MeshStandardMaterial({ color: 0x3a3430, metalness: 0.55, roughness: 0.6 });
+const REBITE = new THREE.MeshStandardMaterial({ color: 0x8a7458, metalness: 0.7, roughness: 0.45 });
 function cadeiraDeRipas() {
   // v25 (blockout): postes quadrados grossos, os de trás sobem acima do encosto; quadro grosso sob o assento;
   // assento de 4 tábuas no sentido da largura; travessa de cima larga + 3 ripas verticais + travessa baixa; travessas em H embaixo
@@ -398,7 +405,15 @@ function cadeiraDeRipas() {
   // travessas em H perto do chão
   for (const x of [-1, 1]) tabua(0.04, 0.045, P - 2 * T + 0.006, MAT.madeira, x * xP, 0.16, 0, g, 0.008);
   tabua(L - 2 * T + 0.006, 0.045, 0.04, MAT.madeira, 0, 0.2, 0, g, 0.008);
-  naCadeira = false; return g;
+  naCadeira = false;
+  // v27: topo de acabamento nos postes de trás (bloco chanfrado um pouco mais largo)
+  for (const x of [-1, 1]) tabua(T + 0.01, 0.03, T + 0.01, MAT.madeiraEsc, x * xP, topo + 0.05, zT, g, 0.01);
+  // v27: ferragens discretas: cantoneira de ferro com 2 rebites na frente de cada perna da frente, na altura do quadro do assento
+  for (const x of [-1, 1]) {
+    const pl = new THREE.Mesh(new THREE.BoxGeometry(T + 0.006, 0.05, 0.004), FERRO); pl.position.set(x * xP, SA - 0.06, zF + T / 2 + 0.002); pl.castShadow = true; g.add(pl);
+    for (const dy of [-0.013, 0.013]) { const r = new THREE.Mesh(new THREE.SphereGeometry(0.0045, 6, 4), REBITE); r.position.set(x * xP, SA - 0.06 + dy, zF + T / 2 + 0.005); g.add(r); }
+  }
+  return g;
 }
 function texRotulo() {
   const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d');
@@ -592,7 +607,7 @@ const luzes = new THREE.Group(); scene.add(luzes);
 function luzCenario(nome) {
   luzes.clear();
   if (nome === 'estudio') {
-    scene.background = new THREE.Color(0x2a2a2e); scene.fog = null; chao.material.color.set(0x8a8a90);
+    scene.background = new THREE.Color(0x2a2a2e); scene.fog = null; chao.material.color.set(0x8a8a90); paredes.visible = false;
     luzes.add(new THREE.HemisphereLight(0xffffff, 0x444450, 1.6));
     const k = new THREE.DirectionalLight(0xffffff, 2.4); k.position.set(3, 5, 4); k.castShadow = true; k.shadow.mapSize.set(1024, 1024);
     Object.assign(k.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5 }); luzes.add(k);
@@ -600,7 +615,7 @@ function luzCenario(nome) {
   } else {
     // v24 (referência KAT4): luz âmbar que deixa o conjunto legível, sombras marcadas embaixo dos móveis,
     // fundo e piso marrom-escuros pra separar a mesa do ambiente; spot de cima e contraluz mantidos
-    scene.background = new THREE.Color(0x2a1e17); scene.fog = new THREE.Fog(0x2a1e17, 30, 2000); chao.material.color.set(0x3a2c22);
+    scene.background = new THREE.Color(0x1a110c); scene.fog = new THREE.Fog(0x1a110c, 30, 2000); chao.material.color.set(0x6e5040); paredes.visible = true;
     luzes.add(new THREE.AmbientLight(0x5a3c2a, 0.85));
     luzes.add(new THREE.HemisphereLight(0xa06a44, 0x140a06, 0.75));
     const k = new THREE.DirectionalLight(0xffb27a, nome === 'duelo' ? 2.6 : 2.4); k.position.set(-1.6, 3.2, 1.8); k.target.position.set(0, 0.4, 0);
@@ -753,7 +768,7 @@ const passe = new THREE.ShaderMaterial({
         vec2 viz[4]; viz[0] = vec2(px.x, 0.0); viz[1] = vec2(-px.x, 0.0); viz[2] = vec2(0.0, px.y); viz[3] = vec2(0.0, -px.y);
         for (int i = 0; i < 4; i++) { float dv = prof(vUv + viz[i]); bp += clamp((dv - d) - lim, 0.0, 1.0);
           if (abs(dv - d) < lim && i != 1 && i != 3) bn += smoothstep(0.25, 0.6, 1.0 - dot(n, nrm(vUv + viz[i]))); }
-        if (bp > 0.0) cor *= 0.38; else if (bn > 0.0 && length(n) > 0.5) cor = min(cor * 1.28 + 0.02, 1.0);
+        if (bp > 0.0) cor *= 0.5; else if (bn > 0.0 && length(n) > 0.5) cor = min(cor * 1.12 + 0.01, 1.0);
       }
       gl_FragColor = vec4(cor, 1.0);
     }`,
@@ -761,7 +776,7 @@ const passe = new THREE.ShaderMaterial({
 });
 const cenaFinal = new THREE.Scene(); cenaFinal.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), passe));
 const camFinal = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-const FX = { pixel: false, contorno: false };
+const FX = { pixel: false, contorno: true }; // v27: contorno escuro sutil ligado (acabamento de asset de jogo)
 $('ckPixel').onchange = (e) => { FX.pixel = e.target.checked; redimensionar(); };
 $('ckContorno').onchange = (e) => { FX.contorno = e.target.checked; };
 
