@@ -265,14 +265,19 @@ function uvTabua(geo, w, h, d) {
   uv.needsUpdate = true; return geo;
 }
 // UV do setor de anel: veio na direção da curva, borda pintada em volta de cada tábua
-function uvSetor(geo, r0, r1, a0, a1, h) {
+function uvSetor(geo, r0, r1, a0, a1, h, horiz = false) {
   const pos = geo.attributes.position, nor = geo.attributes.normal, uv = geo.attributes.uv, meio = (a0 + a1) / 2;
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i), r = Math.hypot(x, z);
     let da = Math.atan2(-z, x) - meio; da = Math.atan2(Math.sin(da), Math.cos(da));
     const u = (r - r0) / (r1 - r0), v = r < 1e-4 ? 0.5 : da / (a1 - a0) + 0.5, yn = y / h; // centro da fatia: sem ângulo
     const ny = Math.abs(nor.getY(i)), nr = r > 1e-6 ? Math.abs((nor.getX(i) * x + nor.getZ(i) * z) / r) : 0;
-    if (ny > 0.7) uv.setXY(i, u, v); else if (nr > 0.7) uv.setXY(i, yn, v); else uv.setXY(i, u, yn);
+    if (horiz) { if (ny > 0.7) uv.setXY(i, v, u); else if (nr > 0.7) uv.setXY(i, v, yn); else uv.setXY(i, yn, u); } // folha pintada: veio horizontal da imagem segue a curva
+    else if (ny > 0.7) uv.setXY(i, u, v); else if (nr > 0.7) uv.setXY(i, yn, v); else uv.setXY(i, u, yn);
+  }
+  if (horiz) { // ao longo da curva, a peça inteira (com o chanfro das pontas) ocupa a tábua: emenda só com a ponta pintada
+    let mn = Infinity, mx = -Infinity; for (let i = 0; i < uv.count; i++) { mn = Math.min(mn, uv.getX(i)); mx = Math.max(mx, uv.getX(i)); }
+    for (let i = 0; i < uv.count; i++) uv.setX(i, (uv.getX(i) - mn) / (mx - mn));
   }
   uv.needsUpdate = true; return geo;
 }
@@ -305,18 +310,32 @@ function texFeltro() {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.userData.mimeType = 'image/jpeg'; return t;
 }
 // setor de anel extrudado (uma tábua curva da borda/base), com chanfro pra pegar luz nas arestas
-function setorAnel(r0, r1, a0, a1, altura, chanfro = 0.005) {
+function setorAnel(r0, r1, a0, a1, altura, chanfro = 0.005, horiz = false) {
   const f = new THREE.Shape();
   f.moveTo(Math.cos(a0) * r1, Math.sin(a0) * r1); f.absarc(0, 0, r1, a0, a1, false);
   f.lineTo(Math.cos(a1) * r0, Math.sin(a1) * r0); f.absarc(0, 0, r0, a1, a0, true); f.closePath();
-  const g = new THREE.ExtrudeGeometry(f, { depth: altura - chanfro * 2, bevelEnabled: true, bevelThickness: chanfro, bevelSize: chanfro, bevelSegments: 2, curveSegments: 8 });
-  g.rotateX(-Math.PI / 2); g.translate(0, chanfro, 0); return uvSetor(g, r0, r1, a0, a1, altura);
+  const g = new THREE.ExtrudeGeometry(f, { depth: altura - chanfro * 2, bevelEnabled: true, bevelThickness: chanfro, bevelSize: chanfro, bevelOffset: horiz ? -chanfro : 0, bevelSegments: 2, curveSegments: 8 }); // tampo: chanfro pra dentro, a fresta entre as tábuas continua aberta
+  g.rotateX(-Math.PI / 2); g.translate(0, chanfro, 0); return uvSetor(g, r0, r1, a0, a1, altura, horiz);
 }
-function anelDeTabuas(pai, r0, r1, y, altura, n, mat, giro = 0) {
+// ---- Folha de tábuas pintadas à mão (ChatGPT): 8 tábuas recortadas, uma por faixa da imagem (madeira_tabuas.jpg + rugosidade)
+const FOLHA = { cor: tex('madeira_tabuas.jpg'), rug: carregador.load(ASSETS + 'madeira_tabuas_rug.jpg'), linhas: 8, alt: 224 / 2048, prop: 5 };
+FOLHA.rug.userData.mimeType = 'image/jpeg';
+function matDaFolha(peca) {
+  // 16 peças: cada tábua da folha foi cortada ao meio e cada metade tem as duas pontas pintadas
+  const tabua = peca >> 1, ox = (peca & 1) * 0.5, oy = 1 - (tabua * 256 + 240) / 2048;
+  const [c, r] = [FOLHA.cor.clone(), FOLHA.rug.clone()];
+  for (const t of [c, r]) { t.repeat.set(0.5, FOLHA.alt); t.offset.set(ox, oy); t.magFilter = THREE.NearestFilter; }
+  return escurecerBase(new THREE.MeshStandardMaterial({ color: 0xc4ada0, map: c, roughnessMap: r, roughness: 1, metalness: 0 }));
+}
+function anelDeTabuas(pai, r0, r1, y, altura, n, mat, giro = 0, folha = null) {
   const fresta = 0.012;
   for (let i = 0; i < n; i++) {
     const a0 = giro + (i / n) * Math.PI * 2 + fresta / 2, a1 = giro + ((i + 1) / n) * Math.PI * 2 - fresta / 2;
     const tom = i % 3 === 1 ? MAT.madeiraEsc : mat;
+    if (folha) { // tábuas da folha pintada, vizinhas sempre diferentes; proporção do trecho = proporção da peça
+      const m = new THREE.Mesh(setorAnel(r0, r1, a0, a1, altura, folha.chanfro, true), matDaFolha((i * 5 + folha.k) % 16));
+      m.position.y = y; m.castShadow = m.receiveShadow = true; pai.add(m); continue;
+    }
     const m = new THREE.Mesh(setorAnel(r0, r1, a0, a1, altura), typeof tom === 'string' ? madeiraPintada(tom) : tom);
     m.position.y = y; m.castShadow = m.receiveShadow = true; pai.add(m);
   }
@@ -429,8 +448,8 @@ function criarMesaDeJogo() {
   const mesa = new THREE.Group(); mesa.name = 'mesa'; conj.add(mesa);
   const R = 0.45, H = 0.72;
   // tampo: borda de 16 tábuas curvas, aro de baixo e feltro rebaixado
-  anelDeTabuas(mesa, 0.385, R, H - 0.055, 0.055, 16, MAT.madeira); // borda mais fina = mais feltro
-  anelDeTabuas(mesa, 0.30, R - 0.02, H - 0.1, 0.045, 12, MAT.madeiraEsc, 0.13);
+  anelDeTabuas(mesa, 0.385, R, H - 0.055, 0.055, 16, MAT.madeira, 0, { chanfro: 0.009, k: 0 }); // borda do tampo: folha pintada, chanfro maior
+  anelDeTabuas(mesa, 0.30, R - 0.02, H - 0.1, 0.045, 12, MAT.madeiraEsc, 0.13, { chanfro: 0.008, k: 5 });
   const feltro = new THREE.Mesh(new THREE.CircleGeometry(0.388, 64), new THREE.MeshStandardMaterial({ map: texFeltro(), roughness: 1, metalness: 0 }));
   feltro.rotation.x = -Math.PI / 2; feltro.position.y = H - 0.012; feltro.receiveShadow = true; mesa.add(feltro);
   const fundoTampo = new THREE.Mesh(new THREE.CylinderGeometry(0.39, 0.39, 0.04, 48), madeiraLisa); fundoTampo.position.y = H - 0.035; mesa.add(fundoTampo);
