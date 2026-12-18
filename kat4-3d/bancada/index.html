@@ -270,21 +270,30 @@ function criarMesaDeJogo() {
     const a = i * Math.PI / 2, c = cadeiraDeRipas(), d = 0.64;
     c.position.set(Math.sin(a) * d, 0, Math.cos(a) * d); c.rotation.y = a + Math.PI; cadeiras.add(c);
   }
-  // garrafa com rótulo de estrela
+  // garrafa long neck (ficha da garrafa): perfil girado, rótulo de estrela recortado da ficha, tampinha dourada
   const garrafa = new THREE.Group(); garrafa.name = 'garrafa'; conj.add(garrafa); garrafa.position.set(0.17, H - 0.012, -0.12);
-  const vidro = new THREE.MeshStandardMaterial({ color: 0x5a2a10, roughness: 0.15, metalness: 0.1, emissive: 0x1a0804 });
-  const corpo = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.04, 0.17, 20), vidro); corpo.position.y = 0.085; garrafa.add(corpo);
-  const ombro = new THREE.Mesh(new THREE.SphereGeometry(0.038, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), vidro); ombro.position.y = 0.17; ombro.scale.y = 0.7; garrafa.add(ombro);
-  const gargalo = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.015, 0.075, 12), vidro); gargalo.position.y = 0.23; garrafa.add(gargalo);
-  const tampa = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.018, 12), MAT.ouro); tampa.position.y = 0.275; garrafa.add(tampa);
-  const rotulo = new THREE.Mesh(new THREE.CylinderGeometry(0.0405, 0.0405, 0.07, 24, 1, true, -Math.PI / 2.2, Math.PI / 1.1), new THREE.MeshStandardMaterial({ map: texRotulo(), roughness: 0.8 }));
-  rotulo.position.y = 0.085; garrafa.add(rotulo);
-  garrafa.traverse((o) => { if (o.isMesh) o.castShadow = true; });
-  // fichas: 3 pilhas vermelhas e brancas
+  garrafa.rotation.y = Math.PI * 0.75; // estrela virada pra câmera do jogo
+  const perfil = [[0, 0], [0.034, 0], [0.037, 0.006], [0.038, 0.02], [0.038, 0.14], [0.036, 0.155], [0.03, 0.172], [0.02, 0.19], [0.0145, 0.205], [0.013, 0.24], [0.014, 0.25], [0.0158, 0.254], [0.0158, 0.262], [0, 0.262]].map(([r, y]) => new THREE.Vector2(r, y));
+  const vidro = new THREE.MeshPhysicalMaterial({ color: 0x5a2208, roughness: 0.1, clearcoat: 1, clearcoatRoughness: 0.05, emissive: 0x1a0602 });
+  const corpo = new THREE.Mesh(new THREE.LatheGeometry(perfil, 28), vidro); corpo.castShadow = true; garrafa.add(corpo);
+  const rotulo = new THREE.Mesh(new THREE.CylinderGeometry(0.0388, 0.0388, 0.095, 32, 1, true), new THREE.MeshStandardMaterial({ map: tex('rotulo_faixa.jpg'), roughness: 0.85 }));
+  rotulo.position.y = 0.08; garrafa.add(rotulo);
+  const tampinha = new THREE.Mesh(new THREE.CylinderGeometry(0.0165, 0.0182, 0.012, 18), MAT.ouro); tampinha.position.y = 0.266; tampinha.castShadow = true; garrafa.add(tampinha);
+  // fichas de aposta (ficha da ficha): frente com a pata, verso liso, lateral em blocos vermelho e creme
   const fichas = new THREE.Group(); fichas.name = 'fichas'; conj.add(fichas);
-  const matsFicha = ['#b8201d', '#e8e2d4', '#b8201d'].map((c) => [new THREE.MeshStandardMaterial({ map: texFicha(c), roughness: 0.5 }), new THREE.MeshStandardMaterial({ color: c, roughness: 0.5 }), new THREE.MeshStandardMaterial({ color: c, roughness: 0.5 })]);
-  [[0.24, -0.04, 6, 0], [0.27, 0.03, 4, 1], [0.21, 0.04, 3, 2]].forEach(([x, z, n, k]) => {
-    for (let i = 0; i < n; i++) { const f = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.007, 24), matsFicha[(k + i) % 3]); f.position.set(x + (Math.random() - 0.5) * 0.002, H - 0.012 + 0.0035 + i * 0.0072, z); f.castShadow = true; fichas.add(f); }
+  const lateral = (() => {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 32; const g = c.getContext('2d');
+    for (let i = 0; i < 16; i++) { g.fillStyle = i % 2 ? '#efe0c4' : '#b81e1c'; g.fillRect(i * 32, 0, 32, 32); g.fillStyle = 'rgba(60,10,8,0.5)'; g.fillRect(i * 32, 0, 2, 32); }
+    g.fillStyle = 'rgba(40,8,6,0.45)'; g.fillRect(0, 0, 512, 3); g.fillRect(0, 29, 512, 3);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  })();
+  const matsFicha = [new THREE.MeshStandardMaterial({ map: lateral, roughness: 0.5 }), new THREE.MeshStandardMaterial({ map: tex('ficha_frente.jpg'), roughness: 0.5 }), new THREE.MeshStandardMaterial({ map: tex('ficha_verso.jpg'), roughness: 0.5 })];
+  const geoFicha = new THREE.CylinderGeometry(0.024, 0.024, 0.009, 32);
+  [[0.25, -0.02, 6], [0.29, 0.06, 4], [0.215, 0.08, 2], [0.3, -0.09, 1]].forEach(([x, z, n]) => {
+    for (let i = 0; i < n; i++) {
+      const f = new THREE.Mesh(geoFicha, matsFicha); f.position.set(x + (Math.random() - 0.5) * 0.003, H - 0.012 + 0.0045 + i * 0.0092, z + (Math.random() - 0.5) * 0.003);
+      f.rotation.y = Math.random() * Math.PI * 2; f.castShadow = true; fichas.add(f);
+    }
   });
   // copos com bebida âmbar
   const copos = new THREE.Group(); copos.name = 'copos'; conj.add(copos);
@@ -554,7 +563,7 @@ const q = new URLSearchParams(location.search).get('modelo');
 if (q) carregarDeURL(q, q.split('/').pop());
 else usarModelo(criarMesaDeJogo(), 'mesa_de_jogo', 0);
 $('refImg').src = ASSETS + 'ref_mesa.jpg'; $('refBox').style.display = 'block'; $('btRefModo').disabled = $('btRefTirar').disabled = false;
-window.__bancada = { get obj() { return obj; }, enquadrar, FX, aplicarMaterial, luzCenario, definirAltura };
+window.__bancada = { THREE, camera, controles, get obj() { return obj; }, enquadrar, FX, aplicarMaterial, luzCenario, definirAltura };
 </script>
 </body>
 </html>
