@@ -372,8 +372,6 @@ const tabua = (w, h, d, mat, x, y, z, pai, raio = 0.008) => {
   const m = new THREE.Mesh(typeof mat === 'string' ? uvTabua(geo, w, h, d) : geo, typeof mat === 'string' ? madeiraPintada(mat) : mat);
   m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; pai.add(m); return m;
 };
-const FERRO = new THREE.MeshStandardMaterial({ color: 0x3a3430, metalness: 0.55, roughness: 0.6 });
-const REBITE = new THREE.MeshStandardMaterial({ color: 0x8a7458, metalness: 0.7, roughness: 0.45 });
 function cadeiraDeRipas() {
   // v25 (blockout): postes quadrados grossos, os de trás sobem acima do encosto; quadro grosso sob o assento;
   // assento de 4 tábuas no sentido da largura; travessa de cima larga + 3 ripas verticais + travessa baixa; travessas em H embaixo
@@ -396,11 +394,7 @@ function cadeiraDeRipas() {
   tabua(L - T, 0.045, 0.04, MAT.madeira, 0, 0.17, 0, g, 0.008); // v29: entra nas travessas dos lados (antes parava 1 cm antes e ficava solta)
   naCadeira = false;
   // v30: sem o bloco de topo nos postes de trás (pedido do Vinicius)
-  // v27: ferragens discretas: cantoneira de ferro com 2 rebites na frente de cada perna da frente, na altura do quadro do assento
-  for (const x of [-1, 1]) {
-    const pl = new THREE.Mesh(new THREE.BoxGeometry(T + 0.006, 0.05, 0.004), FERRO); pl.position.set(x * xP, SA - 0.06, zF + T / 2 + 0.002); pl.castShadow = true; g.add(pl);
-    for (const dy of [-0.013, 0.013]) { const r = new THREE.Mesh(new THREE.SphereGeometry(0.0045, 6, 4), REBITE); r.position.set(x * xP, SA - 0.06 + dy, zF + T / 2 + 0.005); g.add(r); }
-  }
+  // v31: sem as chapas de ferro com rebites (pedido do Vinicius)
   return g;
 }
 function texRotulo() {
