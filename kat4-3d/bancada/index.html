@@ -58,7 +58,7 @@
   <h1>BANCADA 3D</h1>
   <button class="btn" id="btAbrir">Abrir .glb</button>
   <input type="file" id="arquivo" accept=".glb,.gltf" hidden>
-  <button class="btn" id="btExemplo">Exemplo: Purim</button>
+  <button class="btn" id="btMesa">Mesa de jogo</button>
   <span class="sep"></span>
   <button class="btn cam" data-cam="jogo">Câmera do jogo</button>
   <button class="btn cam" data-cam="duelo">Câmera do duelo</button>
@@ -72,9 +72,9 @@
 
 <div id="palco">
   <canvas id="c"></canvas>
-  <div id="dica"><b>Abra um .glb</b> (botão, ou arraste o arquivo pra cá)<br>ou carregue o <b>exemplo do Purim</b>.<br><small>O arquivo fica só no seu aparelho, nada é enviado.</small></div>
+  <div id="dica" style="display:none"></div>
   <div id="refBox"><img id="refImg" alt=""></div>
-  <div id="legenda">referências: Purim 1,35 m · cadeira · mesa · régua de 1 m (faixas de 10 cm)</div>
+  <div id="legenda">mesa de jogo · Ø 90 cm · altura 72 cm (medidas da ficha)</div>
 </div>
 <div id="soltar">Solte o .glb aqui</div>
 
@@ -106,14 +106,14 @@
   </div>
   <div class="linha"><label for="rExpo">Exposição</label><input type="range" id="rExpo" min="0.4" max="2.5" step="0.05" value="1.2"></div>
 
-  <h2>Referências de escala</h2>
+  <h2>Partes do conjunto</h2>
   <div class="checks">
-    <label><input type="checkbox" id="ckPurim" checked> Purim</label>
-    <label><input type="checkbox" id="ckCadeira" checked> Cadeira</label>
-    <label><input type="checkbox" id="ckMesa" checked> Mesa</label>
-    <label><input type="checkbox" id="ckRegua" checked> Régua 1 m</label>
-    <label><input type="checkbox" id="ckGrade" checked> Grade</label>
+    <label><input type="checkbox" id="ckCadeiras" checked> Cadeiras</label>
+    <label><input type="checkbox" id="ckGarrafa" checked> Garrafa</label>
+    <label><input type="checkbox" id="ckFichas" checked> Fichas</label>
+    <label><input type="checkbox" id="ckCopos" checked> Copos</label>
   </div>
+  <div style="opacity:.75;font-size:12px">O que estiver desmarcado também fica fora do .glb exportado.</div>
 
   <h2>Efeitos do jogo</h2>
   <div class="checks">
@@ -142,6 +142,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 const $ = (id) => document.getElementById(id);
 const GRAU = Math.PI / 180;
@@ -167,34 +168,135 @@ const tons = (() => { const t = new THREE.DataTexture(new Uint8Array([125, 195, 
 // ---------------- Palco: chão, grade, referências ----------------
 const chao = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.MeshLambertMaterial({ color: 0xffffff, map: tex('piso.jpg', [5.6, 5.6]) }));
 chao.rotation.x = -Math.PI / 2; chao.receiveShadow = true; scene.add(chao);
-const grade = new THREE.GridHelper(14, 28, 0xf2b233, 0x6b3a1a); grade.position.y = 0.003; grade.material.transparent = true; grade.material.opacity = 0.35; scene.add(grade);
+const ASSET_MESA = true;
 
-const refs = { purim: new THREE.Group(), cadeira: new THREE.Group(), mesa: new THREE.Group(), regua: new THREE.Group() };
-Object.values(refs).forEach((g) => scene.add(g));
-refs.purim.position.set(-1.3, 0, 0); refs.regua.position.set(-2.15, 0, 0.1);
-refs.cadeira.position.set(1.35, 0, 0); refs.mesa.position.set(2.9, 0, -0.2);
-const madeira = new THREE.MeshLambertMaterial({ map: tex('madeira.jpg', [1, 1]) });
-const caixa = (w, h, d, m, x, y, z, pai) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.castShadow = b.receiveShadow = true; pai.add(b); return b; };
-const cil = (rt, rb, h, m, x, y, z, pai, s = 24) => { const c = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, s), m); c.position.set(x, y, z); c.castShadow = c.receiveShadow = true; pai.add(c); return c; };
-// cadeira e mesa com as medidas do jogo
-caixa(0.5, 0.06, 0.5, madeira, 0, 0.45, 0, refs.cadeira); caixa(0.5, 0.8, 0.06, madeira, 0, 0.85, -0.22, refs.cadeira);
-for (const [a, b] of [[-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2], [0.2, 0.2]]) caixa(0.05, 0.44, 0.05, madeira, a, 0.22, b, refs.cadeira);
-cil(0.75, 0.75, 0.06, madeira, 0, 0.73, 0, refs.mesa, 32);
-cil(0.7, 0.7, 0.062, new THREE.MeshLambertMaterial({ color: 0x1f5a34 }), 0, 0.75, 0, refs.mesa, 32);
-cil(0.12, 0.16, 0.72, madeira, 0, 0.37, 0, refs.mesa, 12); cil(0.35, 0.4, 0.05, madeira, 0, 0.03, 0, refs.mesa, 16);
-// régua de 1 m com faixas de 10 cm
-{
-  const c = document.createElement('canvas'); c.width = 16; c.height = 160; const g = c.getContext('2d');
-  for (let i = 0; i < 10; i++) { g.fillStyle = i % 2 ? '#f4e6c8' : '#c0201c'; g.fillRect(0, i * 16, 16, 16); }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.NearestFilter;
-  caixa(0.06, 1, 0.06, new THREE.MeshLambertMaterial({ map: t }), 0, 0.5, 0, refs.regua);
-  caixa(0.2, 0.02, 0.2, new THREE.MeshLambertMaterial({ color: 0x3a2214 }), 0, 0.01, 0, refs.regua);
+
+// =====================================================================
+//  Mesa de jogo (ficha do ChatGPT): Ø 90 cm, 72 cm de altura, borda de tábuas,
+//  feltro verde com fio dourado e naipes, pé de tábuas com base em degraus,
+//  4 cadeiras de ripas, garrafa, fichas e copos.
+// =====================================================================
+const texMadeira = (rep = [1, 1]) => tex('madeira_mesa.jpg', rep); // versão laranja e clara da madeira, como na ficha
+const MAT = {
+  madeira: new THREE.MeshStandardMaterial({ color: 0xffffff, map: texMadeira([2, 2]), roughness: 0.7 }),
+  madeiraEsc: new THREE.MeshStandardMaterial({ color: 0xc8a890, map: texMadeira([2, 2]), roughness: 0.75 }),
+  madeiraClara: new THREE.MeshStandardMaterial({ color: 0xfff0dc, map: texMadeira([1, 2]), roughness: 0.65 }),
+  ouro: new THREE.MeshStandardMaterial({ color: 0xd8a840, metalness: 0.6, roughness: 0.35 }),
+};
+function texFeltro() {
+  const c = document.createElement('canvas'); c.width = c.height = 1024; const g = c.getContext('2d');
+  g.fillStyle = '#3f6a2a'; g.fillRect(0, 0, 1024, 1024);
+  for (let i = 0; i < 9000; i++) { g.fillStyle = `rgba(${Math.random() < 0.5 ? '20,40,10' : '90,130,60'},${Math.random() * 0.18})`; g.fillRect(Math.random() * 1024, Math.random() * 1024, 2, 2); }
+  const r = g.createRadialGradient(512, 512, 200, 512, 512, 520); r.addColorStop(0, 'rgba(0,0,0,0)'); r.addColorStop(1, 'rgba(0,0,0,0.35)'); g.fillStyle = r; g.fillRect(0, 0, 1024, 1024);
+  g.strokeStyle = '#c9a03a'; g.lineWidth = 7; g.beginPath(); g.arc(512, 512, 455, 0, Math.PI * 2); g.stroke();
+  g.lineWidth = 2; g.beginPath(); g.arc(512, 512, 440, 0, Math.PI * 2); g.stroke();
+  g.fillStyle = '#c9a03a'; g.font = 'bold 54px serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  ['♠', '♦', '♣', '♥'].forEach((n, i) => { const a = Math.PI / 4 + i * Math.PI / 2; g.save(); g.translate(512 + Math.cos(a) * 360, 512 + Math.sin(a) * 360); g.rotate(a + Math.PI / 2); g.globalAlpha = 0.85; g.fillText(n, 0, 0); g.restore(); });
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
-// Purim de referência (modelo do jogo, parado, na altura chibi de 1,35 m)
-new GLTFLoader().load(ASSETS + 'purim.glb', (g) => {
-  const m = g.scene; ajustarAltura(m, 1.35); apoiar(m); m.traverse((o) => { if (o.isMesh) o.castShadow = true; });
-  refs.purim.add(m);
-});
+// setor de anel extrudado (uma tábua curva da borda/base), com chanfro pra pegar luz nas arestas
+function setorAnel(r0, r1, a0, a1, altura, chanfro = 0.005) {
+  const f = new THREE.Shape();
+  f.moveTo(Math.cos(a0) * r1, Math.sin(a0) * r1); f.absarc(0, 0, r1, a0, a1, false);
+  f.lineTo(Math.cos(a1) * r0, Math.sin(a1) * r0); f.absarc(0, 0, r0, a1, a0, true); f.closePath();
+  const g = new THREE.ExtrudeGeometry(f, { depth: altura - chanfro * 2, bevelEnabled: true, bevelThickness: chanfro, bevelSize: chanfro, bevelSegments: 2, curveSegments: 8 });
+  g.rotateX(-Math.PI / 2); g.translate(0, chanfro, 0); return g;
+}
+function anelDeTabuas(pai, r0, r1, y, altura, n, mat, giro = 0) {
+  const fresta = 0.012;
+  for (let i = 0; i < n; i++) {
+    const a0 = giro + (i / n) * Math.PI * 2 + fresta / 2, a1 = giro + ((i + 1) / n) * Math.PI * 2 - fresta / 2;
+    const m = new THREE.Mesh(setorAnel(r0, r1, a0, a1, altura), i % 3 === 1 ? MAT.madeiraEsc : mat);
+    m.position.y = y; m.castShadow = m.receiveShadow = true; pai.add(m);
+  }
+}
+const tabua = (w, h, d, mat, x, y, z, pai, raio = 0.008) => {
+  const m = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 1, Math.min(raio, w / 2.2, h / 2.2, d / 2.2)), mat);
+  m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; pai.add(m); return m;
+};
+function cadeiraDeRipas() {
+  const g = new THREE.Group();
+  const SA = 0.44, L = 0.46, P = 0.44; // altura do assento, largura, profundidade
+  // assento de 3 tábuas
+  for (let i = 0; i < 3; i++) tabua(L / 3 - 0.008, 0.06, P, i === 1 ? MAT.madeiraEsc : MAT.madeira, -L / 3 + i * L / 3, SA, 0, g, 0.012);
+  // pernas e travessas
+  for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) tabua(0.065, SA, 0.065, MAT.madeiraEsc, x * (L / 2 - 0.035), SA / 2 - 0.02, z * (P / 2 - 0.035), g, 0.012);
+  tabua(L - 0.08, 0.035, 0.03, MAT.madeira, 0, 0.13, P / 2 - 0.03, g); tabua(L - 0.08, 0.035, 0.03, MAT.madeira, 0, 0.13, -P / 2 + 0.03, g);
+  tabua(0.03, 0.035, P - 0.08, MAT.madeira, L / 2 - 0.03, 0.2, 0, g); tabua(0.03, 0.035, P - 0.08, MAT.madeira, -L / 2 + 0.03, 0.2, 0, g);
+  // encosto: dois montantes, travessa de cima larga e 4 ripas
+  const topo = 0.98, zE = -P / 2 + 0.03;
+  for (const x of [-1, 1]) { const m = tabua(0.07, topo - SA + 0.02, 0.06, MAT.madeiraEsc, x * (L / 2 - 0.03), (SA + topo) / 2, zE - 0.015, g); m.rotation.x = -0.08; }
+  const trv = tabua(L + 0.04, 0.1, 0.06, MAT.madeira, 0, topo - 0.04, zE - 0.05, g, 0.016); trv.rotation.x = -0.08;
+  for (let i = 0; i < 4; i++) { const r = tabua(0.055, topo - SA - 0.12, 0.03, i % 2 ? MAT.madeiraClara : MAT.madeira, -0.1 + i * 0.067, (SA + topo) / 2 - 0.02, zE - 0.03, g); r.rotation.x = -0.08; }
+  tabua(L - 0.04, 0.04, 0.035, MAT.madeira, 0, SA + 0.1, zE - 0.012, g);
+  return g;
+}
+function texRotulo() {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d');
+  g.fillStyle = '#e8d8a8'; g.fillRect(0, 0, 256, 128); g.strokeStyle = '#8a5a20'; g.lineWidth = 6; g.strokeRect(4, 4, 248, 120);
+  g.fillStyle = '#c0201c'; g.beginPath();
+  for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 18 : 42; g.lineTo(128 + Math.cos(a) * r * 0.55, 64 + Math.sin(a) * r); }
+  g.fill(); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function texFicha(cor) {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 16; const g = c.getContext('2d');
+  g.fillStyle = cor; g.fillRect(0, 0, 256, 16); g.fillStyle = '#f4efe4'; for (let i = 0; i < 8; i++) g.fillRect(i * 32 + 4, 0, 12, 16);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function criarMesaDeJogo() {
+  const conj = new THREE.Group(); conj.name = 'mesa_de_jogo';
+  const mesa = new THREE.Group(); mesa.name = 'mesa'; conj.add(mesa);
+  const R = 0.45, H = 0.72;
+  // tampo: borda de 16 tábuas curvas, aro de baixo e feltro rebaixado
+  anelDeTabuas(mesa, 0.335, R, H - 0.055, 0.055, 16, MAT.madeira);
+  anelDeTabuas(mesa, 0.30, R - 0.02, H - 0.1, 0.045, 12, MAT.madeiraEsc, 0.13);
+  const feltro = new THREE.Mesh(new THREE.CircleGeometry(0.338, 64), new THREE.MeshStandardMaterial({ map: texFeltro(), roughness: 0.95 }));
+  feltro.rotation.x = -Math.PI / 2; feltro.position.y = H - 0.012; feltro.receiveShadow = true; mesa.add(feltro);
+  const fundoTampo = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.04, 48), MAT.madeiraEsc); fundoTampo.position.y = H - 0.035; mesa.add(fundoTampo);
+  // pé: colarinho, 10 tábuas verticais em volta de um núcleo, cinta e base em 2 degraus
+  anelDeTabuas(mesa, 0.0, 0.17, H - 0.15, 0.05, 8, MAT.madeira, 0.2);
+  const nucleo = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.11, 0.5, 16), MAT.madeiraEsc); nucleo.position.y = 0.36; mesa.add(nucleo);
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2, r = 0.115;
+    const t = tabua(0.07, 0.5, 0.035, i % 2 ? MAT.madeira : MAT.madeiraClara, Math.cos(a) * r, 0.36, Math.sin(a) * r, mesa, 0.008);
+    t.rotation.y = -a + Math.PI / 2;
+  }
+  anelDeTabuas(mesa, 0.0, 0.15, 0.3, 0.035, 8, MAT.madeiraEsc, 0.4);
+  anelDeTabuas(mesa, 0.0, 0.24, 0.06, 0.05, 10, MAT.madeira, 0.1);
+  anelDeTabuas(mesa, 0.0, 0.31, 0.0, 0.06, 12, MAT.madeiraEsc, 0.25);
+  // 4 cadeiras viradas pra mesa
+  const cadeiras = new THREE.Group(); cadeiras.name = 'cadeiras'; conj.add(cadeiras);
+  for (let i = 0; i < 4; i++) {
+    const a = i * Math.PI / 2, c = cadeiraDeRipas(), d = 0.64;
+    c.position.set(Math.sin(a) * d, 0, Math.cos(a) * d); c.rotation.y = a + Math.PI; cadeiras.add(c);
+  }
+  // garrafa com rótulo de estrela
+  const garrafa = new THREE.Group(); garrafa.name = 'garrafa'; conj.add(garrafa); garrafa.position.set(0.17, H - 0.012, -0.12);
+  const vidro = new THREE.MeshStandardMaterial({ color: 0x5a2a10, roughness: 0.15, metalness: 0.1, emissive: 0x1a0804 });
+  const corpo = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.04, 0.17, 20), vidro); corpo.position.y = 0.085; garrafa.add(corpo);
+  const ombro = new THREE.Mesh(new THREE.SphereGeometry(0.038, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), vidro); ombro.position.y = 0.17; ombro.scale.y = 0.7; garrafa.add(ombro);
+  const gargalo = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.015, 0.075, 12), vidro); gargalo.position.y = 0.23; garrafa.add(gargalo);
+  const tampa = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.018, 12), MAT.ouro); tampa.position.y = 0.275; garrafa.add(tampa);
+  const rotulo = new THREE.Mesh(new THREE.CylinderGeometry(0.0405, 0.0405, 0.07, 24, 1, true, -Math.PI / 2.2, Math.PI / 1.1), new THREE.MeshStandardMaterial({ map: texRotulo(), roughness: 0.8 }));
+  rotulo.position.y = 0.085; garrafa.add(rotulo);
+  garrafa.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  // fichas: 3 pilhas vermelhas e brancas
+  const fichas = new THREE.Group(); fichas.name = 'fichas'; conj.add(fichas);
+  const matsFicha = ['#b8201d', '#e8e2d4', '#b8201d'].map((c) => [new THREE.MeshStandardMaterial({ map: texFicha(c), roughness: 0.5 }), new THREE.MeshStandardMaterial({ color: c, roughness: 0.5 }), new THREE.MeshStandardMaterial({ color: c, roughness: 0.5 })]);
+  [[0.24, -0.04, 6, 0], [0.27, 0.03, 4, 1], [0.21, 0.04, 3, 2]].forEach(([x, z, n, k]) => {
+    for (let i = 0; i < n; i++) { const f = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.007, 24), matsFicha[(k + i) % 3]); f.position.set(x + (Math.random() - 0.5) * 0.002, H - 0.012 + 0.0035 + i * 0.0072, z); f.castShadow = true; fichas.add(f); }
+  });
+  // copos com bebida âmbar
+  const copos = new THREE.Group(); copos.name = 'copos'; conj.add(copos);
+  const vidroCopo = new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, roughness: 0.05 });
+  const bebida = new THREE.MeshStandardMaterial({ color: 0xd88a20, emissive: 0x4a2000, roughness: 0.2 });
+  [[-0.2, 0.1], [0.05, 0.22]].forEach(([x, z]) => {
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.026, 0.07, 20, 1, true), vidroCopo); c.position.set(x, H - 0.012 + 0.035, z); copos.add(c);
+    const f = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.006, 20), vidroCopo); f.position.set(x, H - 0.012 + 0.003, z); copos.add(f);
+    const b = new THREE.Mesh(new THREE.CylinderGeometry(0.027, 0.025, 0.035, 20), bebida); b.position.set(x, H - 0.012 + 0.02, z); copos.add(b);
+  });
+  return conj;
+}
 
 // ---------------- Luzes (3 cenários) ----------------
 const luzes = new THREE.Group(); scene.add(luzes);
@@ -249,7 +351,7 @@ function atualizarInfo() {
   if (!obj) return;
   let tris = 0, verts = 0, malhas = 0; const mats = new Set(), texs = new Map();
   obj.traverse((o) => {
-    if (!o.isMesh) return; malhas++;
+    if (!o.isMesh) return; let vis = true; o.traverseAncestors((a) => { if (!a.visible) vis = false; }); if (!vis) return; malhas++;
     const g = o.geometry; verts += g.attributes.position.count; tris += (g.index ? g.index.count : g.attributes.position.count) / 3;
     const ml = materiaisOriginais.get(o) || o.material; (Array.isArray(ml) ? ml : [ml]).forEach((m) => {
       mats.add(m);
@@ -303,7 +405,7 @@ $('rExpo').oninput = (e) => { renderer.toneMappingExposure = +e.target.value; };
 
 // ---------------- Referências ----------------
 const ligar = (id, alvo) => { $(id).onchange = (e) => { alvo.visible = e.target.checked; }; };
-ligar('ckPurim', refs.purim); ligar('ckCadeira', refs.cadeira); ligar('ckMesa', refs.mesa); ligar('ckRegua', refs.regua); ligar('ckGrade', grade);
+['Cadeiras', 'Garrafa', 'Fichas', 'Copos'].forEach((n) => { $('ck' + n).onchange = (e) => { const g = obj && obj.getObjectByName(n.toLowerCase()); if (g) g.visible = e.target.checked; atualizarInfo(); }; });
 
 // ---------------- Câmeras ----------------
 // jogo: mesma visão isométrica da prévia (giro 45°, inclinação 30°, lente de 3° = quase ortográfica)
@@ -312,17 +414,17 @@ let camModo = 'jogo', girando = false;
 function enquadrar(modo) {
   camModo = modo;
   document.querySelectorAll('.cam').forEach((b) => b.classList.toggle('on', b.dataset.cam === modo));
-  const h = Math.max(alturaAtual() || 1.35, 1.35);
+  const h = Math.max(alturaAtual() || 1, 0.6);
   const alvo = new THREE.Vector3(0, h * 0.5, 0);
   if (modo === 'jogo') {
-    camera.fov = 3; const vista = Math.max(h * 2.4, 3.2), dist = (vista / 2) / Math.tan(1.5 * GRAU);
+    camera.fov = 3; const vista = Math.max(h * 2.1, 1.6), dist = (vista / 2) / Math.tan(1.5 * GRAU);
     const i = 30 * GRAU, g = 45 * GRAU;
     camera.position.set(-Math.sin(g) * Math.cos(i), Math.sin(i), Math.cos(g) * Math.cos(i)).multiplyScalar(dist).add(alvo);
   } else if (modo === 'duelo') {
     camera.fov = 44; alvo.y = Math.min(h * 0.55, 1.0);
-    camera.position.set(0.9, 1.25, Math.max(1.6, h * 1.3));
+    camera.position.set(0.55, 1.05, 1.35); alvo.set(0, 0.72, -0.1);
   } else {
-    camera.fov = 35; camera.position.set(2.2, 1.4 + h * 0.4, 3.2 + h * 0.6);
+    camera.fov = 35; camera.position.set(1.9, 1.5, 2.3);
   }
   camera.near = modo === 'jogo' ? camera.position.distanceTo(alvo) - 20 : 0.05;
   camera.far = modo === 'jogo' ? camera.position.distanceTo(alvo) + 40 : 200;
@@ -401,7 +503,7 @@ function abrirArquivo(f) {
 }
 $('btAbrir').onclick = () => $('arquivo').click();
 $('arquivo').onchange = (e) => abrirArquivo(e.target.files[0]);
-$('btExemplo').onclick = () => fetch(ASSETS + 'purim.glb').then((r) => r.blob()).then((b) => carregarDeURL(URL.createObjectURL(b), 'purim.glb (exemplo)', b.size));
+$('btMesa').onclick = () => usarModelo(criarMesaDeJogo(), 'mesa_de_jogo', 0);
 addEventListener('dragover', (e) => { e.preventDefault(); $('soltar').classList.add('on'); });
 addEventListener('dragleave', (e) => { if (!e.relatedTarget) $('soltar').classList.remove('on'); });
 addEventListener('drop', (e) => { e.preventDefault(); $('soltar').classList.remove('on'); abrirArquivo(e.dataTransfer.files[0]); });
@@ -429,6 +531,7 @@ $('btExportar').onclick = () => {
   const modo = modoMaterial; aplicarMaterial('original'); // exporta sempre com os materiais originais
   raiz.updateWorldMatrix(true, true);
   const copia = new THREE.Group(); const filho = obj.clone(true);
+  const ocultos = []; filho.traverse((o) => { if (!o.visible) ocultos.push(o); }); ocultos.forEach((o) => o.parent && o.parent.remove(o));
   filho.applyMatrix4(raiz.matrix); copia.add(filho); // giro da bancada vai junto
   new GLTFExporter().parse(copia, (res) => {
     baixar(new Blob([res], { type: 'model/gltf-binary' }), objNome.replace(/\s*\(.*\)$/, '').replace(/\.(glb|gltf)$/i, '') + '_ajustado.glb');
@@ -449,6 +552,8 @@ function laco() {
 requestAnimationFrame(laco);
 const q = new URLSearchParams(location.search).get('modelo');
 if (q) carregarDeURL(q, q.split('/').pop());
+else usarModelo(criarMesaDeJogo(), 'mesa_de_jogo', 0);
+$('refImg').src = ASSETS + 'ref_mesa.jpg'; $('refBox').style.display = 'block'; $('btRefModo').disabled = $('btRefTirar').disabled = false;
 window.__bancada = { get obj() { return obj; }, enquadrar, FX, aplicarMaterial, luzCenario, definirAltura };
 </script>
 </body>
