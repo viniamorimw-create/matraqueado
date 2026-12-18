@@ -278,7 +278,8 @@ function criarMesaDeJogo() {
   const perfil = [[0, 0], [0.034, 0], [0.037, 0.006], [0.038, 0.02], [0.038, 0.14], [0.036, 0.155], [0.03, 0.172], [0.02, 0.19], [0.0145, 0.205], [0.013, 0.24], [0.014, 0.25], [0.0158, 0.254], [0.0158, 0.262], [0, 0.262]].map(([r, y]) => new THREE.Vector2(r, y));
   const vidro = new THREE.MeshPhysicalMaterial({ color: 0x5a2208, roughness: 0.1, clearcoat: 1, clearcoatRoughness: 0.05, emissive: 0x1a0602 });
   const corpo = new THREE.Mesh(new THREE.LatheGeometry(perfil, 28), vidro); corpo.castShadow = true; garrafa.add(corpo);
-  const rotulo = new THREE.Mesh(new THREE.CylinderGeometry(0.0388, 0.0388, 0.095, 32, 1, true), new THREE.MeshStandardMaterial({ map: tex('rotulo_faixa.jpg'), roughness: 0.85 }));
+  // rótulo aberto da ficha (2,5:1) dando a volta inteira: altura = perímetro / proporção
+  const rotulo = new THREE.Mesh(new THREE.CylinderGeometry(0.0388, 0.0388, 0.098, 32, 1, true), new THREE.MeshStandardMaterial({ map: tex('rotulo_aberto.jpg'), roughness: 0.85 }));
   rotulo.position.y = 0.08; garrafa.add(rotulo);
   const tampinha = new THREE.Mesh(new THREE.CylinderGeometry(0.0165, 0.0182, 0.012, 18), MAT.ouro); tampinha.position.y = 0.266; tampinha.castShadow = true; garrafa.add(tampinha);
   // fichas de aposta (ficha da ficha): frente com a pata, verso liso, lateral em blocos vermelho e creme
