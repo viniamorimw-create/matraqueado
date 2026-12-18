@@ -641,7 +641,12 @@ function laco() {
   const dt = Math.min(0.05, relogio.getDelta());
   if (girando) raiz.rotation.y += dt * 0.6;
   if (girando && obj) { $('rGiro').value = $('nGiro').value = Math.round(((raiz.rotation.y / GRAU + 180) % 360) - 180); }
-  controles.update(); desenhar(); requestAnimationFrame(laco);
+  controles.update();
+  // limites de desenho acompanham o zoom (antes ficavam fixos e cortavam o objeto ao aproximar)
+  const dist = camera.position.distanceTo(controles.target);
+  const perto = Math.max(0.01, dist * 0.02, dist - 15), longe = dist + 60;
+  if (Math.abs(camera.near - perto) > 0.001 || Math.abs(camera.far - longe) > 0.5) { camera.near = perto; camera.far = longe; camera.updateProjectionMatrix(); }
+  desenhar(); requestAnimationFrame(laco);
 }
 requestAnimationFrame(laco);
 const q = new URLSearchParams(location.search).get('modelo');
