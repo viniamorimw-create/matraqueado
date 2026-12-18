@@ -248,11 +248,11 @@ function criarMesaDeJogo() {
   const mesa = new THREE.Group(); mesa.name = 'mesa'; conj.add(mesa);
   const R = 0.45, H = 0.72;
   // tampo: borda de 16 tábuas curvas, aro de baixo e feltro rebaixado
-  anelDeTabuas(mesa, 0.335, R, H - 0.055, 0.055, 16, MAT.madeira);
+  anelDeTabuas(mesa, 0.385, R, H - 0.055, 0.055, 16, MAT.madeira); // borda mais fina = mais feltro
   anelDeTabuas(mesa, 0.30, R - 0.02, H - 0.1, 0.045, 12, MAT.madeiraEsc, 0.13);
-  const feltro = new THREE.Mesh(new THREE.CircleGeometry(0.338, 64), new THREE.MeshStandardMaterial({ map: texFeltro(), roughness: 0.95 }));
+  const feltro = new THREE.Mesh(new THREE.CircleGeometry(0.388, 64), new THREE.MeshStandardMaterial({ map: texFeltro(), roughness: 0.95 }));
   feltro.rotation.x = -Math.PI / 2; feltro.position.y = H - 0.012; feltro.receiveShadow = true; mesa.add(feltro);
-  const fundoTampo = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.04, 48), MAT.madeiraEsc); fundoTampo.position.y = H - 0.035; mesa.add(fundoTampo);
+  const fundoTampo = new THREE.Mesh(new THREE.CylinderGeometry(0.39, 0.39, 0.04, 48), MAT.madeiraEsc); fundoTampo.position.y = H - 0.035; mesa.add(fundoTampo);
   // pé: colarinho, 10 tábuas verticais em volta de um núcleo, cinta e base em 2 degraus
   anelDeTabuas(mesa, 0.0, 0.17, H - 0.15, 0.05, 8, MAT.madeira, 0.2);
   const nucleo = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.11, 0.5, 16), MAT.madeiraEsc); nucleo.position.y = 0.36; mesa.add(nucleo);
