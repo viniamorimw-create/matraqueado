@@ -780,16 +780,23 @@ $('ckVirado').onchange = (e) => { const c = obj && obj.getObjectByName('corpo');
 $('ckNumeros').onchange = (e) => { const f = obj && obj.getObjectByName('folha'); if (f) { f.material.map = texCartela(e.target.checked ? EXEMPLO : null); f.material.needsUpdate = true; } };
 // roleta da garrafa: gira de 3 a 6 voltas, desacelera e para com o GARGALO apontando pra um jogador.
 // gargalo aponta pra +x com giro 0; jogador 0 = cadeira do lado +z (frente da câmera do jogo), jogador 1 = lado -z
-const MIRA_JOGADOR = [-Math.PI / 2, Math.PI / 2];
+// mira = direção do centro da garrafa até o centro de cada cadeira (lida das cadeiras de verdade)
+function miraDoJogador(g, jogador) {
+  const cad = obj.getObjectByName('cadeiras'); const c = cad && cad.children[jogador];
+  if (!c) return jogador ? Math.PI / 2 : -Math.PI / 2;
+  const alvo = new THREE.Box3().setFromObject(c).getCenter(new THREE.Vector3());
+  g.parent.worldToLocal(alvo); const d = alvo.sub(g.position);
+  return Math.atan2(-d.z, d.x); // gargalo aponta pra +x com giro 0
+}
 let roleta = null;
 function girarGarrafa(jogador = Math.random() < 0.5 ? 0 : 1) {
   const g = obj && obj.getObjectByName('garrafa'); if (!g || roleta) return;
-  const de = g.rotation.y, minimo = de + (3 + Math.random() * 3) * Math.PI * 2, alvo = MIRA_JOGADOR[jogador];
+  const de = g.rotation.y, minimo = de + (3 + Math.random() * 3) * Math.PI * 2, alvo = miraDoJogador(g, jogador);
   const ate = alvo + Math.ceil((minimo - alvo) / (Math.PI * 2)) * Math.PI * 2;
-  roleta = { g, de, ate, t: 0, dur: 3.2 + Math.random() * 1.5, jogador };
+  roleta = { g, de, ate, alvo, t: 0, dur: 3.2 + Math.random() * 1.5, jogador };
 }
 $('btGirarGarrafa').onclick = () => girarGarrafa();
-function passoRoleta(dt) { if (!roleta) return; roleta.t = Math.min(roleta.t + dt, roleta.dur); const k = 1 - Math.pow(1 - roleta.t / roleta.dur, 3); roleta.g.rotation.y = roleta.de + (roleta.ate - roleta.de) * k; if (roleta.t >= roleta.dur) { roleta.g.rotation.y = MIRA_JOGADOR[roleta.jogador]; roleta = null; } }
+function passoRoleta(dt) { if (!roleta) return; roleta.t = Math.min(roleta.t + dt, roleta.dur); const k = 1 - Math.pow(1 - roleta.t / roleta.dur, 3); roleta.g.rotation.y = roleta.de + (roleta.ate - roleta.de) * k; if (roleta.t >= roleta.dur) { roleta.g.rotation.y = roleta.alvo; roleta = null; } }
 $('btRolarDados').onclick = () => { const d = obj && obj.getObjectByName('dados'); if (d) rolarDados(d); };
 addEventListener('dragover', (e) => { e.preventDefault(); $('soltar').classList.add('on'); });
 addEventListener('dragleave', (e) => { if (!e.relatedTarget) $('soltar').classList.remove('on'); });
