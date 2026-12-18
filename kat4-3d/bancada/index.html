@@ -520,12 +520,16 @@ function criarMesaDeJogo() {
   garrafa.setRotationFromMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, -1), new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, -1, 0)));
   garrafa.position.set(-COMP / 2, 0, 0);
   const perfil = [[0, 0], [0.034, 0], [0.037, 0.006], [0.038, 0.02], [0.038, 0.14], [0.036, 0.155], [0.03, 0.172], [0.02, 0.19], [0.0145, 0.205], [0.013, 0.24], [0.014, 0.25], [0.0158, 0.254], [0.0158, 0.262], [0, 0.262]].map(([r, y]) => new THREE.Vector2(r, y));
-  const vidro = new THREE.MeshPhysicalMaterial({ color: 0x5a2208, roughness: 0.1, clearcoat: 1, clearcoatRoughness: 0.05, emissive: 0x1a0602 });
+  // vidro âmbar pintado (mais escuro no fundo e no ombro, estrias e pontinhos de vidro antigo), brilho suave em vez de verniz
+  const vidro = new THREE.MeshPhysicalMaterial({ map: tex('vidro_ambar.jpg'), roughness: 0.32, clearcoat: 0.35, clearcoatRoughness: 0.35, specularIntensity: 0.6, specularColor: new THREE.Color(0xffd6a0), emissive: 0x160602 });
   const corpo = new THREE.Mesh(new THREE.LatheGeometry(perfil, 28), vidro); corpo.castShadow = true; garrafa.add(corpo);
   // rótulo aberto da ficha (2,5:1) dando a volta inteira: altura = perímetro / proporção
-  const rotulo = new THREE.Mesh(new THREE.CylinderGeometry(0.0388, 0.0388, 0.098, 32, 1, true), new THREE.MeshStandardMaterial({ map: tex('rotulo_aberto.jpg'), roughness: 0.85 }));
+  const rotulo = new THREE.Mesh(new THREE.CylinderGeometry(0.0388, 0.0388, 0.098, 32, 1, true), new THREE.MeshStandardMaterial({ map: tex('rotulo_kat4.jpg'), roughness: 0.95 }));
   rotulo.position.y = 0.08; garrafa.add(rotulo);
-  const tampinha = new THREE.Mesh(new THREE.CylinderGeometry(0.0165, 0.0182, 0.012, 18), MAT.ouro); tampinha.position.y = 0.266; tampinha.castShadow = true; garrafa.add(tampinha);
+  // tampinha de dourado envelhecido: dentes pintados na lateral, anel e desgaste no topo
+  const ouroVelho = { metalness: 0.55, roughness: 0.5, color: 0xffffff };
+  const tampinha = new THREE.Mesh(new THREE.CylinderGeometry(0.0165, 0.0182, 0.012, 21), [
+    new THREE.MeshStandardMaterial({ ...ouroVelho, map: tex('tampinha_lado.jpg') }), new THREE.MeshStandardMaterial({ ...ouroVelho, map: tex('tampinha_topo.jpg') }), new THREE.MeshStandardMaterial({ ...ouroVelho, color: 0x6a4418 })]); tampinha.position.y = 0.266; tampinha.castShadow = true; garrafa.add(tampinha);
   // fichas de aposta (ficha da ficha): frente com a pata, verso liso, lateral em blocos vermelho e creme
   const fichas = new THREE.Group(); fichas.name = 'fichas'; conj.add(fichas);
   const lateral = (() => {
@@ -774,10 +778,18 @@ $('arquivo').onchange = (e) => abrirArquivo(e.target.files[0]);
 $('btMesa').onclick = () => usarModelo(criarMesaDeJogo(), 'mesa_de_jogo', 0);
 $('ckVirado').onchange = (e) => { const c = obj && obj.getObjectByName('corpo'); if (c) { c.rotation.x = e.target.checked ? Math.PI : 0; c.position.y = e.target.checked ? 0.1 : 0; } };
 $('ckNumeros').onchange = (e) => { const f = obj && obj.getObjectByName('folha'); if (f) { f.material.map = texCartela(e.target.checked ? EXEMPLO : null); f.material.needsUpdate = true; } };
-// roleta de teste: 3 a 6 voltas e para num ângulo sorteado, desacelerando
+// roleta da garrafa: gira de 3 a 6 voltas, desacelera e para com o GARGALO apontando pra um jogador.
+// gargalo aponta pra +x com giro 0; jogador 0 = cadeira do lado +z (frente da câmera do jogo), jogador 1 = lado -z
+const MIRA_JOGADOR = [-Math.PI / 2, Math.PI / 2];
 let roleta = null;
-$('btGirarGarrafa').onclick = () => { const g = obj && obj.getObjectByName('garrafa'); if (!g || roleta) return; roleta = { g, de: g.rotation.y, ate: g.rotation.y + (3 + Math.random() * 3) * Math.PI * 2, t: 0, dur: 3.2 + Math.random() * 1.5 }; };
-function passoRoleta(dt) { if (!roleta) return; roleta.t = Math.min(roleta.t + dt, roleta.dur); const k = 1 - Math.pow(1 - roleta.t / roleta.dur, 3); roleta.g.rotation.y = roleta.de + (roleta.ate - roleta.de) * k; if (roleta.t >= roleta.dur) { roleta.g.rotation.y %= Math.PI * 2; roleta = null; } }
+function girarGarrafa(jogador = Math.random() < 0.5 ? 0 : 1) {
+  const g = obj && obj.getObjectByName('garrafa'); if (!g || roleta) return;
+  const de = g.rotation.y, minimo = de + (3 + Math.random() * 3) * Math.PI * 2, alvo = MIRA_JOGADOR[jogador];
+  const ate = alvo + Math.ceil((minimo - alvo) / (Math.PI * 2)) * Math.PI * 2;
+  roleta = { g, de, ate, t: 0, dur: 3.2 + Math.random() * 1.5, jogador };
+}
+$('btGirarGarrafa').onclick = () => girarGarrafa();
+function passoRoleta(dt) { if (!roleta) return; roleta.t = Math.min(roleta.t + dt, roleta.dur); const k = 1 - Math.pow(1 - roleta.t / roleta.dur, 3); roleta.g.rotation.y = roleta.de + (roleta.ate - roleta.de) * k; if (roleta.t >= roleta.dur) { roleta.g.rotation.y = MIRA_JOGADOR[roleta.jogador]; roleta = null; } }
 $('btRolarDados').onclick = () => { const d = obj && obj.getObjectByName('dados'); if (d) rolarDados(d); };
 addEventListener('dragover', (e) => { e.preventDefault(); $('soltar').classList.add('on'); });
 addEventListener('dragleave', (e) => { if (!e.relatedTarget) $('soltar').classList.remove('on'); });
@@ -834,7 +846,7 @@ requestAnimationFrame(laco);
 const q = new URLSearchParams(location.search).get('modelo');
 if (q) carregarDeURL(q, q.split('/').pop());
 else usarModelo(criarMesaDeJogo(), 'mesa_de_jogo', 0);
-window.__bancada = { THREE, camera, controles, get obj() { return obj; }, enquadrar, FX, aplicarMaterial, luzCenario, definirAltura };
+window.__bancada = { THREE, camera, controles, girarGarrafa, get girando() { return !!roleta; }, get obj() { return obj; }, enquadrar, FX, aplicarMaterial, luzCenario, definirAltura };
 </script>
 </body>
 </html>
