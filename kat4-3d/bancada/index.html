@@ -647,7 +647,6 @@ requestAnimationFrame(laco);
 const q = new URLSearchParams(location.search).get('modelo');
 if (q) carregarDeURL(q, q.split('/').pop());
 else usarModelo(criarMesaDeJogo(), 'mesa_de_jogo', 0);
-$('refImg').src = ASSETS + 'ref_mesa.jpg'; $('refBox').style.display = 'block'; $('btRefModo').disabled = $('btRefTirar').disabled = false;
 window.__bancada = { THREE, camera, controles, get obj() { return obj; }, enquadrar, FX, aplicarMaterial, luzCenario, definirAltura };
 </script>
 </body>
