@@ -252,7 +252,7 @@ const MAT = {
   ouro: new THREE.MeshStandardMaterial({ color: 0xd8a840, metalness: 0.6, roughness: 0.35 }),
 };
 // UV da tábua: o veio segue o lado mais comprido e cada face ocupa a textura inteira (borda pintada nas arestas)
-function uvTabua(geo, w, h, d) {
+function uvTabua(geo, w, h, d, horiz = false, raio = 0) {
   const D = [w, h, d], pos = geo.attributes.position, nor = geo.attributes.normal, uv = geo.attributes.uv;
   const longo = D.indexOf(Math.max(...D));
   for (let i = 0; i < pos.count; i++) {
@@ -260,7 +260,11 @@ function uvTabua(geo, w, h, d) {
     const face = n.indexOf(Math.max(...n)), eixos = [0, 1, 2].filter((k) => k !== face);
     let ao = eixos.includes(longo) ? longo : (D[eixos[0]] >= D[eixos[1]] ? eixos[0] : eixos[1]);
     const at = eixos.find((k) => k !== ao);
-    uv.setXY(i, p[at] / D[at] + 0.5, p[ao] / D[ao] + 0.5);
+    if (horiz) { // folha pintada: veio na horizontal da imagem; o arredondado da quina fica só com a beirada (5%), a face plana com o resto
+      const q = (t, L) => { const r = Math.min(0.45, raio / L); return t < r ? 0.05 * t / r : t > 1 - r ? 1 - 0.05 * (1 - t) / r : 0.05 + (t - r) / (1 - 2 * r) * 0.9; };
+      uv.setXY(i, q(p[ao] / D[ao] + 0.5, D[ao]), q(p[at] / D[at] + 0.5, D[at]));
+    }
+    else uv.setXY(i, p[at] / D[at] + 0.5, p[ao] / D[ao] + 0.5);
   }
   uv.needsUpdate = true; return geo;
 }
@@ -327,6 +331,18 @@ function matDaFolha(peca) {
   for (const t of [c, r]) { t.repeat.set(0.5, FOLHA.alt); t.offset.set(ox, oy); t.magFilter = THREE.NearestFilter; }
   return escurecerBase(new THREE.MeshStandardMaterial({ color: 0xc4ada0, map: c, roughnessMap: r, roughness: 1, metalness: 0 }));
 }
+// folha 2: as 8 tábuas inteiras (peças compridas das cadeiras)
+const FOLHA2 = { cor: tex('madeira_tabuas_inteiras.jpg'), rug: carregador.load(ASSETS + 'madeira_tabuas_inteiras_rug.jpg'), alt: 112 / 1024, prop: 5 };
+FOLHA2.rug.userData.mimeType = 'image/jpeg';
+let linhaCadeira = 0, naCadeira = false;
+function matDaFolhaInteira(prop) {
+  // peça comprida usa a tábua inteira; peça curta usa um trecho sorteado na proporção dela. Peças seguidas sempre em tábuas diferentes
+  const linha = (linhaCadeira = (linhaCadeira + 3) % 8), frac = prop >= 3.5 ? 1 : Math.min(1, prop / FOLHA2.prop);
+  const ox = rnd() * (1 - frac), oy = 1 - (linha * 128 + 120) / 1024;
+  const [c, r] = [FOLHA2.cor.clone(), FOLHA2.rug.clone()];
+  for (const t of [c, r]) { t.repeat.set(frac, FOLHA2.alt); t.offset.set(ox, oy); t.magFilter = THREE.NearestFilter; }
+  return escurecerBase(new THREE.MeshStandardMaterial({ color: 0xf2e2d8, map: c, roughnessMap: r, roughness: 1, metalness: 0 }));
+}
 function anelDeTabuas(pai, r0, r1, y, altura, n, mat, giro = 0, folha = null) {
   const fresta = 0.012;
   for (let i = 0; i < n; i++) {
@@ -341,12 +357,19 @@ function anelDeTabuas(pai, r0, r1, y, altura, n, mat, giro = 0, folha = null) {
   }
 }
 const tabua = (w, h, d, mat, x, y, z, pai, raio = 0.008) => {
+  if (naCadeira && typeof mat === 'string') { // cadeiras: folha pintada e chanfro mais marcado
+    const rr = Math.min(raio * 1.35, w / 2.2, h / 2.2, d / 2.2);
+    const geo = uvTabua(new RoundedBoxGeometry(w, h, d, 1, rr), w, h, d, true, rr);
+    const D = [w, h, d].sort((a, b) => b - a);
+    const m = new THREE.Mesh(geo, matDaFolhaInteira(D[0] / D[1]));
+    m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; pai.add(m); return m;
+  }
   const geo = new RoundedBoxGeometry(w, h, d, 1, Math.min(raio, w / 2.2, h / 2.2, d / 2.2));
   const m = new THREE.Mesh(typeof mat === 'string' ? uvTabua(geo, w, h, d) : geo, typeof mat === 'string' ? madeiraPintada(mat) : mat);
   m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; pai.add(m); return m;
 };
 function cadeiraDeRipas() {
-  const g = new THREE.Group();
+  const g = new THREE.Group(); naCadeira = true;
   const SA = 0.44, L = 0.46, P = 0.44; // altura do assento, largura, profundidade
   // assento de 3 tábuas
   for (let i = 0; i < 3; i++) tabua(L / 3 - 0.008, 0.06, P, i === 1 ? MAT.madeiraEsc : MAT.madeira, -L / 3 + i * L / 3, SA, 0, g, 0.012);
@@ -360,7 +383,7 @@ function cadeiraDeRipas() {
   const trv = tabua(L + 0.04, 0.1, 0.06, MAT.madeira, 0, topo - 0.04, zE - 0.05, g, 0.016); trv.rotation.x = -0.08;
   for (let i = 0; i < 4; i++) { const r = tabua(0.055, topo - SA - 0.12, 0.03, i % 2 ? MAT.madeiraClara : MAT.madeira, -0.1 + i * 0.067, (SA + topo) / 2 - 0.02, zE - 0.03, g); r.rotation.x = -0.08; }
   tabua(L - 0.04, 0.04, 0.035, MAT.madeira, 0, SA + 0.1, zE - 0.012, g);
-  return g;
+  naCadeira = false; return g;
 }
 function texRotulo() {
   const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d');
