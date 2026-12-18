@@ -175,7 +175,7 @@ const tex = (nome, rep) => { const t = carregador.load(ASSETS + nome); t.colorSp
 const tons = (() => { const t = new THREE.DataTexture(new Uint8Array([125, 195, 255]), 3, 1, THREE.RedFormat); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t; })();
 
 // ---------------- Palco: chão, grade, referências ----------------
-const chao = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.MeshLambertMaterial({ color: 0xffffff, map: tex('piso.jpg', [5.6, 5.6]) }));
+const chao = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.MeshStandardMaterial({ color: 0x38271f, roughness: 1 }));
 chao.rotation.x = -Math.PI / 2; chao.receiveShadow = true; scene.add(chao);
 const ASSET_MESA = true;
 
@@ -362,7 +362,7 @@ function matDaFolhaInteira(prop) {
   return matFolha(c, r);
 }
 function anelDeTabuas(pai, r0, r1, y, altura, n, mat, giro = 0, folha = null) {
-  const fresta = 0.012;
+  const fresta = 0.007;
   for (let i = 0; i < n; i++) {
     const a0 = giro + (i / n) * Math.PI * 2 + fresta / 2, a1 = giro + ((i + 1) / n) * Math.PI * 2 - fresta / 2;
     const tom = i % 3 === 1 ? MAT.madeiraEsc : mat;
@@ -516,24 +516,25 @@ function criarMesaDeJogo() {
   const mesa = new THREE.Group(); mesa.name = 'mesa'; conj.add(mesa);
   const R = 0.45, H = 0.72;
   // tampo: borda de 16 tábuas curvas, aro de baixo e feltro rebaixado
-  anelDeTabuas(mesa, 0.385, R, H - 0.055, 0.055, 16, MAT.madeira, 0, { chanfro: 0.009, k: 0, tampo: true }); // borda do tampo: folha pintada, chanfro maior
-  anelDeTabuas(mesa, 0.30, R - 0.02, H - 0.1, 0.045, 12, MAT.madeiraEsc, 0.13, { chanfro: 0.008, k: 5, tampo: true });
+  // Borda externa: tábuas largas e pouco biseladas, com juntas finas; o veio acompanha a curva.
+  anelDeTabuas(mesa, 0.385, R, H - 0.055, 0.055, 16, MAT.madeira, 0, { chanfro: 0.0045, k: 0, tampo: true });
+  // Saia inferior contínua: dá espessura de marcenaria ao tampo sem criar uma segunda fileira de blocos.
+  const saiaTampo = new THREE.Mesh(new THREE.CylinderGeometry(0.425, 0.425, 0.035, 64), madeiraLisa);
+  saiaTampo.position.y = H - 0.078; saiaTampo.castShadow = saiaTampo.receiveShadow = true; mesa.add(saiaTampo);
   const feltro = new THREE.Mesh(new THREE.CircleGeometry(0.388, 64), new THREE.MeshStandardMaterial({ map: texFeltro(), roughness: 1, metalness: 0 }));
   feltro.rotation.x = -Math.PI / 2; feltro.position.y = H - 0.012; feltro.receiveShadow = true; mesa.add(feltro);
   const fundoTampo = new THREE.Mesh(new THREE.CylinderGeometry(0.39, 0.39, 0.04, 48), madeiraLisa); fundoTampo.position.y = H - 0.035; mesa.add(fundoTampo);
-  // pé: colarinho, 10 tábuas verticais em volta de um núcleo, cinta e base em 2 degraus
-  anelDeTabuas(mesa, 0.0, 0.17, H - 0.15, 0.05, 8, MAT.madeira, 0.2, { chanfro: 0.006, k: 3, faixa: 0.06 });
-  const nucleo = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.11, 0.5, 16), madeiraLisa); nucleo.position.y = 0.36; mesa.add(nucleo);
-  for (let i = 0; i < 10; i++) {
-    const a = (i / 10) * Math.PI * 2, r = 0.115;
-    naCadeira = true; // mesma folha das peças compridas das cadeiras
-    const t = tabua(0.07, 0.5, 0.035, i % 2 ? MAT.madeira : MAT.madeiraClara, Math.cos(a) * r, 0.36, Math.sin(a) * r, mesa, 0.008);
-    naCadeira = false;
-    t.rotation.y = -a + Math.PI / 2;
-  }
-  anelDeTabuas(mesa, 0.0, 0.15, 0.3, 0.035, 8, MAT.madeiraEsc, 0.4, { chanfro: 0.006, k: 7, faixa: 0.045 });
-  anelDeTabuas(mesa, 0.0, 0.24, 0.06, 0.05, 10, MAT.madeira, 0.1, { chanfro: 0.008, k: 9, faixa: 0.1 });
-  anelDeTabuas(mesa, 0.0, 0.31, 0.0, 0.06, 12, MAT.madeiraEsc, 0.25, { chanfro: 0.008, k: 11, faixa: 0.075 });
+  // Pedestal de marcenaria: corpo cilíndrico revestido por veio vertical e dois degraus torneados.
+  const colarinhoPe = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.05, 48), madeiraLisa);
+  colarinhoPe.position.y = H - 0.15; colarinhoPe.castShadow = colarinhoPe.receiveShadow = true; mesa.add(colarinhoPe);
+  const nucleo = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.13, 0.50, 48, 1), madeiraLisa);
+  nucleo.position.y = 0.36; nucleo.castShadow = nucleo.receiveShadow = true; mesa.add(nucleo);
+  const cintaPe = new THREE.Mesh(new THREE.CylinderGeometry(0.155, 0.155, 0.035, 48), madeiraLisa);
+  cintaPe.position.y = 0.30; cintaPe.castShadow = cintaPe.receiveShadow = true; mesa.add(cintaPe);
+  const basePe = new THREE.Mesh(new THREE.CylinderGeometry(0.245, 0.245, 0.055, 64), madeiraLisa);
+  basePe.position.y = 0.06; basePe.castShadow = basePe.receiveShadow = true; mesa.add(basePe);
+  const rodapePe = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.30, 0.06, 64), madeiraLisa);
+  rodapePe.position.y = 0.0; rodapePe.castShadow = rodapePe.receiveShadow = true; mesa.add(rodapePe);
   // cadeiras viradas pra mesa
   const cadeiras = new THREE.Group(); cadeiras.name = 'cadeiras'; conj.add(cadeiras);
   for (let i = 0; i < 2; i++) { // duas cadeiras, uma de frente pra outra (duelo)
@@ -619,7 +620,7 @@ const luzes = new THREE.Group(); scene.add(luzes);
 function luzCenario(nome) {
   luzes.clear();
   if (nome === 'estudio') {
-    scene.background = new THREE.Color(0x2a2a2e); scene.fog = null; chao.material.color.set(0x8a8a90);
+    scene.background = new THREE.Color(0x2a2a2e); scene.fog = null; chao.material.map = null; chao.material.color.set(0x8a8a90);
     luzes.add(new THREE.HemisphereLight(0xffffff, 0x444450, 1.6));
     const k = new THREE.DirectionalLight(0xffffff, 2.4); k.position.set(3, 5, 4); k.castShadow = true; k.shadow.mapSize.set(1024, 1024);
     Object.assign(k.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5 }); luzes.add(k);
@@ -627,7 +628,7 @@ function luzCenario(nome) {
   } else {
     // v24 (referência KAT4): luz âmbar que deixa o conjunto legível, sombras marcadas embaixo dos móveis,
     // fundo e piso marrom-escuros pra separar a mesa do ambiente; spot de cima e contraluz mantidos
-    scene.background = new THREE.Color(0x2a1e17); scene.fog = new THREE.Fog(0x2a1e17, 30, 2000); chao.material.color.set(0x3a2c22);
+    scene.background = new THREE.Color(0x2a1e17); scene.fog = new THREE.Fog(0x2a1e17, 30, 2000); chao.material.map = null; chao.material.color.set(0x38271f);
     luzes.add(new THREE.AmbientLight(0x5a3c2a, 0.85));
     luzes.add(new THREE.HemisphereLight(0xa06a44, 0x140a06, 0.75));
     const k = new THREE.DirectionalLight(0xffb27a, nome === 'duelo' ? 2.6 : 2.4); k.position.set(-1.6, 3.2, 1.8); k.target.position.set(0, 0.4, 0);
