@@ -491,7 +491,7 @@ function criarMesaDeJogo() {
   const feltro = new THREE.Mesh(new THREE.CircleGeometry(0.378, 64), new THREE.MeshStandardMaterial({ map: texFeltro(), roughness: 1, metalness: 0 }));
   feltro.rotation.x = -Math.PI / 2; feltro.position.y = H - 0.012; feltro.receiveShadow = true; mesa.add(feltro);
   // v28: o fundo do tampo desce até o aro de baixo e o topo do pé (antes sobrava um vão de 6 cm e o aro e o pé pareciam flutuar)
-  const fundoTampo = new THREE.Mesh(new THREE.CylinderGeometry(0.385, 0.385, 0.093, 48), madeiraLisa); fundoTampo.position.y = H - 0.0685; // topo 1 cm abaixo do feltro (v28.1: na mesma altura os dois piscavam) mesa.add(fundoTampo);
+  const fundoTampo = new THREE.Mesh(new THREE.CylinderGeometry(0.385, 0.385, 0.093, 48), madeiraLisa); fundoTampo.position.y = H - 0.0685; mesa.add(fundoTampo); // topo 1 cm abaixo do feltro (na mesma altura os dois piscavam); v34: o mesa.add tinha ido parar dentro do comentário
   // pé torneado (v25, blockout): alarga embaixo do tampo, afina, anel no meio, corpo que abre até a base; feito de 10 aduelas
   // (fatias do torno) com a madeira das peças compridas, veio na vertical e quina dourada entre aduelas
   const PERFIL_PE = [[0.150, 0.108], [0.158, 0.14], [0.150, 0.18], [0.130, 0.24], [0.110, 0.31], [0.100, 0.38], [0.104, 0.405], [0.132, 0.425],
