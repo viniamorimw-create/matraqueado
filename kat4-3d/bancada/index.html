@@ -395,8 +395,7 @@ function cadeiraDeRipas() {
   for (const x of [-1, 1]) tabua(0.04, 0.045, P - 2 * T + 0.006, MAT.madeira, x * xP, 0.16, 0, g, 0.008);
   tabua(L - T, 0.045, 0.04, MAT.madeira, 0, 0.17, 0, g, 0.008); // v29: entra nas travessas dos lados (antes parava 1 cm antes e ficava solta)
   naCadeira = false;
-  // v27: topo de acabamento nos postes de trás (bloco chanfrado um pouco mais largo)
-  for (const x of [-1, 1]) tabua(T + 0.01, 0.034, T + 0.01, MAT.madeiraEsc, x * xP, topo + 0.04, zT, g, 0.008); // v29: afundado no poste, sem fresta
+  // v30: sem o bloco de topo nos postes de trás (pedido do Vinicius)
   // v27: ferragens discretas: cantoneira de ferro com 2 rebites na frente de cada perna da frente, na altura do quadro do assento
   for (const x of [-1, 1]) {
     const pl = new THREE.Mesh(new THREE.BoxGeometry(T + 0.006, 0.05, 0.004), FERRO); pl.position.set(x * xP, SA - 0.06, zF + T / 2 + 0.002); pl.castShadow = true; g.add(pl);
