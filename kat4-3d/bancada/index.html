@@ -286,31 +286,33 @@ function uvSetor(geo, r0, r1, a0, a1, h, horiz = false, rIni = r0) {
   uv.needsUpdate = true; return geo;
 }
 function texFeltro() {
-  // feltro verde-musgo antigo: tecido, manchas, desgaste onde se joga e marcas de copo; mantém o fio dourado e os naipes
+  // v24: feltro verde-musgo envelhecido da referência KAT4: nuvens orgânicas escuras e claras, menos saturado, tecido fosco,
+  // desgaste onde se joga, manchas; uma linha de ouro e naipes em ocre, gastos
   const N = 1024, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d');
   let sf = 9133; const rf = () => (sf = (sf * 16807) % 2147483647) / 2147483647;
-  g.fillStyle = '#33622a'; g.fillRect(0, 0, N, N);
+  g.fillStyle = '#3a4a1a'; g.fillRect(0, 0, N, N);
   const mancha = (x, y, r, cor, a) => { const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(${cor},${a})`); gr.addColorStop(1, `rgba(${cor},0)`); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); };
-  for (let i = 0; i < 70; i++) mancha(rf() * N, rf() * N, 40 + rf() * 150, rf() < 0.55 ? '26,50,20' : '74,116,50', 0.1 + rf() * 0.14);
-  // desgaste: centro e a frente de cada jogador mais claros e apagados
-  mancha(512, 512, 330, '96,124,74', 0.2); mancha(512, 860, 190, '104,126,80', 0.2); mancha(512, 164, 190, '104,126,80', 0.2);
-  // trama do tecido
-  for (let y = 0; y < N; y += 3) { g.fillStyle = 'rgba(18,30,10,0.07)'; g.fillRect(0, y, N, 1); }
-  for (let x = 0; x < N; x += 3) { g.fillStyle = 'rgba(120,150,80,0.05)'; g.fillRect(x, 0, 1, N); }
-  for (let i = 0; i < 26000; i++) { g.fillStyle = rf() < 0.5 ? 'rgba(16,28,8,0.16)' : 'rgba(110,140,70,0.12)'; g.fillRect(rf() * N, rf() * N, 1 + (rf() < 0.2), 1); }
-  // fiapos e pelos do feltro
-  for (let i = 0; i < 500; i++) { const x = rf() * N, y = rf() * N, a = rf() * 6.3; g.strokeStyle = 'rgba(120,150,84,0.18)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * 5, y + Math.sin(a) * 5); g.stroke(); }
-  // manchas de bebida (sem anéis de copo: pareciam sombra de vidro transparente)
-  for (let i = 0; i < 6; i++) { const a = rf() * 6.3, d = 120 + rf() * 260; mancha(512 + Math.cos(a) * d, 512 + Math.sin(a) * d, 18 + rf() * 30, '24,34,12', 0.35); }
+  // nuvens grandes (manchado da referência): escuras e claras, várias camadas
+  for (let i = 0; i < 160; i++) mancha(rf() * N, rf() * N, 60 + rf() * 190, rf() < 0.55 ? '22,30,10' : '92,106,44', 0.22 + rf() * 0.28);
+  for (let i = 0; i < 320; i++) mancha(rf() * N, rf() * N, 14 + rf() * 50, rf() < 0.5 ? '26,34,12' : '88,100,42', 0.16 + rf() * 0.22);
+  // desgaste onde se joga: mais claro e apagado no centro e na frente de cada jogador
+  mancha(512, 512, 320, '118,124,74', 0.16); mancha(512, 860, 180, '120,126,78', 0.16); mancha(512, 164, 180, '120,126,78', 0.16);
+  // tecido: trama fina e granulado
+  for (let y = 0; y < N; y += 3) { g.fillStyle = 'rgba(16,22,6,0.08)'; g.fillRect(0, y, N, 1); }
+  for (let x = 0; x < N; x += 3) { g.fillStyle = 'rgba(120,130,70,0.05)'; g.fillRect(x, 0, 1, N); }
+  for (let i = 0; i < 30000; i++) { g.fillStyle = rf() < 0.5 ? 'rgba(14,20,4,0.18)' : 'rgba(120,130,70,0.12)'; g.fillRect(rf() * N, rf() * N, 1 + (rf() < 0.2), 1); }
+  for (let i = 0; i < 600; i++) { const x = rf() * N, y = rf() * N, a = rf() * 6.3; g.strokeStyle = 'rgba(126,136,76,0.16)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * 5, y + Math.sin(a) * 5); g.stroke(); }
+  // manchas de bebida
+  for (let i = 0; i < 7; i++) { const a = rf() * 6.3, d = 120 + rf() * 260; mancha(512 + Math.cos(a) * d, 512 + Math.sin(a) * d, 20 + rf() * 34, '22,28,8', 0.35); }
   // borda mais escura (sombra do aro)
-  const r = g.createRadialGradient(512, 512, 300, 512, 512, 520); r.addColorStop(0, 'rgba(0,0,0,0)'); r.addColorStop(0.75, 'rgba(8,12,4,0.25)'); r.addColorStop(1, 'rgba(8,12,4,0.6)'); g.fillStyle = r; g.fillRect(0, 0, N, N);
-  // fio dourado e naipes (os mesmos de antes), com ouro envelhecido e falhas de desgaste
-  const ouro = '#b8923c';
-  g.strokeStyle = ouro; g.lineWidth = 7; g.beginPath(); g.arc(512, 512, 455, 0, Math.PI * 2); g.stroke();
-  g.lineWidth = 2; g.beginPath(); g.arc(512, 512, 440, 0, Math.PI * 2); g.stroke();
-  g.fillStyle = ouro; g.font = 'bold 54px serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  ['♠', '♦', '♣', '♥'].forEach((n, i) => { const a = Math.PI / 4 + i * Math.PI / 2; g.save(); g.translate(512 + Math.cos(a) * 360, 512 + Math.sin(a) * 360); g.rotate(a + Math.PI / 2); g.globalAlpha = 0.8; g.fillText(n, 0, 0); g.restore(); });
-  for (let i = 0; i < 90; i++) { const a = rf() * 6.3, d = 438 + rf() * 22; g.fillStyle = `rgba(52,74,32,${0.4 + rf() * 0.5})`; g.fillRect(512 + Math.cos(a) * d, 512 + Math.sin(a) * d, 2 + rf() * 5, 2 + rf() * 3); }
+  const r = g.createRadialGradient(512, 512, 300, 512, 512, 520); r.addColorStop(0, 'rgba(0,0,0,0)'); r.addColorStop(0.78, 'rgba(10,12,4,0.25)'); r.addColorStop(1, 'rgba(10,12,4,0.62)'); g.fillStyle = r; g.fillRect(0, 0, N, N);
+  // uma linha de ouro e naipes em ocre, com falhas de desgaste
+  const ocre = '#c09a3e';
+  g.strokeStyle = ocre; g.lineWidth = 5; g.globalAlpha = 0.85; g.beginPath(); g.arc(512, 512, 452, 0, Math.PI * 2); g.stroke();
+  g.fillStyle = ocre; g.font = 'bold 72px serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  ['♠', '♦', '♣', '♥'].forEach((n, i) => { const a = Math.PI / 4 + i * Math.PI / 2; g.save(); g.translate(512 + Math.cos(a) * 350, 512 + Math.sin(a) * 350); g.rotate(a + Math.PI / 2); g.globalAlpha = 0.78; g.fillText(n, 0, 0); g.restore(); });
+  g.globalAlpha = 1;
+  for (let i = 0; i < 160; i++) { const a = rf() * 6.3, d = 330 + rf() * 135; g.fillStyle = `rgba(62,76,30,${0.45 + rf() * 0.45})`; g.fillRect(512 + Math.cos(a) * d, 512 + Math.sin(a) * d, 2 + rf() * 5, 2 + rf() * 3); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.userData.mimeType = 'image/jpeg'; return t;
 }
 // setor de anel extrudado (uma tábua curva da borda/base), com chanfro pra pegar luz nas arestas
@@ -322,21 +324,21 @@ function setorAnel(r0, r1, a0, a1, altura, chanfro = 0.005, horiz = false, rIni 
   g.rotateX(-Math.PI / 2); g.translate(0, chanfro, 0); return uvSetor(g, r0, r1, a0, a1, altura, horiz, rIni);
 }
 // ---- Folha de tábuas pintadas à mão (ChatGPT): 8 tábuas recortadas, uma por faixa da imagem (madeira_tabuas.jpg + rugosidade)
-const FOLHA = { cor: tex('madeira_tabuas.jpg'), rug: carregador.load(ASSETS + 'madeira_tabuas_rug.jpg'), linhas: 8, alt: 224 / 2048, prop: 5 };
+const FOLHA = { cor: tex('madeira24_tabuas.jpg'), rug: carregador.load(ASSETS + 'madeira24_tabuas_rug.jpg'), linhas: 8, alt: 224 / 2048, prop: 5 };
 FOLHA.rug.userData.mimeType = 'image/jpeg';
 // madeira das folhas: fosca (reflexo especular baixo, o realce vem da pintura) e cada peça com um leve desvio de tom e desgaste
 function matFolha(c, r) {
-  const tom = new THREE.Color().setHSL(0.02 + rnd() * 0.05, 0.12 + rnd() * 0.3, 0.86 + rnd() * 0.12);
+  const tom = new THREE.Color().setHSL(0.015 + rnd() * 0.035, 0.2 + rnd() * 0.25, 0.84 + rnd() * 0.1); // v24: variação por peça puxando pro vermelho
   return escurecerBase(new THREE.MeshPhysicalMaterial({ color: tom, map: c, roughnessMap: r, metalnessMap: r, roughness: 1, metalness: 0, specularIntensity: 0.3 }));
 }
 // folha própria do tampo (linguagem da madeira em aprovação): paleta menos saturada, veios curvos, ouro só no desgaste
-const FOLHA_T = { cor: tex('madeira_tampo.jpg'), rug: carregador.load(ASSETS + 'madeira_tampo_rug.jpg'), alt: 224 / 2048 };
+const FOLHA_T = { cor: tex('madeira24_tampo.jpg'), rug: carregador.load(ASSETS + 'madeira24_tampo_rug.jpg'), alt: 224 / 2048 };
 FOLHA_T.rug.userData.mimeType = 'image/jpeg';
 function matDoTampo(peca) {
   const tabua = peca >> 1, ox = (peca & 1) * 0.5, oy = 1 - (tabua * 256 + 240) / 2048;
   const [c, r] = [FOLHA_T.cor.clone(), FOLHA_T.rug.clone()];
   for (const t of [c, r]) { t.repeat.set(0.5, FOLHA_T.alt); t.offset.set(ox, oy); } // filtro suave: sem blocos de pixel
-  const tom = new THREE.Color().setHSL(0.02 + rnd() * 0.04, 0.1 + rnd() * 0.2, 0.9 + rnd() * 0.1);
+  const tom = new THREE.Color().setHSL(0.015 + rnd() * 0.035, 0.2 + rnd() * 0.25, 0.84 + rnd() * 0.1); // v24
   return escurecerBase(new THREE.MeshPhysicalMaterial({ color: tom, map: c, roughnessMap: r, metalnessMap: r, roughness: 1, metalness: 0, specularIntensity: 0.35, specularColor: new THREE.Color(0xffc890) }));
 }
 function matDaFolha(peca) {
@@ -347,7 +349,7 @@ function matDaFolha(peca) {
   return matFolha(c, r);
 }
 // folha 2: as 8 tábuas inteiras (peças compridas das cadeiras)
-const FOLHA2 = { cor: tex('madeira_tabuas_inteiras.jpg'), rug: carregador.load(ASSETS + 'madeira_tabuas_inteiras_rug.jpg'), alt: 112 / 2048, prop: 5 }; // 8 tábuas inteiras + 8 faixas de meia altura
+const FOLHA2 = { cor: tex('madeira24_inteiras.jpg'), rug: carregador.load(ASSETS + 'madeira24_inteiras_rug.jpg'), alt: 112 / 2048, prop: 5 }; // 8 tábuas inteiras + 8 faixas de meia altura
 FOLHA2.rug.userData.mimeType = 'image/jpeg';
 let linhaCadeira = 0, naCadeira = false;
 function matDaFolhaInteira(prop) {
@@ -596,13 +598,17 @@ function luzCenario(nome) {
     Object.assign(k.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5 }); luzes.add(k);
     const f = new THREE.DirectionalLight(0xcfd8ff, 0.8); f.position.set(-4, 3, -2); luzes.add(f);
   } else {
-    // bar antigo à noite: luminária âmbar em cima da mesa, resto no escuro, contraluz laranja nas bordas de cima
-    scene.background = new THREE.Color(0x0e0705); scene.fog = new THREE.Fog(0x0e0705, 30, 2000); chao.material.color.set(0xb89a88);
-    luzes.add(new THREE.AmbientLight(0x4a3428, 1.0));
-    luzes.add(new THREE.HemisphereLight(0x7a5238, 0x0a0503, 0.7));
-    const p = new THREE.SpotLight(0xffc88e, nome === 'duelo' ? 18 : 14, 9, 0.8, 0.6, 1.5); p.position.set(0.25, 2.4, 0.45); p.target.position.set(0, 0.55, 0);
+    // v24 (referência KAT4): luz âmbar que deixa o conjunto legível, sombras marcadas embaixo dos móveis,
+    // fundo e piso marrom-escuros pra separar a mesa do ambiente; spot de cima e contraluz mantidos
+    scene.background = new THREE.Color(0x2a1e17); scene.fog = new THREE.Fog(0x2a1e17, 30, 2000); chao.material.color.set(0x3a2c22);
+    luzes.add(new THREE.AmbientLight(0x5a3c2a, 0.85));
+    luzes.add(new THREE.HemisphereLight(0xa06a44, 0x140a06, 0.75));
+    const k = new THREE.DirectionalLight(0xffb27a, nome === 'duelo' ? 2.6 : 2.4); k.position.set(-1.6, 3.2, 1.8); k.target.position.set(0, 0.4, 0);
+    k.castShadow = true; k.shadow.mapSize.set(2048, 2048); k.shadow.bias = -0.0004; k.shadow.normalBias = 0.004;
+    Object.assign(k.shadow.camera, { left: -1.4, right: 1.4, top: 1.4, bottom: -1.4, near: 0.5, far: 8 }); luzes.add(k, k.target);
+    const p = new THREE.SpotLight(0xffc88e, nome === 'duelo' ? 11 : 8, 9, 0.8, 0.6, 1.5); p.position.set(0.25, 2.4, 0.45); p.target.position.set(0, 0.55, 0);
     p.castShadow = true; p.shadow.mapSize.set(2048, 2048); p.shadow.bias = -0.0004; p.shadow.normalBias = 0.004; luzes.add(p, p.target);
-    const contra = new THREE.DirectionalLight(0xff9a50, 0.55); contra.position.set(2.5, 2.6, -2.5); luzes.add(contra);
+    const contra = new THREE.DirectionalLight(0xff9a50, 0.7); contra.position.set(2.5, 2.6, -2.5); luzes.add(contra);
     const lamp = new THREE.PointLight(0xffb070, 1.2, 4, 1.6); lamp.position.set(-1.6, 1.2, 1.4); luzes.add(lamp);
     const lamp2 = new THREE.PointLight(0xffa860, 1.5, 4, 1.6); lamp2.position.set(-2.2, 2.1, -1.4); luzes.add(lamp2);
     if (nome === 'duelo') { const r = new THREE.PointLight(0xff3a2a, 4, 5, 2); r.position.set(-3, 2.4, -2.5); luzes.add(r); }
