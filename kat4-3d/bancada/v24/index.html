@@ -1,0 +1,883 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>KAT4 — Bancada 3D</title>
+<style>
+  :root { --ouro:#f2b233; --ouro2:#ffd36b; --creme:#f4e6c8; --fundo:#140b07; --painel:#1d110b; --borda:#6b3a1a; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; height:100%; background:var(--fundo); color:var(--creme); font-family:"Trebuchet MS",system-ui,sans-serif; overflow:hidden; }
+  #palco { position:fixed; left:0; top:48px; right:320px; bottom:0; }
+  #c { width:100%; height:100%; display:block; touch-action:none; }
+  #c.pixel { image-rendering:pixelated; image-rendering:crisp-edges; }
+  #barra { position:fixed; left:0; right:0; top:0; height:48px; display:flex; align-items:center; gap:6px; padding:0 8px; background:#0e0704; border-bottom:2px solid var(--borda); overflow-x:auto; white-space:nowrap; z-index:5; }
+  #barra h1 { font-size:15px; margin:0 8px 0 2px; color:var(--ouro2); letter-spacing:1px; }
+  .btn { background:linear-gradient(#5a2f17,#3a1c0d); color:var(--creme); border:2px solid var(--ouro); border-radius:6px; padding:5px 10px; font:inherit; font-size:13px; font-weight:700; cursor:pointer; }
+  .btn:hover { filter:brightness(1.2); }
+  .btn.on { background:linear-gradient(#a8741c,#6a4410); color:#fff; }
+  .btn:disabled { opacity:.4; cursor:default; }
+  .sep { width:1px; height:26px; background:var(--borda); margin:0 4px; }
+  #painel { position:fixed; right:0; top:48px; bottom:0; width:320px; background:var(--painel); border-left:2px solid var(--borda); overflow-y:auto; padding:10px 12px 40px; font-size:13px; z-index:4; }
+  #painel h2 { font-size:13px; color:var(--ouro2); margin:14px 0 6px; text-transform:uppercase; letter-spacing:1px; border-bottom:1px solid var(--borda); padding-bottom:3px; }
+  #painel h2:first-child { margin-top:2px; }
+  .linha { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:5px 0; }
+  .linha label { flex:1; }
+  .linha input[type=range] { flex:1.4; accent-color:var(--ouro); }
+  .linha input[type=number] { width:76px; background:#0e0704; color:var(--creme); border:1px solid var(--borda); border-radius:4px; padding:3px 5px; font:inherit; }
+  .opcoes { display:flex; flex-wrap:wrap; gap:5px; margin:4px 0; }
+  .opcoes .btn { font-size:12px; padding:4px 8px; }
+  .checks label { display:inline-flex; align-items:center; gap:5px; margin:3px 10px 3px 0; }
+  .checks input { accent-color:var(--ouro); }
+  #info { font-family:"Courier New",monospace; font-size:12px; line-height:1.5; background:#0e0704; border:1px solid var(--borda); border-radius:6px; padding:6px 8px; white-space:pre-wrap; }
+  .aviso { color:#ff9a6a; }
+  .ok { color:#9ad87a; }
+  #dica { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); text-align:center; background:#000a; border:2px dashed var(--ouro); border-radius:12px; padding:18px 24px; font-size:15px; line-height:1.5; pointer-events:none; }
+  #dica b { color:var(--ouro2); }
+  #soltar { position:fixed; inset:0; background:#f2b23333; border:4px dashed var(--ouro); display:none; align-items:center; justify-content:center; font-size:26px; font-weight:900; z-index:9; pointer-events:none; }
+  #soltar.on { display:flex; }
+  #refBox { position:absolute; right:8px; bottom:8px; width:36%; max-width:520px; border:2px solid var(--ouro); border-radius:6px; overflow:hidden; display:none; background:#000; }
+  #refBox img { width:100%; display:block; }
+  #refBox.sobre { inset:0; width:auto; max-width:none; border:none; background:transparent; pointer-events:none; }
+  #refBox.sobre img { width:100%; height:100%; object-fit:contain; }
+  #legenda { position:absolute; left:8px; bottom:8px; font-size:11px; background:#000a; padding:3px 7px; border-radius:4px; pointer-events:none; }
+  #btPainel { display:none; }
+  @media (max-width:760px) {
+    #palco { right:0; bottom:46%; }
+    #painel { top:auto; height:46%; width:100%; border-left:none; border-top:2px solid var(--borda); }
+    #painel.fechado { height:0; padding:0; border:none; }
+    #palco.cheio { bottom:0; }
+    #btPainel { display:inline-block; }
+    #barra h1 { display:none; }
+  }
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap">
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
+</head>
+<body>
+<div id="barra">
+  <h1>BANCADA 3D</h1>
+  <button class="btn" id="btAbrir">Abrir .glb</button>
+  <input type="file" id="arquivo" accept=".glb,.gltf" hidden>
+  <button class="btn" id="btMesa">Mesa de jogo</button>
+  <span class="sep"></span>
+  <button class="btn cam" data-cam="jogo">Câmera do jogo</button>
+  <button class="btn cam" data-cam="duelo">Câmera do duelo</button>
+  <button class="btn cam" data-cam="livre">Livre</button>
+  <button class="btn" id="btGirar">Girar 360°</button>
+  <span class="sep"></span>
+  <button class="btn" id="btExportar" disabled>Exportar .glb</button>
+  <button class="btn" id="btPrint">Print</button>
+  <button class="btn" id="btPainel">Painel</button>
+</div>
+
+<div id="palco">
+  <canvas id="c"></canvas>
+  <div id="dica" style="display:none"></div>
+  <div id="refBox"><img id="refImg" alt=""></div>
+  <div id="legenda">mesa de jogo · Ø 90 cm · altura 72 cm (medidas da ficha)</div>
+</div>
+<div id="soltar">Solte o .glb aqui</div>
+
+<div id="painel">
+  <h2>Objeto</h2>
+  <div id="info">Nenhum objeto carregado.</div>
+
+  <h2>Ajustes</h2>
+  <div class="linha"><label for="nAltura">Altura (m)</label><input type="range" id="rAltura" min="0.05" max="4" step="0.01"><input type="number" id="nAltura" min="0.01" max="20" step="0.01"></div>
+  <div class="linha"><label for="nGiro">Giro (°)</label><input type="range" id="rGiro" min="-180" max="180" step="1"><input type="number" id="nGiro" min="-180" max="180" step="1"></div>
+  <div class="opcoes">
+    <button class="btn" id="btChao">Apoiar no chão</button>
+    <button class="btn" id="btCentro">Centralizar</button>
+    <button class="btn" id="btResetar">Desfazer ajustes</button>
+  </div>
+
+  <h2>Material</h2>
+  <div class="opcoes" id="opMaterial">
+    <button class="btn on" data-v="original">Original</button>
+    <button class="btn" data-v="jogo">Estilo do jogo (faixas)</button>
+    <button class="btn" data-v="argila">Só a forma (cinza)</button>
+  </div>
+
+  <h2>Luz</h2>
+  <div class="opcoes" id="opLuz">
+    <button class="btn on" data-v="salao">Salão (lampiões)</button>
+    <button class="btn" data-v="estudio">Estúdio (neutra)</button>
+    <button class="btn" data-v="duelo">Mesa do duelo</button>
+  </div>
+  <div class="linha"><label for="rExpo">Exposição</label><input type="range" id="rExpo" min="0.4" max="2.5" step="0.05" value="1.2"></div>
+
+  <h2>Partes do conjunto</h2>
+  <div class="checks">
+    <label><input type="checkbox" id="ckCadeiras" checked> Cadeiras</label>
+    <label><input type="checkbox" id="ckGarrafa" checked> Garrafa</label>
+    <label><input type="checkbox" id="ckFichas" checked> Fichas</label>
+    <label><input type="checkbox" id="ckDados" checked> Dados</label>
+    <label><input type="checkbox" id="ckCopo" checked> Copo</label>
+    <label><input type="checkbox" id="ckCartela" checked> Cartela</label>
+  </div>
+  <div class="checks">
+    <label><input type="checkbox" id="ckVirado"> Copo virado</label>
+    <label><input type="checkbox" id="ckNumeros" checked> Números de exemplo na cartela</label>
+    <button class="btn" id="btRolarDados" style="font-size:12px;padding:3px 8px">Rolar dados</button>
+    <button class="btn" id="btGirarGarrafa" style="font-size:12px;padding:3px 8px" title="Ferramenta de teste da roleta">Girar garrafa</button>
+  </div>
+  <div style="opacity:.75;font-size:12px">O que estiver desmarcado também fica fora do .glb exportado.</div>
+
+  <h2>Efeitos do jogo</h2>
+  <div class="checks">
+    <label><input type="checkbox" id="ckPixel"> Pixel art</label>
+    <label><input type="checkbox" id="ckContorno"> Contorno</label>
+  </div>
+
+  <h2>Imagem de referência</h2>
+  <div class="opcoes">
+    <button class="btn" id="btRef">Abrir imagem</button>
+    <input type="file" id="arqRef" accept="image/*" hidden>
+    <button class="btn" id="btRefModo" disabled>Sobrepor</button>
+    <button class="btn" id="btRefTirar" disabled>Tirar</button>
+  </div>
+  <div class="linha"><label for="rRefOpac">Transparência</label><input type="range" id="rRefOpac" min="0.1" max="1" step="0.05" value="1"></div>
+
+  <h2>Como usar</h2>
+  <div style="line-height:1.5;opacity:.85">
+    Arraste pra girar a câmera, roda/pinça pra zoom, botão direito (ou dois dedos) pra mover.<br>
+    Ajuste a altura comparando com o Purim e a régua, apoie no chão e exporte: o .glb exportado já sai com escala, giro e base certos, pronto pro jogo (Godot, Unity ou a prévia).
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+const $ = (id) => document.getElementById(id);
+const GRAU = Math.PI / 180;
+const ASSETS = '../../assets/'; // cópia congelada da v24
+
+// ---------------- Renderizador ----------------
+const canvas = $('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.toneMappingExposure = 1.2;
+renderer.shadowMap.enabled = true;
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(35, 1, 0.05, 2000);
+camera.layers.enable(1);
+const controles = new OrbitControls(camera, canvas);
+controles.enableDamping = true; controles.target.set(0, 0.8, 0);
+
+const carregador = new THREE.TextureLoader();
+const tex = (nome, rep) => { const t = carregador.load(ASSETS + nome); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; if (/\.jpe?g$/.test(nome)) t.userData.mimeType = 'image/jpeg'; if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...rep); } return t; };
+const tons = (() => { const t = new THREE.DataTexture(new Uint8Array([125, 195, 255]), 3, 1, THREE.RedFormat); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t; })();
+
+// ---------------- Palco: chão, grade, referências ----------------
+const chao = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.MeshLambertMaterial({ color: 0xffffff, map: tex('piso.jpg', [5.6, 5.6]) }));
+chao.rotation.x = -Math.PI / 2; chao.receiveShadow = true; scene.add(chao);
+const ASSET_MESA = true;
+
+
+// =====================================================================
+//  Mesa de jogo (ficha do ChatGPT): Ø 90 cm, 72 cm de altura, borda de tábuas,
+//  feltro verde com fio dourado e naipes, pé de tábuas com base em degraus,
+//  4 cadeiras de ripas, garrafa, fichas e copos.
+// =====================================================================
+const texMadeira = (rep = [1, 1]) => tex('madeira_mesa.jpg', rep);
+// ---- Madeira pintada à mão (gerada aqui): cada peça sorteia uma versão, com veios, nós,
+//      arranhões, borda clara e contorno escuro desenhados na própria face da tábua
+let semente = 20261218;
+const rnd = () => (semente = (semente * 16807) % 2147483647) / 2147483647;
+const PALETA = {
+  escuro: { base: [78, 26, 15], sombra: [36, 10, 5], luz: [118, 44, 22], brilho: [214, 130, 58] },
+  medio: { base: [104, 38, 20], sombra: [48, 14, 7], luz: [146, 60, 28], brilho: [232, 152, 70] },
+  claro: { base: [128, 52, 24], sombra: [60, 20, 8], luz: [170, 80, 34], brilho: [244, 170, 84] },
+};
+const VINHO = [104, 30, 26], QUEIMADO = [160, 82, 26];
+const mistura = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+const css = (c, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+function pintarMadeira(pal, borda) {
+  const W = 128, H = 256, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  const puxa = rnd() < 0.5 ? VINHO : QUEIMADO, t = rnd() * 0.3; // variação de tom entre peças
+  const P = {}; for (const k in pal) P[k] = mistura(pal[k], puxa, k === 'brilho' ? t * 0.4 : t);
+  g.fillStyle = css(P.base); g.fillRect(0, 0, W, H);
+  // veios: faixas onduladas ao longo da tábua
+  for (let x = -4; x < W + 4; x += 2 + rnd() * 4) {
+    const r = rnd(), cor = r < 0.45 ? P.sombra : r < 0.8 ? P.luz : P.base;
+    g.strokeStyle = css(cor, 0.3 + rnd() * 0.4); g.lineWidth = 1 + rnd() * 2.5; g.beginPath();
+    const f = 0.01 + rnd() * 0.02, ph = rnd() * 6, amp = 0.6 + rnd() * 1.8;
+    for (let y = 0; y <= H; y += 4) { const xx = x + Math.sin(y * f + ph) * amp + Math.sin(y * 0.003 + x) * 2; y ? g.lineTo(xx, y) : g.moveTo(xx, y); }
+    g.stroke();
+  }
+  for (let i = 0; i < 4; i++) { const x = rnd() * W; g.strokeStyle = css(P.sombra, 0.6); g.lineWidth = 1; g.beginPath(); for (let y = 0; y <= H; y += 4) { const xx = x + Math.sin(y * 0.02 + i) * 2; y ? g.lineTo(xx, y) : g.moveTo(xx, y); } g.stroke(); }
+  // nó
+  if (rnd() < 0.4) { const x = 20 + rnd() * (W - 40), y = 30 + rnd() * (H - 60); for (let k = 0; k < 4; k++) { g.strokeStyle = css(P.sombra, 0.55 - k * 0.1); g.lineWidth = 1.5; g.beginPath(); g.ellipse(x, y, 2.5 + k * 3, 6 + k * 6, 0, 0, Math.PI * 2); g.stroke(); } g.fillStyle = css(P.sombra, 0.8); g.beginPath(); g.ellipse(x, y, 2.5, 5, 0, 0, Math.PI * 2); g.fill(); }
+  // pinceladas de luz
+  for (let i = 0; i < 45; i++) { const x = rnd() * W, y = rnd() * H; g.strokeStyle = css(rnd() < 0.7 ? P.luz : P.brilho, 0.12 + rnd() * 0.15); g.lineWidth = 2 + rnd() * 3; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (rnd() - 0.5) * 3, y + 10 + rnd() * 25); g.stroke(); }
+  // arranhões e marcas de uso
+  for (let i = 0; i < 5 + rnd() * 5; i++) { const x = rnd() * W, y = rnd() * H, a = (rnd() - 0.5) * 2.2, l = 6 + rnd() * 16; g.strokeStyle = css(P.brilho, 0.25 + rnd() * 0.25); g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.sin(a) * l, y + Math.cos(a) * l); g.stroke(); }
+  for (let i = 0; i < 8; i++) { g.fillStyle = css(P.sombra, 0.6); g.fillRect(rnd() * W, rnd() * H, 2 + rnd() * 2, 1 + rnd()); }
+  if (borda) {
+    // volume pintado: escurece perto das bordas, linha de luz âmbar e contorno escuro (com lascas)
+    const sh = (x0, y0, x1, y1) => { const gr = g.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, css(P.sombra, 0.5)); gr.addColorStop(1, css(P.sombra, 0)); return gr; };
+    g.fillStyle = sh(0, 0, 22, 0); g.fillRect(0, 0, 22, H); g.fillStyle = sh(W, 0, W - 22, 0); g.fillRect(W - 22, 0, 22, H);
+    g.fillStyle = sh(0, 0, 0, 26); g.fillRect(0, 0, W, 26); g.fillStyle = sh(0, H, 0, H - 26); g.fillRect(0, H - 26, W, 26);
+    g.strokeStyle = css(P.brilho, 0.85); g.lineWidth = 6; g.strokeRect(8, 8, W - 16, H - 16);
+    for (let i = 0; i < 10; i++) { const lado = rnd() * 4 | 0, q = rnd(); g.fillStyle = css(P.sombra, 0.9); const L = 3 + rnd() * 6; if (lado === 0) g.fillRect(q * W, 4, L, 8); else if (lado === 1) g.fillRect(q * W, H - 12, L, 8); else if (lado === 2) g.fillRect(4, q * H, 8, L); else g.fillRect(W - 12, q * H, 8, L); }
+    g.strokeStyle = 'rgba(20,6,3,0.95)'; g.lineWidth = 10; g.strokeRect(0, 0, W, H);
+  }
+  const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4;
+  if (!borda) { tx.wrapS = tx.wrapT = THREE.RepeatWrapping; }
+  return tx;
+}
+// partes de baixo dos móveis mais escuras (gradiente pela altura no mundo)
+function escurecerBase(m) {
+  m.userData.escurecer = true;
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = 'varying float vAltM;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vAltM = (modelMatrix * vec4(transformed, 1.0)).y;');
+    sh.fragmentShader = 'varying float vAltM;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb *= mix(0.5, 1.0, smoothstep(0.0, 0.68, vAltM));');
+  };
+  m.customProgramCacheKey = () => 'escurecerBase';
+  return m;
+}
+const POOL = {};
+for (const tom of ['escuro', 'medio', 'claro']) POOL[tom] = Array.from({ length: 3 }, () => escurecerBase(new THREE.MeshStandardMaterial({ map: pintarMadeira(PALETA[tom], true), roughness: 0.78 + rnd() * 0.1 })));
+const madeiraLisa = escurecerBase(new THREE.MeshStandardMaterial({ map: pintarMadeira(PALETA.escuro, false), roughness: 0.85 }));
+const madeiraPintada = (tom) => POOL[tom][rnd() * 3 | 0];
+const MAT = {
+  madeira: 'medio', madeiraEsc: 'escuro', madeiraClara: 'claro', // tons; cada peça sorteia sua versão pintada
+  pranchaAntiga: new THREE.MeshStandardMaterial({ color: 0xc8a890, map: texMadeira([2, 2]), roughness: 0.75 }), // prancheta da cartela (objeto, fica como estava)
+  ouro: new THREE.MeshStandardMaterial({ color: 0xd8a840, metalness: 0.6, roughness: 0.35 }),
+};
+// UV da tábua: o veio segue o lado mais comprido e cada face ocupa a textura inteira (borda pintada nas arestas)
+function uvTabua(geo, w, h, d, horiz = false, raio = 0) {
+  const D = [w, h, d], pos = geo.attributes.position, nor = geo.attributes.normal, uv = geo.attributes.uv;
+  const longo = D.indexOf(Math.max(...D));
+  for (let i = 0; i < pos.count; i++) {
+    const p = [pos.getX(i), pos.getY(i), pos.getZ(i)], n = [nor.getX(i), nor.getY(i), nor.getZ(i)].map(Math.abs);
+    const face = n.indexOf(Math.max(...n)), eixos = [0, 1, 2].filter((k) => k !== face);
+    let ao = eixos.includes(longo) ? longo : (D[eixos[0]] >= D[eixos[1]] ? eixos[0] : eixos[1]);
+    const at = eixos.find((k) => k !== ao);
+    if (horiz) { // folha pintada: veio na horizontal da imagem; o arredondado da quina fica só com a beirada (5%), a face plana com o resto
+      const q = (t, L) => { const r = Math.min(0.45, raio / L); return t < r ? 0.05 * t / r : t > 1 - r ? 1 - 0.05 * (1 - t) / r : 0.05 + (t - r) / (1 - 2 * r) * 0.9; };
+      uv.setXY(i, q(p[ao] / D[ao] + 0.5, D[ao]), q(p[at] / D[at] + 0.5, D[at]));
+    }
+    else uv.setXY(i, p[at] / D[at] + 0.5, p[ao] / D[ao] + 0.5);
+  }
+  uv.needsUpdate = true; return geo;
+}
+// UV do setor de anel: veio na direção da curva, borda pintada em volta de cada tábua
+function uvSetor(geo, r0, r1, a0, a1, h, horiz = false, rIni = r0) {
+  const pos = geo.attributes.position, nor = geo.attributes.normal, uv = geo.attributes.uv, meio = (a0 + a1) / 2;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i), r = Math.hypot(x, z);
+    let da = Math.atan2(-z, x) - meio; da = Math.atan2(Math.sin(da), Math.cos(da));
+    const u = horiz ? Math.min(1, Math.max(0, (r - rIni) / (r1 - rIni))) : (r - r0) / (r1 - r0), v = r < 1e-4 ? 0.5 : da / (a1 - a0) + 0.5, yn = y / h; // centro da fatia: sem ângulo
+    const ny = Math.abs(nor.getY(i)), nr = r > 1e-6 ? Math.abs((nor.getX(i) * x + nor.getZ(i) * z) / r) : 0;
+    if (horiz) { if (ny > 0.7) uv.setXY(i, v, u); else if (nr > 0.7) uv.setXY(i, v, yn); else uv.setXY(i, yn, u); } // folha pintada: veio horizontal da imagem segue a curva
+    else if (ny > 0.7) uv.setXY(i, u, v); else if (nr > 0.7) uv.setXY(i, yn, v); else uv.setXY(i, u, yn);
+  }
+  if (horiz) { // ao longo da curva, a peça inteira (com o chanfro das pontas) ocupa a tábua: emenda só com a ponta pintada
+    let mn = Infinity, mx = -Infinity; for (let i = 0; i < uv.count; i++) { mn = Math.min(mn, uv.getX(i)); mx = Math.max(mx, uv.getX(i)); }
+    for (let i = 0; i < uv.count; i++) uv.setX(i, (uv.getX(i) - mn) / (mx - mn));
+  }
+  uv.needsUpdate = true; return geo;
+}
+function texFeltro() {
+  // v24: feltro verde-musgo envelhecido da referência KAT4: nuvens orgânicas escuras e claras, menos saturado, tecido fosco,
+  // desgaste onde se joga, manchas; uma linha de ouro e naipes em ocre, gastos
+  const N = 1024, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d');
+  let sf = 9133; const rf = () => (sf = (sf * 16807) % 2147483647) / 2147483647;
+  g.fillStyle = '#3a4a1a'; g.fillRect(0, 0, N, N);
+  const mancha = (x, y, r, cor, a) => { const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(${cor},${a})`); gr.addColorStop(1, `rgba(${cor},0)`); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); };
+  // nuvens grandes (manchado da referência): escuras e claras, várias camadas
+  for (let i = 0; i < 160; i++) mancha(rf() * N, rf() * N, 60 + rf() * 190, rf() < 0.55 ? '22,30,10' : '92,106,44', 0.22 + rf() * 0.28);
+  for (let i = 0; i < 320; i++) mancha(rf() * N, rf() * N, 14 + rf() * 50, rf() < 0.5 ? '26,34,12' : '88,100,42', 0.16 + rf() * 0.22);
+  // desgaste onde se joga: mais claro e apagado no centro e na frente de cada jogador
+  mancha(512, 512, 320, '118,124,74', 0.16); mancha(512, 860, 180, '120,126,78', 0.16); mancha(512, 164, 180, '120,126,78', 0.16);
+  // tecido: trama fina e granulado
+  for (let y = 0; y < N; y += 3) { g.fillStyle = 'rgba(16,22,6,0.08)'; g.fillRect(0, y, N, 1); }
+  for (let x = 0; x < N; x += 3) { g.fillStyle = 'rgba(120,130,70,0.05)'; g.fillRect(x, 0, 1, N); }
+  for (let i = 0; i < 30000; i++) { g.fillStyle = rf() < 0.5 ? 'rgba(14,20,4,0.18)' : 'rgba(120,130,70,0.12)'; g.fillRect(rf() * N, rf() * N, 1 + (rf() < 0.2), 1); }
+  for (let i = 0; i < 600; i++) { const x = rf() * N, y = rf() * N, a = rf() * 6.3; g.strokeStyle = 'rgba(126,136,76,0.16)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * 5, y + Math.sin(a) * 5); g.stroke(); }
+  // manchas de bebida
+  for (let i = 0; i < 7; i++) { const a = rf() * 6.3, d = 120 + rf() * 260; mancha(512 + Math.cos(a) * d, 512 + Math.sin(a) * d, 20 + rf() * 34, '22,28,8', 0.35); }
+  // borda mais escura (sombra do aro)
+  const r = g.createRadialGradient(512, 512, 300, 512, 512, 520); r.addColorStop(0, 'rgba(0,0,0,0)'); r.addColorStop(0.78, 'rgba(10,12,4,0.25)'); r.addColorStop(1, 'rgba(10,12,4,0.62)'); g.fillStyle = r; g.fillRect(0, 0, N, N);
+  // uma linha de ouro e naipes em ocre, com falhas de desgaste
+  const ocre = '#c09a3e';
+  g.strokeStyle = ocre; g.lineWidth = 5; g.globalAlpha = 0.85; g.beginPath(); g.arc(512, 512, 452, 0, Math.PI * 2); g.stroke();
+  g.fillStyle = ocre; g.font = 'bold 72px serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  ['♠', '♦', '♣', '♥'].forEach((n, i) => { const a = Math.PI / 4 + i * Math.PI / 2; g.save(); g.translate(512 + Math.cos(a) * 350, 512 + Math.sin(a) * 350); g.rotate(a + Math.PI / 2); g.globalAlpha = 0.78; g.fillText(n, 0, 0); g.restore(); });
+  g.globalAlpha = 1;
+  for (let i = 0; i < 160; i++) { const a = rf() * 6.3, d = 330 + rf() * 135; g.fillStyle = `rgba(62,76,30,${0.45 + rf() * 0.45})`; g.fillRect(512 + Math.cos(a) * d, 512 + Math.sin(a) * d, 2 + rf() * 5, 2 + rf() * 3); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.userData.mimeType = 'image/jpeg'; return t;
+}
+// setor de anel extrudado (uma tábua curva da borda/base), com chanfro pra pegar luz nas arestas
+function setorAnel(r0, r1, a0, a1, altura, chanfro = 0.005, horiz = false, rIni = r0) {
+  const f = new THREE.Shape();
+  f.moveTo(Math.cos(a0) * r1, Math.sin(a0) * r1); f.absarc(0, 0, r1, a0, a1, false);
+  f.lineTo(Math.cos(a1) * r0, Math.sin(a1) * r0); f.absarc(0, 0, r0, a1, a0, true); f.closePath();
+  const g = new THREE.ExtrudeGeometry(f, { depth: altura - chanfro * 2, bevelEnabled: true, bevelThickness: chanfro, bevelSize: chanfro, bevelOffset: horiz ? -chanfro : 0, bevelSegments: 2, curveSegments: 8 }); // tampo: chanfro pra dentro, a fresta entre as tábuas continua aberta
+  g.rotateX(-Math.PI / 2); g.translate(0, chanfro, 0); return uvSetor(g, r0, r1, a0, a1, altura, horiz, rIni);
+}
+// ---- Folha de tábuas pintadas à mão (ChatGPT): 8 tábuas recortadas, uma por faixa da imagem (madeira_tabuas.jpg + rugosidade)
+const FOLHA = { cor: tex('madeira24_tabuas.jpg'), rug: carregador.load(ASSETS + 'madeira24_tabuas_rug.jpg'), linhas: 8, alt: 224 / 2048, prop: 5 };
+FOLHA.rug.userData.mimeType = 'image/jpeg';
+// madeira das folhas: fosca (reflexo especular baixo, o realce vem da pintura) e cada peça com um leve desvio de tom e desgaste
+function matFolha(c, r) {
+  const tom = new THREE.Color().setHSL(0.015 + rnd() * 0.035, 0.2 + rnd() * 0.25, 0.84 + rnd() * 0.1); // v24: variação por peça puxando pro vermelho
+  return escurecerBase(new THREE.MeshPhysicalMaterial({ color: tom, map: c, roughnessMap: r, metalnessMap: r, roughness: 1, metalness: 0, specularIntensity: 0.3 }));
+}
+// folha própria do tampo (linguagem da madeira em aprovação): paleta menos saturada, veios curvos, ouro só no desgaste
+const FOLHA_T = { cor: tex('madeira24_tampo.jpg'), rug: carregador.load(ASSETS + 'madeira24_tampo_rug.jpg'), alt: 224 / 2048 };
+FOLHA_T.rug.userData.mimeType = 'image/jpeg';
+function matDoTampo(peca) {
+  const tabua = peca >> 1, ox = (peca & 1) * 0.5, oy = 1 - (tabua * 256 + 240) / 2048;
+  const [c, r] = [FOLHA_T.cor.clone(), FOLHA_T.rug.clone()];
+  for (const t of [c, r]) { t.repeat.set(0.5, FOLHA_T.alt); t.offset.set(ox, oy); } // filtro suave: sem blocos de pixel
+  const tom = new THREE.Color().setHSL(0.015 + rnd() * 0.035, 0.2 + rnd() * 0.25, 0.84 + rnd() * 0.1); // v24
+  return escurecerBase(new THREE.MeshPhysicalMaterial({ color: tom, map: c, roughnessMap: r, metalnessMap: r, roughness: 1, metalness: 0, specularIntensity: 0.35, specularColor: new THREE.Color(0xffc890) }));
+}
+function matDaFolha(peca) {
+  // 16 peças: cada tábua da folha foi cortada ao meio e cada metade tem as duas pontas pintadas
+  const tabua = peca >> 1, ox = (peca & 1) * 0.5, oy = 1 - (tabua * 256 + 240) / 2048;
+  const [c, r] = [FOLHA.cor.clone(), FOLHA.rug.clone()];
+  for (const t of [c, r]) { t.repeat.set(0.5, FOLHA.alt); t.offset.set(ox, oy); }
+  return matFolha(c, r);
+}
+// folha 2: as 8 tábuas inteiras (peças compridas das cadeiras)
+const FOLHA2 = { cor: tex('madeira24_inteiras.jpg'), rug: carregador.load(ASSETS + 'madeira24_inteiras_rug.jpg'), alt: 112 / 2048, prop: 5 }; // 8 tábuas inteiras + 8 faixas de meia altura
+FOLHA2.rug.userData.mimeType = 'image/jpeg';
+let linhaCadeira = 0, naCadeira = false;
+function matDaFolhaInteira(prop) {
+  // peça comprida usa a tábua inteira; peça curta usa um trecho sorteado na proporção dela. Peças seguidas sempre em tábuas diferentes
+  // peça muito fina (travessa, ripa) usa uma faixa de meia altura: o veio não vira risco apertado
+  const linha = (linhaCadeira = (linhaCadeira + 3) % 8) + (prop > 7 ? 8 : 0), frac = prop >= 3.5 ? 1 : Math.min(1, prop / FOLHA2.prop);
+  const ox = rnd() * (1 - frac), oy = 1 - (linha * 128 + 120) / 2048;
+  const [c, r] = [FOLHA2.cor.clone(), FOLHA2.rug.clone()];
+  for (const t of [c, r]) { t.repeat.set(frac, FOLHA2.alt); t.offset.set(ox, oy); }
+  return matFolha(c, r);
+}
+function anelDeTabuas(pai, r0, r1, y, altura, n, mat, giro = 0, folha = null) {
+  const fresta = 0.012;
+  for (let i = 0; i < n; i++) {
+    const a0 = giro + (i / n) * Math.PI * 2 + fresta / 2, a1 = giro + ((i + 1) / n) * Math.PI * 2 - fresta / 2;
+    const tom = i % 3 === 1 ? MAT.madeiraEsc : mat;
+    if (folha) { // tábuas da folha pintada, vizinhas sempre diferentes; proporção do trecho = proporção da peça
+      const m = new THREE.Mesh(setorAnel(r0, r1, a0, a1, altura, folha.chanfro, true, folha.faixa ? r1 - folha.faixa : r0), (folha.tampo ? matDoTampo : matDaFolha)((i * 5 + folha.k) % 16));
+      m.position.y = y; m.castShadow = m.receiveShadow = true; pai.add(m); continue;
+    }
+    const m = new THREE.Mesh(setorAnel(r0, r1, a0, a1, altura), typeof tom === 'string' ? madeiraPintada(tom) : tom);
+    m.position.y = y; m.castShadow = m.receiveShadow = true; pai.add(m);
+  }
+}
+const tabua = (w, h, d, mat, x, y, z, pai, raio = 0.008) => {
+  if (naCadeira && typeof mat === 'string') { // cadeiras: folha pintada e chanfro mais marcado
+    const rr = Math.min(raio * 1.35, w / 2.2, h / 2.2, d / 2.2);
+    const geo = uvTabua(new RoundedBoxGeometry(w, h, d, 1, rr), w, h, d, true, rr);
+    const D = [w, h, d].sort((a, b) => b - a);
+    const m = new THREE.Mesh(geo, matDaFolhaInteira(D[0] / D[1]));
+    m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; pai.add(m); return m;
+  }
+  const geo = new RoundedBoxGeometry(w, h, d, 1, Math.min(raio, w / 2.2, h / 2.2, d / 2.2));
+  const m = new THREE.Mesh(typeof mat === 'string' ? uvTabua(geo, w, h, d) : geo, typeof mat === 'string' ? madeiraPintada(mat) : mat);
+  m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; pai.add(m); return m;
+};
+function cadeiraDeRipas() {
+  const g = new THREE.Group(); naCadeira = true;
+  const SA = 0.44, L = 0.46, P = 0.44; // altura do assento, largura, profundidade
+  // assento de 3 tábuas
+  for (let i = 0; i < 3; i++) tabua(L / 3 - 0.008, 0.06, P, i === 1 ? MAT.madeiraEsc : MAT.madeira, -L / 3 + i * L / 3, SA, 0, g, 0.012);
+  // pernas e travessas
+  for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) tabua(0.065, SA, 0.065, MAT.madeiraEsc, x * (L / 2 - 0.035), SA / 2 - 0.02, z * (P / 2 - 0.035), g, 0.012);
+  tabua(L - 0.08, 0.035, 0.03, MAT.madeira, 0, 0.13, P / 2 - 0.03, g); tabua(L - 0.08, 0.035, 0.03, MAT.madeira, 0, 0.13, -P / 2 + 0.03, g);
+  tabua(0.03, 0.035, P - 0.08, MAT.madeira, L / 2 - 0.03, 0.2, 0, g); tabua(0.03, 0.035, P - 0.08, MAT.madeira, -L / 2 + 0.03, 0.2, 0, g);
+  // encosto: dois montantes, travessa de cima larga e 4 ripas
+  const topo = 0.98, zE = -P / 2 + 0.03;
+  for (const x of [-1, 1]) { const m = tabua(0.07, topo - SA + 0.02, 0.06, MAT.madeiraEsc, x * (L / 2 - 0.03), (SA + topo) / 2, zE - 0.015, g); m.rotation.x = -0.08; }
+  const trv = tabua(L + 0.04, 0.1, 0.06, MAT.madeira, 0, topo - 0.04, zE - 0.05, g, 0.016); trv.rotation.x = -0.08;
+  for (let i = 0; i < 4; i++) { const r = tabua(0.055, topo - SA - 0.12, 0.03, i % 2 ? MAT.madeiraClara : MAT.madeira, -0.1 + i * 0.067, (SA + topo) / 2 - 0.02, zE - 0.03, g); r.rotation.x = -0.08; }
+  tabua(L - 0.04, 0.04, 0.035, MAT.madeira, 0, SA + 0.1, zE - 0.012, g);
+  naCadeira = false; return g;
+}
+function texRotulo() {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 128; const g = c.getContext('2d');
+  g.fillStyle = '#e8d8a8'; g.fillRect(0, 0, 256, 128); g.strokeStyle = '#8a5a20'; g.lineWidth = 6; g.strokeRect(4, 4, 248, 120);
+  g.fillStyle = '#c0201c'; g.beginPath();
+  for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 18 : 42; g.lineTo(128 + Math.cos(a) * r * 0.55, 64 + Math.sin(a) * r); }
+  g.fill(); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function texFicha(cor) {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 16; const g = c.getContext('2d');
+  g.fillStyle = cor; g.fillRect(0, 0, 256, 16); g.fillStyle = '#f4efe4'; for (let i = 0; i < 8; i++) g.fillRect(i * 32 + 4, 0, 12, 16);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
+// ---------- Dados, copo de couro e cartela (fichas do ChatGPT) ----------
+// faces do BoxGeometry: +x, -x, +y, -y, +z, -z  ->  2, 5, 1, 6, 3, 4 (opostos somam 7)
+const FACES_DADO = [2, 5, 1, 6, 3, 4];
+const matsDado = FACES_DADO.map((n) => new THREE.MeshStandardMaterial({ map: tex('dado_' + n + '.jpg'), roughness: 0.55 }));
+const giroFace = { 1: [0, 0, 0], 6: [Math.PI, 0, 0], 2: [0, 0, Math.PI / 2], 5: [0, 0, -Math.PI / 2], 3: [-Math.PI / 2, 0, 0], 4: [Math.PI / 2, 0, 0] };
+function rolarDados(grupo) {
+  grupo.children.forEach((d) => {
+    const v = 1 + Math.floor(Math.random() * 6);
+    d.quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.random() * Math.PI * 2).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(...giroFace[v])));
+    d.userData.valor = v;
+  });
+}
+function criarCopo() {
+  const g = new THREE.Group(); g.name = 'copo';
+  const corpo = new THREE.Group(); g.add(corpo); corpo.name = 'corpo';
+  const latao = new THREE.MeshStandardMaterial({ color: 0xc89a3a, metalness: 0.7, roughness: 0.4 });
+  const couro = tex('copo_couro.jpg');
+  const lado = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.037, 0.1, 40, 1, true), new THREE.MeshStandardMaterial({ map: couro, roughness: 0.8 }));
+  lado.position.y = 0.05; lado.rotation.y = -1.95; lado.castShadow = true; corpo.add(lado); // pata virada pro jogador
+  const dentro = new THREE.Mesh(new THREE.CylinderGeometry(0.039, 0.034, 0.098, 32, 1, true), new THREE.MeshStandardMaterial({ color: 0x2a140a, roughness: 0.95, side: THREE.BackSide }));
+  dentro.position.y = 0.051; corpo.add(dentro);
+  const fundo = new THREE.Mesh(new THREE.CylinderGeometry(0.037, 0.037, 0.006, 32), new THREE.MeshStandardMaterial({ color: 0x3a1c0e, roughness: 0.9 })); fundo.position.y = 0.003; corpo.add(fundo);
+  const aroBoca = new THREE.Mesh(new THREE.TorusGeometry(0.0415, 0.0035, 8, 40), latao); aroBoca.rotation.x = Math.PI / 2; aroBoca.position.y = 0.1; corpo.add(aroBoca);
+  const aroBase = new THREE.Mesh(new THREE.TorusGeometry(0.0372, 0.003, 8, 40), latao); aroBase.rotation.x = Math.PI / 2; aroBase.position.y = 0.003; corpo.add(aroBase);
+  return g;
+}
+// cartela: imagem vazia da ficha + números escritos por código (posições medidas na imagem)
+const CARTELA = {
+  colunas: [0.0888, 0.3538, 0.6554, 0.9234], linhas: [0.2752, 0.4420, 0.6132, 0.7812, 0.9036],
+  ordem: [['as', 'full', 'quadra'], ['duque', 'seguida', 'quina'], ['terno', 'quadrada', 'sena']],
+};
+const EXEMPLO = { as: 3, full: 15, quadra: 12, duque: 6, seguida: 20, quina: '0', terno: 9, quadrada: 25, sena: 24, general: '' };
+function texCartela(valores) {
+  const c = document.createElement('canvas'); c.width = 640; c.height = 905; const g = c.getContext('2d');
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  const img = new Image(); img.src = ASSETS + 'cartela.png';
+  const desenhar = () => {
+    g.clearRect(0, 0, 640, 905); g.drawImage(img, 0, 0, 640, 905);
+    if (valores) {
+      const W = 640, H = 905, fonte = "'Patrick Hand', 'Comic Sans MS', cursive";
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      const escrever = (txt, cx, cy, tam, riscada) => {
+        if (txt === '' || txt === undefined) return;
+        g.font = `${tam}px ${fonte}`; g.fillStyle = '#2a1a12'; g.save(); g.translate(cx, cy); g.rotate((Math.random() - 0.5) * 0.08); g.fillText(String(txt), 0, 0); g.restore();
+        if (riscada) { g.strokeStyle = 'rgba(168,23,32,0.9)'; g.lineWidth = 6; g.lineCap = 'round'; g.beginPath(); g.moveTo(cx - 40, cy - 22); g.lineTo(cx + 40, cy + 22); g.moveTo(cx + 40, cy - 22); g.lineTo(cx - 40, cy + 22); g.stroke(); }
+      };
+      CARTELA.ordem.forEach((linha, li) => linha.forEach((id, ci) => {
+        const cx = (CARTELA.colunas[ci] + CARTELA.colunas[ci + 1]) / 2 * W;
+        const cy = (CARTELA.linhas[li] + (CARTELA.linhas[li + 1] - CARTELA.linhas[li]) * 0.74) * H;
+        const v = valores[id]; escrever(v, cx, cy, 54, v === '0' || v === 0);
+      }));
+      const gy = (CARTELA.linhas[3] + (CARTELA.linhas[4] - CARTELA.linhas[3]) * 0.78) * H;
+      escrever(valores.general, 0.5 * W + 150, gy, 54, valores.general === '0');
+    }
+    t.needsUpdate = true;
+  };
+  img.onload = () => (document.fonts ? document.fonts.ready : Promise.resolve()).then(desenhar);
+  return t;
+}
+function criarCartela() {
+  const g = new THREE.Group(); g.name = 'cartela';
+  const L = 0.18, A = L * 905 / 640; // proporção da imagem
+  const prancha = new THREE.Mesh(new RoundedBoxGeometry(L * 0.97, 0.008, A * 0.94, 1, 0.003), MAT.pranchaAntiga);
+  prancha.position.set(0, 0.004, A * 0.025); prancha.castShadow = prancha.receiveShadow = true; g.add(prancha);
+  const folha = new THREE.Mesh(new THREE.PlaneGeometry(L, A), new THREE.MeshStandardMaterial({ map: texCartela(EXEMPLO), transparent: true, alphaTest: 0.5, roughness: 0.9 }));
+  folha.rotation.x = -Math.PI / 2; folha.position.y = 0.0085; folha.receiveShadow = true; folha.name = 'folha'; g.add(folha);
+  return g;
+}
+function criarMesaDeJogo() {
+  const conj = new THREE.Group(); conj.name = 'mesa_de_jogo';
+  const mesa = new THREE.Group(); mesa.name = 'mesa'; conj.add(mesa);
+  const R = 0.45, H = 0.72;
+  // tampo: borda de 16 tábuas curvas, aro de baixo e feltro rebaixado
+  anelDeTabuas(mesa, 0.385, R, H - 0.055, 0.055, 16, MAT.madeira, 0, { chanfro: 0.009, k: 0, tampo: true }); // borda do tampo: folha pintada, chanfro maior
+  anelDeTabuas(mesa, 0.30, R - 0.02, H - 0.1, 0.045, 12, MAT.madeiraEsc, 0.13, { chanfro: 0.008, k: 5, tampo: true });
+  const feltro = new THREE.Mesh(new THREE.CircleGeometry(0.388, 64), new THREE.MeshStandardMaterial({ map: texFeltro(), roughness: 1, metalness: 0 }));
+  feltro.rotation.x = -Math.PI / 2; feltro.position.y = H - 0.012; feltro.receiveShadow = true; mesa.add(feltro);
+  const fundoTampo = new THREE.Mesh(new THREE.CylinderGeometry(0.39, 0.39, 0.04, 48), madeiraLisa); fundoTampo.position.y = H - 0.035; mesa.add(fundoTampo);
+  // pé: colarinho, 10 tábuas verticais em volta de um núcleo, cinta e base em 2 degraus
+  anelDeTabuas(mesa, 0.0, 0.17, H - 0.15, 0.05, 8, MAT.madeira, 0.2, { chanfro: 0.006, k: 3, faixa: 0.06 });
+  const nucleo = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.11, 0.5, 16), madeiraLisa); nucleo.position.y = 0.36; mesa.add(nucleo);
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2, r = 0.115;
+    naCadeira = true; // mesma folha das peças compridas das cadeiras
+    const t = tabua(0.07, 0.5, 0.035, i % 2 ? MAT.madeira : MAT.madeiraClara, Math.cos(a) * r, 0.36, Math.sin(a) * r, mesa, 0.008);
+    naCadeira = false;
+    t.rotation.y = -a + Math.PI / 2;
+  }
+  anelDeTabuas(mesa, 0.0, 0.15, 0.3, 0.035, 8, MAT.madeiraEsc, 0.4, { chanfro: 0.006, k: 7, faixa: 0.045 });
+  anelDeTabuas(mesa, 0.0, 0.24, 0.06, 0.05, 10, MAT.madeira, 0.1, { chanfro: 0.008, k: 9, faixa: 0.1 });
+  anelDeTabuas(mesa, 0.0, 0.31, 0.0, 0.06, 12, MAT.madeiraEsc, 0.25, { chanfro: 0.008, k: 11, faixa: 0.075 });
+  // cadeiras viradas pra mesa
+  const cadeiras = new THREE.Group(); cadeiras.name = 'cadeiras'; conj.add(cadeiras);
+  for (let i = 0; i < 2; i++) { // duas cadeiras, uma de frente pra outra (duelo)
+    const a = i * Math.PI, c = cadeiraDeRipas(), d = 0.64;
+    c.position.set(Math.sin(a) * d, 0, Math.cos(a) * d); c.rotation.y = a + Math.PI; cadeiras.add(c);
+  }
+  // garrafa long neck (ficha da garrafa): perfil girado, rótulo de estrela recortado da ficha, tampinha dourada
+  // deitada no centro da mesa, com a estrela pra cima: o eixo da garrafa vira o eixo x e a frente do rótulo (-z local) aponta pra cima
+  // pivô da roleta: grupo 'garrafa' no centro geométrico do corpo (fundo até a tampinha, 27,2 cm); girar em y mantém a estrela pra cima
+  // ---- garrafa de cerveja antiga (reformulada): vidro, rótulo e tampa separados; pivô 'garrafa' no centro do comprimento
+  // perfil (raio, altura) do fundo à boca: fundo grosso com cavidade, corpo reto, ombro arredondado, gargalo longo, boca grossa
+  const PERFIL_G = [[0, 0.007], [0.012, 0.0065], [0.024, 0.004], [0.031, 0.0008], [0.0355, 0], [0.0392, 0.0025], [0.0405, 0.009], [0.0405, 0.118], [0.0401, 0.127], [0.0388, 0.136],
+    [0.0362, 0.146], [0.0322, 0.156], [0.0272, 0.166], [0.0218, 0.177], [0.0172, 0.19], [0.0146, 0.204], [0.0134, 0.222], [0.0129, 0.236], [0.0131, 0.241], [0.0154, 0.2425], [0.0162, 0.246],
+    [0.0162, 0.2495], [0.0152, 0.251], [0.0128, 0.252], [0, 0.252]];
+  const COMP_G = 0.2615; // do fundo ao topo da tampa
+  const pivo = new THREE.Group(); pivo.name = 'garrafa'; pivo.position.set(0, H - 0.012 + 0.0405, 0); conj.add(pivo); // centro da garrafa = centro da mesa
+  const garrafa = new THREE.Group(); garrafa.name = 'garrafa_corpo'; pivo.add(garrafa);
+  garrafa.setRotationFromMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, -1), new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, -1, 0)));
+  garrafa.position.set(-COMP_G / 2, 0, 0); // eixo da garrafa = x; frente do rótulo (-z local) pra cima
+  const geoV = new THREE.LatheGeometry(PERFIL_G.map(([r, y]) => new THREE.Vector2(r, y)), 36);
+  { // UV: u = volta (0,5 = lado de cima), v = altura real; pequenas irregularidades de vidro soprado (periódicas na volta)
+    const pos = geoV.attributes.position, uv = geoV.attributes.uv;
+    for (let k = 0; k < pos.count; k++) {
+      const x = pos.getX(k), y = pos.getY(k), z = pos.getZ(k), r = Math.hypot(x, z);
+      uv.setY(k, y / 0.252);
+      if (r > 0.001) { const a = Math.atan2(x, z), f = 1 + 0.006 * Math.sin(3 * a + y * 40) + 0.004 * Math.sin(7 * a - y * 90); pos.setX(k, x * f); pos.setZ(k, z * f); }
+    }
+    geoV.computeVertexNormals();
+  }
+  const vidro = new THREE.MeshStandardMaterial({ color: 0xb8907c, map: tex('garrafa_vidro.jpg'), roughness: 0.4, metalness: 0, emissive: 0x0c0402 }); // tom base escurecido: sob a luz âmbar não vira laranja
+  const corpo = new THREE.Mesh(geoV, vidro); corpo.name = 'garrafa_vidro'; corpo.castShadow = true; garrafa.add(corpo);
+  // rótulo com UV própria (garrafa_rotulo.png): papel marfim, linhas vinho e estrela grande no lado de cima; beirada rasgada por alfa
+  const rotulo = new THREE.Mesh(new THREE.CylinderGeometry(0.0412, 0.0412, 0.084, 48, 1, true),
+    new THREE.MeshStandardMaterial({ map: tex('garrafa_rotulo.png'), roughness: 0.95, alphaTest: 0.5, side: THREE.DoubleSide }));
+  rotulo.name = 'garrafa_rotulo'; rotulo.position.y = 0.066; garrafa.add(rotulo);
+  // tampa de latão envelhecido (peça separada): 21 ranhuras modeladas na saia
+  const geoT = new THREE.CylinderGeometry(0.0168, 0.0178, 0.0105, 84, 2);
+  { const pos = geoT.attributes.position; for (let k = 0; k < pos.count; k++) { const x = pos.getX(k), z = pos.getZ(k), y = pos.getY(k), r = Math.hypot(x, z); if (r < 0.012) continue;
+      const a = Math.atan2(x, z), saia = THREE.MathUtils.clamp(0.5 - y / 0.0105, 0, 1), f = 1 + 0.07 * saia * Math.max(0, Math.cos(21 * a)); pos.setX(k, x * f); pos.setZ(k, z * f); } geoT.computeVertexNormals(); }
+  const ouroVelho = { metalness: 0.55, roughness: 0.5, color: 0xffffff };
+  const tampinha = new THREE.Mesh(geoT, [new THREE.MeshStandardMaterial({ ...ouroVelho, map: tex('tampinha_lado.jpg') }), new THREE.MeshStandardMaterial({ ...ouroVelho, map: tex('tampinha_topo.jpg') }), new THREE.MeshStandardMaterial({ ...ouroVelho, color: 0x6a4418 })]);
+  tampinha.name = 'garrafa_tampa'; tampinha.position.y = COMP_G - 0.00525; tampinha.castShadow = true; garrafa.add(tampinha);
+  for (const m of [corpo, rotulo, tampinha]) m.userData.semAutoSombra = true; // peça pequena e curva: não recebe a própria sombra (evita o padrão de triângulos)
+  // fichas de aposta (ficha da ficha): frente com a pata, verso liso, lateral em blocos vermelho e creme
+  const fichas = new THREE.Group(); fichas.name = 'fichas'; conj.add(fichas);
+  const lateral = (() => {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 32; const g = c.getContext('2d');
+    for (let i = 0; i < 16; i++) { g.fillStyle = i % 2 ? '#efe0c4' : '#b81e1c'; g.fillRect(i * 32, 0, 32, 32); g.fillStyle = 'rgba(60,10,8,0.5)'; g.fillRect(i * 32, 0, 2, 32); }
+    g.fillStyle = 'rgba(40,8,6,0.45)'; g.fillRect(0, 0, 512, 3); g.fillRect(0, 29, 512, 3);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  })();
+  const matsFicha = [new THREE.MeshStandardMaterial({ map: lateral, roughness: 0.5 }), new THREE.MeshStandardMaterial({ map: tex('ficha_frente.jpg'), roughness: 0.5 }), new THREE.MeshStandardMaterial({ map: tex('ficha_verso.jpg'), roughness: 0.5 })];
+  const geoFicha = new THREE.CylinderGeometry(0.024, 0.024, 0.009, 32);
+  [[0.25, -0.02, 6], [0.29, 0.06, 4], [0.215, 0.08, 2], [0.3, -0.09, 1]].forEach(([x, z, n]) => {
+    for (let i = 0; i < n; i++) {
+      const f = new THREE.Mesh(geoFicha, matsFicha); f.position.set(x + (Math.random() - 0.5) * 0.003, H - 0.012 + 0.0045 + i * 0.0092, z + (Math.random() - 0.5) * 0.003);
+      f.rotation.y = Math.random() * Math.PI * 2; f.castShadow = true; fichas.add(f);
+    }
+  });
+  // dados: 5 na frente do jogador (lado +z), valores sorteados com a face certa pra cima
+  const dados = new THREE.Group(); dados.name = 'dados'; conj.add(dados);
+  const geoDado = new RoundedBoxGeometry(0.022, 0.022, 0.022, 2, 0.0045);
+  [[-0.09, 0.19], [-0.045, 0.235], [0.0, 0.18], [0.05, 0.225], [0.095, 0.175]].forEach(([x, z]) => {
+    const d = new THREE.Mesh(geoDado, matsDado); d.position.set(x, H - 0.012 + 0.011, z); d.castShadow = true; dados.add(d);
+  });
+  rolarDados(dados);
+  // copo de couro em pé, à direita do jogador
+  const copo = criarCopo(); copo.position.set(0.2, H - 0.012, 0.24); conj.add(copo);
+  // cartela na prancheta, à esquerda, de frente pro jogador
+  const cartela = criarCartela(); cartela.position.set(-0.255, H - 0.012, 0.02); cartela.rotation.y = 0.12; conj.add(cartela);
+  // objetos encostados no feltro: a sombra sai da face de cima (com a de baixo, o miolo da sombra sumia e ficava só o contorno)
+  for (const grupo of [garrafa, fichas, dados, copo]) grupo.traverse((o) => {
+    if (!o.isMesh) return; o.castShadow = true;
+    (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { m.shadowSide = THREE.FrontSide; });
+  });
+  // o copo é um cilindro aberto: as paredes fazem sombra pelos dois lados, senão só a parede da frente conta e a sombra vira meia-lua
+  copo.traverse((o) => { if (o.isMesh) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { m.shadowSide = THREE.DoubleSide; }); });
+  return conj;
+}
+
+// ---------------- Luzes (3 cenários) ----------------
+const luzes = new THREE.Group(); scene.add(luzes);
+function luzCenario(nome) {
+  luzes.clear();
+  if (nome === 'estudio') {
+    scene.background = new THREE.Color(0x2a2a2e); scene.fog = null; chao.material.color.set(0x8a8a90);
+    luzes.add(new THREE.HemisphereLight(0xffffff, 0x444450, 1.6));
+    const k = new THREE.DirectionalLight(0xffffff, 2.4); k.position.set(3, 5, 4); k.castShadow = true; k.shadow.mapSize.set(1024, 1024);
+    Object.assign(k.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5 }); luzes.add(k);
+    const f = new THREE.DirectionalLight(0xcfd8ff, 0.8); f.position.set(-4, 3, -2); luzes.add(f);
+  } else {
+    // v24 (referência KAT4): luz âmbar que deixa o conjunto legível, sombras marcadas embaixo dos móveis,
+    // fundo e piso marrom-escuros pra separar a mesa do ambiente; spot de cima e contraluz mantidos
+    scene.background = new THREE.Color(0x2a1e17); scene.fog = new THREE.Fog(0x2a1e17, 30, 2000); chao.material.color.set(0x3a2c22);
+    luzes.add(new THREE.AmbientLight(0x5a3c2a, 0.85));
+    luzes.add(new THREE.HemisphereLight(0xa06a44, 0x140a06, 0.75));
+    const k = new THREE.DirectionalLight(0xffb27a, nome === 'duelo' ? 2.6 : 2.4); k.position.set(-1.6, 3.2, 1.8); k.target.position.set(0, 0.4, 0);
+    k.castShadow = true; k.shadow.mapSize.set(2048, 2048); k.shadow.bias = -0.0004; k.shadow.normalBias = 0.004;
+    Object.assign(k.shadow.camera, { left: -1.4, right: 1.4, top: 1.4, bottom: -1.4, near: 0.5, far: 8 }); luzes.add(k, k.target);
+    const p = new THREE.SpotLight(0xffc88e, nome === 'duelo' ? 11 : 8, 9, 0.8, 0.6, 1.5); p.position.set(0.25, 2.4, 0.45); p.target.position.set(0, 0.55, 0);
+    p.castShadow = true; p.shadow.mapSize.set(2048, 2048); p.shadow.bias = -0.0004; p.shadow.normalBias = 0.004; luzes.add(p, p.target);
+    const contra = new THREE.DirectionalLight(0xff9a50, 0.7); contra.position.set(2.5, 2.6, -2.5); luzes.add(contra);
+    const lamp = new THREE.PointLight(0xffb070, 1.2, 4, 1.6); lamp.position.set(-1.6, 1.2, 1.4); luzes.add(lamp);
+    const lamp2 = new THREE.PointLight(0xffa860, 1.5, 4, 1.6); lamp2.position.set(-2.2, 2.1, -1.4); luzes.add(lamp2);
+    if (nome === 'duelo') { const r = new THREE.PointLight(0xff3a2a, 4, 5, 2); r.position.set(-3, 2.4, -2.5); luzes.add(r); }
+  }
+}
+
+// ---------------- Objeto em teste ----------------
+let obj = null, objNome = '', objBytes = 0;
+const raiz = new THREE.Group(); scene.add(raiz); // raiz = ajustes (giro), obj dentro com escala/posição
+const materiaisOriginais = new Map();
+function caixaDe(o) { o.updateWorldMatrix(true, true); return new THREE.Box3().setFromObject(o); }
+function ajustarAltura(o, h) { const b = caixaDe(o); const atual = b.max.y - b.min.y; if (atual > 0) o.scale.multiplyScalar(h / atual); }
+function apoiar(o) { const b = caixaDe(o); o.position.y -= b.min.y; }
+function centralizar(o) { const b = caixaDe(o); const c = b.getCenter(new THREE.Vector3()); o.position.x -= c.x; o.position.z -= c.z; }
+
+function carregarDeURL(url, nome, bytes) {
+  new GLTFLoader().load(url, (g) => usarModelo(g.scene, nome, bytes), undefined, (e) => { $('info').innerHTML = '<span class="aviso">Não consegui abrir esse arquivo.</span>\n' + (e.message || e); });
+}
+function usarModelo(m, nome, bytes) {
+  if (obj) { raiz.remove(obj); }
+  obj = m; objNome = nome; objBytes = bytes || 0;
+  materiaisOriginais.clear();
+  obj.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = !o.userData.semAutoSombra; materiaisOriginais.set(o, o.material); } });
+  raiz.rotation.y = 0; raiz.add(obj);
+  obj.userData.escalaInicial = obj.scale.clone(); obj.userData.posInicial = obj.position.clone();
+  const b = caixaDe(obj), h = b.max.y - b.min.y;
+  // modelos fora de escala (ex.: o Hunyuan3D sai com 2 de altura) entram com a altura do Purim
+  if (h > 5 || h < 0.05) ajustarAltura(obj, 1.35);
+  apoiar(obj); centralizar(obj);
+  $('dica').style.display = 'none'; $('btExportar').disabled = false;
+  aplicarMaterial(modoMaterial); atualizarCampos(); atualizarInfo(); enquadrar(camModo);
+}
+function alturaAtual() { if (!obj) return 0; const b = caixaDe(obj); return b.max.y - b.min.y; }
+
+function atualizarInfo() {
+  if (!obj) return;
+  let tris = 0, verts = 0, malhas = 0; const mats = new Set(), texs = new Map();
+  obj.traverse((o) => {
+    if (!o.isMesh) return; let vis = true; o.traverseAncestors((a) => { if (!a.visible) vis = false; }); if (!vis) return; malhas++;
+    const g = o.geometry; verts += g.attributes.position.count; tris += (g.index ? g.index.count : g.attributes.position.count) / 3;
+    const ml = materiaisOriginais.get(o) || o.material; (Array.isArray(ml) ? ml : [ml]).forEach((m) => {
+      mats.add(m);
+      ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'aoMap'].forEach((k) => { const t = m[k]; if (t && t.image) texs.set(t, `${k} ${t.image.width}×${t.image.height}`); });
+    });
+  });
+  const b = caixaDe(obj), d = b.getSize(new THREE.Vector3());
+  const nivel = tris > 60000 ? '<span class="aviso">pesado pro celular</span>' : tris > 25000 ? 'médio' : '<span class="ok">leve</span>';
+  $('info').innerHTML =
+    `<b>${objNome}</b>${objBytes ? ` · ${(objBytes / 1048576).toFixed(2)} MB` : ''}\n` +
+    `Triângulos: ${Math.round(tris).toLocaleString('pt-BR')} (${nivel})\nVértices: ${verts.toLocaleString('pt-BR')} · malhas: ${malhas}\n` +
+    `Materiais: ${mats.size} · texturas: ${texs.size}\n${[...texs.values()].map((t) => '  ' + t).join('\n')}${texs.size ? '\n' : ''}` +
+    `Tamanho: ${d.x.toFixed(2)} × ${d.y.toFixed(2)} × ${d.z.toFixed(2)} m\n(largura × altura × profundidade)`;
+}
+
+// ---------------- Ajustes ----------------
+function atualizarCampos() {
+  const h = alturaAtual(); $('rAltura').value = Math.min(4, h); $('nAltura').value = h.toFixed(2);
+  const g = Math.round(raiz.rotation.y / GRAU); $('rGiro').value = g; $('nGiro').value = g;
+}
+function definirAltura(h) { if (!obj || !(h > 0)) return; ajustarAltura(obj, h); apoiar(obj); atualizarCampos(); atualizarInfo(); }
+$('rAltura').oninput = (e) => definirAltura(+e.target.value);
+$('nAltura').onchange = (e) => definirAltura(+e.target.value);
+const definirGiro = (g) => { raiz.rotation.y = g * GRAU; atualizarCampos(); atualizarInfo(); };
+$('rGiro').oninput = (e) => definirGiro(+e.target.value);
+$('nGiro').onchange = (e) => definirGiro(+e.target.value);
+$('btChao').onclick = () => { if (obj) { apoiar(obj); atualizarInfo(); } };
+$('btCentro').onclick = () => { if (obj) { centralizar(obj); apoiar(obj); atualizarInfo(); } };
+$('btResetar').onclick = () => { if (!obj) return; obj.scale.copy(obj.userData.escalaInicial); obj.position.copy(obj.userData.posInicial); raiz.rotation.y = 0; apoiar(obj); centralizar(obj); atualizarCampos(); atualizarInfo(); };
+
+// ---------------- Material ----------------
+let modoMaterial = 'original';
+const argila = new THREE.MeshStandardMaterial({ color: 0xb8aea4, roughness: 0.9 });
+function aplicarMaterial(modo) {
+  modoMaterial = modo;
+  if (!obj) return;
+  obj.traverse((o) => {
+    if (!o.isMesh) return; const orig = materiaisOriginais.get(o);
+    if (modo === 'original') o.material = orig;
+    else if (modo === 'argila') o.material = argila;
+    else {
+      const conv = (m) => { const t = new THREE.MeshToonMaterial({ color: m.color ? m.color.clone() : 0xffffff, map: m.map || null, gradientMap: tons, transparent: m.transparent, alphaTest: m.alphaTest, side: m.side }); return m.userData.escurecer ? escurecerBase(t) : t; };
+      o.material = Array.isArray(orig) ? orig.map(conv) : conv(orig);
+    }
+  });
+}
+document.querySelectorAll('#opMaterial .btn').forEach((b) => b.onclick = () => { marcar('#opMaterial', b); aplicarMaterial(b.dataset.v); });
+document.querySelectorAll('#opLuz .btn').forEach((b) => b.onclick = () => { marcar('#opLuz', b); luzCenario(b.dataset.v); });
+function marcar(grupo, b) { document.querySelectorAll(grupo + ' .btn').forEach((x) => x.classList.toggle('on', x === b)); }
+$('rExpo').oninput = (e) => { renderer.toneMappingExposure = +e.target.value; };
+
+// ---------------- Referências ----------------
+const ligar = (id, alvo) => { $(id).onchange = (e) => { alvo.visible = e.target.checked; }; };
+['Cadeiras', 'Garrafa', 'Fichas', 'Dados', 'Copo', 'Cartela'].forEach((n) => { $('ck' + n).onchange = (e) => { const g = obj && obj.getObjectByName(n.toLowerCase()); if (g) g.visible = e.target.checked; atualizarInfo(); }; });
+
+// ---------------- Câmeras ----------------
+// jogo: mesma visão isométrica da prévia (giro 45°, inclinação 30°, lente de 3° = quase ortográfica)
+// duelo: lente aberta, altura dos olhos de quem está sentado, como no enquadramento do ombro
+let camModo = 'jogo', girando = false;
+function enquadrar(modo) {
+  camModo = modo;
+  document.querySelectorAll('.cam').forEach((b) => b.classList.toggle('on', b.dataset.cam === modo));
+  const h = Math.max(alturaAtual() || 1, 0.6);
+  const alvo = new THREE.Vector3(0, h * 0.5, 0);
+  if (modo === 'jogo') {
+    camera.fov = 3; const vista = Math.max(h * 2.1, 1.6), dist = (vista / 2) / Math.tan(1.5 * GRAU);
+    const i = 30 * GRAU, g = 45 * GRAU;
+    camera.position.set(-Math.sin(g) * Math.cos(i), Math.sin(i), Math.cos(g) * Math.cos(i)).multiplyScalar(dist).add(alvo);
+  } else if (modo === 'duelo') {
+    camera.fov = 44; alvo.y = Math.min(h * 0.55, 1.0);
+    camera.position.set(0.55, 1.05, 1.35); alvo.set(0, 0.72, -0.1);
+  } else {
+    camera.fov = 35; camera.position.set(1.9, 1.5, 2.3);
+  }
+  camera.near = modo === 'jogo' ? camera.position.distanceTo(alvo) - 20 : 0.05;
+  camera.far = modo === 'jogo' ? camera.position.distanceTo(alvo) + 40 : 200;
+  camera.updateProjectionMatrix(); controles.target.copy(alvo); controles.update();
+}
+document.querySelectorAll('.cam').forEach((b) => b.onclick = () => enquadrar(b.dataset.cam));
+$('btGirar').onclick = () => { girando = !girando; $('btGirar').classList.toggle('on', girando); };
+
+// ---------------- Efeitos: pixel art e contorno (mesmo filtro da prévia) ----------------
+const alvoCor = new THREE.WebGLRenderTarget(1, 1, { depthTexture: new THREE.DepthTexture(1, 1), type: THREE.HalfFloatType });
+const alvoNormal = new THREE.WebGLRenderTarget(1, 1);
+const matNormal = new THREE.MeshNormalMaterial();
+const passe = new THREE.ShaderMaterial({
+  uniforms: { tCor: { value: alvoCor.texture }, tProf: { value: alvoCor.depthTexture }, tNormal: { value: alvoNormal.texture }, res: { value: new THREE.Vector2(1, 1) }, perto: { value: 0.1 }, longe: { value: 100 }, contorno: { value: 1 }, expo: { value: 1.2 } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+  fragmentShader: `
+    uniform sampler2D tCor, tProf, tNormal; uniform vec2 res; uniform float perto, longe, contorno, expo; varying vec2 vUv;
+    float prof(vec2 uv){ float d = texture2D(tProf, uv).x; float z = d * 2.0 - 1.0; return (2.0 * perto * longe) / (longe + perto - z * (longe - perto)); }
+    vec3 nrm(vec2 uv){ return texture2D(tNormal, uv).xyz * 2.0 - 1.0; }
+    vec3 neutro(vec3 c){ c *= expo; const float ini = 0.76; const float desat = 0.15;
+      float x = min(c.r, min(c.g, c.b)); float off = x < 0.08 ? x - 6.25 * x * x : 0.04; c -= off;
+      float pico = max(c.r, max(c.g, c.b)); if (pico < ini) return c;
+      float d = 1.0 - ini; float novo = 1.0 - d * d / (pico + d - ini); c *= novo / pico;
+      float g = 1.0 - 1.0 / (desat * (pico - novo) + 1.0); return mix(c, vec3(novo), g); }
+    vec3 srgb(vec3 c){ c = clamp(c, 0.0, 1.0); return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
+    void main(){
+      vec2 px = 1.0 / res; vec3 cor = srgb(neutro(texture2D(tCor, vUv).rgb));
+      if (contorno > 0.5) {
+        float d = prof(vUv); vec3 n = nrm(vUv); float lim = 0.04 + d * 0.0006; float bp = 0.0, bn = 0.0;
+        vec2 viz[4]; viz[0] = vec2(px.x, 0.0); viz[1] = vec2(-px.x, 0.0); viz[2] = vec2(0.0, px.y); viz[3] = vec2(0.0, -px.y);
+        for (int i = 0; i < 4; i++) { float dv = prof(vUv + viz[i]); bp += clamp((dv - d) - lim, 0.0, 1.0);
+          if (abs(dv - d) < lim && i != 1 && i != 3) bn += smoothstep(0.25, 0.6, 1.0 - dot(n, nrm(vUv + viz[i]))); }
+        if (bp > 0.0) cor *= 0.38; else if (bn > 0.0 && length(n) > 0.5) cor = min(cor * 1.28 + 0.02, 1.0);
+      }
+      gl_FragColor = vec4(cor, 1.0);
+    }`,
+  depthTest: false, depthWrite: false, toneMapped: false,
+});
+const cenaFinal = new THREE.Scene(); cenaFinal.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), passe));
+const camFinal = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+const FX = { pixel: false, contorno: false };
+$('ckPixel').onchange = (e) => { FX.pixel = e.target.checked; redimensionar(); };
+$('ckContorno').onchange = (e) => { FX.contorno = e.target.checked; };
+
+function desenhar() {
+  if (!FX.pixel && !FX.contorno) { renderer.setRenderTarget(null); renderer.render(scene, camera); return; }
+  renderer.setRenderTarget(alvoCor); renderer.render(scene, camera);
+  if (FX.contorno) {
+    const bg = scene.background, fog = scene.fog; scene.background = null; scene.fog = null; scene.overrideMaterial = matNormal; camera.layers.disable(1);
+    renderer.setRenderTarget(alvoNormal); renderer.setClearColor(0, 0); renderer.clear(); renderer.render(scene, camera);
+    scene.overrideMaterial = null; scene.background = bg; scene.fog = fog; camera.layers.enable(1);
+  }
+  const u = passe.uniforms; u.perto.value = camera.near; u.longe.value = camera.far; u.contorno.value = FX.contorno ? 1 : 0; u.expo.value = renderer.toneMappingExposure;
+  renderer.setRenderTarget(null); renderer.render(cenaFinal, camFinal);
+}
+
+// ---------------- Tamanho da tela ----------------
+const palco = $('palco');
+function redimensionar() {
+  const w = palco.clientWidth, h = palco.clientHeight;
+  if (FX.pixel) { const esc = Math.max(1, h / 320); renderer.setPixelRatio(1); renderer.setSize(Math.round(w / esc), Math.round(h / esc), false); }
+  else { renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(w, h, false); }
+  const sz = renderer.getDrawingBufferSize(new THREE.Vector2());
+  alvoCor.setSize(sz.x, sz.y); alvoNormal.setSize(sz.x, sz.y); passe.uniforms.res.value.copy(sz);
+  canvas.classList.toggle('pixel', FX.pixel);
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+new ResizeObserver(redimensionar).observe(palco);
+$('btPainel').onclick = () => { $('painel').classList.toggle('fechado'); palco.classList.toggle('cheio'); };
+
+// ---------------- Abrir arquivo (botão ou arrastar) ----------------
+function abrirArquivo(f) {
+  if (!f) return;
+  if (!/\.(glb|gltf)$/i.test(f.name)) { $('info').innerHTML = '<span class="aviso">Use um arquivo .glb (ou .gltf).</span>'; return; }
+  const url = URL.createObjectURL(f); carregarDeURL(url, f.name, f.size);
+}
+$('btAbrir').onclick = () => $('arquivo').click();
+$('arquivo').onchange = (e) => abrirArquivo(e.target.files[0]);
+$('btMesa').onclick = () => usarModelo(criarMesaDeJogo(), 'mesa_de_jogo', 0);
+$('ckVirado').onchange = (e) => { const c = obj && obj.getObjectByName('corpo'); if (c) { c.rotation.x = e.target.checked ? Math.PI : 0; c.position.y = e.target.checked ? 0.1 : 0; } };
+$('ckNumeros').onchange = (e) => { const f = obj && obj.getObjectByName('folha'); if (f) { f.material.map = texCartela(e.target.checked ? EXEMPLO : null); f.material.needsUpdate = true; } };
+// roleta da garrafa: gira de 3 a 6 voltas, desacelera e para com o GARGALO apontando pra um jogador.
+// gargalo aponta pra +x com giro 0; jogador 0 = cadeira do lado +z (frente da câmera do jogo), jogador 1 = lado -z
+// mira = direção do centro da garrafa até o centro de cada cadeira (lida das cadeiras de verdade)
+function miraDoJogador(g, jogador) {
+  const cad = obj.getObjectByName('cadeiras'); const c = cad && cad.children[jogador];
+  if (!c) return jogador ? Math.PI / 2 : -Math.PI / 2;
+  const alvo = new THREE.Box3().setFromObject(c).getCenter(new THREE.Vector3());
+  g.parent.worldToLocal(alvo); const d = alvo.sub(g.position);
+  return Math.atan2(-d.z, d.x); // gargalo aponta pra +x com giro 0
+}
+let roleta = null;
+function girarGarrafa(jogador = Math.random() < 0.5 ? 0 : 1) {
+  const g = obj && obj.getObjectByName('garrafa'); if (!g || roleta) return;
+  const de = g.rotation.y, minimo = de + (3 + Math.random() * 3) * Math.PI * 2, alvo = miraDoJogador(g, jogador);
+  const ate = alvo + Math.ceil((minimo - alvo) / (Math.PI * 2)) * Math.PI * 2;
+  roleta = { g, de, ate, alvo, t: 0, dur: 3.2 + Math.random() * 1.5, jogador };
+}
+$('btGirarGarrafa').onclick = () => girarGarrafa();
+function passoRoleta(dt) { if (!roleta) return; roleta.t = Math.min(roleta.t + dt, roleta.dur); const k = 1 - Math.pow(1 - roleta.t / roleta.dur, 3); roleta.g.rotation.y = roleta.de + (roleta.ate - roleta.de) * k; if (roleta.t >= roleta.dur) { roleta.g.rotation.y = roleta.alvo; roleta = null; } }
+$('btRolarDados').onclick = () => { const d = obj && obj.getObjectByName('dados'); if (d) rolarDados(d); };
+addEventListener('dragover', (e) => { e.preventDefault(); $('soltar').classList.add('on'); });
+addEventListener('dragleave', (e) => { if (!e.relatedTarget) $('soltar').classList.remove('on'); });
+addEventListener('drop', (e) => { e.preventDefault(); $('soltar').classList.remove('on'); abrirArquivo(e.dataTransfer.files[0]); });
+
+// ---------------- Imagem de referência ----------------
+let refModo = 'janela';
+$('btRef').onclick = () => $('arqRef').click();
+$('arqRef').onchange = (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  $('refImg').src = URL.createObjectURL(f); $('refBox').style.display = 'block';
+  $('btRefModo').disabled = $('btRefTirar').disabled = false;
+};
+$('btRefModo').onclick = () => {
+  refModo = refModo === 'janela' ? 'sobre' : 'janela';
+  $('refBox').classList.toggle('sobre', refModo === 'sobre'); $('btRefModo').textContent = refModo === 'sobre' ? 'Janela no canto' : 'Sobrepor';
+  if (refModo === 'sobre' && +$('rRefOpac').value > 0.7) { $('rRefOpac').value = 0.5; $('refImg').style.opacity = 0.5; }
+};
+$('btRefTirar').onclick = () => { $('refBox').style.display = 'none'; $('btRefModo').disabled = $('btRefTirar').disabled = true; };
+$('rRefOpac').oninput = (e) => { $('refImg').style.opacity = e.target.value; };
+
+// ---------------- Exportar e print ----------------
+function baixar(blob, nome) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nome; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+$('btExportar').onclick = () => {
+  if (!obj) return;
+  const modo = modoMaterial; aplicarMaterial('original'); // exporta sempre com os materiais originais
+  raiz.updateWorldMatrix(true, true);
+  const copia = new THREE.Group(); const filho = obj.clone(true);
+  const ocultos = []; filho.traverse((o) => { if (!o.visible) ocultos.push(o); }); ocultos.forEach((o) => o.parent && o.parent.remove(o));
+  filho.applyMatrix4(raiz.matrix); copia.add(filho); // giro da bancada vai junto
+  new GLTFExporter().parse(copia, (res) => {
+    baixar(new Blob([res], { type: 'model/gltf-binary' }), objNome.replace(/\s*\(.*\)$/, '').replace(/\.(glb|gltf)$/i, '') + '_ajustado.glb');
+    aplicarMaterial(modo);
+  }, (err) => { $('info').innerHTML += '\n<span class="aviso">Erro ao exportar: ' + err + '</span>'; aplicarMaterial(modo); }, { binary: true });
+};
+$('btPrint').onclick = () => { desenhar(); canvas.toBlob((b) => baixar(b, 'bancada_' + (objNome || 'vazia').replace(/\.(glb|gltf)$/i, '') + '.png')); };
+
+// ---------------- Laço ----------------
+luzCenario('salao'); enquadrar('jogo'); redimensionar();
+const relogio = new THREE.Clock();
+function laco() {
+  const dt = Math.min(0.05, relogio.getDelta());
+  passoRoleta(dt);
+  if (girando) raiz.rotation.y += dt * 0.6;
+  if (girando && obj) { $('rGiro').value = $('nGiro').value = Math.round(((raiz.rotation.y / GRAU + 180) % 360) - 180); }
+  controles.update();
+  // limites de desenho acompanham o zoom (antes ficavam fixos e cortavam o objeto ao aproximar)
+  const dist = camera.position.distanceTo(controles.target);
+  const perto = Math.max(0.01, dist * 0.02, dist - 15), longe = dist + 60;
+  if (Math.abs(camera.near - perto) > 0.001 || Math.abs(camera.far - longe) > 0.5) { camera.near = perto; camera.far = longe; camera.updateProjectionMatrix(); }
+  desenhar(); requestAnimationFrame(laco);
+}
+requestAnimationFrame(laco);
+const q = new URLSearchParams(location.search).get('modelo');
+if (q) carregarDeURL(q, q.split('/').pop());
+else usarModelo(criarMesaDeJogo(), 'mesa_de_jogo', 0);
+window.__bancada = { THREE, camera, controles, girarGarrafa, get girando() { return !!roleta; }, get obj() { return obj; }, enquadrar, FX, aplicarMaterial, luzCenario, definirAltura };
+</script>
+</body>
+</html>
