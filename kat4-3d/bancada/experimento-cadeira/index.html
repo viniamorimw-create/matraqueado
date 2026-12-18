@@ -214,19 +214,42 @@ function pintarMadeira(pal, borda) {
   for (let i = 0; i < 4; i++) { const x = rnd() * W; g.strokeStyle = css(P.sombra, 0.6); g.lineWidth = 1; g.beginPath(); for (let y = 0; y <= H; y += 4) { const xx = x + Math.sin(y * 0.02 + i) * 2; y ? g.lineTo(xx, y) : g.moveTo(xx, y); } g.stroke(); }
   // nó
   if (rnd() < 0.4) { const x = 20 + rnd() * (W - 40), y = 30 + rnd() * (H - 60); for (let k = 0; k < 4; k++) { g.strokeStyle = css(P.sombra, 0.55 - k * 0.1); g.lineWidth = 1.5; g.beginPath(); g.ellipse(x, y, 2.5 + k * 3, 6 + k * 6, 0, 0, Math.PI * 2); g.stroke(); } g.fillStyle = css(P.sombra, 0.8); g.beginPath(); g.ellipse(x, y, 2.5, 5, 0, 0, Math.PI * 2); g.fill(); }
-  // pinceladas de luz
-  for (let i = 0; i < 45; i++) { const x = rnd() * W, y = rnd() * H; g.strokeStyle = css(rnd() < 0.7 ? P.luz : P.brilho, 0.12 + rnd() * 0.15); g.lineWidth = 2 + rnd() * 3; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (rnd() - 0.5) * 3, y + 10 + rnd() * 25); g.stroke(); }
-  // arranhões e marcas de uso
-  for (let i = 0; i < 5 + rnd() * 5; i++) { const x = rnd() * W, y = rnd() * H, a = (rnd() - 0.5) * 2.2, l = 6 + rnd() * 16; g.strokeStyle = css(P.brilho, 0.25 + rnd() * 0.25); g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.sin(a) * l, y + Math.cos(a) * l); g.stroke(); }
-  for (let i = 0; i < 8; i++) { g.fillStyle = css(P.sombra, 0.6); g.fillRect(rnd() * W, rnd() * H, 2 + rnd() * 2, 1 + rnd()); }
+  // Veios de crescimento longos e irregulares: variação suave, sem moldura pintada em cada peça.
+  for (let i = 0; i < 30; i++) {
+    const x = rnd() * W, y0 = rnd() * H, len = 35 + rnd() * 190;
+    const tom = rnd() < 0.58 ? P.sombra : P.luz;
+    g.strokeStyle = css(tom, 0.10 + rnd() * 0.18); g.lineWidth = 0.45 + rnd() * 1.25;
+    g.beginPath();
+    for (let j = 0; j <= 18; j++) {
+      const y = y0 + len * j / 18;
+      const xx = x + Math.sin(j * 0.42 + x * 0.07) * (1.2 + rnd() * 0.6) + Math.sin(j * 0.13) * 1.4;
+      j ? g.lineTo(xx, y) : g.moveTo(xx, y);
+    }
+    g.stroke();
+  }
+  // Pequenas fibras quebradas, poros e marcas de ferramenta muito discretas.
+  for (let i = 0; i < 70; i++) {
+    const x = rnd() * W, y = rnd() * H, len = 3 + rnd() * 16;
+    g.strokeStyle = css(rnd() < 0.65 ? P.sombra : P.brilho, 0.12 + rnd() * 0.14);
+    g.lineWidth = 0.45 + rnd() * 0.7; g.beginPath();
+    g.moveTo(x, y); g.quadraticCurveTo(x + (rnd() - 0.5) * 2, y + len * 0.5, x + (rnd() - 0.5) * 2, y + len); g.stroke();
+  }
+  // Nós ovais alongados, com anéis finos de crescimento.
+  if (rnd() < 0.28) {
+    const x = 18 + rnd() * (W - 36), y = 30 + rnd() * (H - 60);
+    for (let k = 0; k < 3; k++) {
+      g.strokeStyle = css(k === 0 ? P.sombra : P.luz, 0.18 - k * 0.035);
+      g.lineWidth = 0.8; g.beginPath(); g.ellipse(x, y, 2 + k * 2.6, 5 + k * 5.5, 0, 0, Math.PI * 2); g.stroke();
+    }
+  }
   if (borda) {
-    // volume pintado: escurece perto das bordas, linha de luz âmbar e contorno escuro (com lascas)
-    const sh = (x0, y0, x1, y1) => { const gr = g.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, css(P.sombra, 0.5)); gr.addColorStop(1, css(P.sombra, 0)); return gr; };
-    g.fillStyle = sh(0, 0, 22, 0); g.fillRect(0, 0, 22, H); g.fillStyle = sh(W, 0, W - 22, 0); g.fillRect(W - 22, 0, 22, H);
-    g.fillStyle = sh(0, 0, 0, 26); g.fillRect(0, 0, W, 26); g.fillStyle = sh(0, H, 0, H - 26); g.fillRect(0, H - 26, W, 26);
-    g.strokeStyle = css(P.brilho, 0.85); g.lineWidth = 6; g.strokeRect(8, 8, W - 16, H - 16);
-    for (let i = 0; i < 10; i++) { const lado = rnd() * 4 | 0, q = rnd(); g.fillStyle = css(P.sombra, 0.9); const L = 3 + rnd() * 6; if (lado === 0) g.fillRect(q * W, 4, L, 8); else if (lado === 1) g.fillRect(q * W, H - 12, L, 8); else if (lado === 2) g.fillRect(4, q * H, 8, L); else g.fillRect(W - 12, q * H, 8, L); }
-    g.strokeStyle = 'rgba(20,6,3,0.95)'; g.lineWidth = 10; g.strokeRect(0, 0, W, H);
+    // Somente sombreado suave nas bordas; sem contorno preto/dourado retangular por peça.
+    const sh = g.createLinearGradient(0, 0, 0, H);
+    sh.addColorStop(0, 'rgba(24,8,4,0.16)'); sh.addColorStop(0.18, 'rgba(24,8,4,0)');
+    sh.addColorStop(0.82, 'rgba(24,8,4,0)'); sh.addColorStop(1, 'rgba(24,8,4,0.18)');
+    g.fillStyle = sh; g.fillRect(0, 0, W, H);
+    g.strokeStyle = 'rgba(230,164,91,0.22)'; g.lineWidth = 1.2;
+    g.beginPath(); g.moveTo(2, 4); g.lineTo(2, H - 4); g.stroke();
   }
   const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4;
   if (!borda) { tx.wrapS = tx.wrapT = THREE.RepeatWrapping; }
@@ -517,7 +540,7 @@ function criarMesaDeJogo() {
   const R = 0.45, H = 0.72;
   // tampo: borda de 16 tábuas curvas, aro de baixo e feltro rebaixado
   // Borda externa: tábuas largas e pouco biseladas, com juntas finas; o veio acompanha a curva.
-  anelDeTabuas(mesa, 0.385, R, H - 0.055, 0.055, 16, MAT.madeira, 0, { chanfro: 0.0045, k: 0, tampo: true });
+  anelDeTabuas(mesa, 0.385, R, H - 0.055, 0.055, 12, MAT.madeira, 0, { chanfro: 0.0035, k: 0, tampo: true });
   // Saia inferior contínua: dá espessura de marcenaria ao tampo sem criar uma segunda fileira de blocos.
   const saiaTampo = new THREE.Mesh(new THREE.CylinderGeometry(0.425, 0.425, 0.035, 64), madeiraLisa);
   saiaTampo.position.y = H - 0.078; saiaTampo.castShadow = saiaTampo.receiveShadow = true; mesa.add(saiaTampo);
@@ -629,8 +652,8 @@ function luzCenario(nome) {
     // v24 (referência KAT4): luz âmbar que deixa o conjunto legível, sombras marcadas embaixo dos móveis,
     // fundo e piso marrom-escuros pra separar a mesa do ambiente; spot de cima e contraluz mantidos
     scene.background = new THREE.Color(0x2a1e17); scene.fog = new THREE.Fog(0x2a1e17, 30, 2000); chao.material.map = null; chao.material.color.set(0x38271f);
-    luzes.add(new THREE.AmbientLight(0x5a3c2a, 0.85));
-    luzes.add(new THREE.HemisphereLight(0xa06a44, 0x140a06, 0.75));
+    luzes.add(new THREE.AmbientLight(0x5a3c2a, 1.05));
+    luzes.add(new THREE.HemisphereLight(0xa06a44, 0x140a06, 0.9));
     const k = new THREE.DirectionalLight(0xffb27a, nome === 'duelo' ? 2.6 : 2.4); k.position.set(-1.6, 3.2, 1.8); k.target.position.set(0, 0.4, 0);
     k.castShadow = true; k.shadow.mapSize.set(2048, 2048); k.shadow.bias = -0.0004; k.shadow.normalBias = 0.004;
     Object.assign(k.shadow.camera, { left: -1.4, right: 1.4, top: 1.4, bottom: -1.4, near: 0.5, far: 8 }); luzes.add(k, k.target);
