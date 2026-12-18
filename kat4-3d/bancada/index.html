@@ -327,7 +327,7 @@ FOLHA.rug.userData.mimeType = 'image/jpeg';
 // madeira das folhas: fosca (reflexo especular baixo, o realce vem da pintura) e cada peça com um leve desvio de tom e desgaste
 function matFolha(c, r) {
   const tom = new THREE.Color().setHSL(0.02 + rnd() * 0.05, 0.12 + rnd() * 0.3, 0.86 + rnd() * 0.12);
-  return escurecerBase(new THREE.MeshPhysicalMaterial({ color: tom, map: c, roughnessMap: r, roughness: 1, metalness: 0, specularIntensity: 0.3 }));
+  return escurecerBase(new THREE.MeshPhysicalMaterial({ color: tom, map: c, roughnessMap: r, metalnessMap: r, roughness: 1, metalness: 0, specularIntensity: 0.3 }));
 }
 // folha própria do tampo (linguagem da madeira em aprovação): paleta menos saturada, veios curvos, ouro só no desgaste
 const FOLHA_T = { cor: tex('madeira_tampo.jpg'), rug: carregador.load(ASSETS + 'madeira_tampo_rug.jpg'), alt: 224 / 2048 };
@@ -337,7 +337,7 @@ function matDoTampo(peca) {
   const [c, r] = [FOLHA_T.cor.clone(), FOLHA_T.rug.clone()];
   for (const t of [c, r]) { t.repeat.set(0.5, FOLHA_T.alt); t.offset.set(ox, oy); } // filtro suave: sem blocos de pixel
   const tom = new THREE.Color().setHSL(0.02 + rnd() * 0.04, 0.1 + rnd() * 0.2, 0.9 + rnd() * 0.1);
-  return escurecerBase(new THREE.MeshPhysicalMaterial({ color: tom, map: c, roughnessMap: r, roughness: 1, metalness: 0, specularIntensity: 0.35, specularColor: new THREE.Color(0xffc890) }));
+  return escurecerBase(new THREE.MeshPhysicalMaterial({ color: tom, map: c, roughnessMap: r, metalnessMap: r, roughness: 1, metalness: 0, specularIntensity: 0.35, specularColor: new THREE.Color(0xffc890) }));
 }
 function matDaFolha(peca) {
   // 16 peças: cada tábua da folha foi cortada ao meio e cada metade tem as duas pontas pintadas
