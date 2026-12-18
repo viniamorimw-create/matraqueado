@@ -175,7 +175,7 @@ const tex = (nome, rep) => { const t = carregador.load(ASSETS + nome); t.colorSp
 const tons = (() => { const t = new THREE.DataTexture(new Uint8Array([125, 195, 255]), 3, 1, THREE.RedFormat); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t; })();
 
 // ---------------- Palco: chão, grade, referências ----------------
-const chao = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.MeshStandardMaterial({ color: 0x38271f, roughness: 1 }));
+const chao = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.MeshLambertMaterial({ color: 0xffffff, map: tex('piso.jpg', [5.6, 5.6]) }));
 chao.rotation.x = -Math.PI / 2; chao.receiveShadow = true; scene.add(chao);
 const ASSET_MESA = true;
 
@@ -290,13 +290,13 @@ function texFeltro() {
   // desgaste onde se joga, manchas; uma linha de ouro e naipes em ocre, gastos
   const N = 1024, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d');
   let sf = 9133; const rf = () => (sf = (sf * 16807) % 2147483647) / 2147483647;
-  g.fillStyle = '#3a4a1a'; g.fillRect(0, 0, N, N);
+  g.fillStyle = '#2d6b2f'; g.fillRect(0, 0, N, N);
   const mancha = (x, y, r, cor, a) => { const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(${cor},${a})`); gr.addColorStop(1, `rgba(${cor},0)`); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); };
   // nuvens grandes (manchado da referência): escuras e claras, várias camadas
-  for (let i = 0; i < 160; i++) mancha(rf() * N, rf() * N, 60 + rf() * 190, rf() < 0.55 ? '22,30,10' : '92,106,44', 0.22 + rf() * 0.28);
-  for (let i = 0; i < 320; i++) mancha(rf() * N, rf() * N, 14 + rf() * 50, rf() < 0.5 ? '26,34,12' : '88,100,42', 0.16 + rf() * 0.22);
+  for (let i = 0; i < 160; i++) mancha(rf() * N, rf() * N, 60 + rf() * 190, rf() < 0.55 ? '20,58,22' : '74,128,62', 0.2 + rf() * 0.26);
+  for (let i = 0; i < 320; i++) mancha(rf() * N, rf() * N, 14 + rf() * 50, rf() < 0.5 ? '22,60,24' : '70,122,58', 0.14 + rf() * 0.2);
   // desgaste onde se joga: mais claro e apagado no centro e na frente de cada jogador
-  mancha(512, 512, 320, '118,124,74', 0.16); mancha(512, 860, 180, '120,126,78', 0.16); mancha(512, 164, 180, '120,126,78', 0.16);
+  mancha(512, 512, 320, '96,140,84', 0.14); mancha(512, 860, 180, '100,140,86', 0.14); mancha(512, 164, 180, '100,140,86', 0.14);
   // tecido: trama fina e granulado
   for (let y = 0; y < N; y += 3) { g.fillStyle = 'rgba(16,22,6,0.08)'; g.fillRect(0, y, N, 1); }
   for (let x = 0; x < N; x += 3) { g.fillStyle = 'rgba(120,130,70,0.05)'; g.fillRect(x, 0, 1, N); }
@@ -307,7 +307,7 @@ function texFeltro() {
   // borda mais escura (sombra do aro)
   const r = g.createRadialGradient(512, 512, 300, 512, 512, 520); r.addColorStop(0, 'rgba(0,0,0,0)'); r.addColorStop(0.78, 'rgba(10,12,4,0.25)'); r.addColorStop(1, 'rgba(10,12,4,0.62)'); g.fillStyle = r; g.fillRect(0, 0, N, N);
   // uma linha de ouro e naipes em ocre, com falhas de desgaste
-  const ocre = '#c09a3e';
+  const ocre = '#d4a246';
   g.strokeStyle = ocre; g.lineWidth = 5; g.globalAlpha = 0.85; g.beginPath(); g.arc(512, 512, 452, 0, Math.PI * 2); g.stroke();
   g.fillStyle = ocre; g.font = 'bold 72px serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
   ['♠', '♦', '♣', '♥'].forEach((n, i) => { const a = Math.PI / 4 + i * Math.PI / 2; g.save(); g.translate(512 + Math.cos(a) * 350, 512 + Math.sin(a) * 350); g.rotate(a + Math.PI / 2); g.globalAlpha = 0.78; g.fillText(n, 0, 0); g.restore(); });
@@ -324,7 +324,7 @@ function setorAnel(r0, r1, a0, a1, altura, chanfro = 0.005, horiz = false, rIni 
   g.rotateX(-Math.PI / 2); g.translate(0, chanfro, 0); return uvSetor(g, r0, r1, a0, a1, altura, horiz, rIni);
 }
 // ---- Folha de tábuas pintadas à mão (ChatGPT): 8 tábuas recortadas, uma por faixa da imagem (madeira_tabuas.jpg + rugosidade)
-const FOLHA = { cor: tex('madeira24_tabuas.jpg'), rug: carregador.load(ASSETS + 'madeira24_tabuas_rug.jpg'), linhas: 8, alt: 224 / 2048, prop: 5 };
+const FOLHA = { cor: tex('madeira25_tabuas.jpg'), rug: carregador.load(ASSETS + 'madeira25_tabuas_rug.jpg'), linhas: 8, alt: 224 / 2048, prop: 5 };
 FOLHA.rug.userData.mimeType = 'image/jpeg';
 // madeira das folhas: fosca (reflexo especular baixo, o realce vem da pintura) e cada peça com um leve desvio de tom e desgaste
 function matFolha(c, r) {
@@ -332,7 +332,7 @@ function matFolha(c, r) {
   return escurecerBase(new THREE.MeshPhysicalMaterial({ color: tom, map: c, roughnessMap: r, metalnessMap: r, roughness: 1, metalness: 0, specularIntensity: 0.3 }));
 }
 // folha própria do tampo (linguagem da madeira em aprovação): paleta menos saturada, veios curvos, ouro só no desgaste
-const FOLHA_T = { cor: tex('madeira24_tampo.jpg'), rug: carregador.load(ASSETS + 'madeira24_tampo_rug.jpg'), alt: 224 / 2048 };
+const FOLHA_T = { cor: tex('madeira25_tampo.jpg'), rug: carregador.load(ASSETS + 'madeira25_tampo_rug.jpg'), alt: 224 / 2048 };
 FOLHA_T.rug.userData.mimeType = 'image/jpeg';
 function matDoTampo(peca) {
   const tabua = peca >> 1, ox = (peca & 1) * 0.5, oy = 1 - (tabua * 256 + 240) / 2048;
@@ -349,7 +349,7 @@ function matDaFolha(peca) {
   return matFolha(c, r);
 }
 // folha 2: as 8 tábuas inteiras (peças compridas das cadeiras)
-const FOLHA2 = { cor: tex('madeira24_inteiras.jpg'), rug: carregador.load(ASSETS + 'madeira24_inteiras_rug.jpg'), alt: 112 / 2048, prop: 5 }; // 8 tábuas inteiras + 8 faixas de meia altura
+const FOLHA2 = { cor: tex('madeira25_inteiras.jpg'), rug: carregador.load(ASSETS + 'madeira25_inteiras_rug.jpg'), alt: 112 / 2048, prop: 5 }; // 8 tábuas inteiras + 8 faixas de meia altura
 FOLHA2.rug.userData.mimeType = 'image/jpeg';
 let linhaCadeira = 0, naCadeira = false;
 function matDaFolhaInteira(prop) {
@@ -362,7 +362,7 @@ function matDaFolhaInteira(prop) {
   return matFolha(c, r);
 }
 function anelDeTabuas(pai, r0, r1, y, altura, n, mat, giro = 0, folha = null) {
-  const fresta = 0.007;
+  const fresta = 0.012;
   for (let i = 0; i < n; i++) {
     const a0 = giro + (i / n) * Math.PI * 2 + fresta / 2, a1 = giro + ((i + 1) / n) * Math.PI * 2 - fresta / 2;
     const tom = i % 3 === 1 ? MAT.madeiraEsc : mat;
@@ -387,47 +387,25 @@ const tabua = (w, h, d, mat, x, y, z, pai, raio = 0.008) => {
   m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; pai.add(m); return m;
 };
 function cadeiraDeRipas() {
+  // v25 (blockout): postes quadrados grossos, os de trás sobem acima do encosto; quadro grosso sob o assento;
+  // assento de 4 tábuas no sentido da largura; travessa de cima larga + 3 ripas verticais + travessa baixa; travessas em H embaixo
   const g = new THREE.Group(); naCadeira = true;
-  const SA = 0.44, L = 0.48, P = 0.46, topo = 1.00;
-  const xP = L / 2 - 0.045, zF = P / 2 - 0.045, zT = -P / 2 + 0.045;
-  // Assento: três tábuas largas, com juntas finas e bordas discretamente arredondadas.
-  for (let i = 0; i < 3; i++) {
-    const b = tabua(L / 3 - 0.004, 0.052, P - 0.015, i === 1 ? MAT.madeiraEsc : MAT.madeira,
-      -L / 3 + i * L / 3, SA, 0.008, g, 0.006);
-  }
-  // Pés dianteiros levemente abertos; seção mais esbelta e contínua, sem aparência de blocos.
-  for (const s of [-1, 1]) {
-    const pe = tabua(0.052, SA + 0.015, 0.058, MAT.madeiraEsc, s * xP, (SA - 0.015) / 2, zF, g, 0.006);
-    pe.rotation.z = s * -0.035;
-  }
-  // Pernas traseiras sobem continuamente e formam os montantes do encosto.
-  for (const s of [-1, 1]) {
-    const pe = tabua(0.058, topo + 0.015, 0.062, MAT.madeiraEsc, s * xP, topo / 2, zT, g, 0.007);
-    pe.rotation.x = -0.045;
-    pe.rotation.z = s * -0.018;
-  }
-  // Travessas estruturais sob o assento e laterais, encaixadas entre os pés.
-  tabua(L - 0.11, 0.034, 0.032, MAT.madeira, 0, 0.19, zF - 0.005, g, 0.005);
-  tabua(L - 0.11, 0.034, 0.032, MAT.madeira, 0, 0.19, zT + 0.005, g, 0.005);
-  for (const s of [-1, 1]) {
-    tabua(0.032, 0.032, P - 0.13, MAT.madeira, s * (L / 2 - 0.035), 0.22, 0, g, 0.005);
-    // Apoio lateral sob o assento.
-    tabua(0.035, 0.045, P - 0.12, MAT.madeiraEsc, s * (L / 2 - 0.035), SA - 0.045, 0, g, 0.005);
-  }
-  // Encosto de três travessas horizontais de madeira, como na referência:
-  // placas contínuas, fibras no sentido da largura e pequenas folgas entre elas.
-  const zEnc = zT - 0.028;
-  const alturas = [0.64, 0.79, 0.925];
-  const larguras = [L - 0.145, L - 0.13, L - 0.115];
-  const alturasPlaca = [0.105, 0.105, 0.115];
-  for (let i = 0; i < 3; i++) {
-    const r = tabua(larguras[i], alturasPlaca[i], 0.045, i === 1 ? MAT.madeiraEsc : MAT.madeira,
-      0, alturas[i], zEnc, g, 0.009);
-    r.rotation.x = -0.045;
-  }
-  // Pequena travessa superior/terminação integrada ao encosto, sem moldura volumosa.
-  const topoEnc = tabua(L - 0.10, 0.035, 0.042, MAT.madeiraClara, 0, 0.985, zEnc - 0.002, g, 0.006);
-  topoEnc.rotation.x = -0.045;
+  const SA = 0.44, L = 0.46, P = 0.44, T = 0.068, topo = 0.99;
+  const xP = L / 2 - T / 2, zF = P / 2 - T / 2, zT = -P / 2 + T / 2;
+  for (const x of [-1, 1]) tabua(T, SA - 0.01, T, MAT.madeiraEsc, x * xP, (SA - 0.01) / 2, zF, g, 0.012);          // pernas da frente
+  for (const x of [-1, 1]) tabua(T, topo + 0.035, T, MAT.madeiraEsc, x * xP, (topo + 0.035) / 2, zT, g, 0.012);     // postes de trás
+  // quadro do assento (saia grossa) e assento de 4 tábuas
+  tabua(L - 2 * T + 0.004, 0.06, 0.045, MAT.madeira, 0, SA - 0.06, zF, g, 0.01); tabua(L - 2 * T + 0.004, 0.06, 0.045, MAT.madeira, 0, SA - 0.06, zT, g, 0.01);
+  for (const x of [-1, 1]) tabua(0.045, 0.06, P - 2 * T + 0.004, MAT.madeira, x * xP, SA - 0.06, 0, g, 0.01);
+  for (let i = 0; i < 4; i++) { const w = (P - 0.006) / 4; tabua(L + 0.012, 0.042, w - 0.006, i % 2 ? MAT.madeiraClara : MAT.madeira, 0, SA - 0.009, P / 2 - 0.003 - w / 2 - i * w, g, 0.01); }
+  // encosto
+  tabua(L - 2 * T + 0.006, 0.105, 0.05, MAT.madeira, 0, topo - 0.075, zT, g, 0.014);
+  tabua(L - 2 * T + 0.006, 0.045, 0.04, MAT.madeira, 0, SA + 0.12, zT, g, 0.01);
+  const altR = (topo - 0.075 - 0.0525) - (SA + 0.12 + 0.0225), yR = (SA + 0.12 + 0.0225) + altR / 2;
+  for (let i = 0; i < 3; i++) tabua(0.055, altR + 0.01, 0.032, i === 1 ? MAT.madeiraClara : MAT.madeira, (i - 1) * 0.1, yR, zT, g, 0.008);
+  // travessas em H perto do chão
+  for (const x of [-1, 1]) tabua(0.04, 0.045, P - 2 * T + 0.006, MAT.madeira, x * xP, 0.16, 0, g, 0.008);
+  tabua(L - 2 * T + 0.006, 0.045, 0.04, MAT.madeira, 0, 0.2, 0, g, 0.008);
   naCadeira = false; return g;
 }
 function texRotulo() {
@@ -516,25 +494,27 @@ function criarMesaDeJogo() {
   const mesa = new THREE.Group(); mesa.name = 'mesa'; conj.add(mesa);
   const R = 0.45, H = 0.72;
   // tampo: borda de 16 tábuas curvas, aro de baixo e feltro rebaixado
-  // Borda externa: tábuas largas e pouco biseladas, com juntas finas; o veio acompanha a curva.
-  anelDeTabuas(mesa, 0.385, R, H - 0.055, 0.055, 16, MAT.madeira, 0, { chanfro: 0.0045, k: 0, tampo: true });
-  // Saia inferior contínua: dá espessura de marcenaria ao tampo sem criar uma segunda fileira de blocos.
-  const saiaTampo = new THREE.Mesh(new THREE.CylinderGeometry(0.425, 0.425, 0.035, 64), madeiraLisa);
-  saiaTampo.position.y = H - 0.078; saiaTampo.castShadow = saiaTampo.receiveShadow = true; mesa.add(saiaTampo);
-  const feltro = new THREE.Mesh(new THREE.CircleGeometry(0.388, 64), new THREE.MeshStandardMaterial({ map: texFeltro(), roughness: 1, metalness: 0 }));
+  // v25 (blockout): borda de 16 blocos grossos e um aro de baixo recuado
+  anelDeTabuas(mesa, 0.375, R, H - 0.075, 0.075, 16, MAT.madeira, 0, { chanfro: 0.011, k: 0, tampo: true });
+  anelDeTabuas(mesa, 0.30, R - 0.03, H - 0.115, 0.04, 12, MAT.madeiraEsc, 0.13, { chanfro: 0.008, k: 5, tampo: true });
+  const feltro = new THREE.Mesh(new THREE.CircleGeometry(0.378, 64), new THREE.MeshStandardMaterial({ map: texFeltro(), roughness: 1, metalness: 0 }));
   feltro.rotation.x = -Math.PI / 2; feltro.position.y = H - 0.012; feltro.receiveShadow = true; mesa.add(feltro);
   const fundoTampo = new THREE.Mesh(new THREE.CylinderGeometry(0.39, 0.39, 0.04, 48), madeiraLisa); fundoTampo.position.y = H - 0.035; mesa.add(fundoTampo);
-  // Pedestal de marcenaria: corpo cilíndrico revestido por veio vertical e dois degraus torneados.
-  const colarinhoPe = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.05, 48), madeiraLisa);
-  colarinhoPe.position.y = H - 0.15; colarinhoPe.castShadow = colarinhoPe.receiveShadow = true; mesa.add(colarinhoPe);
-  const nucleo = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.13, 0.50, 48, 1), madeiraLisa);
-  nucleo.position.y = 0.36; nucleo.castShadow = nucleo.receiveShadow = true; mesa.add(nucleo);
-  const cintaPe = new THREE.Mesh(new THREE.CylinderGeometry(0.155, 0.155, 0.035, 48), madeiraLisa);
-  cintaPe.position.y = 0.30; cintaPe.castShadow = cintaPe.receiveShadow = true; mesa.add(cintaPe);
-  const basePe = new THREE.Mesh(new THREE.CylinderGeometry(0.245, 0.245, 0.055, 64), madeiraLisa);
-  basePe.position.y = 0.06; basePe.castShadow = basePe.receiveShadow = true; mesa.add(basePe);
-  const rodapePe = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.30, 0.06, 64), madeiraLisa);
-  rodapePe.position.y = 0.0; rodapePe.castShadow = rodapePe.receiveShadow = true; mesa.add(rodapePe);
+  // pé torneado (v25, blockout): alarga embaixo do tampo, afina, anel no meio, corpo que abre até a base; feito de 10 aduelas
+  // (fatias do torno) com a madeira das peças compridas, veio na vertical e quina dourada entre aduelas
+  const PERFIL_PE = [[0.150, 0.108], [0.158, 0.14], [0.150, 0.18], [0.130, 0.24], [0.110, 0.31], [0.100, 0.38], [0.104, 0.405], [0.132, 0.425],
+    [0.136, 0.445], [0.132, 0.465], [0.104, 0.485], [0.094, 0.52], [0.100, 0.55], [0.130, 0.575], [0.168, 0.592], [0.172, H - 0.115]].map(([r, y]) => new THREE.Vector2(r, y));
+  const NAD = 10, fendaPe = 0.012;
+  for (let i = 0; i < NAD; i++) {
+    const a0 = (i / NAD) * Math.PI * 2 + fendaPe / 2, da = Math.PI * 2 / NAD - fendaPe;
+    const geo = new THREE.LatheGeometry(PERFIL_PE, 3, a0, da), uv = geo.attributes.uv;
+    for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getY(k), (uv.getX(k) - a0 / (Math.PI * 2)) / (da / (Math.PI * 2))); // veio ao longo da altura
+    geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, matDaFolhaInteira(7)); m.castShadow = m.receiveShadow = true; mesa.add(m);
+  }
+  const nucleo = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.14, 0.47, 12), madeiraLisa); nucleo.position.y = 0.355; mesa.add(nucleo); // miolo (fecha as frestas)
+  anelDeTabuas(mesa, 0.0, 0.24, 0.06, 0.05, 10, MAT.madeira, 0.1, { chanfro: 0.008, k: 9, faixa: 0.1 });
+  anelDeTabuas(mesa, 0.0, 0.31, 0.0, 0.06, 12, MAT.madeiraEsc, 0.25, { chanfro: 0.008, k: 11, faixa: 0.075 });
   // cadeiras viradas pra mesa
   const cadeiras = new THREE.Group(); cadeiras.name = 'cadeiras'; conj.add(cadeiras);
   for (let i = 0; i < 2; i++) { // duas cadeiras, uma de frente pra outra (duelo)
@@ -620,7 +600,7 @@ const luzes = new THREE.Group(); scene.add(luzes);
 function luzCenario(nome) {
   luzes.clear();
   if (nome === 'estudio') {
-    scene.background = new THREE.Color(0x2a2a2e); scene.fog = null; chao.material.map = null; chao.material.color.set(0x8a8a90);
+    scene.background = new THREE.Color(0x2a2a2e); scene.fog = null; chao.material.color.set(0x8a8a90);
     luzes.add(new THREE.HemisphereLight(0xffffff, 0x444450, 1.6));
     const k = new THREE.DirectionalLight(0xffffff, 2.4); k.position.set(3, 5, 4); k.castShadow = true; k.shadow.mapSize.set(1024, 1024);
     Object.assign(k.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5 }); luzes.add(k);
@@ -628,7 +608,7 @@ function luzCenario(nome) {
   } else {
     // v24 (referência KAT4): luz âmbar que deixa o conjunto legível, sombras marcadas embaixo dos móveis,
     // fundo e piso marrom-escuros pra separar a mesa do ambiente; spot de cima e contraluz mantidos
-    scene.background = new THREE.Color(0x2a1e17); scene.fog = new THREE.Fog(0x2a1e17, 30, 2000); chao.material.map = null; chao.material.color.set(0x38271f);
+    scene.background = new THREE.Color(0x2a1e17); scene.fog = new THREE.Fog(0x2a1e17, 30, 2000); chao.material.color.set(0x3a2c22);
     luzes.add(new THREE.AmbientLight(0x5a3c2a, 0.85));
     luzes.add(new THREE.HemisphereLight(0xa06a44, 0x140a06, 0.75));
     const k = new THREE.DirectionalLight(0xffb27a, nome === 'duelo' ? 2.6 : 2.4); k.position.set(-1.6, 3.2, 1.8); k.target.position.set(0, 0.4, 0);
