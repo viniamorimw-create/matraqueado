@@ -291,25 +291,14 @@ function uvSetor(geo, r0, r1, a0, a1, h, horiz = false, rIni = r0) {
   uv.needsUpdate = true; return geo;
 }
 function texFeltro() {
-  // v26: feltro da prancha de texturas (miolo sem a moldura quadrada e sem naipes, assets/feltro26.jpg);
-  // por cima, a borda mais escura do aro, a linha redonda dourada e os 4 naipes em #d4a246, com desgaste
+  // v28: pano feito da imagem de referência do feltro (tools/texturas/pinta_feltro_v28.py): textura de feltro de verdade,
+  // linha dourada em relevo e naipes recortados da imagem, já com a borda escurecida; aqui só carrega
   const N = 1024, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d');
-  g.fillStyle = '#2d6b2f'; g.fillRect(0, 0, N, N);
+  g.fillStyle = '#2a6a1e'; g.fillRect(0, 0, N, N);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.userData.mimeType = 'image/jpeg';
   const img = new Image();
-  img.onload = () => {
-    g.drawImage(img, 0, 0, N, N);
-    let sf = 9133; const rf = () => (sf = (sf * 16807) % 2147483647) / 2147483647;
-    const r = g.createRadialGradient(512, 512, 300, 512, 512, 520); r.addColorStop(0, 'rgba(0,0,0,0)'); r.addColorStop(0.8, 'rgba(6,14,4,0.22)'); r.addColorStop(1, 'rgba(6,14,4,0.55)'); g.fillStyle = r; g.fillRect(0, 0, N, N);
-    const ouro = '#d4a246';
-    g.strokeStyle = ouro; g.lineWidth = 5; g.globalAlpha = 0.9; g.beginPath(); g.arc(512, 512, 452, 0, Math.PI * 2); g.stroke();
-    g.fillStyle = ouro; g.font = 'bold 72px serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    ['♠', '♦', '♣', '♥'].forEach((n, i) => { const a = Math.PI / 4 + i * Math.PI / 2; g.save(); g.translate(512 + Math.cos(a) * 350, 512 + Math.sin(a) * 350); g.rotate(a + Math.PI / 2); g.globalAlpha = 0.85; g.fillText(n, 0, 0); g.restore(); });
-    g.globalAlpha = 1;
-    for (let i = 0; i < 140; i++) { const a = rf() * 6.3, d = 330 + rf() * 135; g.fillStyle = `rgba(34,80,34,${0.4 + rf() * 0.45})`; g.fillRect(512 + Math.cos(a) * d, 512 + Math.sin(a) * d, 2 + rf() * 4, 2 + rf() * 3); }
-    t.needsUpdate = true;
-  };
-  img.src = ASSETS + 'feltro26.jpg';
+  img.onload = () => { g.drawImage(img, 0, 0, N, N); t.needsUpdate = true; };
+  img.src = ASSETS + 'feltro28.jpg';
   return t;
 }
 // setor de anel extrudado (uma tábua curva da borda/base), com chanfro pra pegar luz nas arestas
@@ -506,7 +495,8 @@ function criarMesaDeJogo() {
   anelDeTabuas(mesa, 0.30, R - 0.03, H - 0.115, 0.04, 12, MAT.madeiraEsc, 0.13, { chanfro: 0.008, k: 5, tampo: true });
   const feltro = new THREE.Mesh(new THREE.CircleGeometry(0.378, 64), new THREE.MeshStandardMaterial({ map: texFeltro(), roughness: 1, metalness: 0 }));
   feltro.rotation.x = -Math.PI / 2; feltro.position.y = H - 0.012; feltro.receiveShadow = true; mesa.add(feltro);
-  const fundoTampo = new THREE.Mesh(new THREE.CylinderGeometry(0.39, 0.39, 0.04, 48), madeiraLisa); fundoTampo.position.y = H - 0.035; mesa.add(fundoTampo);
+  // v28: o fundo do tampo desce até o aro de baixo e o topo do pé (antes sobrava um vão de 6 cm e o aro e o pé pareciam flutuar)
+  const fundoTampo = new THREE.Mesh(new THREE.CylinderGeometry(0.385, 0.385, 0.103, 48), madeiraLisa); fundoTampo.position.y = H - 0.0635; mesa.add(fundoTampo);
   // pé torneado (v25, blockout): alarga embaixo do tampo, afina, anel no meio, corpo que abre até a base; feito de 10 aduelas
   // (fatias do torno) com a madeira das peças compridas, veio na vertical e quina dourada entre aduelas
   const PERFIL_PE = [[0.150, 0.108], [0.158, 0.14], [0.150, 0.18], [0.130, 0.24], [0.110, 0.31], [0.100, 0.38], [0.104, 0.405], [0.132, 0.425],
