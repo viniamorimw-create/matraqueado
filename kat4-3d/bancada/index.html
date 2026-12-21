@@ -75,7 +75,7 @@
   <canvas id="c"></canvas>
   <div id="dica" style="display:none"></div>
   <div id="refBox"><img id="refImg" alt=""></div>
-  <div id="legenda">mesa de jogo · Ø 90 cm · altura 72 cm (medidas da ficha) · v35: Purim de teste</div>
+  <div id="legenda">mesa de jogo · Ø 90 cm · altura 72 cm (medidas da ficha) · v36: Purim animado (clique no chão pra ele andar)</div>
 </div>
 <div id="soltar">Solte o .glb aqui</div>
 
@@ -123,7 +123,19 @@
     <button class="btn" id="btRolarDados" style="font-size:12px;padding:3px 8px">Rolar dados</button>
     <button class="btn" id="btGirarGarrafa" style="font-size:12px;padding:3px 8px" title="Ferramenta de teste da roleta">Girar garrafa</button>
   </div>
-  <div class="linha"><label for="nPurim">Altura do Purim (m)</label><input type="range" id="rPurim" min="1.0" max="1.8" step="0.01" value="1.35"><input type="number" id="nPurim" min="0.5" max="3" step="0.01" value="1.35"></div>
+  <h2>Purim</h2>
+  <div class="opcoes" id="opAnim">
+    <button class="btn on" data-v="parado">Parado</button>
+    <button class="btn" data-v="andando">Andando</button>
+    <button class="btn" data-v="acenando">Acenando</button>
+    <button class="btn" data-v="sentado">Sentado</button>
+  </div>
+  <div class="opcoes">
+    <button class="btn" id="btSentar">Ir sentar na cadeira</button>
+    <button class="btn" id="btLevantar">Levantar</button>
+  </div>
+  <div style="opacity:.75;font-size:12px;margin:2px 0 6px">Clique no chão (sem arrastar) pra ele andar até lá; ele dá a volta na mesa.</div>
+  <div class="linha"><label for="nPurim">Altura do Purim (m)</label><input type="range" id="rPurim" min="1.0" max="1.8" step="0.01" value="1.62"><input type="number" id="nPurim" min="0.5" max="3" step="0.01" value="1.62"></div>
   <div style="opacity:.75;font-size:12px">O que estiver desmarcado também fica fora do .glb exportado.</div>
 
   <h2>Efeitos do jogo</h2>
@@ -586,12 +598,12 @@ function criarMesaDeJogo() {
   });
   // o copo é um cilindro aberto: as paredes fazem sombra pelos dois lados, senão só a parede da frente conta e a sombra vira meia-lua
   copo.traverse((o) => { if (o.isMesh) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { m.shadowSide = THREE.DoubleSide; }); });
-  // v35: Purim de teste (exportado do Blender: 40 mil triângulos, pose T, sem cauda), em pé ao lado da cadeira do fundo, virado pra câmera do jogo
-  const purim = new THREE.Group(); purim.name = 'purim'; purim.position.set(0.78, 0, -0.52); purim.rotation.y = 135 * GRAU; conj.add(purim);
-  new GLTFLoader().load(ASSETS + 'purim_teste.glb', (g) => {
-    const m = g.scene; // o .glb já entra olhando pra +z (frente do three.js)
-    m.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; if (obj === conj) materiaisOriginais.set(o, o.material); } });
-    purim.add(m); alturaPurim(+$('nPurim').value || 1.35);
+  // v36: Purim com esqueleto e 4 animações (parado, andando, sentado, acenando); anda até onde clicar no chão e senta na cadeira do fundo
+  const purim = new THREE.Group(); purim.name = 'purim'; purim.position.copy(PURIM_INICIO); purim.rotation.y = 135 * GRAU; conj.add(purim);
+  new GLTFLoader().load(ASSETS + 'purim_anim.glb', (g) => {
+    const m = g.scene; // a frente do modelo é -z (giro 0 = de costas pra câmera do jogo)
+    m.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; if (obj === conj) materiaisOriginais.set(o, o.material); } });
+    purim.add(m); prepararPurim(purim, m, g.animations); alturaPurim(+$('nPurim').value || ALTURA_PURIM);
     if (obj === conj) { $('ckPurim').onchange({ target: $('ckPurim') }); aplicarMaterial(modoMaterial); atualizarInfo(); enquadrar(camModo); }
   });
   return conj;
@@ -681,9 +693,87 @@ function atualizarCampos() {
 function definirAltura(h) { if (!obj || !(h > 0)) return; ajustarAltura(obj, h); apoiar(obj); atualizarCampos(); atualizarInfo(); }
 function alturaPurim(h) {
   const p = obj && obj.getObjectByName('purim'); const m = p && p.children[0]; if (!m || !(h > 0)) return;
-  m.scale.setScalar(1); m.position.set(0, 0, 0); const b = new THREE.Box3().setFromObject(m), atual = b.max.y - b.min.y;
-  m.scale.setScalar(h / atual); m.position.y = -b.min.y * h / atual; $('rPurim').value = h; $('nPurim').value = h.toFixed(2); atualizarInfo();
+  m.scale.setScalar(h / ALTURA_GLB); m.position.set(0, 0, 0); $('rPurim').value = h; $('nPurim').value = h.toFixed(2); atualizarInfo();
 }
+// ---------------- Purim: animações e movimento ----------------
+// medidas da bancada: mesa Ø 90 cm no centro, cadeiras a 64 cm do centro (0 em +z, 1 em -z), assento a 44 cm
+const ALTURA_GLB = 1.656;            // altura do purim_anim.glb (assento da animação "sentado" = 45 cm nessa altura)
+const ALTURA_PURIM = 1.62;           // 1,62 m: o assento da animação cai nos 44 cm da cadeira da bancada
+const RAIO_OBST = 0.95, RAIO_VOLTA = 1.04; // círculo que contém mesa e cadeiras; os desvios passam por fora dele
+const PURIM_INICIO = new THREE.Vector3(0.86, 0, -0.56);
+const CADEIRA_DO_PURIM = { encosto: new THREE.Vector3(0, 0, -0.64), chegada: new THREE.Vector3(0.78, 0, -0.74), giro: Math.PI }; // cadeira do fundo, de frente pra câmera do jogo
+const PR = { grupo: null, mixer: null, acoes: {}, atual: '', rota: [], depois: null, sentado: false, quadril: null };
+function prepararPurim(grupo, m, clipes) {
+  PR.grupo = grupo; PR.mixer = new THREE.AnimationMixer(m); PR.acoes = {};
+  clipes.forEach((c) => { PR.acoes[c.name] = PR.mixer.clipAction(c); });
+  m.traverse((o) => { if (o.isBone && o.name === 'quadril') PR.quadril = o; });
+  PR.atual = ''; PR.rota = []; PR.sentado = false; tocar('parado');
+}
+function tocar(nome) {
+  const nova = PR.acoes[nome]; if (!nova || PR.atual === nome) return;
+  const velha = PR.acoes[PR.atual]; nova.reset().setEffectiveWeight(1).play();
+  if (velha) velha.crossFadeTo(nova, 0.25, false); PR.atual = nome;
+  document.querySelectorAll('#opAnim .btn').forEach((b) => b.classList.toggle('on', b.dataset.v === nome));
+}
+const escalaPurim = () => (PR.grupo && PR.grupo.children[0] ? PR.grupo.children[0].scale.x : ALTURA_PURIM / ALTURA_GLB);
+// rota de A até B passando por fora da mesa: se a reta corta o círculo, contorna pelo lado mais curto
+function rotaAte(destino) {
+  const a = PR.grupo.position.clone(); a.y = 0; const b = destino.clone(); b.y = 0;
+  if (b.length() < RAIO_OBST) b.setLength(RAIO_VOLTA);
+  const ab = b.clone().sub(a), t = THREE.MathUtils.clamp(-a.dot(ab) / Math.max(ab.lengthSq(), 1e-6), 0, 1);
+  const perto = a.clone().addScaledVector(ab, t);
+  if (perto.length() >= RAIO_OBST) return [b];
+  const angA = Math.atan2(a.z, a.x), angB = Math.atan2(b.z, b.x); let d = angB - angA;
+  while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
+  const n = Math.max(1, Math.ceil(Math.abs(d) / (Math.PI / 6))), pts = [];
+  for (let k = 1; k < n; k++) { const ang = angA + d * k / n; pts.push(new THREE.Vector3(Math.cos(ang) * RAIO_VOLTA, 0, Math.sin(ang) * RAIO_VOLTA)); }
+  pts.push(b); return pts;
+}
+function andarAte(destino, depois = null) {
+  if (!PR.grupo) return;
+  if (PR.sentado) levantar();
+  PR.rota = rotaAte(destino); PR.depois = depois; tocar('andando');
+}
+function sentar() {
+  if (!PR.grupo) return;
+  andarAte(CADEIRA_DO_PURIM.chegada, () => {
+    const c = CADEIRA_DO_PURIM; PR.grupo.rotation.y = c.giro; PR.grupo.position.set(c.encosto.x, 0, c.encosto.z);
+    tocar('sentado'); PR.mixer.update(0.3); PR.sentado = true;
+    // encaixa o quadril da pose sentada no meio do assento, um pouco pra trás
+    if (PR.quadril) { const q = PR.quadril.getWorldPosition(new THREE.Vector3()); PR.grupo.parent.worldToLocal(q);
+      const alvo = c.encosto.clone().addScaledVector(c.encosto.clone().normalize(), 0.06); // 6 cm pra trás, longe da mesa
+      PR.grupo.position.x += alvo.x - q.x; PR.grupo.position.z += alvo.z - q.z; }
+  });
+}
+function levantar() {
+  if (!PR.sentado) return; PR.sentado = false;
+  PR.grupo.position.copy(CADEIRA_DO_PURIM.chegada); PR.grupo.rotation.y = -Math.PI / 4; tocar('parado'); // de frente pra câmera do jogo
+}
+function passoPurim(dt) {
+  if (!PR.mixer) return; PR.mixer.update(dt);
+  if (!PR.rota.length) return;
+  const g = PR.grupo, alvo = PR.rota[0], d = alvo.clone().sub(g.position); d.y = 0;
+  const vel = 1.0 * escalaPurim(), passo = vel * dt, dist = d.length();
+  // vira suave pra direção do passo (a frente do modelo é -z)
+  const giro = Math.atan2(d.x, d.z) + Math.PI; let dg = giro - g.rotation.y; while (dg > Math.PI) dg -= 2 * Math.PI; while (dg < -Math.PI) dg += 2 * Math.PI;
+  g.rotation.y += dg * Math.min(1, dt * 10);
+  if (dist <= passo) { g.position.x = alvo.x; g.position.z = alvo.z; PR.rota.shift();
+    if (!PR.rota.length) { const f = PR.depois; PR.depois = null; tocar('parado'); if (f) f(); } }
+  else g.position.addScaledVector(d.divideScalar(dist), passo);
+}
+// clique no chão (sem arrastar) = andar até lá
+const raio = new THREE.Raycaster(); let toque = null;
+canvas.addEventListener('pointerdown', (e) => { toque = { x: e.clientX, y: e.clientY }; });
+canvas.addEventListener('pointerup', (e) => {
+  if (!toque || !PR.grupo || !PR.grupo.visible) return; const mov = Math.hypot(e.clientX - toque.x, e.clientY - toque.y); toque = null; if (mov > 6) return;
+  const r = canvas.getBoundingClientRect(); raio.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
+  const hit = raio.intersectObject(chao, false)[0]; if (!hit) return;
+  const p = PR.grupo.parent.worldToLocal(hit.point.clone()); p.x = THREE.MathUtils.clamp(p.x, -2.6, 2.6); p.z = THREE.MathUtils.clamp(p.z, -2.6, 2.6);
+  andarAte(p);
+});
+document.querySelectorAll('#opAnim .btn').forEach((b) => b.onclick = () => { if (!PR.grupo) return; PR.rota = []; PR.depois = null; if (PR.sentado && b.dataset.v !== 'sentado') levantar(); tocar(b.dataset.v); });
+$('btSentar').onclick = () => sentar();
+$('btLevantar').onclick = () => { if (PR.sentado) levantar(); };
 $('rPurim').oninput = (e) => alturaPurim(+e.target.value);
 $('nPurim').onchange = (e) => alturaPurim(+e.target.value);
 $('rAltura').oninput = (e) => definirAltura(+e.target.value);
@@ -885,7 +975,7 @@ luzCenario('salao'); enquadrar('jogo'); redimensionar();
 const relogio = new THREE.Clock();
 function laco() {
   const dt = Math.min(0.05, relogio.getDelta());
-  passoRoleta(dt);
+  passoRoleta(dt); passoPurim(dt);
   if (girando) raiz.rotation.y += dt * 0.6;
   if (girando && obj) { $('rGiro').value = $('nGiro').value = Math.round(((raiz.rotation.y / GRAU + 180) % 360) - 180); }
   controles.update();
@@ -899,7 +989,7 @@ requestAnimationFrame(laco);
 const q = new URLSearchParams(location.search).get('modelo');
 if (q) carregarDeURL(q, q.split('/').pop());
 else usarModelo(criarMesaDeJogo(), 'mesa_de_jogo', 0);
-window.__bancada = { THREE, camera, controles, girarGarrafa, get girando() { return !!roleta; }, get obj() { return obj; }, enquadrar, FX, aplicarMaterial, luzCenario, definirAltura };
+window.__bancada = { PR, andarAte, sentar, tocar, THREE, camera, controles, girarGarrafa, get girando() { return !!roleta; }, get obj() { return obj; }, enquadrar, FX, aplicarMaterial, luzCenario, definirAltura };
 </script>
 </body>
 </html>
