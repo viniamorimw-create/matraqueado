@@ -75,7 +75,7 @@
   <canvas id="c"></canvas>
   <div id="dica" style="display:none"></div>
   <div id="refBox"><img id="refImg" alt=""></div>
-  <div id="legenda">mesa de jogo · Ø 90 cm · altura 72 cm (medidas da ficha)</div>
+  <div id="legenda">mesa de jogo · Ø 90 cm · altura 72 cm (medidas da ficha) · v35: Purim de teste</div>
 </div>
 <div id="soltar">Solte o .glb aqui</div>
 
@@ -115,6 +115,7 @@
     <label><input type="checkbox" id="ckDados" checked> Dados</label>
     <label><input type="checkbox" id="ckCopo" checked> Copo</label>
     <label><input type="checkbox" id="ckCartela" checked> Cartela</label>
+    <label><input type="checkbox" id="ckPurim" checked> Purim (teste)</label>
   </div>
   <div class="checks">
     <label><input type="checkbox" id="ckVirado"> Copo virado</label>
@@ -122,6 +123,7 @@
     <button class="btn" id="btRolarDados" style="font-size:12px;padding:3px 8px">Rolar dados</button>
     <button class="btn" id="btGirarGarrafa" style="font-size:12px;padding:3px 8px" title="Ferramenta de teste da roleta">Girar garrafa</button>
   </div>
+  <div class="linha"><label for="nPurim">Altura do Purim (m)</label><input type="range" id="rPurim" min="1.0" max="1.8" step="0.01" value="1.35"><input type="number" id="nPurim" min="0.5" max="3" step="0.01" value="1.35"></div>
   <div style="opacity:.75;font-size:12px">O que estiver desmarcado também fica fora do .glb exportado.</div>
 
   <h2>Efeitos do jogo</h2>
@@ -584,6 +586,14 @@ function criarMesaDeJogo() {
   });
   // o copo é um cilindro aberto: as paredes fazem sombra pelos dois lados, senão só a parede da frente conta e a sombra vira meia-lua
   copo.traverse((o) => { if (o.isMesh) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { m.shadowSide = THREE.DoubleSide; }); });
+  // v35: Purim de teste (exportado do Blender: 40 mil triângulos, pose T, sem cauda), em pé ao lado da cadeira do fundo, virado pra câmera do jogo
+  const purim = new THREE.Group(); purim.name = 'purim'; purim.position.set(0.78, 0, -0.52); purim.rotation.y = 135 * GRAU; conj.add(purim);
+  new GLTFLoader().load(ASSETS + 'purim_teste.glb', (g) => {
+    const m = g.scene; // o .glb já entra olhando pra +z (frente do three.js)
+    m.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; if (obj === conj) materiaisOriginais.set(o, o.material); } });
+    purim.add(m); alturaPurim(+$('nPurim').value || 1.35);
+    if (obj === conj) { $('ckPurim').onchange({ target: $('ckPurim') }); aplicarMaterial(modoMaterial); atualizarInfo(); enquadrar(camModo); }
+  });
   return conj;
 }
 
@@ -669,6 +679,13 @@ function atualizarCampos() {
   const g = Math.round(raiz.rotation.y / GRAU); $('rGiro').value = g; $('nGiro').value = g;
 }
 function definirAltura(h) { if (!obj || !(h > 0)) return; ajustarAltura(obj, h); apoiar(obj); atualizarCampos(); atualizarInfo(); }
+function alturaPurim(h) {
+  const p = obj && obj.getObjectByName('purim'); const m = p && p.children[0]; if (!m || !(h > 0)) return;
+  m.scale.setScalar(1); m.position.set(0, 0, 0); const b = new THREE.Box3().setFromObject(m), atual = b.max.y - b.min.y;
+  m.scale.setScalar(h / atual); m.position.y = -b.min.y * h / atual; $('rPurim').value = h; $('nPurim').value = h.toFixed(2); atualizarInfo();
+}
+$('rPurim').oninput = (e) => alturaPurim(+e.target.value);
+$('nPurim').onchange = (e) => alturaPurim(+e.target.value);
 $('rAltura').oninput = (e) => definirAltura(+e.target.value);
 $('nAltura').onchange = (e) => definirAltura(+e.target.value);
 const definirGiro = (g) => { raiz.rotation.y = g * GRAU; atualizarCampos(); atualizarInfo(); };
@@ -701,7 +718,7 @@ $('rExpo').oninput = (e) => { renderer.toneMappingExposure = +e.target.value; };
 
 // ---------------- Referências ----------------
 const ligar = (id, alvo) => { $(id).onchange = (e) => { alvo.visible = e.target.checked; }; };
-['Cadeiras', 'Garrafa', 'Fichas', 'Dados', 'Copo', 'Cartela'].forEach((n) => { $('ck' + n).onchange = (e) => { const g = obj && obj.getObjectByName(n.toLowerCase()); if (g) g.visible = e.target.checked; atualizarInfo(); }; });
+['Cadeiras', 'Garrafa', 'Fichas', 'Dados', 'Copo', 'Cartela', 'Purim'].forEach((n) => { $('ck' + n).onchange = (e) => { const g = obj && obj.getObjectByName(n.toLowerCase()); if (g) g.visible = e.target.checked; atualizarInfo(); }; });
 
 // ---------------- Câmeras ----------------
 // jogo: mesma visão isométrica da prévia (giro 45°, inclinação 30°, lente de 3° = quase ortográfica)
