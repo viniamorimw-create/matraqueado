@@ -75,7 +75,7 @@
   <canvas id="c"></canvas>
   <div id="dica" style="display:none"></div>
   <div id="refBox"><img id="refImg" alt=""></div>
-  <div id="legenda">mesa de jogo · Ø 90 cm · altura 72 cm (medidas da ficha) · v36: Purim animado (clique no chão pra ele andar)</div>
+  <div id="legenda">mesa de jogo · Ø 90 cm · altura 72 cm (medidas da ficha) · v37: Purim no teclado (WASD, Shift corre, E senta, Q acena)</div>
 </div>
 <div id="soltar">Solte o .glb aqui</div>
 
@@ -134,7 +134,7 @@
     <button class="btn" id="btSentar">Ir sentar na cadeira</button>
     <button class="btn" id="btLevantar">Levantar</button>
   </div>
-  <div style="opacity:.75;font-size:12px;margin:2px 0 6px">Clique no chão (sem arrastar) pra ele andar até lá; ele dá a volta na mesa.</div>
+  <div style="opacity:.75;font-size:12px;margin:2px 0 6px">Teclado: <b>WASD</b> ou setas pra andar (relativo à câmera), <b>Shift</b> corre, <b>E</b> senta/levanta, <b>Q</b> acena.<br>Ou clique no chão (sem arrastar) pra ele andar até lá; ele dá a volta na mesa.</div>
   <div class="linha"><label for="nPurim">Altura do Purim (m)</label><input type="range" id="rPurim" min="1.0" max="1.8" step="0.01" value="1.62"><input type="number" id="nPurim" min="0.5" max="3" step="0.01" value="1.62"></div>
   <div style="opacity:.75;font-size:12px">O que estiver desmarcado também fica fora do .glb exportado.</div>
 
@@ -749,8 +749,44 @@ function levantar() {
   if (!PR.sentado) return; PR.sentado = false;
   PR.grupo.position.copy(CADEIRA_DO_PURIM.chegada); PR.grupo.rotation.y = -Math.PI / 4; tocar('parado'); // de frente pra câmera do jogo
 }
+// v37: teclado (WASD ou setas) relativo à câmera; Shift corre; E senta/levanta; Q acena
+const TECLAS = new Set();
+const ehCampo = (e) => /^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || '');
+addEventListener('keydown', (e) => {
+  if (ehCampo(e)) return; const k = e.key.toLowerCase();
+  if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'shift'].includes(k)) { TECLAS.add(k); if (k.startsWith('arrow')) e.preventDefault(); }
+  if (e.repeat || !PR.grupo) return;
+  if (k === 'e') { if (PR.sentado) levantar(); else sentar(); }
+  if (k === 'q' && !PR.sentado) { PR.rota = []; PR.depois = null; tocar('acenando'); }
+});
+addEventListener('keyup', (e) => { TECLAS.delete(e.key.toLowerCase()); });
+addEventListener('blur', () => TECLAS.clear());
+let andandoNoTeclado = false;
+const _frente = new THREE.Vector3(), _lado = new THREE.Vector3(), _q = new THREE.Quaternion();
+function passoTeclado(dt) {
+  const t = (a, b) => (TECLAS.has(a) || TECLAS.has(b) ? 1 : 0);
+  const fx = t('d', 'arrowright') - t('a', 'arrowleft'), fz = t('w', 'arrowup') - t('s', 'arrowdown');
+  const g = PR.grupo, corre = TECLAS.has('shift'), anda = PR.acoes.andando;
+  if (!fx && !fz) { if (andandoNoTeclado) { andandoNoTeclado = false; if (anda) anda.timeScale = 1; tocar('parado'); } return false; }
+  if (PR.sentado) levantar();
+  PR.rota = []; PR.depois = null; andandoNoTeclado = true; tocar('andando'); if (anda) anda.timeScale = corre ? 1.7 : 1;
+  // direções da câmera no chão, levadas pro espaço do conjunto (a bancada pode estar girada)
+  camera.getWorldDirection(_frente); _frente.y = 0; _frente.normalize(); _lado.crossVectors(_frente, camera.up).normalize();
+  const dir = _frente.multiplyScalar(fz).addScaledVector(_lado, fx).normalize();
+  g.parent.getWorldQuaternion(_q); dir.applyQuaternion(_q.invert());
+  const passo = (corre ? 1.8 : 1.0) * escalaPurim() * dt;
+  g.position.addScaledVector(dir, passo); g.position.y = 0;
+  // não entra na mesa nem nas cadeiras: desliza pela borda do círculo
+  const r = Math.hypot(g.position.x, g.position.z); if (r < RAIO_OBST) { g.position.x *= RAIO_OBST / r; g.position.z *= RAIO_OBST / r; }
+  g.position.x = THREE.MathUtils.clamp(g.position.x, -2.6, 2.6); g.position.z = THREE.MathUtils.clamp(g.position.z, -2.6, 2.6);
+  const giro = Math.atan2(dir.x, dir.z) + Math.PI; let dg = giro - g.rotation.y; while (dg > Math.PI) dg -= 2 * Math.PI; while (dg < -Math.PI) dg += 2 * Math.PI;
+  g.rotation.y += dg * Math.min(1, dt * 12);
+  return true;
+}
 function passoPurim(dt) {
   if (!PR.mixer) return; PR.mixer.update(dt);
+  if (!PR.grupo.visible) return;
+  if (passoTeclado(dt)) return;
   if (!PR.rota.length) return;
   const g = PR.grupo, alvo = PR.rota[0], d = alvo.clone().sub(g.position); d.y = 0;
   const vel = 1.0 * escalaPurim(), passo = vel * dt, dist = d.length();
@@ -989,7 +1025,7 @@ requestAnimationFrame(laco);
 const q = new URLSearchParams(location.search).get('modelo');
 if (q) carregarDeURL(q, q.split('/').pop());
 else usarModelo(criarMesaDeJogo(), 'mesa_de_jogo', 0);
-window.__bancada = { PR, andarAte, sentar, tocar, THREE, camera, controles, girarGarrafa, get girando() { return !!roleta; }, get obj() { return obj; }, enquadrar, FX, aplicarMaterial, luzCenario, definirAltura };
+window.__bancada = { PR, TECLAS, andarAte, sentar, tocar, THREE, camera, controles, girarGarrafa, get girando() { return !!roleta; }, get obj() { return obj; }, enquadrar, FX, aplicarMaterial, luzCenario, definirAltura };
 </script>
 </body>
 </html>
