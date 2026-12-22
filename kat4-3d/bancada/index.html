@@ -76,7 +76,7 @@
   <canvas id="c"></canvas>
   <div id="dica" style="display:none"></div>
   <div id="refBox"><img id="refImg" alt=""></div>
-  <div id="legenda">mesa de jogo · Ø 90 cm · altura 72 cm (medidas da ficha) · v44: cores sólidas no Estilo da arte (parede, piso e limpeza de pixels soltos)</div>
+  <div id="legenda">mesa de jogo · Ø 90 cm · altura 72 cm (medidas da ficha) · v45: parede e piso com as texturas em pixel art do Vinicius</div>
 </div>
 <div id="soltar">Solte o .glb aqui</div>
 
@@ -208,25 +208,11 @@ const paredes = new THREE.Group(); scene.add(paredes);
 { const mp = new THREE.MeshStandardMaterial({ map: tex('parede_tijolo.jpg', [3, 1.6]), color: 0x6a4a3a, roughness: 1 });
   const a = new THREE.Mesh(new THREE.PlaneGeometry(6, 2.6), mp); a.position.set(0.4, 1.3, -1.7); a.receiveShadow = true; paredes.add(a);
   const b = new THREE.Mesh(new THREE.PlaneGeometry(6, 2.6), mp); b.rotation.y = -Math.PI / 2; b.position.set(1.7, 1.3, 0.4); b.receiveShadow = true; paredes.add(b); }
-// v44: parede e piso do "Estilo da arte" pintados em blocos de cor sólida (tijolo grande + lambri + rodapé de madeira; tábuas largas no piso)
+// v45: parede e piso do "Estilo da arte" vêm das texturas em pixel art geradas pelo Vinicius (tijolo, lambri com trilho e tábuas), reduzidas a 6 cores cada
 const ARTE_CENARIO = (() => {
-  const nearest = (c, rep) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...rep); } return t; };
-  // parede: 6 m × 2,6 m = 288 × 125 px (48 px por metro)
-  const W = 288, H = 125, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
-  const yLambri = H - 48, yTrilho = yLambri - 4; // lambri até ~1 m, trilho de madeira, tijolos em cima
-  g.fillStyle = '#1c0703'; g.fillRect(0, 0, W, yTrilho);
-  const bw = 14, bh = 5; let fileira = 0;
-  for (let y = 1; y < yTrilho - 1; y += bh + 1, fileira++) for (let x = -(fileira % 2) * (bw / 2); x < W; x += bw + 1) {
-    const v = ((x * 7 + y * 13) % 5); g.fillStyle = v === 0 ? '#631202' : v === 1 ? '#3e0e03' : '#4e1004'; g.fillRect(x, y, bw, bh);
-    g.fillStyle = '#6b2409'; g.fillRect(x, y, bw, 1); }                                   // luz no topo de cada tijolo
-  g.fillStyle = '#6b2409'; g.fillRect(0, yTrilho, W, 4); g.fillStyle = '#8f2102'; g.fillRect(0, yTrilho, W, 1); g.fillStyle = '#1c0703'; g.fillRect(0, yTrilho + 3, W, 1);
-  for (let x = 0; x < W; x += 6) { g.fillStyle = (x / 6) % 3 === 0 ? '#320702' : '#270903'; g.fillRect(x, yLambri, 6, H - yLambri); g.fillStyle = '#130502'; g.fillRect(x, yLambri, 1, H - yLambri); }
-  g.fillStyle = '#3e0e03'; g.fillRect(0, H - 5, W, 5); g.fillStyle = '#130502'; g.fillRect(0, H - 5, W, 1);
-  const parede = new THREE.MeshToonMaterial({ map: nearest(c), color: 0x8a7870, gradientMap: tons }); // fundo mais escuro que os móveis, como na arte
-  // piso: tábuas de 20 cm, 1 tile = 1,6 m (8 tábuas), 64 px
-  const f = document.createElement('canvas'); f.width = f.height = 64; const h = f.getContext('2d');
-  for (let i = 0; i < 8; i++) { h.fillStyle = ['#3e0e03', '#4d0c02', '#320702', '#45180b'][i % 4]; h.fillRect(0, i * 8, 64, 8); h.fillStyle = '#130502'; h.fillRect(0, i * 8, 64, 1); h.fillRect((i * 23) % 64, i * 8, 1, 8); }
-  const piso = new THREE.MeshToonMaterial({ map: nearest(f, [14 / 1.6, 14 / 1.6]), color: 0x6a5a54, gradientMap: tons });
+  const nearest = (nome, rep) => { const t = tex(nome, rep); t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.anisotropy = 1; return t; };
+  const parede = new THREE.MeshToonMaterial({ map: nearest('arte/parede_arte.png'), color: 0x9a8a84, gradientMap: tons }); // 6 m × 2,6 m: tijolo em cima, lambri de 1,05 m embaixo
+  const piso = new THREE.MeshToonMaterial({ map: nearest('arte/piso_arte.png', [14 / 0.8, 14 / 0.8]), color: 0x8a7a74, gradientMap: tons }); // ladrilho de 0,8 m (4 tábuas)
   return { parede, piso, paredeOrig: null, pisoOrig: null };
 })();
 function cenarioArte(liga) {
