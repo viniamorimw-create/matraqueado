@@ -41,6 +41,7 @@
   #refBox img { width:100%; display:block; }
   #refBox.sobre { inset:0; width:auto; max-width:none; border:none; background:transparent; pointer-events:none; }
   #refBox.sobre img { width:100%; height:100%; object-fit:contain; }
+  #hudCam { position:absolute; left:8px; top:8px; font:600 13px/1.45 ui-monospace, Consolas, monospace; color:#ffe7b0; background:#000c; border:1px solid #c8902e; padding:6px 9px; border-radius:6px; pointer-events:none; white-space:pre; }
   #legenda { position:absolute; left:8px; bottom:8px; font-size:11px; background:#000a; padding:3px 7px; border-radius:4px; pointer-events:none; }
   #btPainel { display:none; }
   @media (max-width:760px) {
@@ -76,7 +77,8 @@
   <canvas id="c"></canvas>
   <div id="dica" style="display:none"></div>
   <div id="refBox"><img id="refImg" alt=""></div>
-  <div id="legenda">mesa de jogo · Ø 90 cm · altura 72 cm (medidas da ficha) · v46: luminária pendente sobre a mesa</div>
+  <div id="hudCam"></div>
+  <div id="legenda">mesa de jogo · Ø 90 cm · altura 72 cm (medidas da ficha) · v47: quadro com a posição da câmera</div>
 </div>
 <div id="soltar">Solte o .glb aqui</div>
 
@@ -144,6 +146,9 @@
     <label><input type="checkbox" id="ckContorno" checked> Contorno</label>
   </div>
   <div class="linha"><label for="rPixel">Pixelado</label><input type="range" id="rPixel" min="1.5" max="10" step="0.5" value="2.5"><span id="vPixel" style="min-width:3.2em;text-align:right">2,5×</span></div>
+  <h2>Câmera livre</h2>
+  <div class="linha"><label for="nFov">Lente (FOV °)</label><input type="range" id="rFov" min="5" max="70" step="1" value="35"><input type="number" id="nFov" min="2" max="90" step="1" value="35"></div>
+  <div style="opacity:.75;font-size:12px;margin:2px 0 6px">Escolha o ângulo na câmera Livre e tire um print: os números do quadro no canto da cena definem a câmera.</div>
   <h2>Pixel art 3D (teste A/B/C)</h2>
   <div class="opcoes" id="opPixel3d">
     <button class="btn on" data-v="0">Desligado</button>
@@ -938,10 +943,13 @@ function enquadrar(modo) {
     if (PR.grupo && PR.grupo.visible && !PR.sentado && obj && obj.getObjectByName('purim')) sentarJa();
     const luz = PX3D.alvo === 'arte' ? 'arte' : 'duelo'; marcar('#opLuz', document.querySelector('#opLuz [data-v="duelo"]')); luzCenario(luz);
   } else {
-    camera.fov = 35; camera.position.set(1.9, 1.5, 2.3);
+    // v47: a Livre parte de onde a câmera está (jogo ou duelo), pra ajustar a partir do enquadramento atual
+    alvo.copy(controles.target);
+    if (!camera.position.lengthSq()) { camera.fov = 35; camera.position.set(1.9, 1.5, 2.3); }
   }
   camera.near = 0.05; camera.far = 200;
   camera.updateProjectionMatrix(); controles.target.copy(alvo); controles.update();
+  $('rFov').value = $('nFov').value = Math.round(camera.fov);
   // só a câmera livre gira, aproxima e arrasta; jogo e duelo ficam fixas (o pixel art não treme e a composição não se perde)
   controles.enabled = modo === 'livre'; canvas.style.cursor = modo === 'livre' ? 'grab' : 'default';
   if (modo !== 'livre' && girando) { girando = false; $('btGirar').classList.remove('on'); raiz.rotation.y = 0; }
@@ -1173,7 +1181,18 @@ $('btPrint').onclick = () => { desenhar(); canvas.toBlob((b) => baixar(b, 'banca
 // ---------------- Laço ----------------
 luzCenario('salao'); enquadrar('jogo'); redimensionar();
 const relogio = new THREE.Clock();
+// v47: quadro com a posição da câmera (pra escolher o ângulo na Livre e passar por print)
+const _dirCam = new THREE.Vector3();
+function hudCamera() {
+  const p = camera.position, a = controles.target, d = _dirCam.subVectors(p, a), dist = d.length();
+  const giro = Math.atan2(d.x, d.z) / GRAU, incl = Math.asin(THREE.MathUtils.clamp(d.y / Math.max(dist, 1e-6), -1, 1)) / GRAU;
+  const f = (v) => (v >= 0 ? ' ' : '') + v.toFixed(2);
+  $('hudCam').textContent = `CÂMERA ${camModo.toUpperCase()}\npos   ${f(p.x)} ${f(p.y)} ${f(p.z)}\nalvo  ${f(a.x)} ${f(a.y)} ${f(a.z)}\nfov ${camera.fov.toFixed(0)}°  dist ${dist.toFixed(2)} m\ngiro ${giro.toFixed(0)}°  incl ${incl.toFixed(0)}°`;
+}
+$('rFov').oninput = (e) => { if (camModo !== 'livre') enquadrar('livre'); camera.fov = +e.target.value; $('nFov').value = e.target.value; camera.updateProjectionMatrix(); PX3D.esc = 0; };
+$('nFov').onchange = (e) => { if (camModo !== 'livre') enquadrar('livre'); camera.fov = +e.target.value; $('rFov').value = e.target.value; camera.updateProjectionMatrix(); PX3D.esc = 0; };
 function laco() {
+  hudCamera();
   const dt = Math.min(0.05, relogio.getDelta());
   passoRoleta(dt); passoPurim(dt); ajustarPixel3d();
   if (girando) raiz.rotation.y += dt * 0.6;
