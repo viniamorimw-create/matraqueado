@@ -76,7 +76,7 @@
   <canvas id="c"></canvas>
   <div id="dica" style="display:none"></div>
   <div id="refBox"><img id="refImg" alt=""></div>
-  <div id="legenda">mesa de jogo · Ø 90 cm · altura 72 cm (medidas da ficha) · v40: duelo em perfil, madeira fosca, luz do duelo</div>
+  <div id="legenda">mesa de jogo · Ø 90 cm · altura 72 cm (medidas da ficha) · v41: botão "Arte do duelo" (pixel art pela arte-alvo)</div>
 </div>
 <div id="soltar">Solte o .glb aqui</div>
 
@@ -150,6 +150,7 @@
     <button class="btn" data-v="64">A · 64 px</button>
     <button class="btn" data-v="96">B · 96 px</button>
     <button class="btn" data-v="128">C · 128 px</button>
+    <button class="btn" data-v="arte">Arte do duelo</button>
   </div>
   <div class="checks"><label><input type="checkbox" id="ck12" checked> Animação a 12 quadros/s</label></div>
   <div id="infoPixel3d" style="opacity:.75;font-size:12px;margin:2px 0 6px">A altura do Purim na tela vira 64, 96 ou 128 pixels de jogo, ampliados por um fator inteiro. Junto: luz em 3 degraus, paleta de 48 cores (31 do sprite do Purim + 17 da sala), contorno de 1 px, texturas sem suavização e câmera presa à grade de pixels.</div>
@@ -628,6 +629,15 @@ function luzCenario(nome) {
     const k = new THREE.DirectionalLight(0xffffff, 2.4); k.position.set(3, 5, 4); k.castShadow = true; k.shadow.mapSize.set(1024, 1024);
     Object.assign(k.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5 }); luzes.add(k);
     const f = new THREE.DirectionalLight(0xcfd8ff, 0.8); f.position.set(-4, 3, -2); luzes.add(f);
+  } else if (nome === 'arte') {
+    // v41: luz da arte-alvo do duelo: lâmpada pendurada sobre a mesa (branco quente), preenchimento neutro do lado da câmera e parede alaranjada
+    scene.background = new THREE.Color(0x1a0a05); scene.fog = null; chao.material.color.set(0x7a4a32); paredes.visible = true;
+    luzes.add(new THREE.AmbientLight(0x7a5444, 1.0));
+    luzes.add(new THREE.HemisphereLight(0xffd8b8, 0x2a1208, 0.8));
+    const k = new THREE.SpotLight(0xffe2bc, 13, 8, 1.0, 0.7, 1.3); k.position.set(0.05, 2.3, -0.1); k.target.position.set(0, 0.7, -0.1);
+    k.castShadow = true; k.shadow.mapSize.set(2048, 2048); k.shadow.bias = -0.0004; k.shadow.normalBias = 0.004; luzes.add(k, k.target);
+    const fill = new THREE.DirectionalLight(0xfff0e0, 0.9); fill.position.set(-3, 1.6, 0.3); luzes.add(fill);
+    const parede = new THREE.SpotLight(0xff9a50, 7, 6, 1.0, 1, 1.2); parede.position.set(-0.6, 2.6, -0.1); parede.target.position.set(1.7, 1.4, -0.1); luzes.add(parede, parede.target);
   } else {
     // v24 (referência KAT4): luz âmbar que deixa o conjunto legível, sombras marcadas embaixo dos móveis,
     // fundo e piso marrom-escuros pra separar a mesa do ambiente; spot de cima e contraluz mantidos
@@ -897,15 +907,18 @@ $('btGirar').onclick = () => { girando = !girando; $('btGirar').classList.toggle
 // v38: paleta de 48 cores: 31 do sprite do Purim no jogo (k-means + azul dos olhos, vermelho do lenço e creme garantidos; a 1ª é o contorno) + 17 da cena (madeira, piso, feltro verde)
 const PALETA_PX = (() => { const hex = ["#0f080d", "#120e0d", "#1b110e", "#1a0a19", "#251410", "#2f1711", "#3a1c13", "#462114", "#542414", "#652b16", "#8f1611", "#553c2b", "#7b3012", "#753720", "#923911", "#8b4022", "#a94012", "#ca2111", "#79583c", "#9f4925", "#c82823", "#be510e", "#3a687e", "#ad4f28", "#d86811", "#a1714a", "#d28051", "#f2b82c", "#e2a66d", "#f9cd8d", "#f6e2c4", "#040000", "#4e0e00", "#8a2700", "#190100", "#280800", "#661800", "#200700", "#c14805", "#484e04", "#0f0000", "#390900", "#210200", "#190600", "#ea9657", "#465201", "#566602", "#4e5c02"]; const v = hex.map((h) => new THREE.Color(h)); const out = []; for (let i = 0; i < 48; i++) { const c = v[Math.min(i, v.length - 1)]; out.push(new THREE.Vector3(c.r, c.g, c.b)); } return out; })(); // THREE.Color já converte pra linear; o passe compara depois do srgb(), então voltamos abaixo
 PALETA_PX.forEach((p, i) => { const c = new THREE.Color().setRGB(p.x, p.y, p.z, THREE.LinearSRGBColorSpace).convertLinearToSRGB(); p.set(c.r, c.g, c.b); });
+// v41: paleta da arte-alvo do duelo (pixel art do Purim na mesa, gerada pelo Vinicius): 45 cores: k-means por região (Purim, feltro, mesa, cadeiras, parede, piso) + 3 do olho azul; 1ª = contorno marrom quase preto
+const PALETA_ARTE = (() => { const hex = ["#040100", "#0b0200", "#120502", "#1c0703", "#220802", "#191202", "#320702", "#380b03", "#3e0e03", "#4d0c02", "#132629", "#560f02", "#45180b", "#531c0a", "#621604", "#681804", "#701502", "#632109", "#633603", "#732508", "#892103", "#942605", "#9b2703", "#c91b05", "#963d16", "#b83407", "#9f3f16", "#7d5237", "#496775", "#db5007", "#d8540c", "#ba6e3b", "#e76d16", "#dd751d", "#dc7930", "#819397", "#f6b370", "#f9bd70", "#f2bd80", "#facc92", "#366102", "#4f7f01", "#102602", "#437101", "#244703"]; const out = []; for (let i = 0; i < 48; i++) { const c = new THREE.Color(hex[Math.min(i, hex.length - 1)]).convertLinearToSRGB(); out.push(new THREE.Vector3(c.r, c.g, c.b)); } return out; })();
+const CONTORNO_ARTE = (() => { const c = new THREE.Color('#040100').convertLinearToSRGB(); return new THREE.Vector3(c.r, c.g, c.b); })();
 const alvoCor = new THREE.WebGLRenderTarget(1, 1, { depthTexture: new THREE.DepthTexture(1, 1), type: THREE.HalfFloatType });
 const alvoNormal = new THREE.WebGLRenderTarget(1, 1);
 const matNormal = new THREE.MeshNormalMaterial();
 const passe = new THREE.ShaderMaterial({
-  uniforms: { tCor: { value: alvoCor.texture }, tProf: { value: alvoCor.depthTexture }, tNormal: { value: alvoNormal.texture }, pal: { value: PALETA_PX }, usaPal: { value: 0 }, res: { value: new THREE.Vector2(1, 1) }, perto: { value: 0.1 }, longe: { value: 100 }, contorno: { value: 1 }, espessura: { value: 1 }, expo: { value: 1.2 } },
+  uniforms: { tCor: { value: alvoCor.texture }, tProf: { value: alvoCor.depthTexture }, tNormal: { value: alvoNormal.texture }, pal: { value: PALETA_PX }, usaPal: { value: 0 }, corContorno: { value: new THREE.Vector3(0, 0, 0) }, res: { value: new THREE.Vector2(1, 1) }, perto: { value: 0.1 }, longe: { value: 100 }, contorno: { value: 1 }, espessura: { value: 1 }, expo: { value: 1.2 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
   fragmentShader: `
-    uniform sampler2D tCor, tProf, tNormal; uniform vec2 res; uniform float perto, longe, contorno, espessura, expo, usaPal; uniform vec3 pal[48]; varying vec2 vUv;
-    vec3 quant(vec3 c){ vec3 m = pal[0]; float dm = 1e9; for (int i = 0; i < 48; i++) { vec3 d = (c - pal[i]) * vec3(0.30, 0.59, 0.11); float e = dot(d, d); if (e < dm) { dm = e; m = pal[i]; } } return m; }
+    uniform sampler2D tCor, tProf, tNormal; uniform vec2 res; uniform float perto, longe, contorno, espessura, expo, usaPal; uniform vec3 pal[48]; uniform vec3 corContorno; varying vec2 vUv;
+    vec3 quant(vec3 c){ vec3 m = pal[0]; float dm = 1e9; for (int i = 0; i < 48; i++) { vec3 d = (c - pal[i]) * vec3(0.45, 0.62, 0.5); float e = dot(d, d); if (e < dm) { dm = e; m = pal[i]; } } return m; }
     float prof(vec2 uv){ float d = texture2D(tProf, uv).x; float z = d * 2.0 - 1.0; return (2.0 * perto * longe) / (longe + perto - z * (longe - perto)); }
     vec3 nrm(vec2 uv){ return texture2D(tNormal, uv).xyz * 2.0 - 1.0; }
     vec3 neutro(vec3 c){ c *= expo; const float ini = 0.76; const float desat = 0.15;
@@ -921,7 +934,7 @@ const passe = new THREE.ShaderMaterial({
         vec2 e = px * espessura; vec2 viz[4]; viz[0] = vec2(e.x, 0.0); viz[1] = vec2(-e.x, 0.0); viz[2] = vec2(0.0, e.y); viz[3] = vec2(0.0, -e.y);
         for (int i = 0; i < 4; i++) { float dv = prof(vUv + viz[i]); bp += clamp((dv - d) - lim, 0.0, 1.0);
           if (abs(dv - d) < lim && i != 1 && i != 3) bn += smoothstep(0.25, 0.6, 1.0 - dot(n, nrm(vUv + viz[i]))); }
-        if (bp > 0.0) cor = vec3(0.0); /* v33: contorno preto puro */ else if (bn > 0.0 && length(n) > 0.5) cor = min(cor * 1.12 + 0.01, 1.0);
+        if (bp > 0.0) cor = corContorno; /* v33: contorno preto puro; v41: cor do contorno vem da predefinição */ else if (bn > 0.0 && length(n) > 0.5) cor = min(cor * 1.12 + 0.01, 1.0);
       }
       gl_FragColor = vec4(usaPal > 0.5 ? quant(cor) : cor, 1.0); /* v38: paleta do sprite do Purim */
     }`,
@@ -953,25 +966,37 @@ function alturaPurimNaTela() {
   const a = base.clone().project(camera), b = base.clone().add(new THREE.Vector3(0, h, 0)).project(camera);
   return Math.abs(b.y - a.y) / 2 * palco.clientHeight;
 }
+// enquadramento da arte-alvo: mesa e as duas cadeiras ocupando a largura, câmera na altura dos olhos olhando um pouco pra baixo
+function enquadrarArte() { camera.fov = 24; camera.position.set(-3.6, 1.42, -0.14); controles.target.set(0.08, 0.74, -0.14); camera.updateProjectionMatrix(); controles.update(); luzCenario('arte'); }
+const ARTE_ALTURA = 240; // v41: a arte-alvo tem ~240 pixels de altura (pixel de 3 a 4 px numa imagem de 941)
 function ajustarPixel3d() {
   if (!PX3D.alvo) return;
+  if (PX3D.alvo === 'arte') { const esc = Math.max(2, Math.round(palco.clientHeight / ARTE_ALTURA));
+    if (esc !== PX3D.esc) { PX3D.esc = esc; FX.tamPixel = esc; redimensionar(); $('infoPixel3d').textContent = `Arte do duelo: cena com ${Math.round(palco.clientHeight / esc)} px de altura, ampliada ${esc}×. Paleta de 45 cores tirada da arte-alvo, contorno marrom quase preto, luz do duelo em 3 degraus.`; }
+    return; }
   const esc = Math.max(1, Math.round(alturaPurimNaTela() / PX3D.alvo)); // fator inteiro: cada pixel do jogo vira esc×esc pixels da tela
   if (esc !== PX3D.esc) { PX3D.esc = esc; FX.tamPixel = esc; redimensionar();
     $('infoPixel3d').textContent = `Purim com ${Math.round(alturaPurimNaTela() / esc)} px de altura (alvo ${PX3D.alvo}), ampliado ${esc}×. Paleta de 48 cores, luz em 3 degraus, contorno de 1 px.`; }
 }
 function pixel3d(alvo) {
   PX3D.alvo = alvo; PX3D.esc = 0;
-  document.querySelectorAll('#opPixel3d .btn').forEach((b) => b.classList.toggle('on', +b.dataset.v === alvo));
+  document.querySelectorAll('#opPixel3d .btn').forEach((b) => b.classList.toggle('on', b.dataset.v === String(alvo)));
+  const arte = alvo === 'arte';
+  passe.uniforms.pal.value = arte ? PALETA_ARTE : PALETA_PX; passe.uniforms.corContorno.value = arte ? CONTORNO_ARTE : new THREE.Vector3(0, 0, 0);
+  if (arte) { enquadrar('duelo'); enquadrarArte(); if (PX3D.expoAntes == null) PX3D.expoAntes = renderer.toneMappingExposure; renderer.toneMappingExposure = 1.3; $('rExpo').value = 1.3; } // a arte-alvo é bem mais clara que a luz do salão
+  else if (PX3D.expoAntes != null) { renderer.toneMappingExposure = PX3D.expoAntes; $('rExpo').value = PX3D.expoAntes; PX3D.expoAntes = null; }
   if (alvo) {
     FX.pixel = true; FX.contorno = true; FX.espessura = 1; $('ckPixel').checked = $('ckContorno').checked = true; $('rContorno').value = 1; $('vContorno').textContent = '1 px';
     passe.uniforms.usaPal.value = 1; marcar('#opMaterial', document.querySelector('#opMaterial [data-v="jogo"]')); aplicarMaterial('jogo'); filtrosNearest(true); ajustarPixel3d();
+    // na arte-alvo o Purim é marrom escuro (jaqueta e calça), não caramelo: escurece só os materiais dele nesse modo
+    if (arte && PR.grupo) PR.grupo.traverse((o) => { if (o.isMesh) (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { if (m.color) m.color.setRGB(0.6, 0.52, 0.5); }); });
   } else {
     FX.pixel = false; FX.tamPixel = +$('rPixel').value; $('ckPixel').checked = false; passe.uniforms.usaPal.value = 0; filtrosNearest(false);
     marcar('#opMaterial', document.querySelector('#opMaterial [data-v="original"]')); aplicarMaterial('original'); redimensionar();
     $('infoPixel3d').textContent = 'Desligado.';
   }
 }
-document.querySelectorAll('#opPixel3d .btn').forEach((b) => b.onclick = () => pixel3d(+b.dataset.v));
+document.querySelectorAll('#opPixel3d .btn').forEach((b) => b.onclick = () => pixel3d(b.dataset.v === 'arte' ? 'arte' : +b.dataset.v));
 // câmera presa à grade: desloca a câmera (no plano da própria câmera) pro múltiplo mais perto do tamanho de 1 pixel no mundo
 const _cpos = new THREE.Vector3(), _dx = new THREE.Vector3(), _dy = new THREE.Vector3();
 function prenderCamera() {
