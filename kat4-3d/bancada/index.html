@@ -78,7 +78,7 @@
   <div id="dica" style="display:none"></div>
   <div id="refBox"><img id="refImg" alt=""></div>
   <div id="hudCam"></div>
-  <div id="legenda">mesa de jogo · Ø 90 cm · altura 72 cm (medidas da ficha) · v50: ao sentar, a câmera gira pra trás do ombro do Purim</div>
+  <div id="legenda">mesa de jogo · Ø 90 cm · altura 72 cm (medidas da ficha) · v51: câmera ao sentar na altura da mesa</div>
 </div>
 <div id="soltar">Solte o .glb aqui</div>
 
@@ -942,8 +942,8 @@ function enquadrar(modo) {
     // v48: enquadramento escolhido pelo Vinicius na câmera Livre (print de 22/12): giro -45°, inclinação 45°, 10,3 m, lente 30°
     camera.fov = 30; alvo.set(-0.17, 0.64, 0.11); camera.position.set(-5.36, 7.90, 5.30);
   } else if (modo === 'sentado') {
-    // v50: câmera de quando o Purim senta (print do Vinicius): por cima do ombro esquerdo dele, olhando a mesa
-    camera.fov = 30; camera.position.set(-0.76, 2.06, 2.11); alvo.set(-0.05, 0.81, 0.07);
+    // v50/v51: câmera de quando o Purim senta (print do Vinicius)
+    camera.fov = 30; camera.position.set(-1.07, 0.89, 2.77); alvo.set(-0.05, 0.77, 0.09); // v51: segundo print: na altura da mesa, giro -21°, inclinação 2°
   } else if (modo === 'duelo') {
     // v42: câmera do duelo TRAVADA no enquadramento da arte-alvo: perfil lateral, Purim sentado à esquerda, mesa no centro, cadeira do adversário à direita
     camera.fov = 24; camera.position.set(-0.14, 1.42, 3.6); alvo.set(-0.14, 0.74, -0.08); // v49: girada 90° com a mesa
