@@ -78,7 +78,7 @@
   <div id="dica" style="display:none"></div>
   <div id="refBox"><img id="refImg" alt=""></div>
   <div id="hudCam"></div>
-  <div id="legenda">mesa de jogo · Ø 90 cm · altura 72 cm (medidas da ficha) · v51: câmera ao sentar na altura da mesa</div>
+  <div id="legenda">mesa de jogo · Ø 90 cm · altura 72 cm (medidas da ficha) · v52: Guaxinim sentado na cadeira do adversário</div>
 </div>
 <div id="soltar">Solte o .glb aqui</div>
 
@@ -118,6 +118,7 @@
     <label><input type="checkbox" id="ckCopo" checked> Copo</label>
     <label><input type="checkbox" id="ckCartela" checked> Cartela</label>
     <label><input type="checkbox" id="ckPurim" checked> Purim (teste)</label>
+    <label><input type="checkbox" id="ckGuaxinim" checked> Guaxinim</label>
   </div>
   <div class="checks">
     <label><input type="checkbox" id="ckVirado"> Copo virado</label>
@@ -633,6 +634,14 @@ function criarMesaDeJogo() {
     purim.add(m); prepararPurim(purim, m, g.animations); alturaPurim(+$('nPurim').value || ALTURA_PURIM);
     if (obj === conj) { $('ckPurim').onchange({ target: $('ckPurim') }); aplicarMaterial(modoMaterial); atualizarInfo(); enquadrar(camModo); if (PX3D.alvo) filtrosNearest(true); }
   });
+  // v52: Guaxinim sentado e parado na cadeira do adversário (cadeira 0, em +z), de frente pra mesa; modelo já vem na pose e na escala real
+  const guaxi = new THREE.Group(); guaxi.name = 'guaxinim'; guaxi.position.set(0, 0, 0.64); conj.add(guaxi);
+  new GLTFLoader().load(ASSETS + 'guaxinim_sentado.glb', (g) => {
+    const m = g.scene; // origem no chão sob o centro do assento, frente -z (igual ao Purim)
+    m.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; if (obj === conj) materiaisOriginais.set(o, o.material); } });
+    guaxi.add(m); guaxi.visible = $('ckGuaxinim').checked;
+    if (obj === conj) { aplicarMaterial(modoMaterial); if (PX3D.alvo) filtrosNearest(true); }
+  });
   return conj;
 }
 
@@ -926,7 +935,7 @@ $('rExpo').oninput = (e) => { renderer.toneMappingExposure = +e.target.value; };
 
 // ---------------- Referências ----------------
 const ligar = (id, alvo) => { $(id).onchange = (e) => { alvo.visible = e.target.checked; }; };
-['Cadeiras', 'Garrafa', 'Fichas', 'Dados', 'Copo', 'Cartela', 'Purim'].forEach((n) => { $('ck' + n).onchange = (e) => { const g = obj && obj.getObjectByName(n.toLowerCase()); if (g) g.visible = e.target.checked; atualizarInfo(); }; });
+['Cadeiras', 'Garrafa', 'Fichas', 'Dados', 'Copo', 'Cartela', 'Purim', 'Guaxinim'].forEach((n) => { $('ck' + n).onchange = (e) => { const g = obj && obj.getObjectByName(n.toLowerCase()); if (g) g.visible = e.target.checked; atualizarInfo(); }; });
 
 // ---------------- Câmeras ----------------
 // jogo: mesma visão isométrica da prévia (giro 45°, inclinação 30°, lente de 3° = quase ortográfica)
