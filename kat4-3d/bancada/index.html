@@ -78,7 +78,7 @@
   <div id="dica" style="display:none"></div>
   <div id="refBox"><img id="refImg" alt=""></div>
   <div id="hudCam"></div>
-  <div id="legenda">mesa de jogo · Ø 90 cm · altura 72 cm (medidas da ficha) · v48: câmera do jogo no ângulo escolhido</div>
+  <div id="legenda">mesa de jogo · Ø 90 cm · altura 72 cm (medidas da ficha) · v49: mesa girada 90° na câmera do jogo; duelo acompanha</div>
 </div>
 <div id="soltar">Solte o .glb aqui</div>
 
@@ -666,8 +666,8 @@ function luzCenario(nome) {
     luzes.add(new THREE.HemisphereLight(0xffd8b8, 0x2a1208, 0.8));
     const k = new THREE.SpotLight(0xffe2bc, 13, 8, 1.0, 0.7, 1.3); k.position.set(0, 1.5, -0.05); k.target.position.set(0, 0.7, -0.05); // v46: a chave sai da lâmpada da luminária
     k.castShadow = true; k.shadow.mapSize.set(2048, 2048); k.shadow.bias = -0.0004; k.shadow.normalBias = 0.004; luzes.add(k, k.target);
-    const fill = new THREE.DirectionalLight(0xfff0e0, 0.9); fill.position.set(-3, 1.6, 0.3); luzes.add(fill);
-    const parede = new THREE.SpotLight(0xff9a50, 7, 6, 1.0, 1, 1.2); parede.position.set(-0.6, 2.6, -0.1); parede.target.position.set(1.7, 1.4, -0.1); luzes.add(parede, parede.target);
+    const fill = new THREE.DirectionalLight(0xfff0e0, 0.9); fill.position.set(0.3, 1.6, 3); luzes.add(fill); // v49: girada 90° com a mesa
+    const parede = new THREE.SpotLight(0xff9a50, 7, 6, 1.0, 1, 1.2); parede.position.set(-0.1, 2.6, 0.6); parede.target.position.set(-0.1, 1.4, -1.7); luzes.add(parede, parede.target);
   } else {
     // v24 (referência KAT4): luz âmbar que deixa o conjunto legível, sombras marcadas embaixo dos móveis,
     // fundo e piso marrom-escuros pra separar a mesa do ambiente; spot de cima e contraluz mantidos
@@ -684,9 +684,9 @@ function luzCenario(nome) {
     const lamp2 = new THREE.PointLight(0xffa860, 1.5, 4, 1.6); lamp2.position.set(-2.2, 2.1, -1.4); luzes.add(lamp2);
     if (nome === 'duelo') {
       // v40: chave âmbar em cima da mesa puxada pro lado do Purim, preenchimento suave do lado da câmera do duelo e parede do fundo menos escura
-      p.position.set(-0.15, 2.3, -0.35); p.target.position.set(0, 0.72, -0.2); p.intensity = 9; p.angle = 0.9; p.penumbra = 0.75;
-      const fill = new THREE.DirectionalLight(0xffd6b0, 0.55); fill.position.set(-3, 1.4, 0.4); luzes.add(fill);
-      const parede = new THREE.SpotLight(0xffa766, 5, 6, 0.9, 1, 1.4); parede.position.set(-0.4, 2.5, 0.1); parede.target.position.set(1.7, 1.2, 0.1); luzes.add(parede, parede.target);
+      p.position.set(-0.35, 2.3, 0.15); p.target.position.set(-0.2, 0.72, 0); p.intensity = 9; p.angle = 0.9; p.penumbra = 0.75;
+      const fill = new THREE.DirectionalLight(0xffd6b0, 0.55); fill.position.set(0.4, 1.4, 3); luzes.add(fill);
+      const parede = new THREE.SpotLight(0xffa766, 5, 6, 0.9, 1, 1.4); parede.position.set(0.1, 2.5, 0.4); parede.target.position.set(0.1, 1.2, -1.7); luzes.add(parede, parede.target);
       const r = new THREE.PointLight(0xff3a2a, 2, 5, 2); r.position.set(-3, 2.4, -2.5); luzes.add(r);
     }
   }
@@ -709,7 +709,7 @@ function usarModelo(m, nome, bytes) {
   obj = m; objNome = nome; objBytes = bytes || 0;
   materiaisOriginais.clear();
   obj.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = !o.userData.semAutoSombra; materiaisOriginais.set(o, o.material); } });
-  raiz.rotation.y = 0; raiz.add(obj);
+  raiz.rotation.y = giroPadrao(obj); raiz.add(obj);
   obj.userData.escalaInicial = obj.scale.clone(); obj.userData.posInicial = obj.position.clone();
   const b = caixaDe(obj), h = b.max.y - b.min.y;
   // modelos fora de escala (ex.: o Hunyuan3D sai com 2 de altura) entram com a altura do Purim
@@ -873,12 +873,14 @@ $('rPurim').oninput = (e) => alturaPurim(+e.target.value);
 $('nPurim').onchange = (e) => alturaPurim(+e.target.value);
 $('rAltura').oninput = (e) => definirAltura(+e.target.value);
 $('nAltura').onchange = (e) => definirAltura(+e.target.value);
+// v49: a mesa de jogo fica girada 90° (escolha do Vinicius no print da câmera do jogo); outros .glb entram sem giro
+function giroPadrao(o) { return o && o.name === 'mesa_de_jogo' ? 90 * GRAU : 0; }
 const definirGiro = (g) => { raiz.rotation.y = g * GRAU; atualizarCampos(); atualizarInfo(); };
 $('rGiro').oninput = (e) => definirGiro(+e.target.value);
 $('nGiro').onchange = (e) => definirGiro(+e.target.value);
 $('btChao').onclick = () => { if (obj) { apoiar(obj); atualizarInfo(); } };
 $('btCentro').onclick = () => { if (obj) { centralizar(obj); apoiar(obj); atualizarInfo(); } };
-$('btResetar').onclick = () => { if (!obj) return; obj.scale.copy(obj.userData.escalaInicial); obj.position.copy(obj.userData.posInicial); raiz.rotation.y = 0; apoiar(obj); centralizar(obj); atualizarCampos(); atualizarInfo(); };
+$('btResetar').onclick = () => { if (!obj) return; obj.scale.copy(obj.userData.escalaInicial); obj.position.copy(obj.userData.posInicial); raiz.rotation.y = 0; apoiar(obj); centralizar(obj); raiz.rotation.y = giroPadrao(obj); atualizarCampos(); atualizarInfo(); };
 
 // ---------------- Material ----------------
 let modoMaterial = 'original';
@@ -939,7 +941,7 @@ function enquadrar(modo) {
     camera.fov = 30; alvo.set(-0.17, 0.64, 0.11); camera.position.set(-5.36, 7.90, 5.30);
   } else if (modo === 'duelo') {
     // v42: câmera do duelo TRAVADA no enquadramento da arte-alvo: perfil lateral, Purim sentado à esquerda, mesa no centro, cadeira do adversário à direita
-    camera.fov = 24; camera.position.set(-3.6, 1.42, -0.14); alvo.set(0.08, 0.74, -0.14);
+    camera.fov = 24; camera.position.set(-0.14, 1.42, 3.6); alvo.set(-0.14, 0.74, -0.08); // v49: girada 90° com a mesa
     if (PR.grupo && PR.grupo.visible && !PR.sentado && obj && obj.getObjectByName('purim')) sentarJa();
     const luz = PX3D.alvo === 'arte' ? 'arte' : 'duelo'; marcar('#opLuz', document.querySelector('#opLuz [data-v="duelo"]')); luzCenario(luz);
   } else {
@@ -952,7 +954,8 @@ function enquadrar(modo) {
   $('rFov').value = $('nFov').value = Math.round(camera.fov);
   // só a câmera livre gira, aproxima e arrasta; jogo e duelo ficam fixas (o pixel art não treme e a composição não se perde)
   controles.enabled = modo === 'livre'; canvas.style.cursor = modo === 'livre' ? 'grab' : 'default';
-  if (modo !== 'livre' && girando) { girando = false; $('btGirar').classList.remove('on'); raiz.rotation.y = 0; }
+  if (modo !== 'livre' && girando) { girando = false; $('btGirar').classList.remove('on'); }
+  if (modo !== 'livre') { raiz.rotation.y = giroPadrao(obj); atualizarCampos(); }
   PX3D.esc = 0;
 }
 document.querySelectorAll('.cam').forEach((b) => b.onclick = () => enquadrar(b.dataset.cam));
