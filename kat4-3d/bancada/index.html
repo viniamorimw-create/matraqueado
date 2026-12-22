@@ -78,7 +78,7 @@
   <div id="dica" style="display:none"></div>
   <div id="refBox"><img id="refImg" alt=""></div>
   <div id="hudCam"></div>
-  <div id="legenda">mesa de jogo · Ø 90 cm · altura 72 cm (medidas da ficha) · v49: mesa girada 90° na câmera do jogo; duelo acompanha</div>
+  <div id="legenda">mesa de jogo · Ø 90 cm · altura 72 cm (medidas da ficha) · v50: ao sentar, a câmera gira pra trás do ombro do Purim</div>
 </div>
 <div id="soltar">Solte o .glb aqui</div>
 
@@ -790,20 +790,22 @@ function andarAte(destino, depois = null) {
   if (PR.sentado) levantar();
   PR.rota = rotaAte(destino); PR.depois = depois; tocar('andando');
 }
-function sentar() {
+function sentar(voa = true) {
   if (!PR.grupo) return;
   andarAte(CADEIRA_DO_PURIM.chegada, () => {
     const c = CADEIRA_DO_PURIM; PR.grupo.rotation.y = c.giro; PR.grupo.position.set(c.encosto.x, 0, c.encosto.z);
     tocar('sentado'); PR.mixer.update(0.3); PR.sentado = true;
+    if (voa && camModo !== 'duelo') { if (camModo !== 'sentado') camAntesDeSentar = camModo; voarPara('sentado'); }
     // encaixa o quadril da pose sentada no meio do assento, um pouco pra trás
     if (PR.quadril) { const q = PR.quadril.getWorldPosition(new THREE.Vector3()); PR.grupo.parent.worldToLocal(q);
       const alvo = c.encosto.clone().addScaledVector(c.encosto.clone().normalize(), 0.06); // 6 cm pra trás, longe da mesa
       PR.grupo.position.x += alvo.x - q.x; PR.grupo.position.z += alvo.z - q.z; }
   });
 }
-function sentarJa() { const f = () => {}; PR.rota = [CADEIRA_DO_PURIM.chegada.clone()]; PR.grupo.position.copy(CADEIRA_DO_PURIM.chegada); PR.rota = []; sentar(); passoPurim(0.0001); }
+function sentarJa() { PR.grupo.position.copy(CADEIRA_DO_PURIM.chegada); PR.rota = []; sentar(false); passoPurim(0.0001); }
 function levantar() {
   if (!PR.sentado) return; PR.sentado = false;
+  if (camModo === 'sentado') voarPara(camAntesDeSentar === 'sentado' ? 'jogo' : camAntesDeSentar);
   PR.grupo.position.copy(CADEIRA_DO_PURIM.chegada); PR.grupo.rotation.y = -Math.PI / 4; tocar('parado'); // de frente pra câmera do jogo
 }
 // v37: teclado (WASD ou setas) relativo à câmera; Shift corre; E senta/levanta; Q acena
@@ -939,6 +941,9 @@ function enquadrar(modo) {
     // v42: câmera do jogo TRAVADA: perspectiva de cima e de longe (giro 45°, inclinação 52°), enquadramento fixo da mesa com folga pra andar em volta
     // v48: enquadramento escolhido pelo Vinicius na câmera Livre (print de 22/12): giro -45°, inclinação 45°, 10,3 m, lente 30°
     camera.fov = 30; alvo.set(-0.17, 0.64, 0.11); camera.position.set(-5.36, 7.90, 5.30);
+  } else if (modo === 'sentado') {
+    // v50: câmera de quando o Purim senta (print do Vinicius): por cima do ombro esquerdo dele, olhando a mesa
+    camera.fov = 30; camera.position.set(-0.76, 2.06, 2.11); alvo.set(-0.05, 0.81, 0.07);
   } else if (modo === 'duelo') {
     // v42: câmera do duelo TRAVADA no enquadramento da arte-alvo: perfil lateral, Purim sentado à esquerda, mesa no centro, cadeira do adversário à direita
     camera.fov = 24; camera.position.set(-0.14, 1.42, 3.6); alvo.set(-0.14, 0.74, -0.08); // v49: girada 90° com a mesa
@@ -1194,10 +1199,26 @@ function hudCamera() {
 }
 $('rFov').oninput = (e) => { if (camModo !== 'livre') enquadrar('livre'); camera.fov = +e.target.value; $('nFov').value = e.target.value; camera.updateProjectionMatrix(); PX3D.esc = 0; };
 $('nFov').onchange = (e) => { if (camModo !== 'livre') enquadrar('livre'); camera.fov = +e.target.value; $('rFov').value = e.target.value; camera.updateProjectionMatrix(); PX3D.esc = 0; };
+// v50: transição suave da câmera (gira até a posição nova em ~1,2 s)
+const VOO = { t: 1, de: null, para: null };
+let camAntesDeSentar = 'jogo';
+function voarPara(modo) {
+  const de = { pos: camera.position.clone(), alvo: controles.target.clone(), fov: camera.fov };
+  enquadrar(modo);
+  const para = { pos: camera.position.clone(), alvo: controles.target.clone(), fov: camera.fov };
+  camera.position.copy(de.pos); controles.target.copy(de.alvo); camera.fov = de.fov; camera.updateProjectionMatrix();
+  VOO.de = de; VOO.para = para; VOO.t = 0; VOO.inicio = performance.now();
+}
+function passoVoo(dt) {
+  if (VOO.t >= 1) return; VOO.t = Math.min(1, (performance.now() - VOO.inicio) / 1200); /* pelo relógio, não pelos quadros */ const k = VOO.t * VOO.t * (3 - 2 * VOO.t);
+  camera.position.lerpVectors(VOO.de.pos, VOO.para.pos, k); controles.target.lerpVectors(VOO.de.alvo, VOO.para.alvo, k);
+  camera.fov = VOO.de.fov + (VOO.para.fov - VOO.de.fov) * k; camera.updateProjectionMatrix(); camera.lookAt(controles.target);
+  if (VOO.t >= 1) { controles.update(); PX3D.esc = 0; }
+}
 function laco() {
   hudCamera();
   const dt = Math.min(0.05, relogio.getDelta());
-  passoRoleta(dt); passoPurim(dt); ajustarPixel3d();
+  passoRoleta(dt); passoPurim(dt); passoVoo(dt); ajustarPixel3d();
   if (girando) raiz.rotation.y += dt * 0.6;
   if (girando && obj) { $('rGiro').value = $('nGiro').value = Math.round(((raiz.rotation.y / GRAU + 180) % 360) - 180); }
   controles.update();
