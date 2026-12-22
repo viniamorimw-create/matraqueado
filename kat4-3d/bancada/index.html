@@ -76,7 +76,7 @@
   <canvas id="c"></canvas>
   <div id="dica" style="display:none"></div>
   <div id="refBox"><img id="refImg" alt=""></div>
-  <div id="legenda">mesa de jogo · Ø 90 cm · altura 72 cm (medidas da ficha) · v45: parede e piso com as texturas em pixel art do Vinicius</div>
+  <div id="legenda">mesa de jogo · Ø 90 cm · altura 72 cm (medidas da ficha) · v46: luminária pendente sobre a mesa</div>
 </div>
 <div id="soltar">Solte o .glb aqui</div>
 
@@ -633,6 +633,19 @@ function criarMesaDeJogo() {
 
 // ---------------- Luzes (3 cenários) ----------------
 const luzes = new THREE.Group(); scene.add(luzes);
+// v46: luminária pendente sobre a mesa (prancha do Vinicius): cúpula preta em sino com aro e miolo dourados, lâmpada quente, haste até o teto. Faz parte do salão, não do .glb da mesa.
+const LUMINARIA = (() => {
+  const g = new THREE.Group(); g.name = 'luminaria'; const BAIXO = 1.55, R = 0.22, ALT = 0.17;
+  const preto = new THREE.MeshToonMaterial({ color: 0x1c1a1a, gradientMap: tons }), ouro = new THREE.MeshToonMaterial({ color: 0xc08a2e, gradientMap: tons });
+  const cupula = new THREE.Mesh(new THREE.SphereGeometry(R, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2), preto); cupula.scale.y = ALT / R; cupula.position.y = BAIXO; g.add(cupula);
+  const dentro = new THREE.Mesh(new THREE.SphereGeometry(R * 0.97, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffc46a, side: THREE.BackSide })); dentro.scale.y = ALT / R; dentro.position.y = BAIXO; g.add(dentro);
+  const aro = new THREE.Mesh(new THREE.TorusGeometry(R + 0.006, 0.012, 8, 40), ouro); aro.rotation.x = Math.PI / 2; aro.position.y = BAIXO; g.add(aro);
+  const miolo = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, 0.06, 16), ouro); miolo.position.y = BAIXO + ALT + 0.02; g.add(miolo);
+  const haste = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 2.7 - (BAIXO + ALT), 8), preto); haste.position.y = (2.7 + BAIXO + ALT) / 2; g.add(haste);
+  const lampada = new THREE.Mesh(new THREE.SphereGeometry(0.05, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffe2a0 })); lampada.position.y = BAIXO - 0.01; g.add(lampada);
+  g.traverse((o) => { if (o.isMesh) o.castShadow = false; }); // a luz da cena já sai "de dentro" dela; a cúpula não pode tapar a mesa
+  g.position.set(0, 0, -0.05); scene.add(g); return g;
+})();
 function luzCenario(nome) {
   luzes.clear();
   if (nome === 'estudio') {
@@ -646,7 +659,7 @@ function luzCenario(nome) {
     scene.background = new THREE.Color(0x1a0a05); scene.fog = null; chao.material.color.set(0xffffff); paredes.visible = true; // v44: piso e parede da arte já vêm pintados
     luzes.add(new THREE.AmbientLight(0x7a5444, 1.0));
     luzes.add(new THREE.HemisphereLight(0xffd8b8, 0x2a1208, 0.8));
-    const k = new THREE.SpotLight(0xffe2bc, 13, 8, 1.0, 0.7, 1.3); k.position.set(0.05, 2.3, -0.1); k.target.position.set(0, 0.7, -0.1);
+    const k = new THREE.SpotLight(0xffe2bc, 13, 8, 1.0, 0.7, 1.3); k.position.set(0, 1.5, -0.05); k.target.position.set(0, 0.7, -0.05); // v46: a chave sai da lâmpada da luminária
     k.castShadow = true; k.shadow.mapSize.set(2048, 2048); k.shadow.bias = -0.0004; k.shadow.normalBias = 0.004; luzes.add(k, k.target);
     const fill = new THREE.DirectionalLight(0xfff0e0, 0.9); fill.position.set(-3, 1.6, 0.3); luzes.add(fill);
     const parede = new THREE.SpotLight(0xff9a50, 7, 6, 1.0, 1, 1.2); parede.position.set(-0.6, 2.6, -0.1); parede.target.position.set(1.7, 1.4, -0.1); luzes.add(parede, parede.target);
