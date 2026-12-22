@@ -76,7 +76,7 @@
   <canvas id="c"></canvas>
   <div id="dica" style="display:none"></div>
   <div id="refBox"><img id="refImg" alt=""></div>
-  <div id="legenda">mesa de jogo · Ø 90 cm · altura 72 cm (medidas da ficha) · v43: madeira lisa no Estilo da arte</div>
+  <div id="legenda">mesa de jogo · Ø 90 cm · altura 72 cm (medidas da ficha) · v44: cores sólidas no Estilo da arte (parede, piso e limpeza de pixels soltos)</div>
 </div>
 <div id="soltar">Solte o .glb aqui</div>
 
@@ -208,6 +208,32 @@ const paredes = new THREE.Group(); scene.add(paredes);
 { const mp = new THREE.MeshStandardMaterial({ map: tex('parede_tijolo.jpg', [3, 1.6]), color: 0x6a4a3a, roughness: 1 });
   const a = new THREE.Mesh(new THREE.PlaneGeometry(6, 2.6), mp); a.position.set(0.4, 1.3, -1.7); a.receiveShadow = true; paredes.add(a);
   const b = new THREE.Mesh(new THREE.PlaneGeometry(6, 2.6), mp); b.rotation.y = -Math.PI / 2; b.position.set(1.7, 1.3, 0.4); b.receiveShadow = true; paredes.add(b); }
+// v44: parede e piso do "Estilo da arte" pintados em blocos de cor sólida (tijolo grande + lambri + rodapé de madeira; tábuas largas no piso)
+const ARTE_CENARIO = (() => {
+  const nearest = (c, rep) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...rep); } return t; };
+  // parede: 6 m × 2,6 m = 288 × 125 px (48 px por metro)
+  const W = 288, H = 125, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  const yLambri = H - 48, yTrilho = yLambri - 4; // lambri até ~1 m, trilho de madeira, tijolos em cima
+  g.fillStyle = '#1c0703'; g.fillRect(0, 0, W, yTrilho);
+  const bw = 14, bh = 5; let fileira = 0;
+  for (let y = 1; y < yTrilho - 1; y += bh + 1, fileira++) for (let x = -(fileira % 2) * (bw / 2); x < W; x += bw + 1) {
+    const v = ((x * 7 + y * 13) % 5); g.fillStyle = v === 0 ? '#631202' : v === 1 ? '#3e0e03' : '#4e1004'; g.fillRect(x, y, bw, bh);
+    g.fillStyle = '#6b2409'; g.fillRect(x, y, bw, 1); }                                   // luz no topo de cada tijolo
+  g.fillStyle = '#6b2409'; g.fillRect(0, yTrilho, W, 4); g.fillStyle = '#8f2102'; g.fillRect(0, yTrilho, W, 1); g.fillStyle = '#1c0703'; g.fillRect(0, yTrilho + 3, W, 1);
+  for (let x = 0; x < W; x += 6) { g.fillStyle = (x / 6) % 3 === 0 ? '#320702' : '#270903'; g.fillRect(x, yLambri, 6, H - yLambri); g.fillStyle = '#130502'; g.fillRect(x, yLambri, 1, H - yLambri); }
+  g.fillStyle = '#3e0e03'; g.fillRect(0, H - 5, W, 5); g.fillStyle = '#130502'; g.fillRect(0, H - 5, W, 1);
+  const parede = new THREE.MeshToonMaterial({ map: nearest(c), color: 0x8a7870, gradientMap: tons }); // fundo mais escuro que os móveis, como na arte
+  // piso: tábuas de 20 cm, 1 tile = 1,6 m (8 tábuas), 64 px
+  const f = document.createElement('canvas'); f.width = f.height = 64; const h = f.getContext('2d');
+  for (let i = 0; i < 8; i++) { h.fillStyle = ['#3e0e03', '#4d0c02', '#320702', '#45180b'][i % 4]; h.fillRect(0, i * 8, 64, 8); h.fillStyle = '#130502'; h.fillRect(0, i * 8, 64, 1); h.fillRect((i * 23) % 64, i * 8, 1, 8); }
+  const piso = new THREE.MeshToonMaterial({ map: nearest(f, [14 / 1.6, 14 / 1.6]), color: 0x6a5a54, gradientMap: tons });
+  return { parede, piso, paredeOrig: null, pisoOrig: null };
+})();
+function cenarioArte(liga) {
+  const ps = paredes.children;
+  if (liga) { if (!ARTE_CENARIO.paredeOrig) { ARTE_CENARIO.paredeOrig = ps[0].material; ARTE_CENARIO.pisoOrig = chao.material; } ps.forEach((m) => { m.material = ARTE_CENARIO.parede; }); chao.material = ARTE_CENARIO.piso; }
+  else if (ARTE_CENARIO.paredeOrig) { ps.forEach((m) => { m.material = ARTE_CENARIO.paredeOrig; }); chao.material = ARTE_CENARIO.pisoOrig; }
+}
 const ASSET_MESA = true;
 
 
@@ -631,7 +657,7 @@ function luzCenario(nome) {
     const f = new THREE.DirectionalLight(0xcfd8ff, 0.8); f.position.set(-4, 3, -2); luzes.add(f);
   } else if (nome === 'arte') {
     // v41: luz da arte-alvo do duelo: lâmpada pendurada sobre a mesa (branco quente), preenchimento neutro do lado da câmera e parede alaranjada
-    scene.background = new THREE.Color(0x1a0a05); scene.fog = null; chao.material.color.set(0x7a4a32); paredes.visible = true;
+    scene.background = new THREE.Color(0x1a0a05); scene.fog = null; chao.material.color.set(0xffffff); paredes.visible = true; // v44: piso e parede da arte já vêm pintados
     luzes.add(new THREE.AmbientLight(0x7a5444, 1.0));
     luzes.add(new THREE.HemisphereLight(0xffd8b8, 0x2a1208, 0.8));
     const k = new THREE.SpotLight(0xffe2bc, 13, 8, 1.0, 0.7, 1.3); k.position.set(0.05, 2.3, -0.1); k.target.position.set(0, 0.7, -0.1);
@@ -879,7 +905,7 @@ function aplicarMaterial(modo) {
       let n = 0;
       const conv = (m) => {
         const madeira = PX3D.alvo === 'arte' && m.userData.escurecer; // no Estilo da arte, toda peça de madeira vira tábua lisa pintada
-        const t = new THREE.MeshToonMaterial({ color: madeira ? 0xa89890 : (m.color ? m.color.clone() : 0xffffff), map: madeira ? TABUAS_ARTE[(n++ + (o.id % 4)) % 4] : (m.map || null), gradientMap: tons, transparent: m.transparent, alphaTest: m.alphaTest, side: m.side });
+        const t = new THREE.MeshToonMaterial({ color: madeira ? 0xd0c0b8 : (m.color ? m.color.clone() : 0xffffff), map: madeira ? TABUAS_ARTE[(n++ + (o.id % 4)) % 4] : (m.map || null), gradientMap: tons, transparent: m.transparent, alphaTest: m.alphaTest, side: m.side });
         return m.userData.escurecer ? escurecerBase(t) : t; };
       o.material = Array.isArray(orig) ? orig.map(conv) : conv(orig);
     }
@@ -963,6 +989,24 @@ const passe = new THREE.ShaderMaterial({
   depthTest: false, depthWrite: false, toneMapped: false,
 });
 const cenaFinal = new THREE.Scene(); cenaFinal.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), passe));
+// v44: "cores sólidas": depois da paleta, um passe que troca pixel solto (menos de 2 vizinhos iguais) pela cor que domina em volta
+const alvoQuant = new THREE.WebGLRenderTarget(1, 1, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+const passeLimpa = new THREE.ShaderMaterial({
+  uniforms: { t: { value: alvoQuant.texture }, res: { value: new THREE.Vector2(1, 1) } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+  fragmentShader: `uniform sampler2D t; uniform vec2 res; varying vec2 vUv;
+    bool igual(vec3 a, vec3 b){ return dot(a - b, a - b) < 0.00002; }
+    void main(){ vec2 p = 1.0 / res; vec3 c = texture2D(t, vUv).rgb; vec3 n[8];
+      n[0] = texture2D(t, vUv + vec2(-p.x, 0.0)).rgb; n[1] = texture2D(t, vUv + vec2(p.x, 0.0)).rgb; n[2] = texture2D(t, vUv + vec2(0.0, -p.y)).rgb; n[3] = texture2D(t, vUv + vec2(0.0, p.y)).rgb;
+      n[4] = texture2D(t, vUv + vec2(-p.x, -p.y)).rgb; n[5] = texture2D(t, vUv + vec2(p.x, -p.y)).rgb; n[6] = texture2D(t, vUv + vec2(-p.x, p.y)).rgb; n[7] = texture2D(t, vUv + vec2(p.x, p.y)).rgb;
+      int iguaisC = 0; for (int i = 0; i < 8; i++) if (igual(c, n[i])) iguaisC++;
+      int melhor = 0; int qtd = 0;
+      for (int j = 0; j < 8; j++) { int k = 0; for (int i = 0; i < 8; i++) if (igual(n[j], n[i])) k++; if (k > qtd) { qtd = k; melhor = j; } }
+      vec3 m = n[0]; for (int j = 0; j < 8; j++) if (j == melhor) m = n[j];
+      gl_FragColor = vec4((iguaisC < 2 && qtd >= 3) ? m : c, 1.0); }`,
+  depthTest: false, depthWrite: false, toneMapped: false,
+});
+const cenaLimpa = new THREE.Scene(); cenaLimpa.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), passeLimpa));
 const camFinal = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 const FX = { pixel: false, contorno: true, tamPixel: 2.5, espessura: 1 }; // v27: contorno escuro sutil ligado (acabamento de asset de jogo)
 $('ckPixel').onchange = (e) => { FX.pixel = e.target.checked; redimensionar(); };
@@ -1005,6 +1049,7 @@ function pixel3d(alvo) {
   document.querySelectorAll('#opPixel3d .btn').forEach((b) => b.classList.toggle('on', b.dataset.v === String(alvo)));
   const arte = alvo === 'arte';
   passe.uniforms.pal.value = arte ? PALETA_ARTE : PALETA_PX; passe.uniforms.corContorno.value = arte ? CONTORNO_ARTE : new THREE.Vector3(0, 0, 0);
+  cenarioArte(arte);
   if (arte) { enquadrarArte(); if (PX3D.expoAntes == null) PX3D.expoAntes = renderer.toneMappingExposure; renderer.toneMappingExposure = 1.3; $('rExpo').value = 1.3; } // a arte-alvo é bem mais clara que a luz do salão
   else if (PX3D.expoAntes != null) { renderer.toneMappingExposure = PX3D.expoAntes; $('rExpo').value = PX3D.expoAntes; PX3D.expoAntes = null; }
   if (alvo) {
@@ -1040,7 +1085,8 @@ function desenhar() {
     scene.overrideMaterial = null; scene.background = bg; scene.fog = fog; camera.layers.enable(1);
   }
   const u = passe.uniforms; u.perto.value = camera.near; u.longe.value = camera.far; u.contorno.value = FX.contorno ? 1 : 0; u.espessura.value = FX.espessura; u.expo.value = renderer.toneMappingExposure;
-  renderer.setRenderTarget(null); renderer.render(cenaFinal, camFinal);
+  if (PX3D.alvo === 'arte') { renderer.setRenderTarget(alvoQuant); renderer.render(cenaFinal, camFinal); renderer.setRenderTarget(null); renderer.render(cenaLimpa, camFinal); }
+  else { renderer.setRenderTarget(null); renderer.render(cenaFinal, camFinal); }
   if (volta) { camera.position.copy(volta); camera.updateMatrixWorld(); }
 }
 
@@ -1051,7 +1097,7 @@ function redimensionar() {
   if (FX.pixel) { const esc = FX.tamPixel; renderer.setPixelRatio(1); renderer.setSize(Math.round(w / esc), Math.round(h / esc), false); }
   else { renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(w, h, false); }
   const sz = renderer.getDrawingBufferSize(new THREE.Vector2());
-  alvoCor.setSize(sz.x, sz.y); alvoNormal.setSize(sz.x, sz.y); passe.uniforms.res.value.copy(sz);
+  alvoCor.setSize(sz.x, sz.y); alvoNormal.setSize(sz.x, sz.y); alvoQuant.setSize(sz.x, sz.y); passe.uniforms.res.value.copy(sz); passeLimpa.uniforms.res.value.copy(sz);
   canvas.classList.toggle('pixel', FX.pixel);
   camera.aspect = w / h; camera.updateProjectionMatrix();
 }
