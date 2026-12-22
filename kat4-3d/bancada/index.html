@@ -75,7 +75,7 @@
   <canvas id="c"></canvas>
   <div id="dica" style="display:none"></div>
   <div id="refBox"><img id="refImg" alt=""></div>
-  <div id="legenda">mesa de jogo · Ø 90 cm · altura 72 cm (medidas da ficha) · v37: Purim no teclado (WASD, Shift corre, E senta, Q acena)</div>
+  <div id="legenda">mesa de jogo · Ø 90 cm · altura 72 cm (medidas da ficha) · v38: botões de pixel art 3D (A 64 / B 96 / C 128 px)</div>
 </div>
 <div id="soltar">Solte o .glb aqui</div>
 
@@ -144,6 +144,15 @@
     <label><input type="checkbox" id="ckContorno" checked> Contorno</label>
   </div>
   <div class="linha"><label for="rPixel">Pixelado</label><input type="range" id="rPixel" min="1.5" max="10" step="0.5" value="2.5"><span id="vPixel" style="min-width:3.2em;text-align:right">2,5×</span></div>
+  <h2>Pixel art 3D (teste A/B/C)</h2>
+  <div class="opcoes" id="opPixel3d">
+    <button class="btn on" data-v="0">Desligado</button>
+    <button class="btn" data-v="64">A · 64 px</button>
+    <button class="btn" data-v="96">B · 96 px</button>
+    <button class="btn" data-v="128">C · 128 px</button>
+  </div>
+  <div class="checks"><label><input type="checkbox" id="ck12" checked> Animação a 12 quadros/s</label></div>
+  <div id="infoPixel3d" style="opacity:.75;font-size:12px;margin:2px 0 6px">A altura do Purim na tela vira 64, 96 ou 128 pixels de jogo, ampliados por um fator inteiro. Junto: luz em 3 degraus, paleta de 48 cores (31 do sprite do Purim + 17 da sala), contorno de 1 px, texturas sem suavização e câmera presa à grade de pixels.</div>
   <div class="linha"><label for="rContorno">Espessura do contorno</label><input type="range" id="rContorno" min="1" max="5" step="0.5" value="1"><span id="vContorno" style="min-width:3.2em;text-align:right">1 px</span></div>
 
   <h2>Imagem de referência</h2>
@@ -604,7 +613,7 @@ function criarMesaDeJogo() {
     const m = g.scene; // a frente do modelo é -z (giro 0 = de costas pra câmera do jogo)
     m.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; if (obj === conj) materiaisOriginais.set(o, o.material); } });
     purim.add(m); prepararPurim(purim, m, g.animations); alturaPurim(+$('nPurim').value || ALTURA_PURIM);
-    if (obj === conj) { $('ckPurim').onchange({ target: $('ckPurim') }); aplicarMaterial(modoMaterial); atualizarInfo(); enquadrar(camModo); }
+    if (obj === conj) { $('ckPurim').onchange({ target: $('ckPurim') }); aplicarMaterial(modoMaterial); atualizarInfo(); enquadrar(camModo); if (PX3D.alvo) filtrosNearest(true); }
   });
   return conj;
 }
@@ -784,7 +793,9 @@ function passoTeclado(dt) {
   return true;
 }
 function passoPurim(dt) {
-  if (!PR.mixer) return; PR.mixer.update(dt);
+  if (!PR.mixer) return;
+  if (PX3D.alvo && $('ck12').checked) { PX3D.passo += dt; if (PX3D.passo >= 1 / 12) { PR.mixer.update(PX3D.passo); PX3D.passo = 0; } } // animação de dois em dois, como pixel art
+  else PR.mixer.update(dt);
   if (!PR.grupo.visible) return;
   if (passoTeclado(dt)) return;
   if (!PR.rota.length) return;
@@ -873,14 +884,18 @@ document.querySelectorAll('.cam').forEach((b) => b.onclick = () => enquadrar(b.d
 $('btGirar').onclick = () => { girando = !girando; $('btGirar').classList.toggle('on', girando); };
 
 // ---------------- Efeitos: pixel art e contorno (mesmo filtro da prévia) ----------------
+// v38: paleta de 48 cores: 31 do sprite do Purim no jogo (k-means + azul dos olhos, vermelho do lenço e creme garantidos; a 1ª é o contorno) + 17 da cena (madeira, piso, feltro verde)
+const PALETA_PX = (() => { const hex = ["#0f080d", "#120e0d", "#1b110e", "#1a0a19", "#251410", "#2f1711", "#3a1c13", "#462114", "#542414", "#652b16", "#8f1611", "#553c2b", "#7b3012", "#753720", "#923911", "#8b4022", "#a94012", "#ca2111", "#79583c", "#9f4925", "#c82823", "#be510e", "#3a687e", "#ad4f28", "#d86811", "#a1714a", "#d28051", "#f2b82c", "#e2a66d", "#f9cd8d", "#f6e2c4", "#040000", "#4e0e00", "#8a2700", "#190100", "#280800", "#661800", "#200700", "#c14805", "#484e04", "#0f0000", "#390900", "#210200", "#190600", "#ea9657", "#465201", "#566602", "#4e5c02"]; const v = hex.map((h) => new THREE.Color(h)); const out = []; for (let i = 0; i < 48; i++) { const c = v[Math.min(i, v.length - 1)]; out.push(new THREE.Vector3(c.r, c.g, c.b)); } return out; })(); // THREE.Color já converte pra linear; o passe compara depois do srgb(), então voltamos abaixo
+PALETA_PX.forEach((p, i) => { const c = new THREE.Color().setRGB(p.x, p.y, p.z, THREE.LinearSRGBColorSpace).convertLinearToSRGB(); p.set(c.r, c.g, c.b); });
 const alvoCor = new THREE.WebGLRenderTarget(1, 1, { depthTexture: new THREE.DepthTexture(1, 1), type: THREE.HalfFloatType });
 const alvoNormal = new THREE.WebGLRenderTarget(1, 1);
 const matNormal = new THREE.MeshNormalMaterial();
 const passe = new THREE.ShaderMaterial({
-  uniforms: { tCor: { value: alvoCor.texture }, tProf: { value: alvoCor.depthTexture }, tNormal: { value: alvoNormal.texture }, res: { value: new THREE.Vector2(1, 1) }, perto: { value: 0.1 }, longe: { value: 100 }, contorno: { value: 1 }, espessura: { value: 1 }, expo: { value: 1.2 } },
+  uniforms: { tCor: { value: alvoCor.texture }, tProf: { value: alvoCor.depthTexture }, tNormal: { value: alvoNormal.texture }, pal: { value: PALETA_PX }, usaPal: { value: 0 }, res: { value: new THREE.Vector2(1, 1) }, perto: { value: 0.1 }, longe: { value: 100 }, contorno: { value: 1 }, espessura: { value: 1 }, expo: { value: 1.2 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
   fragmentShader: `
-    uniform sampler2D tCor, tProf, tNormal; uniform vec2 res; uniform float perto, longe, contorno, espessura, expo; varying vec2 vUv;
+    uniform sampler2D tCor, tProf, tNormal; uniform vec2 res; uniform float perto, longe, contorno, espessura, expo, usaPal; uniform vec3 pal[48]; varying vec2 vUv;
+    vec3 quant(vec3 c){ vec3 m = pal[0]; float dm = 1e9; for (int i = 0; i < 48; i++) { vec3 d = (c - pal[i]) * vec3(0.30, 0.59, 0.11); float e = dot(d, d); if (e < dm) { dm = e; m = pal[i]; } } return m; }
     float prof(vec2 uv){ float d = texture2D(tProf, uv).x; float z = d * 2.0 - 1.0; return (2.0 * perto * longe) / (longe + perto - z * (longe - perto)); }
     vec3 nrm(vec2 uv){ return texture2D(tNormal, uv).xyz * 2.0 - 1.0; }
     vec3 neutro(vec3 c){ c *= expo; const float ini = 0.76; const float desat = 0.15;
@@ -898,7 +913,7 @@ const passe = new THREE.ShaderMaterial({
           if (abs(dv - d) < lim && i != 1 && i != 3) bn += smoothstep(0.25, 0.6, 1.0 - dot(n, nrm(vUv + viz[i]))); }
         if (bp > 0.0) cor = vec3(0.0); /* v33: contorno preto puro */ else if (bn > 0.0 && length(n) > 0.5) cor = min(cor * 1.12 + 0.01, 1.0);
       }
-      gl_FragColor = vec4(cor, 1.0);
+      gl_FragColor = vec4(usaPal > 0.5 ? quant(cor) : cor, 1.0); /* v38: paleta do sprite do Purim */
     }`,
   depthTest: false, depthWrite: false, toneMapped: false,
 });
@@ -913,8 +928,54 @@ $('rPixel').oninput = (e) => { FX.tamPixel = +e.target.value; $('vPixel').textCo
 $('rContorno').oninput = (e) => { FX.espessura = +e.target.value; $('vContorno').textContent = String(FX.espessura).replace('.', ',') + ' px';
   if (!FX.contorno) { FX.contorno = true; $('ckContorno').checked = true; } };
 
+// v38: predefinições da skill pixel-art-3d
+const PX3D = { alvo: 0, esc: 0, filtros: new Map(), passo: 0 };
+function filtrosNearest(liga) {
+  scene.traverse((o) => { if (!o.isMesh) return; (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => {
+    ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap'].forEach((k) => { const t = m[k]; if (!t || !t.isTexture) return;
+      if (liga) { if (!PX3D.filtros.has(t)) PX3D.filtros.set(t, [t.minFilter, t.magFilter, t.generateMipmaps, t.anisotropy]); t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; t.anisotropy = 1; t.needsUpdate = true; }
+      else if (PX3D.filtros.has(t)) { const f = PX3D.filtros.get(t); [t.minFilter, t.magFilter, t.generateMipmaps, t.anisotropy] = f; t.needsUpdate = true; } }); }); });
+  if (!liga) PX3D.filtros.clear();
+}
+function alturaPurimNaTela() {
+  const p = obj && obj.getObjectByName('purim'); const h = +$('nPurim').value || ALTURA_PURIM;
+  const base = new THREE.Vector3(); if (p && p.visible) p.getWorldPosition(base);
+  const a = base.clone().project(camera), b = base.clone().add(new THREE.Vector3(0, h, 0)).project(camera);
+  return Math.abs(b.y - a.y) / 2 * palco.clientHeight;
+}
+function ajustarPixel3d() {
+  if (!PX3D.alvo) return;
+  const esc = Math.max(1, Math.round(alturaPurimNaTela() / PX3D.alvo)); // fator inteiro: cada pixel do jogo vira esc×esc pixels da tela
+  if (esc !== PX3D.esc) { PX3D.esc = esc; FX.tamPixel = esc; redimensionar();
+    $('infoPixel3d').textContent = `Purim com ${Math.round(alturaPurimNaTela() / esc)} px de altura (alvo ${PX3D.alvo}), ampliado ${esc}×. Paleta de 48 cores, luz em 3 degraus, contorno de 1 px.`; }
+}
+function pixel3d(alvo) {
+  PX3D.alvo = alvo; PX3D.esc = 0;
+  document.querySelectorAll('#opPixel3d .btn').forEach((b) => b.classList.toggle('on', +b.dataset.v === alvo));
+  if (alvo) {
+    FX.pixel = true; FX.contorno = true; FX.espessura = 1; $('ckPixel').checked = $('ckContorno').checked = true; $('rContorno').value = 1; $('vContorno').textContent = '1 px';
+    passe.uniforms.usaPal.value = 1; marcar('#opMaterial', document.querySelector('#opMaterial [data-v="jogo"]')); aplicarMaterial('jogo'); filtrosNearest(true); ajustarPixel3d();
+  } else {
+    FX.pixel = false; FX.tamPixel = +$('rPixel').value; $('ckPixel').checked = false; passe.uniforms.usaPal.value = 0; filtrosNearest(false);
+    marcar('#opMaterial', document.querySelector('#opMaterial [data-v="original"]')); aplicarMaterial('original'); redimensionar();
+    $('infoPixel3d').textContent = 'Desligado.';
+  }
+}
+document.querySelectorAll('#opPixel3d .btn').forEach((b) => b.onclick = () => pixel3d(+b.dataset.v));
+// câmera presa à grade: desloca a câmera (no plano da própria câmera) pro múltiplo mais perto do tamanho de 1 pixel no mundo
+const _cpos = new THREE.Vector3(), _dx = new THREE.Vector3(), _dy = new THREE.Vector3();
+function prenderCamera() {
+  if (!PX3D.alvo) return null;
+  const alvoDist = camera.position.distanceTo(controles.target), alturaMundo = 2 * alvoDist * Math.tan(camera.fov * GRAU / 2);
+  const upp = alturaMundo / Math.max(1, renderer.getDrawingBufferSize(new THREE.Vector2()).y);
+  _dx.setFromMatrixColumn(camera.matrixWorld, 0); _dy.setFromMatrixColumn(camera.matrixWorld, 1);
+  _cpos.copy(camera.position); const x = _cpos.dot(_dx), y = _cpos.dot(_dy);
+  camera.position.addScaledVector(_dx, Math.round(x / upp) * upp - x).addScaledVector(_dy, Math.round(y / upp) * upp - y);
+  camera.updateMatrixWorld(); return _cpos.clone();
+}
 function desenhar() {
   if (!FX.pixel && !FX.contorno) { renderer.setRenderTarget(null); renderer.render(scene, camera); return; }
+  const volta = prenderCamera();
   renderer.setRenderTarget(alvoCor); renderer.render(scene, camera);
   if (FX.contorno) {
     const bg = scene.background, fog = scene.fog; scene.background = null; scene.fog = null; scene.overrideMaterial = matNormal; camera.layers.disable(1);
@@ -923,6 +984,7 @@ function desenhar() {
   }
   const u = passe.uniforms; u.perto.value = camera.near; u.longe.value = camera.far; u.contorno.value = FX.contorno ? 1 : 0; u.espessura.value = FX.espessura; u.expo.value = renderer.toneMappingExposure;
   renderer.setRenderTarget(null); renderer.render(cenaFinal, camFinal);
+  if (volta) { camera.position.copy(volta); camera.updateMatrixWorld(); }
 }
 
 // ---------------- Tamanho da tela ----------------
@@ -1011,7 +1073,7 @@ luzCenario('salao'); enquadrar('jogo'); redimensionar();
 const relogio = new THREE.Clock();
 function laco() {
   const dt = Math.min(0.05, relogio.getDelta());
-  passoRoleta(dt); passoPurim(dt);
+  passoRoleta(dt); passoPurim(dt); ajustarPixel3d();
   if (girando) raiz.rotation.y += dt * 0.6;
   if (girando && obj) { $('rGiro').value = $('nGiro').value = Math.round(((raiz.rotation.y / GRAU + 180) % 360) - 180); }
   controles.update();
@@ -1025,7 +1087,7 @@ requestAnimationFrame(laco);
 const q = new URLSearchParams(location.search).get('modelo');
 if (q) carregarDeURL(q, q.split('/').pop());
 else usarModelo(criarMesaDeJogo(), 'mesa_de_jogo', 0);
-window.__bancada = { PR, TECLAS, andarAte, sentar, tocar, THREE, camera, controles, girarGarrafa, get girando() { return !!roleta; }, get obj() { return obj; }, enquadrar, FX, aplicarMaterial, luzCenario, definirAltura };
+window.__bancada = { PX3D, pixel3d, PR, TECLAS, andarAte, sentar, tocar, THREE, camera, controles, girarGarrafa, get girando() { return !!roleta; }, get obj() { return obj; }, enquadrar, FX, aplicarMaterial, luzCenario, definirAltura };
 </script>
 </body>
 </html>
