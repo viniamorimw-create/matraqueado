@@ -76,7 +76,7 @@
   <canvas id="c"></canvas>
   <div id="dica" style="display:none"></div>
   <div id="refBox"><img id="refImg" alt=""></div>
-  <div id="legenda">mesa de jogo · Ø 90 cm · altura 72 cm (medidas da ficha) · v41: botão "Arte do duelo" (pixel art pela arte-alvo)</div>
+  <div id="legenda">mesa de jogo · Ø 90 cm · altura 72 cm (medidas da ficha) · v42: câmeras do jogo e do duelo travadas</div>
 </div>
 <div id="soltar">Solte o .glb aqui</div>
 
@@ -150,7 +150,7 @@
     <button class="btn" data-v="64">A · 64 px</button>
     <button class="btn" data-v="96">B · 96 px</button>
     <button class="btn" data-v="128">C · 128 px</button>
-    <button class="btn" data-v="arte">Arte do duelo</button>
+    <button class="btn" data-v="arte">Estilo da arte</button>
   </div>
   <div class="checks"><label><input type="checkbox" id="ck12" checked> Animação a 12 quadros/s</label></div>
   <div id="infoPixel3d" style="opacity:.75;font-size:12px;margin:2px 0 6px">A altura do Purim na tela vira 64, 96 ou 128 pixels de jogo, ampliados por um fator inteiro. Junto: luz em 3 degraus, paleta de 48 cores (31 do sprite do Purim + 17 da sala), contorno de 1 px, texturas sem suavização e câmera presa à grade de pixels.</div>
@@ -885,23 +885,26 @@ function enquadrar(modo) {
   const h = Math.max(alturaAtual() || 1, 0.6);
   const alvo = new THREE.Vector3(0, h * 0.5, 0);
   if (modo === 'jogo') {
-    camera.fov = 3; const vista = Math.max(h * 2.1, 1.6), dist = (vista / 2) / Math.tan(1.5 * GRAU);
-    const i = 30 * GRAU, g = 45 * GRAU;
+    // v42: câmera do jogo TRAVADA: perspectiva de cima e de longe (giro 45°, inclinação 52°), enquadramento fixo da mesa com folga pra andar em volta
+    camera.fov = 30; alvo.set(0.25, 0.55, -0.25); const i = 50 * GRAU, g = 45 * GRAU, dist = 6.4;
     camera.position.set(-Math.sin(g) * Math.cos(i), Math.sin(i), Math.cos(g) * Math.cos(i)).multiplyScalar(dist).add(alvo);
   } else if (modo === 'duelo') {
-    // v40: perfil lateral do duelo (referência polida): câmera do lado -x olhando a parede do fundo; Purim sentado à esquerda, adversário à direita
-    camera.fov = 30; camera.position.set(-3.55, 1.12, -0.12); alvo.set(0.1, 0.78, -0.12);
+    // v42: câmera do duelo TRAVADA no enquadramento da arte-alvo: perfil lateral, Purim sentado à esquerda, mesa no centro, cadeira do adversário à direita
+    camera.fov = 24; camera.position.set(-3.6, 1.42, -0.14); alvo.set(0.08, 0.74, -0.14);
     if (PR.grupo && PR.grupo.visible && !PR.sentado && obj && obj.getObjectByName('purim')) sentarJa();
-    marcar('#opLuz', document.querySelector('#opLuz [data-v="duelo"]')); luzCenario('duelo');
+    const luz = PX3D.alvo === 'arte' ? 'arte' : 'duelo'; marcar('#opLuz', document.querySelector('#opLuz [data-v="duelo"]')); luzCenario(luz);
   } else {
     camera.fov = 35; camera.position.set(1.9, 1.5, 2.3);
   }
-  camera.near = modo === 'jogo' ? camera.position.distanceTo(alvo) - 20 : 0.05;
-  camera.far = modo === 'jogo' ? camera.position.distanceTo(alvo) + 40 : 200;
+  camera.near = 0.05; camera.far = 200;
   camera.updateProjectionMatrix(); controles.target.copy(alvo); controles.update();
+  // só a câmera livre gira, aproxima e arrasta; jogo e duelo ficam fixas (o pixel art não treme e a composição não se perde)
+  controles.enabled = modo === 'livre'; canvas.style.cursor = modo === 'livre' ? 'grab' : 'default';
+  if (modo !== 'livre' && girando) { girando = false; $('btGirar').classList.remove('on'); raiz.rotation.y = 0; }
+  PX3D.esc = 0;
 }
 document.querySelectorAll('.cam').forEach((b) => b.onclick = () => enquadrar(b.dataset.cam));
-$('btGirar').onclick = () => { girando = !girando; $('btGirar').classList.toggle('on', girando); };
+$('btGirar').onclick = () => { if (camModo !== 'livre') enquadrar('livre'); girando = !girando; $('btGirar').classList.toggle('on', girando); };
 
 // ---------------- Efeitos: pixel art e contorno (mesmo filtro da prévia) ----------------
 // v38: paleta de 48 cores: 31 do sprite do Purim no jogo (k-means + azul dos olhos, vermelho do lenço e creme garantidos; a 1ª é o contorno) + 17 da cena (madeira, piso, feltro verde)
@@ -967,7 +970,7 @@ function alturaPurimNaTela() {
   return Math.abs(b.y - a.y) / 2 * palco.clientHeight;
 }
 // enquadramento da arte-alvo: mesa e as duas cadeiras ocupando a largura, câmera na altura dos olhos olhando um pouco pra baixo
-function enquadrarArte() { camera.fov = 24; camera.position.set(-3.6, 1.42, -0.14); controles.target.set(0.08, 0.74, -0.14); camera.updateProjectionMatrix(); controles.update(); luzCenario('arte'); }
+function enquadrarArte() { if (camModo === 'livre') enquadrar('duelo'); luzCenario('arte'); }
 const ARTE_ALTURA = 240; // v41: a arte-alvo tem ~240 pixels de altura (pixel de 3 a 4 px numa imagem de 941)
 function ajustarPixel3d() {
   if (!PX3D.alvo) return;
@@ -983,7 +986,7 @@ function pixel3d(alvo) {
   document.querySelectorAll('#opPixel3d .btn').forEach((b) => b.classList.toggle('on', b.dataset.v === String(alvo)));
   const arte = alvo === 'arte';
   passe.uniforms.pal.value = arte ? PALETA_ARTE : PALETA_PX; passe.uniforms.corContorno.value = arte ? CONTORNO_ARTE : new THREE.Vector3(0, 0, 0);
-  if (arte) { enquadrar('duelo'); enquadrarArte(); if (PX3D.expoAntes == null) PX3D.expoAntes = renderer.toneMappingExposure; renderer.toneMappingExposure = 1.3; $('rExpo').value = 1.3; } // a arte-alvo é bem mais clara que a luz do salão
+  if (arte) { enquadrarArte(); if (PX3D.expoAntes == null) PX3D.expoAntes = renderer.toneMappingExposure; renderer.toneMappingExposure = 1.3; $('rExpo').value = 1.3; } // a arte-alvo é bem mais clara que a luz do salão
   else if (PX3D.expoAntes != null) { renderer.toneMappingExposure = PX3D.expoAntes; $('rExpo').value = PX3D.expoAntes; PX3D.expoAntes = null; }
   if (alvo) {
     FX.pixel = true; FX.contorno = true; FX.espessura = 1; $('ckPixel').checked = $('ckContorno').checked = true; $('rContorno').value = 1; $('vContorno').textContent = '1 px';
