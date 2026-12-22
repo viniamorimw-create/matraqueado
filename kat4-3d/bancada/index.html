@@ -76,7 +76,7 @@
   <canvas id="c"></canvas>
   <div id="dica" style="display:none"></div>
   <div id="refBox"><img id="refImg" alt=""></div>
-  <div id="legenda">mesa de jogo · Ø 90 cm · altura 72 cm (medidas da ficha) · v42: câmeras do jogo e do duelo travadas</div>
+  <div id="legenda">mesa de jogo · Ø 90 cm · altura 72 cm (medidas da ficha) · v43: madeira lisa no Estilo da arte</div>
 </div>
 <div id="soltar">Solte o .glb aqui</div>
 
@@ -853,6 +853,21 @@ $('btResetar').onclick = () => { if (!obj) return; obj.scale.copy(obj.userData.e
 // ---------------- Material ----------------
 let modoMaterial = 'original';
 const argila = new THREE.MeshStandardMaterial({ color: 0xb8aea4, roughness: 0.9 });
+// v43: madeira do "Estilo da arte": tábuas lisas pintadas em 3 tons da arte-alvo (sem o granulado fino que virava chuvisco no pixel)
+const TABUAS_ARTE = (() => {
+  const tons = [['#c73804', '#e17924', '#8f2102'], ['#b33003', '#d84706', '#7c1b02'], ['#a02702', '#c25b16', '#6b2409'], ['#c25b16', '#e85306', '#8f2102']];
+  let semente = 7; const r = () => (semente = (semente * 16807) % 2147483647) / 2147483647;
+  return tons.map(([base, luz, sombra], k) => {
+    const W = 16, H = 64, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+    g.fillStyle = base; g.fillRect(0, 0, W, H);
+    g.fillStyle = luz; const x0 = 2 + Math.floor(r() * 5); g.fillRect(x0, 0, 2 + (k % 2), H);          // faixa de luz ao longo da tábua
+    g.fillStyle = sombra; g.fillRect(0, 0, 1, H); g.fillRect(W - 1, 0, 1, H);                       // fresta escura nas duas bordas
+    for (let i = 0; i < 2; i++) { const y = 6 + Math.floor(r() * (H - 12)), x = 4 + Math.floor(r() * (W - 8)); g.fillRect(x, y, 3, 2); } // dois nós pequenos
+    g.fillRect(9 + (k % 3), 10 + k * 9, 1, 14);                                                     // um veio curto
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; return t;
+  });
+})();
 function aplicarMaterial(modo) {
   modoMaterial = modo;
   if (!obj) return;
@@ -861,7 +876,11 @@ function aplicarMaterial(modo) {
     if (modo === 'original') o.material = orig;
     else if (modo === 'argila') o.material = argila;
     else {
-      const conv = (m) => { const t = new THREE.MeshToonMaterial({ color: m.color ? m.color.clone() : 0xffffff, map: m.map || null, gradientMap: tons, transparent: m.transparent, alphaTest: m.alphaTest, side: m.side }); return m.userData.escurecer ? escurecerBase(t) : t; };
+      let n = 0;
+      const conv = (m) => {
+        const madeira = PX3D.alvo === 'arte' && m.userData.escurecer; // no Estilo da arte, toda peça de madeira vira tábua lisa pintada
+        const t = new THREE.MeshToonMaterial({ color: madeira ? 0xa89890 : (m.color ? m.color.clone() : 0xffffff), map: madeira ? TABUAS_ARTE[(n++ + (o.id % 4)) % 4] : (m.map || null), gradientMap: tons, transparent: m.transparent, alphaTest: m.alphaTest, side: m.side });
+        return m.userData.escurecer ? escurecerBase(t) : t; };
       o.material = Array.isArray(orig) ? orig.map(conv) : conv(orig);
     }
   });
