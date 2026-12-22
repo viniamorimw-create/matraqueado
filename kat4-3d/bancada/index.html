@@ -76,7 +76,7 @@
   <canvas id="c"></canvas>
   <div id="dica" style="display:none"></div>
   <div id="refBox"><img id="refImg" alt=""></div>
-  <div id="legenda">mesa de jogo · Ø 90 cm · altura 72 cm (medidas da ficha) · v39</div>
+  <div id="legenda">mesa de jogo · Ø 90 cm · altura 72 cm (medidas da ficha) · v40: duelo em perfil, madeira fosca, luz do duelo</div>
 </div>
 <div id="soltar">Solte o .glb aqui</div>
 
@@ -340,7 +340,7 @@ FOLHA.rug.userData.mimeType = 'image/jpeg';
 // madeira das folhas: fosca (reflexo especular baixo, o realce vem da pintura) e cada peça com um leve desvio de tom e desgaste
 function matFolha(c, r) {
   const tom = new THREE.Color().setHSL(0.07 + rnd() * 0.03, 0.08 + rnd() * 0.12, 0.88 + rnd() * 0.1); // v24: variação por peça puxando pro vermelho
-  return escurecerBase(new THREE.MeshPhysicalMaterial({ color: tom, map: c, roughnessMap: r, metalnessMap: r, roughness: 1, metalness: 0, specularIntensity: 0.15 }));
+  return escurecerBase(new THREE.MeshPhysicalMaterial({ color: tom, map: c, roughnessMap: r, metalnessMap: r, roughness: 1, metalness: 0, specularIntensity: 0.04 /* v40: fosca */ }));
 }
 // folha própria do tampo (linguagem da madeira em aprovação): paleta menos saturada, veios curvos, ouro só no desgaste
 const FOLHA_T = { cor: tex('madeira26_tampo.jpg'), rug: carregador.load(ASSETS + 'madeira26_tampo_rug.jpg'), alt: 224 / 2048 };
@@ -350,7 +350,7 @@ function matDoTampo(peca) {
   const [c, r] = [FOLHA_T.cor.clone(), FOLHA_T.rug.clone()];
   for (const t of [c, r]) { t.repeat.set(0.5, FOLHA_T.alt); t.offset.set(ox, oy); } // filtro suave: sem blocos de pixel
   const tom = new THREE.Color().setHSL(0.07 + rnd() * 0.03, 0.08 + rnd() * 0.12, 0.88 + rnd() * 0.1); // v24
-  return escurecerBase(new THREE.MeshPhysicalMaterial({ color: tom, map: c, roughnessMap: r, metalnessMap: r, roughness: 1, metalness: 0, specularIntensity: 0.18, specularColor: new THREE.Color(0xffc890) }));
+  return escurecerBase(new THREE.MeshPhysicalMaterial({ color: tom, map: c, roughnessMap: r, metalnessMap: r, roughness: 1, metalness: 0, specularIntensity: 0.05 /* v40: fosca */, specularColor: new THREE.Color(0xffc890) }));
 }
 function matDaFolha(peca) {
   // 16 peças: cada tábua da folha foi cortada ao meio e cada metade tem as duas pontas pintadas
@@ -642,7 +642,13 @@ function luzCenario(nome) {
     const contra = new THREE.DirectionalLight(0xff9a50, 0.7); contra.position.set(2.5, 2.6, -2.5); luzes.add(contra);
     const lamp = new THREE.PointLight(0xffb070, 1.2, 4, 1.6); lamp.position.set(-1.6, 1.2, 1.4); luzes.add(lamp);
     const lamp2 = new THREE.PointLight(0xffa860, 1.5, 4, 1.6); lamp2.position.set(-2.2, 2.1, -1.4); luzes.add(lamp2);
-    if (nome === 'duelo') { const r = new THREE.PointLight(0xff3a2a, 4, 5, 2); r.position.set(-3, 2.4, -2.5); luzes.add(r); }
+    if (nome === 'duelo') {
+      // v40: chave âmbar em cima da mesa puxada pro lado do Purim, preenchimento suave do lado da câmera do duelo e parede do fundo menos escura
+      p.position.set(-0.15, 2.3, -0.35); p.target.position.set(0, 0.72, -0.2); p.intensity = 9; p.angle = 0.9; p.penumbra = 0.75;
+      const fill = new THREE.DirectionalLight(0xffd6b0, 0.55); fill.position.set(-3, 1.4, 0.4); luzes.add(fill);
+      const parede = new THREE.SpotLight(0xffa766, 5, 6, 0.9, 1, 1.4); parede.position.set(-0.4, 2.5, 0.1); parede.target.position.set(1.7, 1.2, 0.1); luzes.add(parede, parede.target);
+      const r = new THREE.PointLight(0xff3a2a, 2, 5, 2); r.position.set(-3, 2.4, -2.5); luzes.add(r);
+    }
   }
 }
 
@@ -755,6 +761,7 @@ function sentar() {
       PR.grupo.position.x += alvo.x - q.x; PR.grupo.position.z += alvo.z - q.z; }
   });
 }
+function sentarJa() { const f = () => {}; PR.rota = [CADEIRA_DO_PURIM.chegada.clone()]; PR.grupo.position.copy(CADEIRA_DO_PURIM.chegada); PR.rota = []; sentar(); passoPurim(0.0001); }
 function levantar() {
   if (!PR.sentado) return; PR.sentado = false;
   PR.grupo.position.copy(CADEIRA_DO_PURIM.chegada); PR.grupo.rotation.y = -Math.PI / 4; tocar('parado'); // de frente pra câmera do jogo
@@ -872,8 +879,10 @@ function enquadrar(modo) {
     const i = 30 * GRAU, g = 45 * GRAU;
     camera.position.set(-Math.sin(g) * Math.cos(i), Math.sin(i), Math.cos(g) * Math.cos(i)).multiplyScalar(dist).add(alvo);
   } else if (modo === 'duelo') {
-    camera.fov = 44; alvo.y = Math.min(h * 0.55, 1.0);
-    camera.position.set(0.55, 1.05, 1.35); alvo.set(0, 0.72, -0.1);
+    // v40: perfil lateral do duelo (referência polida): câmera do lado -x olhando a parede do fundo; Purim sentado à esquerda, adversário à direita
+    camera.fov = 30; camera.position.set(-3.55, 1.12, -0.12); alvo.set(0.1, 0.78, -0.12);
+    if (PR.grupo && PR.grupo.visible && !PR.sentado && obj && obj.getObjectByName('purim')) sentarJa();
+    marcar('#opLuz', document.querySelector('#opLuz [data-v="duelo"]')); luzCenario('duelo');
   } else {
     camera.fov = 35; camera.position.set(1.9, 1.5, 2.3);
   }
