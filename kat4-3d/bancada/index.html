@@ -78,7 +78,7 @@
   <div id="dica" style="display:none"></div>
   <div id="refBox"><img id="refImg" alt=""></div>
   <div id="hudCam"></div>
-  <div id="legenda">mesa de jogo · Ø 90 cm · altura 72 cm (medidas da ficha) · v47: quadro com a posição da câmera</div>
+  <div id="legenda">mesa de jogo · Ø 90 cm · altura 72 cm (medidas da ficha) · v48: câmera do jogo no ângulo escolhido</div>
 </div>
 <div id="soltar">Solte o .glb aqui</div>
 
@@ -935,8 +935,8 @@ function enquadrar(modo) {
   const alvo = new THREE.Vector3(0, h * 0.5, 0);
   if (modo === 'jogo') {
     // v42: câmera do jogo TRAVADA: perspectiva de cima e de longe (giro 45°, inclinação 52°), enquadramento fixo da mesa com folga pra andar em volta
-    camera.fov = 30; alvo.set(0.25, 0.55, -0.25); const i = 50 * GRAU, g = 45 * GRAU, dist = 6.4;
-    camera.position.set(-Math.sin(g) * Math.cos(i), Math.sin(i), Math.cos(g) * Math.cos(i)).multiplyScalar(dist).add(alvo);
+    // v48: enquadramento escolhido pelo Vinicius na câmera Livre (print de 22/12): giro -45°, inclinação 45°, 10,3 m, lente 30°
+    camera.fov = 30; alvo.set(-0.17, 0.64, 0.11); camera.position.set(-5.36, 7.90, 5.30);
   } else if (modo === 'duelo') {
     // v42: câmera do duelo TRAVADA no enquadramento da arte-alvo: perfil lateral, Purim sentado à esquerda, mesa no centro, cadeira do adversário à direita
     camera.fov = 24; camera.position.set(-3.6, 1.42, -0.14); alvo.set(0.08, 0.74, -0.14);
