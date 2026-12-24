@@ -63,7 +63,7 @@
   <div class="opcoes" id="opRes" style="margin:0"></div>
   <div class="sep"></div>
   <span style="font-size:12px;opacity:.8">Andar:</span>
-  <div class="opcoes" id="opAnim" style="margin:0"><button class="btn on" data-v="folha">Quadros da folha</button><button class="btn" data-v="balanco">Balanço</button></div>
+  <div class="opcoes" id="opAnim" style="margin:0"><button class="btn on" data-v="vista">Passo da vista</button><button class="btn" data-v="folha">Quadros da folha</button><button class="btn" data-v="balanco">Balanço</button></div>
   <div class="sep"></div>
   <span style="font-size:12px;opacity:.8">Parado:</span>
   <div class="opcoes" id="opParado" style="margin:0"><button class="btn on" data-v="vista">Vista da folha</button><button class="btn" data-v="quadro">Quadro do andar</button></div>
@@ -237,7 +237,7 @@ const ASSETS = '../assets/';
 const PISO_URL = '../../kat4-3d/assets/arte/piso_arte.png'; // o piso que já tínhamos (ladrilho de 64 px)
 const SALA = { tx: 14, ty: 10, t: 64 }; // sala de 14 × 10 ladrilhos
 const J = {
-  res: [480, 270], anim: 'folha', parado: 'vista', grade: false,
+  res: [480, 270], anim: 'vista', parado: 'vista', grade: false,
   x: SALA.tx * SALA.t / 2, y: SALA.ty * SALA.t / 2, dir: 'frente', andando: false, correndo: false, t: 0, quadro: 0,
   cam: [0, 0], alvo: null, teclas: new Set(), pers: null,
 };
@@ -248,6 +248,38 @@ document.querySelectorAll('#opAnim .btn').forEach((b) => b.onclick = () => { J.a
 document.querySelectorAll('#opParado .btn').forEach((b) => b.onclick = () => { J.parado = b.dataset.v; marcar('opParado', J.parado); });
 $('ckGrade').onchange = (e) => { J.grade = e.target.checked; };
 
+// ---------- passo gerado a partir da própria vista parada (mantém o personagem igual) ----------
+// frente/costas: as pernas sobem 2 px alternadas (esquerda, direita) e o corpo sobe 1 px no passo.
+// lados: as pernas inclinam pra frente e pra trás (o pé anda 3 px) e o corpo sobe 1 px.
+function gerarPasso(q, lado) {
+  const W = q.w, H = q.h + 2, base = canvasDe(q.w, q.h), bx = base.getContext('2d');
+  if (q.espelho) { bx.translate(q.w, 0); bx.scale(-1, 1); } bx.drawImage(q.img, q.sx, q.sy, q.w, q.h, 0, 0, q.w, q.h);
+  const src = bx.getImageData(0, 0, q.w, q.h), d = src.data;
+  let topo = q.h, x0 = q.w, x1 = 0; for (let y = 0; y < q.h; y++) for (let x = 0; x < q.w; x++) if (d[(y * q.w + x) * 4 + 3]) { if (y < topo) topo = y; if (x < x0) x0 = x; if (x > x1) x1 = x; }
+  const alt = q.h - topo, quadril = Math.round(q.h - alt * 0.27), meio = Math.round((x0 + x1) / 2);
+  // centro das pernas = média das colunas opacas na última linha com pixel
+  let soma = 0, n = 0; for (let y = q.h - 1; y > quadril && !n; y--) for (let x = 0; x < q.w; x++) if (d[(y * q.w + x) * 4 + 3]) { soma += x; n++; }
+  const cPernas = n ? Math.round(soma / n) : meio;
+  const quadros = [];
+  for (let f = 0; f < 4; f++) {
+    const out = new ImageData(W, H), o = out.data, sobe = (f % 2) ? 1 : 0;
+    const put = (x, y, i) => { if (x < 0 || y < 0 || x >= W || y >= H) return; const j = (y * W + x) * 4; o[j] = d[i]; o[j + 1] = d[i + 1]; o[j + 2] = d[i + 2]; o[j + 3] = 255; };
+    // corpo (acima do quadril)
+    for (let y = 0; y < quadril; y++) for (let x = 0; x < q.w; x++) { const i = (y * q.w + x) * 4; if (d[i + 3]) put(x, y + 2 - sobe, i); }
+    // pernas
+    for (let y = quadril; y < q.h; y++) {
+      const k = (y - quadril) / (q.h - quadril);
+      for (let x = 0; x < q.w; x++) {
+        const i = (y * q.w + x) * 4; if (!d[i + 3]) continue;
+        if (lado) { const des = f === 1 ? Math.round(k * 3) : f === 3 ? -Math.round(k * 3) : 0; put(x + des, y + 2 - (f % 2 ? Math.round((1 - k) * 1) : 0), i); }
+        else { const esq = x < cPernas, ergue = (f === 1 && esq) || (f === 3 && !esq) ? 2 : 0; put(x, y + 2 - ergue - (ergue ? 0 : sobe * (1 - k > 0.5 ? 1 : 0)), i); }
+      }
+    }
+    const c = canvasDe(W, H); c.getContext('2d').putImageData(out, 0, 0); quadros.push({ img: c, sx: 0, sy: 0, w: W, h: H });
+  }
+  return quadros;
+}
+function prepararPassos(p) { p.passo = {}; for (const d of ['frente', 'direita', 'costas', 'esquerda']) p.passo[d] = gerarPasso(p.parado[d], d === 'direita' || d === 'esquerda'); }
 // ---------- recursos ----------
 const carregarImg = (u) => new Promise((ok, erro) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => erro(u); i.src = u; });
 let PISO = null, BUF = null, BX = null;
@@ -256,7 +288,7 @@ async function carregarPurim() {
   const [W, H] = meta.celula, q = (n) => { const c = meta.quadros[n]; return c ? { img, sx: c[0] * W, sy: c[1] * H, w: W, h: H } : null; };
   const p = { nome: 'Purim', parado: {}, andar: {}, temAndar: true };
   for (const d of ['frente', 'direita', 'costas', 'esquerda']) { p.parado[d] = q('parado_' + d); p.andar[d] = [0, 1, 2, 3].map((i) => q('andar_' + d + '_' + i)); }
-  return p;
+  prepararPassos(p); return p;
 }
 async function carregarSalvo(s) { // personagem do estúdio: só as vistas paradas, andar = balanço
   const p = { nome: s.nome, parado: {}, andar: {}, temAndar: false };
@@ -264,10 +296,10 @@ async function carregarSalvo(s) { // personagem do estúdio: só as vistas parad
     const u = s.dirs[d] || (d === 'direita' || d === 'esquerda' ? s.dirs.lado : null) || s.dirs.frente || Object.values(s.dirs)[0];
     const i = await carregarImg(u); p.parado[d] = { img: i, sx: 0, sy: 0, w: i.width, h: i.height, espelho: !s.dirs[d] && d === 'esquerda' && !!s.dirs.lado };
   }
-  return p;
+  prepararPassos(p); return p;
 }
 LS.ler(CHAVE_PERS, []).forEach((s) => { const o = document.createElement('option'); o.value = s.id; o.textContent = s.nome + ' (' + s.altura + ' px, estúdio)'; $('selPers').appendChild(o); });
-$('selPers').onchange = async (e) => { const v = e.target.value; J.pers = v === 'purim' ? await carregarPurim() : await carregarSalvo(LS.ler(CHAVE_PERS, []).find((s) => s.id === v)); if (!J.pers.temAndar) { J.anim = 'balanco'; marcar('opAnim', 'balanco'); } };
+$('selPers').onchange = async (e) => { const v = e.target.value; J.pers = v === 'purim' ? await carregarPurim() : await carregarSalvo(LS.ler(CHAVE_PERS, []).find((s) => s.id === v)); if (!J.pers.temAndar && J.anim === 'folha') { J.anim = 'vista'; marcar('opAnim', 'vista'); } };
 
 // ---------- tela ----------
 function ajustarTela() {
@@ -305,9 +337,10 @@ function passo(dt) {
 // ---------- desenho ----------
 function spriteAtual() {
   const p = J.pers; if (!p) return null; let s, bob = 0;
-  if (J.andando && J.anim === 'folha' && p.temAndar) s = p.andar[J.dir][J.quadro];
+  if (J.andando && J.anim === 'vista' && p.passo) s = p.passo[J.dir][J.quadro];
+  else if (J.andando && J.anim === 'folha' && p.temAndar) s = p.andar[J.dir][J.quadro];
   else if (!J.andando && J.parado === 'quadro' && p.temAndar) s = p.andar[J.dir][0];
-  else { s = p.parado[J.dir]; if (J.andando) bob = (J.quadro % 2) ? -1 : 0; } // balanço: sobe 1 px a cada passo
+  else { s = p.passo ? p.passo[J.dir][0] : p.parado[J.dir]; if (J.andando) bob = (J.quadro % 2) ? -1 : 0; } // o quadro 0 do passo é a vista parada (com 2 px de folga em cima) // balanço: sobe 1 px a cada passo
   return { s, bob };
 }
 function desenhar() {
@@ -323,7 +356,7 @@ function desenhar() {
     const fx = Math.round(J.x) - cx, fy = Math.round(J.y) - cy;
     c.fillStyle = 'rgba(0,0,0,.42)'; c.beginPath(); c.ellipse(fx, fy - 1, 17, 5, 0, 0, 7); c.fill(); // sombra
     const s = a.s, x = fx - Math.floor(s.w / 2), y = fy - s.h + a.bob;
-    if (s.espelho) { c.save(); c.translate(x + s.w, y); c.scale(-1, 1); c.drawImage(s.img, s.sx, s.sy, s.w, s.h, 0, 0, s.w, s.h); c.restore(); }
+    if (s.espelho && !s.jaEspelhado) { c.save(); c.translate(x + s.w, y); c.scale(-1, 1); c.drawImage(s.img, s.sx, s.sy, s.w, s.h, 0, 0, s.w, s.h); c.restore(); }
     else c.drawImage(s.img, s.sx, s.sy, s.w, s.h, x, y, s.w, s.h);
   }
   const tela = $('tela').getContext('2d'); tela.imageSmoothingEnabled = false; tela.drawImage(BUF, 0, 0, $('tela').width, $('tela').height);
