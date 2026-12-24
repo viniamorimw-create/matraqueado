@@ -21,11 +21,20 @@ def reduz(qs, k):
     return [np.array(Image.fromarray(q,'RGBA').resize((max(1,round(q.shape[1]*k)),max(1,round(q.shape[0]*k))),Image.BOX)) for q in qs]
 def px(qs): return [contorno(limpa(quant(q))) for q in qs]
 esp=lambda l:[np.ascontiguousarray(q[:,::-1]) for q in l]
+def cabeca(qs):  # largura mediana da cabeça (40 a 90 px abaixo do topo, na fonte)
+    w=[]
+    for x in qs:
+        a=x[...,3]>0; top=np.where(a.any(1))[0].min()
+        w+= [np.ptp(np.where(a[top+y])[0]) for y in range(40,90) if a[top+y].any()]
+    return float(np.median(w))
+# referência de tamanho: a caminhada lateral (a corrida e o começar/parar se ajustam pela cabeça, não pela altura — correndo ele fica mais baixo e não pode crescer)
+ref=pecas(U+'3384d7d6-image.png',8); K_REF=96/max(q.shape[0] for q in ref); CAB_REF=cabeca(ref)
+def k_cabeca(qs): return K_REF*CAB_REF/cabeca(qs)
 L={}
 # corrida lateral (8)
-c=pecas(U+'53dd7c65-image.png',8); k=96/max(q.shape[0] for q in c); L['correr_direita']=px(reduz(c,k)); L['correr_esquerda']=esp(L['correr_direita'])
+c=pecas(U+'53dd7c65-image.png',8); k=k_cabeca(c); print('escala corrida',round(k,3),'(caminhada',round(K_REF,3),')'); L['correr_direita']=px(reduz(c,k)); L['correr_esquerda']=esp(L['correr_direita'])
 # começar / parar / virar (grade 3x3)
-g=pecas(U+'136bfbb3-image.png',9,'grade'); k=96/max(q.shape[0] for q in g); g=px(reduz(g,k))
+g=pecas(U+'136bfbb3-image.png',9,'grade'); k=k_cabeca(g[:6]); g=px(reduz(g,k))
 L['comecar_direita']=g[0:3]; L['parar_direita']=g[3:6]; L['virar_direita']=g[6:9]
 L['comecar_esquerda']=esp(L['comecar_direita']); L['parar_esquerda']=esp(L['parar_direita']); L['virar_esquerda']=esp(L['virar_direita'])
 # parado de frente animado (6) + versão piscando

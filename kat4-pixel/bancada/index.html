@@ -81,7 +81,7 @@
 </div>
 <div id="palco"><canvas id="tela" class="px"></canvas></div>
 <div id="hud"></div>
-<div id="ajuda">WASD ou setas pra andar · Shift corre · no celular, toque e segure onde ele deve ir.</div>
+<div id="ajuda">WASD ou setas pra andar · Shift corre · Espaço dá um dash · no celular, toque e segure onde ele deve ir (dois dedos = dash).</div>
 
 <script>
 // ===== comum aos estúdios KAT4 (personagens e ambiente) =====
@@ -361,16 +361,41 @@ addEventListener('resize', ajustarTela);
 
 // ---------- controle ----------
 const MAPA = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
-addEventListener('keydown', (e) => { if (MAPA[e.code]) { J.teclas.add(e.code); J.alvo = null; e.preventDefault(); } if (e.key === 'Shift') J.correndo = true; });
+addEventListener('keydown', (e) => { if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) dash(); return; } if (MAPA[e.code]) { J.teclas.add(e.code); J.alvo = null; e.preventDefault(); } if (e.key === 'Shift') J.correndo = true; });
 addEventListener('keyup', (e) => { J.teclas.delete(e.code); if (e.key === 'Shift') J.correndo = false; });
 addEventListener('blur', () => { J.teclas.clear(); J.correndo = false; });
 const paraMundo = (e) => { const b = $('tela').getBoundingClientRect(); return [(e.clientX - b.left) / J.zoom + J.cam[0], (e.clientY - b.top) / J.zoom + J.cam[1]]; };
 let segurando = false;
-$('tela').addEventListener('pointerdown', (e) => { segurando = true; J.alvo = paraMundo(e); $('tela').setPointerCapture(e.pointerId); });
+$('tela').addEventListener('pointerdown', (e) => { if (segurando && e.pointerType === 'touch') { dash(); return; } segurando = true; J.alvo = paraMundo(e); $('tela').setPointerCapture(e.pointerId); });
 $('tela').addEventListener('pointermove', (e) => { if (segurando) J.alvo = paraMundo(e); });
 addEventListener('pointerup', () => { segurando = false; });
 
+// ---------- dash (espaço): arrancada curta na direção do movimento (ou pra onde ele olha), com rastro e poeira ----------
+const VET8 = { direita: [1, 0], diag_fd: [0.707, 0.707], frente: [0, 1], diag_fe: [-0.707, 0.707], esquerda: [-1, 0], diag_ce: [-0.707, -0.707], costas: [0, -1], diag_cd: [0.707, -0.707] };
+const DASH = { dist: 78, dur: 0.2, recarga: 0.45 };
+J.rastro = []; J.poeira = []; J.recarga = 0;
+function poeira(x, y, n, forca) { for (let i = 0; i < n; i++) { const a = Math.PI + (Math.random() - 0.5) * 2.4 + Math.atan2(J.dashV ? J.dashV[1] : 0, J.dashV ? J.dashV[0] : 1); J.poeira.push({ x, y: y - 1, vx: Math.cos(a) * forca * (0.5 + Math.random()), vy: Math.sin(a) * forca * 0.4 * (0.5 + Math.random()) - 6, t: 0, vida: 0.28 + Math.random() * 0.12, tam: Math.random() < 0.4 ? 2 : 1 }); } }
+function dash() {
+  if (J.dash || J.recarga > 0) return;
+  let dx = 0, dy = 0; J.teclas.forEach((k) => { dx += MAPA[k][0]; dy += MAPA[k][1]; });
+  let v = Math.hypot(dx, dy) ? [dx / Math.hypot(dx, dy), dy / Math.hypot(dx, dy)] : VET8[J.dir8];
+  const oit = ((Math.round(Math.atan2(v[1], v[0]) / (Math.PI / 4)) % 8) + 8) % 8; J.dir8 = ['direita', 'diag_fd', 'frente', 'diag_fe', 'esquerda', 'diag_ce', 'costas', 'diag_cd'][oit];
+  J.dir = { diag_fd: 'direita', diag_cd: 'direita', diag_fe: 'esquerda', diag_ce: 'esquerda' }[J.dir8] || J.dir8;
+  J.dash = { t: 0, x0: J.x, y0: J.y, v }; J.dashV = v; J.trans = null; J.alvo = null; J.rastroT = 0;
+  poeira(J.x, J.y, 7, 40);
+}
+function passoDash(dt) {
+  const d = J.dash; d.t += dt; const k = Math.min(1, d.t / DASH.dur), e = 1 - (1 - k) * (1 - k); // sai rápido e freia no fim
+  const m = 18, x1 = SALA.tx * SALA.t - m, y1 = SALA.ty * SALA.t - 6;
+  J.x = Math.max(m, Math.min(x1, d.x0 + d.v[0] * DASH.dist * e)); J.y = Math.max(m + 30, Math.min(y1, d.y0 + d.v[1] * DASH.dist * e * 0.8));
+  J.rastroT += dt; if (J.rastroT > 0.03 && k < 0.85) { J.rastroT = 0; const a = spriteAtual(); if (a && a.s) J.rastro.push({ x: J.x, y: J.y, s: a.s, t: 0 }); }
+  if (k >= 1) { J.dash = null; J.recarga = DASH.recarga; J.molaA = 4.5; poeira(J.x, J.y, 5, 22); if ((J.dir8 === 'direita' || J.dir8 === 'esquerda') && J.pers && J.pers.extras) J.trans = { tipo: 'parar', dir: J.dir8, t: 0.09 }; }
+}
 function passo(dt) {
+  J.recarga = Math.max(0, J.recarga - dt);
+  J.rastro.forEach((r) => r.t += dt); J.rastro = J.rastro.filter((r) => r.t < 0.2);
+  J.poeira.forEach((p) => { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.9; p.vy += 30 * dt; }); J.poeira = J.poeira.filter((p) => p.t < p.vida);
+  if (J.dash) { passoDash(dt); J.andando = true; J.tp = (J.tp || 0) + dt; return; }
   let dx = 0, dy = 0; J.teclas.forEach((k) => { dx += MAPA[k][0]; dy += MAPA[k][1]; });
   if (!dx && !dy && J.alvo) { const ax = J.alvo[0] - J.x, ay = J.alvo[1] - J.y, d = Math.hypot(ax, ay); if (d > 2) { dx = ax / d; dy = ay / d; } else J.alvo = null; }
   const n = Math.hypot(dx, dy), andavaAntes = J.andando; J.andando = n > 0;
@@ -413,16 +438,17 @@ function passo(dt) {
 function spriteAtual() {
   const p = J.pers; if (!p) return null; let s, bob = 0; const X = J.anim === 'novas' ? p.extras : null;
   if (X) {
+    if (J.dash) { const ld = J.dir8 === 'frente' || J.dir8 === 'costas' ? null : X['correr_' + J.dir]; if (ld) return { s: ld[4], bob: 0 }; }
     if (J.trans) { const l = X[J.trans.tipo + '_' + J.trans.dir]; return { s: l[Math.min(2, Math.floor(J.trans.t / 0.09))], bob: 0 }; }
     if (J.andando && J.correndo && J.dir8 !== 'frente' && J.dir8 !== 'costas') return { s: X['correr_' + J.dir][Math.floor(J.tc) % 8], bob: 0 };
     if (!J.andando && J.parado === 'vista') {
-      if (J.dir8 === 'frente') { const i = Math.floor(J.tp * 5) % 6; return { s: (J.pisca ? X.parado_frente_pisca : X.parado_frente)[i], bob: 0 }; }
       if (J.dir8 === 'diag_cd' || J.dir8 === 'diag_ce') return { s: X['pose_' + J.dir8][0], bob: 0, respira: J.respira };
       const ic = { costas: [1, 1], direita: [2, 0], esquerda: [3, 3] }[J.dir8];
       if (J.fisica && ic) return { s: X.sem_cauda[ic[0]], bob: 0, respira: J.respira, cauda: { s: X.caudas[ic[1]], quad: X.quadril[ic[0]], base: X.base[ic[1]], frente: J.dir8 === 'costas', horiz: ic[1] !== 1 } };
     }
   }
   const ln = J.dir8 === 'costas' ? J.costas : (p.novas && p.novas[J.dir8] ? J.dir8 : J.dir);
+  if (J.dash && p.novas) { const f = p.medidas && p.medidas[ln] ? p.medidas[ln].contato[0] : 0; return { s: p.novas[ln][f], bob: -1 }; }
   if (J.anim === 'novas' && p.novas) {
     if (J.andando) s = p.novas[ln][J.quadro % 8];
     else if (J.parado === 'vista' && p.poses && p.poses[J.dir8]) { s = (J.pisca && p.piscando[J.dir8]) ? p.piscando[J.dir8] : p.poses[J.dir8]; return { s, bob: 0, respira: J.respira }; }
@@ -446,6 +472,14 @@ function desenharCauda(c, cd, x0, y0) {
     for (let lin = 0; lin < s.h; lin++) { const d = Math.max(0, lin - by) / len, off = Math.round(amp * 1.4 * Math.pow(d, 1.5) * Math.sin(fase - d * 2.2)); c.drawImage(s.img, s.sx, s.sy + lin, s.w, 1, tx + off, ty + lin, s.w, 1); }
   }
 }
+const FANT = new Map();
+function fantasma(s, nivel) { // silhueta do sprite em creme, com pixels tirados em xadrez (nível 1 tira 3 de cada 4)
+  const k = s.sx + ',' + s.sy + ',' + s.w + ',' + s.h + ',' + nivel + (s.img.src || s.img.width); if (FANT.has(k)) return FANT.get(k);
+  const cv = canvasDe(s.w, s.h), x = cv.getContext('2d'); x.drawImage(s.img, s.sx, s.sy, s.w, s.h, 0, 0, s.w, s.h);
+  const d = x.getImageData(0, 0, s.w, s.h), o = d.data;
+  for (let yy = 0; yy < s.h; yy++) for (let xx = 0; xx < s.w; xx++) { const i = (yy * s.w + xx) * 4; if (!o[i + 3]) continue; const fica = nivel ? (xx % 2 === 0 && yy % 2 === 0) : ((xx + yy) % 2 === 0); if (!fica) { o[i + 3] = 0; continue; } o[i] = 0xea; o[i + 1] = 0xd2; o[i + 2] = 0xb2; o[i + 3] = 255; }
+  x.putImageData(d, 0, 0); FANT.set(k, cv); return cv;
+}
 function desenhar() {
   const [W, H] = J.res, c = BX, T = SALA.t, mw = SALA.tx * T, mh = SALA.ty * T;
   // câmera segue o personagem, em pixels inteiros, presa na sala
@@ -454,6 +488,12 @@ function desenhar() {
   c.fillStyle = '#070302'; c.fillRect(0, 0, W, H);
   if (PISO) for (let ty = 0; ty < SALA.ty; ty++) for (let tx = 0; tx < SALA.tx; tx++) { const x = tx * T - cx, y = ty * T - cy; if (x > -T && y > -T && x < W && y < H) c.drawImage(PISO, x, y, T, T); }
   if (J.grade) { c.fillStyle = 'rgba(255,220,150,.18)'; for (let i = 0; i <= SALA.tx; i++) c.fillRect(i * T - cx, -cy, 1, mh); for (let j = 0; j <= SALA.ty; j++) c.fillRect(-cx, j * T - cy, mw, 1); }
+  // rastro do dash: silhueta creme em xadrez, cada vez mais rala
+  J.rastro.forEach((r) => {
+    const g = fantasma(r.s, r.t < 0.09 ? 0 : 1), x = Math.round(r.x) - cx - Math.floor(r.s.w / 2), y = Math.round(r.y) - cy - r.s.h;
+    c.drawImage(g, x, y);
+  });
+  J.poeira.forEach((p) => { const f = p.t / p.vida; c.fillStyle = f < 0.5 ? '#d2b394' : '#a08670'; c.fillRect(Math.round(p.x) - cx, Math.round(p.y) - cy, p.tam, p.tam); });
   const a = spriteAtual();
   if (a && a.s) {
     const fx = Math.round(J.x) - cx, fy = Math.round(J.y) - cy;
