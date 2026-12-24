@@ -30,9 +30,17 @@ def cabeca(qs):  # largura mediana da cabeça (40 a 90 px abaixo do topo, na fon
 # referência de tamanho: a caminhada lateral (a corrida e o começar/parar se ajustam pela cabeça, não pela altura — correndo ele fica mais baixo e não pode crescer)
 ref=pecas(U+'3384d7d6-image.png',8); K_REF=96/max(q.shape[0] for q in ref); CAB_REF=cabeca(ref)
 def k_cabeca(qs): return K_REF*CAB_REF/cabeca(qs)
+def encolher_cabeca(q, f=0.88, corte=0.40):
+    # a folha de corrida veio mais "chibi" (cabeça grande pro corpo): reduz só a cabeça, presa no pescoço, na resolução da fonte
+    h,w=q.shape[:2]; op=q[...,3]>0; ys=np.where(op.any(1))[0]; top=ys.min(); yc=int(top+(ys.max()-top)*corte)
+    xs=np.where(op[yc])[0]; xc=int(xs.mean()) if len(xs) else w//2
+    cab=Image.fromarray(q[:yc]); cw,ch=cab.size; nova=cab.resize((max(1,round(cw*f)),max(1,round(ch*f))),Image.LANCZOS)
+    out=Image.fromarray(q.copy()); limpo=np.array(out); limpo[:yc]=0; out=Image.fromarray(limpo)
+    out.alpha_composite(nova,(int(round(xc-xc*f)),yc-nova.size[1]))
+    a=np.array(out); a[...,3]=np.where(a[...,3]>=128,255,0); return a
 L={}
 # corrida lateral (8)
-c=pecas(U+'53dd7c65-image.png',8); k=k_cabeca(c); print('escala corrida',round(k,3),'(caminhada',round(K_REF,3),')'); L['correr_direita']=px(reduz(c,k)); L['correr_esquerda']=esp(L['correr_direita'])
+c=[encolher_cabeca(q,0.80,0.42) for q in pecas(U+'53dd7c65-image.png',8)]; k=86/float(np.median([q.shape[0] for q in c])); print('escala corrida',round(k,3),'(caminhada',round(K_REF,3),')'); L['correr_direita']=px(reduz(c,k)); L['correr_esquerda']=esp(L['correr_direita'])  # correndo ele fica ~90% da altura em pé
 # começar / parar / virar (grade 3x3)
 g=pecas(U+'136bfbb3-image.png',9,'grade'); k=k_cabeca(g[:6]); g=px(reduz(g,k))
 L['comecar_direita']=g[0:3]; L['parar_direita']=g[3:6]; L['virar_direita']=g[6:9]
