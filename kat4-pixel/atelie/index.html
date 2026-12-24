@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KAT4 — Ateliê de Personagens</title>
+<style>
+  :root { --ouro:#f2b233; --ouro2:#ffd36b; --creme:#f4e6c8; --fundo:#140b07; --painel:#1d110b; --borda:#6b3a1a; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; height:100%; background:var(--fundo); color:var(--creme); font-family:"Trebuchet MS",system-ui,sans-serif; overflow:hidden; }
+  #barra { position:fixed; left:0; right:0; top:0; height:48px; display:flex; align-items:center; gap:6px; padding:0 8px; background:#0e0704; border-bottom:2px solid var(--borda); overflow-x:auto; white-space:nowrap; z-index:5; }
+  #barra h1 { font-size:15px; margin:0 8px 0 2px; color:var(--ouro2); letter-spacing:1px; }
+  #barra a { color:var(--creme); text-decoration:none; }
+  .btn { background:linear-gradient(#5a2f17,#3a1c0d); color:var(--creme); border:2px solid var(--ouro); border-radius:6px; padding:5px 10px; font:inherit; font-size:13px; font-weight:700; cursor:pointer; display:inline-block; }
+  .btn:hover { filter:brightness(1.2); }
+  .btn.on { background:linear-gradient(#a8741c,#6a4410); color:#fff; }
+  .btn:disabled { opacity:.4; cursor:default; }
+  .sep { width:1px; height:26px; background:var(--borda); margin:0 4px; flex:none; }
+  #palco { position:fixed; left:0; top:48px; right:330px; bottom:0; overflow:auto; }
+  #painel { position:fixed; right:0; top:48px; bottom:0; width:330px; background:var(--painel); border-left:2px solid var(--borda); overflow-y:auto; padding:10px 12px 40px; font-size:13px; z-index:4; }
+  #painel h2 { font-size:13px; color:var(--ouro2); margin:14px 0 6px; text-transform:uppercase; letter-spacing:1px; border-bottom:1px solid var(--borda); padding-bottom:3px; }
+  #painel h2:first-of-type { margin-top:2px; }
+  .linha { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:5px 0; }
+  .linha label { flex:1; }
+  .linha input[type=range] { flex:1.4; accent-color:var(--ouro); }
+  .linha output { width:38px; text-align:right; font-family:ui-monospace,Consolas,monospace; font-size:12px; }
+  input[type=text], input[type=number], select { background:#0e0704; color:var(--creme); border:1px solid var(--borda); border-radius:4px; padding:4px 6px; font:inherit; }
+  .opcoes { display:flex; flex-wrap:wrap; gap:5px; margin:4px 0; }
+  .opcoes .btn { font-size:12px; padding:4px 8px; }
+  .checks label { display:inline-flex; align-items:center; gap:5px; margin:3px 10px 3px 0; }
+  .checks input { accent-color:var(--ouro); }
+  .nota { font-size:11.5px; opacity:.75; line-height:1.4; margin:4px 0; }
+  .px { image-rendering:pixelated; image-rendering:crisp-edges; }
+  #paleta { display:flex; flex-wrap:wrap; gap:3px; margin:6px 0; }
+  #paleta .cor { width:20px; height:20px; border:1px solid #000; border-radius:3px; cursor:pointer; }
+  #paleta .cor.sel { outline:2px solid var(--ouro2); outline-offset:1px; }
+  .cartao { background:#0e0704; border:1px solid var(--borda); border-radius:8px; padding:10px; margin:10px; }
+  .cartao h3 { margin:0 0 8px; font-size:13px; color:var(--ouro2); text-transform:uppercase; letter-spacing:1px; }
+  #soltar { position:fixed; inset:0; background:#f2b23333; border:4px dashed var(--ouro); display:none; align-items:center; justify-content:center; font-size:26px; font-weight:900; z-index:9; pointer-events:none; }
+  #soltar.on { display:flex; }
+  .lista { display:flex; flex-wrap:wrap; gap:6px; }
+  .item { background:#140b07; border:1px solid var(--borda); border-radius:6px; padding:4px; text-align:center; font-size:11px; cursor:pointer; min-width:64px; }
+  .item.on { border-color:var(--ouro2); }
+  .item canvas, .item img { display:block; margin:0 auto 3px; }
+  .x { color:#ff9a6a; cursor:pointer; margin-left:4px; }
+  @media (max-width:760px) {
+    #palco { right:0; bottom:46%; }
+    #painel { top:auto; height:46%; width:100%; border-left:none; border-top:2px solid var(--borda); }
+    #barra h1 { display:none; }
+  }
+
+  #palco { display:flex; flex-wrap:wrap; gap:0; align-content:flex-start; }
+  #cenaBox { position:relative; }
+  #cena { display:block; background:#0d0709; }
+  .regiao { display:flex; align-items:center; gap:6px; margin:6px 0 2px; font-weight:700; font-size:12.5px; }
+  .regiao i { width:12px; height:12px; border-radius:3px; display:inline-block; border:1px solid #000; }
+  .rampas { display:flex; flex-wrap:wrap; gap:4px; }
+  .rampa { display:flex; border:2px solid transparent; border-radius:4px; cursor:pointer; padding:1px; }
+  .rampa.on { border-color:var(--ouro2); }
+  .rampa span { width:7px; height:16px; display:block; }
+  .rampa.orig { font-size:10px; align-items:center; padding:0 5px; background:#2a1a10; color:var(--creme); }
+  .rampa input { width:22px; height:18px; border:none; padding:0; background:none; cursor:pointer; }
+  #dirs { display:grid; grid-template-columns:repeat(3,38px); gap:3px; }
+  #dirs .btn { padding:4px 0; font-size:14px; }
+  #edBox { display:flex; gap:12px; flex-wrap:wrap; align-items:flex-start; }
+  #ed { cursor:crosshair; touch-action:none; background:repeating-conic-gradient(#2a1a10 0 25%, #1f130c 0 50%) 0 0/12px 12px; }
+  #listaReg .btn { font-size:11.5px; padding:3px 7px; }
+  #listaReg .btn i { width:10px; height:10px; display:inline-block; margin-right:4px; border:1px solid #000; vertical-align:-1px; }
+  #retratos { min-height:120px; display:flex; align-items:center; justify-content:center; text-align:center; opacity:.8; font-size:13px; line-height:1.5; }
+</style>
+</head>
+<body>
+<div id="barra">
+  <h1>ATELIÊ DE PERSONAGENS</h1>
+  <span style="font-size:12px;opacity:.8">Ver:</span>
+  <div class="opcoes" id="opAnim" style="margin:0"><button class="btn on" data-v="parado">Parado</button><button class="btn" data-v="andar">Andando</button><button class="btn" data-v="correr">Correndo</button></div>
+  <div class="sep"></div>
+  <div class="opcoes" id="opZoom" style="margin:0"><button class="btn" data-v="3">×3</button><button class="btn on" data-v="4">×4</button><button class="btn" data-v="6">×6</button></div>
+  <div class="sep"></div>
+  <a class="btn" href="../bancada/">Bancada →</a>
+  <a class="btn" href="../personagens/">Estúdio</a>
+</div>
+
+<div id="palco">
+  <div class="cartao" id="cenaBox"><h3>Personagem</h3><canvas id="cena" class="px"></canvas></div>
+  <div class="cartao" style="flex:1;min-width:280px">
+    <h3>Corrigir regiões</h3>
+    <div class="nota">As regiões (pelagem, jaqueta, calça…) foram separadas automaticamente. Onde errou — por exemplo a cauda por cima da calça nas costas — escolha a região certa e pinte por cima. Depois aplique nos outros quadros da mesma animação.</div>
+    <div class="opcoes" id="listaReg"></div>
+    <div id="edBox"><canvas id="ed" class="px"></canvas>
+      <div>
+        <div class="checks"><label><input type="checkbox" id="ckVerReg" checked> Mostrar regiões</label></div>
+        <div class="linha"><label>Pincel</label><select id="selPincel"><option value="1">1 px</option><option value="2">2 px</option><option value="3">3 px</option></select></div>
+        <div class="opcoes"><button class="btn" id="btPropagar">Aplicar nos outros quadros</button></div>
+        <div class="opcoes"><button class="btn" id="btDesfazerReg">Desfazer</button><button class="btn" id="btAutoReg">Voltar ao automático</button></div>
+        <div class="nota" id="notaReg"></div>
+      </div>
+    </div>
+  </div>
+  <div class="cartao" style="width:100%">
+    <h3>Retratos de diálogo</h3>
+    <div id="retratos">Os retratos com expressões entram aqui quando chegar a folha de retratos do ChatGPT<br>(o prompt está na conversa). Eles vão usar as mesmas cores da variante.</div>
+  </div>
+</div>
+
+<div id="painel">
+  <h2>Variante</h2>
+  <div class="linha"><label>Nome</label><input type="text" id="nome" value="Purim" style="flex:1.4"></div>
+  <div class="opcoes"><button class="btn" id="btSalvar">Salvar variante</button><button class="btn" id="btNova">Nova</button><button class="btn" id="btBaixar">Baixar sprites</button></div>
+  <div class="lista" id="lista"></div>
+  <div class="nota">As variantes salvas aparecem na Bancada, na lista de personagens.</div>
+
+  <h2>Direção</h2>
+  <div id="dirs"></div>
+
+  <h2>Expressão</h2>
+  <div class="opcoes" id="opExpr"></div>
+  <div class="nota">No sprite a expressão mexe só nos olhos e sobrancelhas (de frente, na diagonal e de lado).</div>
+
+  <h2>Roupa</h2>
+  <div class="checks"><label><input type="checkbox" id="ckLenco" checked> Lenço</label></div>
+  <div class="nota">Trocar peças (outra jaqueta, chapéu, colete) precisa das folhas da roupa nova — o prompt está na conversa. As cores de cada peça já trocam aqui embaixo.</div>
+
+  <h2>Cores</h2>
+  <div id="cores"></div>
+</div>
+<div id="soltar">—</div>
+
+<script>
+// ===== comum aos estúdios KAT4 (personagens e ambiente) =====
+const $ = (id) => document.getElementById(id);
+const LS = {
+  ler(k, padrao) { try { const v = localStorage.getItem(k); return v == null ? padrao : JSON.parse(v); } catch (e) { return padrao; } },
+  gravar(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { alert('Não deu pra salvar no navegador (espaço cheio ou bloqueado).'); return false; } },
+};
+const CHAVE_PALETA = 'kat4px_paleta_jogo', CHAVE_PERS = 'kat4px_personagens', CHAVE_CENAS = 'kat4px_cenas', CHAVE_TAM = 'kat4px_altura_personagem';
+
+// ---- cores ----
+const hexRgb = (h) => { h = h.replace('#', ''); return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]; };
+const rgbHex = (r, g, b) => '#' + [r, g, b].map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+const lin = (c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
+const LIN = new Float32Array(256); for (let i = 0; i < 256; i++) LIN[i] = lin(i);
+function oklab(r, g, b) {
+  const R = LIN[r | 0], G = LIN[g | 0], B = LIN[b | 0];
+  const l = Math.cbrt(0.4122214708 * R + 0.5363325363 * G + 0.0514459929 * B);
+  const m = Math.cbrt(0.2119034982 * R + 0.6806995451 * G + 0.1073969566 * B);
+  const s = Math.cbrt(0.0883024619 * R + 0.2817188376 * G + 0.6299787005 * B);
+  return [0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s, 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s];
+}
+// paleta "compilada": rgb + oklab, com cache de vizinho mais próximo
+function compilarPaleta(hexes) {
+  const rgb = hexes.map(hexRgb), lab = rgb.map((c) => oklab(...c)), cache = new Map();
+  function perto(r, g, b) {
+    const k = ((r >> 2) << 12) | ((g >> 2) << 6) | (b >> 2); let i = cache.get(k); if (i !== undefined) return i;
+    const [L, A, B] = oklab(r, g, b); let melhor = 1e9; i = 0;
+    for (let j = 0; j < lab.length; j++) { const d = (lab[j][0] - L) ** 2 * 1.2 + (lab[j][1] - A) ** 2 + (lab[j][2] - B) ** 2; if (d < melhor) { melhor = d; i = j; } }
+    cache.set(k, i); return i;
+  }
+  return { hexes, rgb, lab, perto };
+}
+// k-means em OKLab sobre pixels opacos (amostra), k cores
+function kmeans(data, k, semente = 7) {
+  const pts = []; const passo = Math.max(1, Math.floor(data.length / 4 / 30000));
+  for (let i = 0; i < data.length; i += 4 * passo) if (data[i + 3] > 128) pts.push(oklab(data[i], data[i + 1], data[i + 2]).concat([data[i], data[i + 1], data[i + 2]]));
+  if (!pts.length) return ['#000000'];
+  let s = semente; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+  const cs = [pts[Math.floor(rnd() * pts.length)].slice(0, 3)], dist = new Float32Array(pts.length).fill(1e9);
+  while (cs.length < Math.min(k, pts.length)) { // k-means++
+    const c = cs[cs.length - 1]; let soma = 0;
+    for (let i = 0; i < pts.length; i++) { const d = (pts[i][0] - c[0]) ** 2 + (pts[i][1] - c[1]) ** 2 + (pts[i][2] - c[2]) ** 2; if (d < dist[i]) dist[i] = d; soma += dist[i]; }
+    let alvo = rnd() * soma, i = 0; for (; i < pts.length - 1; i++) { alvo -= dist[i]; if (alvo <= 0) break; } cs.push(pts[i].slice(0, 3));
+  }
+  const dono = new Int32Array(pts.length);
+  for (let it = 0; it < 14; it++) {
+    for (let i = 0; i < pts.length; i++) { let m = 1e9; for (let j = 0; j < cs.length; j++) { const d = (pts[i][0] - cs[j][0]) ** 2 + (pts[i][1] - cs[j][1]) ** 2 + (pts[i][2] - cs[j][2]) ** 2; if (d < m) { m = d; dono[i] = j; } } }
+    const acc = cs.map(() => [0, 0, 0, 0]); for (let i = 0; i < pts.length; i++) { const a = acc[dono[i]]; a[0] += pts[i][0]; a[1] += pts[i][1]; a[2] += pts[i][2]; a[3]++; }
+    acc.forEach((a, j) => { if (a[3]) cs[j] = [a[0] / a[3], a[1] / a[3], a[2] / a[3]]; });
+  }
+  // cor final de cada grupo = média em RGB dos pixels do grupo (fica fiel à imagem)
+  const rgb = cs.map(() => [0, 0, 0, 0]); for (let i = 0; i < pts.length; i++) { const a = rgb[dono[i]]; a[0] += pts[i][3]; a[1] += pts[i][4]; a[2] += pts[i][5]; a[3]++; }
+  return rgb.filter((a) => a[3]).map((a) => rgbHex(a[0] / a[3], a[1] / a[3], a[2] / a[3])).sort((x, y) => oklab(...hexRgb(x))[0] - oklab(...hexRgb(y))[0]);
+}
+
+// cores de destaque: áreas pequenas e bem diferentes (olhos, lenço) que o k-means engole. Agrupa os pixels mais longe da paleta e acrescenta até n cores
+function comDestaques(data, hexes, n = 3) {
+  const pal = compilarPaleta(hexes), longe = []; const passo = Math.max(1, Math.floor(data.length / 4 / 40000));
+  for (let i = 0; i < data.length; i += 4 * passo) { if (data[i + 3] < 128) continue; const L = oklab(data[i], data[i + 1], data[i + 2]), c = pal.lab[pal.perto(data[i], data[i + 1], data[i + 2])];
+    const d = (L[0] - c[0]) ** 2 + (L[1] - c[1]) ** 2 + (L[2] - c[2]) ** 2; if (d > 0.006) longe.push(i); }
+  if (longe.length < 12) return hexes;
+  const sub = new Uint8ClampedArray(longe.length * 4); longe.forEach((i, j) => { sub[j * 4] = data[i]; sub[j * 4 + 1] = data[i + 1]; sub[j * 4 + 2] = data[i + 2]; sub[j * 4 + 3] = 255; });
+  const extra = kmeans(sub, Math.min(n, Math.ceil(longe.length / 12)), 11);
+  return [...new Set(hexes.concat(extra))].sort((x, y) => oklab(...hexRgb(x))[0] - oklab(...hexRgb(y))[0]);
+}
+// ---- imagens ----
+function lerArquivoImagem(arq) {
+  return new Promise((ok, erro) => { const url = URL.createObjectURL(arq); const im = new Image(); im.onload = () => ok(im); im.onerror = erro; im.src = url; });
+}
+function canvasDe(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+// reduz a imagem grande pra no máximo `max` px no lado maior (com suavização boa) antes do processamento pesado
+function reduzirFonte(im, max = 900) {
+  const k = Math.min(1, max / Math.max(im.naturalWidth || im.width, im.naturalHeight || im.height));
+  const c = canvasDe(Math.max(1, Math.round((im.naturalWidth || im.width) * k)), Math.max(1, Math.round((im.naturalHeight || im.height) * k)));
+  const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, c.width, c.height); return c;
+}
+// ajustes de cor antes de quantizar (brilho -1..1, contraste 0..2, saturação 0..2)
+function ajustarCor(d, brilho, contraste, saturacao) {
+  if (!brilho && contraste === 1 && saturacao === 1) return;
+  for (let i = 0; i < d.length; i += 4) {
+    let r = d[i], g = d[i + 1], b = d[i + 2];
+    const cinza = 0.299 * r + 0.587 * g + 0.114 * b;
+    r = cinza + (r - cinza) * saturacao; g = cinza + (g - cinza) * saturacao; b = cinza + (b - cinza) * saturacao;
+    r = (r - 128) * contraste + 128 + brilho * 128; g = (g - 128) * contraste + 128 + brilho * 128; b = (b - 128) * contraste + 128 + brilho * 128;
+    d[i] = r < 0 ? 0 : r > 255 ? 255 : r; d[i + 1] = g < 0 ? 0 : g > 255 ? 255 : g; d[i + 2] = b < 0 ? 0 : b > 255 ? 255 : b;
+  }
+}
+// redução por área. metodo 'media' (média das cores) ou 'dominante' (a cor da paleta que mais aparece no bloco)
+function reduzir(src, sx0, sy0, sw, sh, W, H, metodo, pal, corte = 0.5) {
+  const d = src.getContext('2d').getImageData(0, 0, src.width, src.height).data, SW = src.width;
+  const out = new ImageData(W, H), o = out.data, kx = sw / W, ky = sh / H, cont = new Float32Array(pal ? pal.hexes.length : 1);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const x0 = sx0 + x * kx, x1 = x0 + kx, y0 = sy0 + y * ky, y1 = y0 + ky;
+    let r = 0, g = 0, b = 0, a = 0, n = 0; if (metodo === 'dominante') cont.fill(0);
+    for (let yy = Math.floor(y0); yy < Math.ceil(y1); yy++) {
+      if (yy < 0 || yy >= src.height) continue; const wy = Math.min(yy + 1, y1) - Math.max(yy, y0);
+      for (let xx = Math.floor(x0); xx < Math.ceil(x1); xx++) {
+        if (xx < 0 || xx >= SW) continue; const w = (Math.min(xx + 1, x1) - Math.max(xx, x0)) * wy, i = (yy * SW + xx) * 4, al = d[i + 3] / 255;
+        n += w; a += al * w;
+        if (metodo === 'dominante') { if (al > 0.5) cont[pal.perto(d[i], d[i + 1], d[i + 2])] += w; }
+        else { r += d[i] * al * w; g += d[i + 1] * al * w; b += d[i + 2] * al * w; }
+      }
+    }
+    const j = (y * W + x) * 4;
+    if (!n || a / n < corte) { o[j + 3] = 0; continue; }
+    if (metodo === 'dominante') { let m = 0, im = 0; for (let c = 0; c < cont.length; c++) if (cont[c] > m) { m = cont[c]; im = c; } const c = pal.rgb[im]; o[j] = c[0]; o[j + 1] = c[1]; o[j + 2] = c[2]; }
+    else { o[j] = r / a; o[j + 1] = g / a; o[j + 2] = b / a; }
+    o[j + 3] = 255;
+  }
+  return out;
+}
+function quantizar(img, pal) {
+  const d = img.data;
+  for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 128) { d[i + 3] = 0; continue; } const c = pal.rgb[pal.perto(d[i], d[i + 1], d[i + 2])]; d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255; }
+  return img;
+}
+// limpeza: pixel sem nenhum vizinho da mesma cor vira a cor que domina em volta (precisa de 3+ vizinhos iguais)
+function limpar(img, removerSoltos = true) {
+  const W = img.width, H = img.height, d = img.data, o = new Uint8ClampedArray(d), cor = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? -1 : (d[(y * W + x) * 4 + 3] ? (d[(y * W + x) * 4] << 16) | (d[(y * W + x) * 4 + 1] << 8) | d[(y * W + x) * 4 + 2] : -1);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const c = cor(x, y), i = (y * W + x) * 4; if (c === -1) continue;
+    const viz = new Map(); let iguais = 0, opacos4 = 0;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { if (!dx && !dy) continue; const v = cor(x + dx, y + dy); if (v === c) iguais++; viz.set(v, (viz.get(v) || 0) + 1); if (v !== -1 && (!dx || !dy)) opacos4++; }
+    if (removerSoltos && opacos4 === 0) { o[i + 3] = 0; continue; }
+    if (iguais) continue; let m = 0, melhor = c; viz.forEach((n, v) => { if (n > m) { m = n; melhor = v; } });
+    if (m >= 3) { if (melhor === -1) o[i + 3] = 0; else { o[i] = melhor >> 16; o[i + 1] = (melhor >> 8) & 255; o[i + 2] = melhor & 255; } }
+  }
+  d.set(o); return img;
+}
+function desenharImg(canvas, img, escala) {
+  canvas.width = img.width * escala; canvas.height = img.height * escala;
+  const t = canvasDe(img.width, img.height); t.getContext('2d').putImageData(img, 0, 0);
+  const x = canvas.getContext('2d'); x.imageSmoothingEnabled = false; x.clearRect(0, 0, canvas.width, canvas.height); x.drawImage(t, 0, 0, canvas.width, canvas.height); return t;
+}
+function imgParaURL(img) { const t = canvasDe(img.width, img.height); t.getContext('2d').putImageData(img, 0, 0); return t.toDataURL('image/png'); }
+function urlParaImg(url) { return new Promise((ok) => { const im = new Image(); im.onload = () => { const t = canvasDe(im.width, im.height), x = t.getContext('2d'); x.drawImage(im, 0, 0); ok(x.getImageData(0, 0, im.width, im.height)); }; im.src = url; }); }
+function baixar(canvasOuImg, nome, escala = 1) {
+  let c = canvasOuImg; if (canvasOuImg instanceof ImageData) { c = canvasDe(canvasOuImg.width * escala, canvasOuImg.height * escala); const t = canvasDe(canvasOuImg.width, canvasOuImg.height); t.getContext('2d').putImageData(canvasOuImg, 0, 0); const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(t, 0, 0, c.width, c.height); }
+  const a = document.createElement('a'); a.download = nome; a.href = c.toDataURL('image/png'); a.click();
+}
+// paleta: painel de amostras + botões padrão
+function montarPaleta(el, hexes, sel, aoEscolher) {
+  el.innerHTML = ''; hexes.forEach((h, i) => { const s = document.createElement('div'); s.className = 'cor' + (i === sel ? ' sel' : ''); s.style.background = h; s.title = h; s.onclick = () => aoEscolher(i); el.appendChild(s); });
+}
+async function paletaAntigaDuelo() { try { const r = await fetch('../../kat4-3d/assets/paleta_arte_duelo.json'); const j = await r.json(); return j.cores; } catch (e) { alert('Não consegui abrir a paleta antiga.'); return null; } }
+// arrastar e soltar arquivo
+function aceitarSoltar(aoReceber) {
+  const s = $('soltar');
+  addEventListener('dragover', (e) => { e.preventDefault(); s.classList.add('on'); });
+  addEventListener('dragleave', (e) => { if (e.target === document.documentElement || e.clientX <= 0) s.classList.remove('on'); });
+  addEventListener('drop', (e) => { e.preventDefault(); s.classList.remove('on'); const f = e.dataTransfer.files[0]; if (f && f.type.startsWith('image/')) aoReceber(f); });
+  addEventListener('paste', (e) => { const it = [...(e.clipboardData || {}).items || []].find((i) => i.type.startsWith('image/')); if (it) aoReceber(it.getAsFile()); });
+}
+
+// ===== variantes de personagem (Ateliê): recolorir por região com rampas, sem lenço, expressões =====
+const CHAVE_VAR = 'kat4px_variantes', CHAVE_REG = 'kat4px_regioes_purim';
+const REGIOES = { 1: 'Pelagem', 2: 'Pelagem clara', 3: 'Olhos', 4: 'Nariz e orelha', 5: 'Jaqueta', 6: 'Gola e punhos', 7: 'Lenço', 8: 'Metais', 9: 'Calça', 10: 'Botas', 11: 'Bico das botas', 12: 'Contorno' };
+const RCOR = { 1: '#a0502a', 2: '#f0dcbe', 3: '#2878ff', 4: '#ff8caa', 5: '#5a321e', 6: '#ffffc8', 7: '#e6141e', 8: '#ffc800', 9: '#3c468c', 10: '#1e8c3c', 11: '#96ff96', 12: '#141414' };
+function oklch2rgb(L, C, h) {
+  const a = C * Math.cos(h), b = C * Math.sin(h);
+  const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3, m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3, s = (L - 0.0894841775 * a - 1.2914855480 * b) ** 3;
+  const R = 4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, G = -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, B = -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s;
+  const g = (c) => { c = Math.max(0, Math.min(1, c)); return Math.round(255 * (c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1 / 2.4) - 0.055)); };
+  return [g(R), g(G), g(B)];
+}
+// rampa de n cores a partir de uma cor base: sombra mais escura puxando pro roxo/vinho, luz mais clara puxando pro amarelo
+function gerarRampa(hex, n = 5) {
+  const [L0, A0, B0] = oklab(...hexRgb(hex)), C0 = Math.hypot(A0, B0), h0 = Math.atan2(B0, A0), out = [];
+  for (let i = 0; i < n; i++) {
+    const t = n === 1 ? 0.5 : i / (n - 1), L = Math.max(0.1, Math.min(0.96, L0 + (t - 0.5) * 0.62));
+    const h = h0 + (t - 0.5) * 0.55, C = C0 * (0.75 + 0.35 * Math.sin(Math.PI * t)) * (L > 0.85 ? 0.7 : 1);
+    out.push(rgbHex(...oklch2rgb(L, C, h)));
+  }
+  return out;
+}
+// cores de origem por região (ordenadas do escuro pro claro), calculadas uma vez por atlas
+function coresPorRegiao(atlas, mapa) {
+  const d = atlas.data, r = mapa.data, por = {};
+  for (let i = 0; i < d.length; i += 4) { if (!d[i + 3] || !r[i]) continue; const k = (d[i] << 16) | (d[i + 1] << 8) | d[i + 2]; (por[r[i]] = por[r[i]] || new Set()).add(k); }
+  const out = {}; for (const id in por) out[id] = [...por[id]].map((k) => [k >> 16, (k >> 8) & 255, k & 255]).sort((a, b) => oklab(...a)[0] - oklab(...b)[0]);
+  return out;
+}
+// aplica a variante: cada cor de origem da região vira a cor da rampa nova na mesma posição de claridade
+function recolorir(atlas, mapa, cores, v) {
+  const out = new ImageData(new Uint8ClampedArray(atlas.data), atlas.width, atlas.height), o = out.data, r = mapa.data, tab = {};
+  const rampaDe = (id) => (v.cores && v.cores[id]) || null;
+  for (const id in cores) {
+    let alvo = id, src = cores[id]; if (v.semLenco && +id === 7) alvo = 2; // sem lenço: o pescoço vira pelagem clara
+    const ramp = rampaDe(alvo) || (alvo != id ? (cores[alvo] || []).map((c) => rgbHex(...c)) : null); if (!ramp || !ramp.length) continue;
+    const m = new Map(); src.forEach((c, i) => { const j = src.length === 1 ? Math.floor(ramp.length / 2) : Math.round(i * (ramp.length - 1) / (src.length - 1)); m.set((c[0] << 16) | (c[1] << 8) | c[2], hexRgb(ramp[j])); });
+    tab[id] = m;
+  }
+  for (let i = 0; i < o.length; i += 4) { if (!o[i + 3] || !r[i]) continue; const m = tab[r[i]]; if (!m) continue; const c = m.get((o[i] << 16) | (o[i + 1] << 8) | o[i + 2]); if (c) { o[i] = c[0]; o[i + 1] = c[1]; o[i + 2] = c[2]; } }
+  return out;
+}
+// expressão no sprite: mexe só nos pixels da região "olhos" do quadro
+const EXPRESSOES = { normal: 'Normal', feliz: 'Feliz', bravo: 'Bravo', triste: 'Triste', surpreso: 'Surpreso', piscando: 'Olhos fechados' };
+function aplicarExpressao(img, reg, expr, lado) {
+  if (!expr || expr === 'normal') return img;
+  const W = img.width, H = img.height, d = img.data, r = reg.data, olho = new Uint8Array(W * H); let tem = false;
+  for (let p = 0; p < W * H; p++) if (r[p * 4] === 3 && d[p * 4 + 3]) { olho[p] = 1; tem = true; }
+  if (!tem) return img;
+  const vis = new Uint8Array(W * H), grupos = [];
+  for (let p = 0; p < W * H; p++) { if (!olho[p] || vis[p]) continue; const g = []; const pilha = [p]; vis[p] = 1; while (pilha.length) { const q = pilha.pop(); g.push(q); const x = q % W, y = (q / W) | 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue; const n = yy * W + xx; if (olho[n] && !vis[n]) { vis[n] = 1; pilha.push(n); } } } if (g.length >= 2) grupos.push(g); }
+  const escuro = [0x12, 0x07, 0x09], pinta = (x, y, c) => { if (x < 0 || y < 0 || x >= W || y >= H) return; const i = (y * W + x) * 4; if (!d[i + 3]) return; d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; };
+  const meio = grupos.length >= 2 ? grupos.reduce((s, g) => s + g.reduce((a, q) => a + q % W, 0) / g.length, 0) / grupos.length : null;
+  grupos.forEach((g) => {
+    const xs = g.map((q) => q % W), ys = g.map((q) => (q / W) | 0), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), cx = (x0 + x1) / 2;
+    const dentro = meio !== null ? Math.sign(meio - cx) || 1 : lado; // lado do focinho
+    let yp = y0 - 1; while (yp > 0 && olho[yp * W + Math.round(cx)]) yp--; const ip = (yp * W + Math.round(cx)) * 4, palpebra = d[ip + 3] ? [d[ip], d[ip + 1], d[ip + 2]] : escuro;
+    const fecha = () => g.forEach((q) => pinta(q % W, (q / W) | 0, palpebra));
+    const larg = Math.max(1, x1 - x0), interno = (x) => dentro > 0 ? (x - x0) / larg : (x1 - x) / larg;
+    if (expr === 'piscando') { fecha(); const ym = Math.round((y0 + y1) / 2); for (let x = x0; x <= x1; x++) pinta(x, ym, escuro); }
+    if (expr === 'feliz') { fecha(); for (let x = x0; x <= x1; x++) pinta(x, y0 + 1 + (x === x0 || x === x1 ? 1 : 0), escuro); }
+    if (expr === 'bravo') { for (let x = x0; x <= x1; x++) { pinta(x, y0, palpebra); pinta(x, y0 - 2 + Math.round(interno(x) * 1.5), escuro); } }
+    if (expr === 'triste') { for (let x = x0; x <= x1; x++) { pinta(x, y0, palpebra); pinta(x, y0 - 1 - Math.round(interno(x) * 1.5), escuro); } }
+    if (expr === 'surpreso') { for (let x = x0; x <= x1; x++) pinta(x, y0 - 3, escuro); pinta(x0, y0, [0xfb, 0xee, 0xdd]); }
+  });
+  return img;
+}
+
+const ASSETS = '../assets/purim/';
+const DIR8 = [['diag_ce', '↖'], ['costas', '↑'], ['diag_cd', '↗'], ['esquerda', '←'], [null, '·'], ['direita', '→'], ['diag_fe', '↙'], ['frente', '↓'], ['diag_fd', '↘']];
+const PRESETS = {
+  1: [['Marrom', null], ['Cinza', '#6a6a72'], ['Preto', '#2e2a32'], ['Ruivo', '#c0602a'], ['Caramelo', '#b08050'], ['Branco', '#d8d2cc'], ['Azulado', '#56607e']],
+  2: [['Creme', null], ['Branco', '#f2efe8'], ['Cinza claro', '#c8c4c4'], ['Pêssego', '#e8b890']],
+  3: [['Azul', null], ['Verde', '#3a9a50'], ['Âmbar', '#d08a20'], ['Violeta', '#8a4ac0'], ['Vermelho', '#c03030'], ['Cinza', '#9aa0a8']],
+  4: [['Rosa', null], ['Escuro', '#4a3034'], ['Marrom', '#8a5a4a']],
+  5: [['Couro marrom', null], ['Preto', '#2a2428'], ['Oliva', '#56602e'], ['Marinho', '#283c62'], ['Vinho', '#6e2232'], ['Caramelo', '#9a5a2a']],
+  6: [['Creme', null], ['Branca', '#ece8e0'], ['Cinza', '#a8a0a0'], ['Marrom', '#8a6a50']],
+  7: [['Vermelho', null], ['Azul', '#2f5fb0'], ['Amarelo', '#d0a020'], ['Verde', '#2f8a46'], ['Roxo', '#6a3a9a'], ['Preto', '#2a2428']],
+  8: [['Ouro', null], ['Prata', '#b8bcc4'], ['Cobre', '#b8683a']],
+  9: [['Marrom', null], ['Jeans', '#34507a'], ['Preta', '#2a2428'], ['Bege', '#a08660'], ['Verde', '#3e5032']],
+  10: [['Marrom', null], ['Preta', '#2a2428'], ['Vinho', '#5e1e28'], ['Cinza', '#6a6a70']],
+  11: [['Creme', null], ['Branco', '#ece8e0'], ['Preto', '#2a2428']],
+};
+const A = { anim: 'parado', dir: 'frente', zoom: 4, expr: 'normal', v: { nome: 'Purim', cores: {}, semLenco: false, expr: 'normal' }, id: null, regSel: 1, t: 0 };
+let M = null, X = null, BASE = {}, REG = {}, CORES = {}, REC = {}, REGAUTO = {};
+function marcar(g, v) { document.querySelectorAll('#' + g + ' .btn').forEach((b) => b.classList.toggle('on', b.dataset.v == v)); }
+const imgData = (im) => { const c = canvasDe(im.width, im.height), x = c.getContext('2d'); x.drawImage(im, 0, 0); return x.getImageData(0, 0, im.width, im.height); };
+const carregar = (u) => new Promise((ok, erro) => { const i = new Image(); i.onload = () => ok(i); i.onerror = erro; i.src = u; });
+
+// ---------- quadros: de onde sai cada pose ----------
+function quadros(anim, dir) {
+  const W = M.celula[0], H = M.celula[1], linha = (ln) => M.linhas.indexOf(ln), cel = (ln, c) => ({ src: 'm', x: c * W, y: linha(ln) * H, w: W, h: H });
+  const px = (n) => X.pos[n].map(([x, y, w, h]) => ({ src: 'x', x, y, w, h }));
+  if (anim === 'parado') {
+    if (M.parados[dir] !== undefined) return [cel('parados', M.parados[dir])];
+    if (X.pos['pose_' + dir]) return px('pose_' + dir);
+    return [cel(dir, M.parado[dir])];
+  }
+  if (anim === 'correr' && dir !== 'frente' && dir !== 'costas') return px('correr_' + (ladoDe(dir) > 0 ? 'direita' : 'esquerda'));
+  return [...Array(8).keys()].map((c) => cel(dir, c));
+}
+const ladoDe = (dir) => (dir === 'esquerda' || dir === 'diag_fe' || dir === 'diag_ce') ? -1 : 1;
+
+// ---------- recolorir ----------
+function refazerCores() {
+  for (const k of ['m', 'x']) REC[k] = recolorir(BASE[k], REG[k], CORES[k], A.v);
+  REC.cv = {}; for (const k of ['m', 'x']) { const c = canvasDe(REC[k].width, REC[k].height); c.getContext('2d').putImageData(REC[k], 0, 0); REC.cv[k] = c; }
+  desenharEditor(); mostrarLista();
+}
+function recorte(q, fonte) { const im = fonte[q.src], c = canvasDe(q.w, q.h), x = c.getContext('2d'); x.putImageData(im, -q.x, -q.y, q.x, q.y, q.w, q.h); return x.getImageData(0, 0, q.w, q.h); }
+function spriteFinal(q, dir) { // quadro recolorido + expressão
+  const img = recorte(q, REC), reg = recorte(q, REG); aplicarExpressao(img, reg, A.v.expr, ladoDe(dir));
+  const c = canvasDe(q.w, q.h); c.getContext('2d').putImageData(img, 0, 0); return c;
+}
+
+// ---------- cena ----------
+let PISO = null, CACHE = new Map(), chaveCache = '';
+function desenharCena() {
+  const qs = quadros(A.anim, A.dir), i = Math.floor(A.t * (A.anim === 'correr' ? 13 : 10)) % qs.length, q = qs[i];
+  const k = JSON.stringify([A.v, q]); let sp = CACHE.get(k); if (!sp) { if (CACHE.size > 200) CACHE.clear(); sp = spriteFinal(q, A.dir); CACHE.set(k, sp); }
+  const W = 140, H = 120, z = A.zoom, c = $('cena'); if (c.width !== W * z) { c.width = W * z; c.height = H * z; }
+  const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.setTransform(z, 0, 0, z, 0, 0);
+  if (PISO) for (let ty = 0; ty < 2; ty++) for (let tx = 0; tx < 3; tx++) x.drawImage(PISO, tx * 64 - 20, ty * 64 - 10); else { x.fillStyle = '#271819'; x.fillRect(0, 0, W, H); }
+  const fx = 70, fy = 110;
+  x.fillStyle = '#0d0709'; for (let yy = -5; yy <= 5; yy++) for (let xx = -17; xx <= 17; xx++) { const e = (xx / 17) ** 2 + (yy / 5) ** 2; if (e > 1 || (e > 0.55 && ((xx + yy) & 1))) continue; x.fillRect(fx + xx, fy - 1 + yy, 1, 1); }
+  x.drawImage(sp, fx - Math.floor(q.w / 2), fy - q.h);
+}
+let ult = performance.now();
+function laco(t) { A.t += Math.min(0.05, (t - ult) / 1000); ult = t; if (M) desenharCena(); requestAnimationFrame(laco); }
+
+// ---------- editor de regiões ----------
+const ED = { z: 6, pintando: false, desfazer: [] };
+function quadroEd() { const qs = quadros(A.anim, A.dir); return qs[Math.floor(A.t * (A.anim === 'correr' ? 13 : 10)) % qs.length]; }
+let QED = null;
+function desenharEditor() {
+  if (!M) return; QED = quadros(A.anim, A.dir)[0]; const q = QED, z = ED.z, c = $('ed'); c.width = q.w * z; c.height = q.h * z;
+  const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(REC.cv[q.src], q.x, q.y, q.w, q.h, 0, 0, q.w * z, q.h * z);
+  if ($('ckVerReg').checked) { const r = REG[q.src].data, W = REG[q.src].width; x.globalAlpha = 0.55; for (let yy = 0; yy < q.h; yy++) for (let xx = 0; xx < q.w; xx++) { const id = r[((q.y + yy) * W + q.x + xx) * 4]; if (!id) continue; x.fillStyle = RCOR[id]; x.fillRect(xx * z, yy * z, z, z); } x.globalAlpha = 1; }
+  $('notaReg').textContent = 'Editando o 1º quadro de: ' + { parado: 'parado', andar: 'andando', correr: 'correndo' }[A.anim] + ' · ' + A.dir;
+}
+function pintarReg(e) {
+  const q = QED, b = $('ed').getBoundingClientRect(), k = b.width / $('ed').width, x = Math.floor((e.clientX - b.left) / k / ED.z), y = Math.floor((e.clientY - b.top) / k / ED.z), p = +$('selPincel').value;
+  const R = REG[q.src], W = R.width, B = BASE[q.src].data;
+  for (let dy = 0; dy < p; dy++) for (let dx = 0; dx < p; dx++) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= q.w || yy >= q.h) continue; const i = ((q.y + yy) * W + q.x + xx) * 4; if (B[i + 3]) { R.data[i] = A.regSel; R.data[i + 3] = 255; } }
+  desenharEditor();
+}
+$('ed').addEventListener('pointerdown', (e) => { ED.desfazer.push({ src: QED.src, dados: new Uint8ClampedArray(REG[QED.src].data) }); ED.desfazer = ED.desfazer.slice(-20); ED.pintando = true; $('ed').setPointerCapture(e.pointerId); pintarReg(e); });
+$('ed').addEventListener('pointermove', (e) => { if (ED.pintando) pintarReg(e); });
+addEventListener('pointerup', () => { if (ED.pintando) { ED.pintando = false; salvarReg(); CORES.m = coresPorRegiao(BASE.m, REG.m); CORES.x = coresPorRegiao(BASE.x, REG.x); CACHE.clear(); refazerCores(); } });
+$('btDesfazerReg').onclick = () => { const u = ED.desfazer.pop(); if (!u) return; REG[u.src].data.set(u.dados); salvarReg(); CORES[u.src] = coresPorRegiao(BASE[u.src], REG[u.src]); CACHE.clear(); refazerCores(); };
+$('btAutoReg').onclick = () => { if (!confirm('Voltar as regiões ao automático? As correções feitas à mão somem.')) return; for (const k of ['m', 'x']) REG[k] = new ImageData(new Uint8ClampedArray(REGAUTO[k].data), REGAUTO[k].width, REGAUTO[k].height); try { localStorage.removeItem(CHAVE_REG); } catch (e) {} CORES.m = coresPorRegiao(BASE.m, REG.m); CORES.x = coresPorRegiao(BASE.x, REG.x); CACHE.clear(); refazerCores(); };
+// propagar: em cada outro quadro da animação, cada pixel pega a região do pixel de mesma cor mais perto no quadro corrigido
+$('btPropagar').onclick = () => {
+  const qs = quadros(A.anim, A.dir), q0 = qs[0], R0 = REG[q0.src], B0 = BASE[q0.src]; if (qs.length < 2) return alert('Essa pose tem um quadro só.');
+  ED.desfazer.push({ src: q0.src, dados: new Uint8ClampedArray(REG[q0.src].data) });
+  const ref = []; for (let y = 0; y < q0.h; y++) for (let x = 0; x < q0.w; x++) { const i = ((q0.y + y) * B0.width + q0.x + x) * 4; if (B0.data[i + 3]) ref.push([x, y, (B0.data[i] << 16) | (B0.data[i + 1] << 8) | B0.data[i + 2], R0.data[i]]); }
+  let mud = 0;
+  qs.slice(1).forEach((q) => { const B = BASE[q.src], R = REG[q.src];
+    for (let y = 0; y < q.h; y++) for (let x = 0; x < q.w; x++) { const i = ((q.y + y) * B.width + q.x + x) * 4; if (!B.data[i + 3]) continue; const cor = (B.data[i] << 16) | (B.data[i + 1] << 8) | B.data[i + 2];
+      let best = 1e9, reg = 0; for (const [rx, ry, rc, rr] of ref) { if (rc !== cor) continue; const dd = (rx - x) ** 2 + (ry - y) ** 2; if (dd < best) { best = dd; reg = rr; } }
+      if (reg && best <= 36 && R.data[i] !== reg) { R.data[i] = reg; R.data[i + 3] = 255; mud++; } } });
+  salvarReg(); CORES.m = coresPorRegiao(BASE.m, REG.m); CORES.x = coresPorRegiao(BASE.x, REG.x); CACHE.clear(); refazerCores(); alert(mud + ' pixels corrigidos nos outros ' + (qs.length - 1) + ' quadros.');
+};
+function salvarReg() { const u = {}; for (const k of ['m', 'x']) u[k] = imgParaURL(REG[k]); try { localStorage.setItem(CHAVE_REG, JSON.stringify(u)); } catch (e) { console.warn('regiões não couberam no navegador', e); } }
+$('ckVerReg').onchange = desenharEditor;
+
+// ---------- painel ----------
+DIR8.forEach(([d, s]) => { const b = document.createElement('button'); b.className = 'btn' + (d === A.dir ? ' on' : ''); b.textContent = s; b.dataset.v = d || ''; b.disabled = !d; if (d) b.onclick = () => { A.dir = d; marcar('dirs', d); desenharEditor(); }; $('dirs').appendChild(b); });
+document.querySelectorAll('#opAnim .btn').forEach((b) => b.onclick = () => { A.anim = b.dataset.v; marcar('opAnim', A.anim); desenharEditor(); });
+document.querySelectorAll('#opZoom .btn').forEach((b) => b.onclick = () => { A.zoom = +b.dataset.v; marcar('opZoom', b.dataset.v); });
+for (const e in EXPRESSOES) { const b = document.createElement('button'); b.className = 'btn' + (e === 'normal' ? ' on' : ''); b.textContent = EXPRESSOES[e]; b.dataset.v = e; b.onclick = () => { A.v.expr = e; marcar('opExpr', e); }; $('opExpr').appendChild(b); }
+$('ckLenco').onchange = (e) => { A.v.semLenco = !e.target.checked; CACHE.clear(); refazerCores(); };
+for (const id in REGIOES) { if (+id === 12) continue; const b = document.createElement('button'); b.className = 'btn' + (+id === A.regSel ? ' on' : ''); b.dataset.v = id; b.innerHTML = '<i style="background:' + RCOR[id] + '"></i>' + REGIOES[id]; b.onclick = () => { A.regSel = +id; marcar('listaReg', id); }; $('listaReg').appendChild(b); }
+function montarCores() {
+  const el = $('cores'); el.innerHTML = '';
+  for (const id in PRESETS) {
+    const n = Math.max(3, (CORES.m[id] || []).length + ((CORES.x[id] || []).length ? 0 : 0)), t = document.createElement('div'); t.className = 'regiao'; t.innerHTML = '<i style="background:' + RCOR[id] + '"></i>' + REGIOES[id]; el.appendChild(t);
+    const box = document.createElement('div'); box.className = 'rampas'; el.appendChild(box);
+    const atual = A.v.cores[id];
+    PRESETS[id].forEach(([nome, base]) => {
+      const r = document.createElement('div'); r.title = nome;
+      if (!base) { r.className = 'rampa orig' + (!atual ? ' on' : ''); r.textContent = nome; r.onclick = () => { delete A.v.cores[id]; CACHE.clear(); refazerCores(); montarCores(); }; }
+      else { const ramp = gerarRampa(base, n); r.className = 'rampa' + (atual && atual.join() === ramp.join() ? ' on' : ''); ramp.forEach((c) => { const s = document.createElement('span'); s.style.background = c; r.appendChild(s); }); r.onclick = () => { A.v.cores[id] = ramp; CACHE.clear(); refazerCores(); montarCores(); }; }
+      box.appendChild(r);
+    });
+    const livre = document.createElement('label'); livre.className = 'rampa'; livre.title = 'Outra cor'; const inp = document.createElement('input'); inp.type = 'color'; inp.value = atual ? atual[Math.floor(atual.length / 2)] : '#808080';
+    inp.oninput = () => { A.v.cores[id] = gerarRampa(inp.value, n); CACHE.clear(); refazerCores(); }; inp.onchange = montarCores; livre.appendChild(inp); box.appendChild(livre);
+  }
+}
+// ---------- variantes ----------
+function lista() { return LS.ler(CHAVE_VAR, []); }
+$('btSalvar').onclick = () => { const l = lista(); A.id = A.id || 'v' + Date.now(); const v = { id: A.id, nome: $('nome').value.trim() || 'Variante', base: 'purim', cores: A.v.cores, semLenco: A.v.semLenco, expr: A.v.expr };
+  const i = l.findIndex((q) => q.id === A.id); if (i >= 0) l[i] = v; else l.push(v); if (LS.gravar(CHAVE_VAR, l)) mostrarLista(); };
+$('btNova').onclick = () => { A.id = null; A.v = { nome: 'Purim', cores: {}, semLenco: false, expr: 'normal' }; $('nome').value = 'Purim'; $('ckLenco').checked = true; marcar('opExpr', 'normal'); CACHE.clear(); refazerCores(); montarCores(); };
+function carregarVar(v) { A.id = v.id; A.v = { nome: v.nome, cores: JSON.parse(JSON.stringify(v.cores || {})), semLenco: !!v.semLenco, expr: v.expr || 'normal' }; $('nome').value = v.nome; $('ckLenco').checked = !v.semLenco; marcar('opExpr', A.v.expr); CACHE.clear(); refazerCores(); montarCores(); }
+function mostrarLista() {
+  const el = $('lista'); if (!M) return; el.innerHTML = '';
+  lista().forEach((v) => {
+    const d = document.createElement('div'); d.className = 'item' + (v.id === A.id ? ' on' : ''); const q = quadros('parado', 'frente')[0];
+    const salvo = A.v; A.v = { cores: v.cores, semLenco: v.semLenco, expr: 'normal' }; const im = recolorir(BASE.m, REG.m, CORES.m, A.v); A.v = salvo;
+    const c = canvasDe(q.w, q.h); c.getContext('2d').putImageData(im, -q.x, -q.y, q.x, q.y, q.w, q.h); c.className = 'px'; c.style.width = (q.w * 0.7) + 'px'; d.appendChild(c);
+    d.appendChild(document.createTextNode(v.nome)); const x = document.createElement('span'); x.className = 'x'; x.textContent = '✕';
+    x.onclick = (e) => { e.stopPropagation(); if (confirm('Apagar a variante "' + v.nome + '"?')) { LS.gravar(CHAVE_VAR, lista().filter((q) => q.id !== v.id)); if (A.id === v.id) A.id = null; mostrarLista(); } };
+    d.appendChild(x); d.onclick = () => carregarVar(v); el.appendChild(d);
+  });
+}
+$('btBaixar').onclick = () => { const n = ($('nome').value.trim() || 'variante').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9_-]+/g, '_').toLowerCase(); baixar(REC.m, n + '_andar.png'); setTimeout(() => baixar(REC.x, n + '_extras.png'), 400); };
+
+(async () => {
+  const [im1, j1, r1, im2, j2, r2, piso] = await Promise.all([carregar(ASSETS + 'purim_mestre.png'), fetch(ASSETS + 'purim_mestre.json').then((r) => r.json()), carregar(ASSETS + 'purim_mestre_regioes.png'),
+    carregar(ASSETS + 'purim_extras.png'), fetch(ASSETS + 'purim_extras.json').then((r) => r.json()), carregar(ASSETS + 'purim_extras_regioes.png'), carregar('../assets/piso_mestre.png').catch(() => null)]);
+  M = j1; X = j2; PISO = piso; BASE.m = imgData(im1); BASE.x = imgData(im2); REGAUTO.m = imgData(r1); REGAUTO.x = imgData(r2);
+  REG.m = new ImageData(new Uint8ClampedArray(REGAUTO.m.data), REGAUTO.m.width, REGAUTO.m.height); REG.x = new ImageData(new Uint8ClampedArray(REGAUTO.x.data), REGAUTO.x.width, REGAUTO.x.height);
+  const salvo = LS.ler(CHAVE_REG, null); if (salvo) { try { REG.m = await urlParaImg(salvo.m); REG.x = await urlParaImg(salvo.x); } catch (e) {} }
+  CORES.m = coresPorRegiao(BASE.m, REG.m); CORES.x = coresPorRegiao(BASE.x, REG.x);
+  refazerCores(); montarCores(); requestAnimationFrame(laco);
+})();
+window.__atelie = A;
+</script>
+</body>
+</html>
