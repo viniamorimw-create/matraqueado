@@ -72,6 +72,7 @@
   <div class="sep"></div>
   <span style="font-size:12px;opacity:.8">Costas:</span><div class="opcoes" id="opCostas" style="margin:0"><button class="btn on" data-v="costas">A</button><button class="btn" data-v="costas_b">B</button></div>
   <div class="sep"></div>
+  <label class="checks" style="font-size:13px"><input type="checkbox" id="ckCauda" checked> Cauda com física</label>
   <label class="checks" style="font-size:13px"><input type="checkbox" id="ckGrade"> Grade</label>
   <select id="selPers"><option value="purim">Purim (folha)</option></select>
   <div class="sep"></div>
@@ -242,7 +243,7 @@ const PISO_URL = { auto: '../../kat4-3d/assets/arte/piso_arte.png', mestre: ASSE
 const PISOS = {};
 const SALA = { tx: 14, ty: 10, t: 64 }; // sala de 14 × 10 ladrilhos
 const J = {
-  res: [480, 270], anim: 'novas', costas: 'costas', arte: 'mestre', parado: 'vista', grade: false,
+  res: [480, 270], anim: 'novas', costas: 'costas', arte: 'mestre', fisica: true, trans: null, molaA: 0, tc: 0, parado: 'vista', grade: false,
   x: SALA.tx * SALA.t / 2, y: SALA.ty * SALA.t / 2, dir: 'frente', andando: false, correndo: false, t: 0, quadro: 0,
   cam: [0, 0], dir8: 'frente', alvo: null, teclas: new Set(), pers: null,
 };
@@ -253,6 +254,7 @@ document.querySelectorAll('#opAnim .btn').forEach((b) => b.onclick = () => { J.a
 document.querySelectorAll('#opParado .btn').forEach((b) => b.onclick = () => { J.parado = b.dataset.v; marcar('opParado', J.parado); });
 document.querySelectorAll('#opArte .btn').forEach((b) => b.onclick = async () => { J.arte = b.dataset.v; marcar('opArte', J.arte); if ($('selPers').value === 'purim') J.pers = await carregarPurim(); PISO = PISOS[J.arte] || PISO; });
 document.querySelectorAll('#opCostas .btn').forEach((b) => b.onclick = () => { J.costas = b.dataset.v; marcar('opCostas', J.costas); });
+$('ckCauda').onchange = (e) => { J.fisica = e.target.checked; };
 $('ckGrade').onchange = (e) => { J.grade = e.target.checked; };
 
 // ---------- passo gerado a partir da própria vista parada (o desenho nunca muda) ----------
@@ -330,6 +332,11 @@ async function carregarPurim() {
     m2.linhas.forEach((ln, r) => { p.novas[ln] = [...Array(m2.quadros).keys()].map((c) => ({ img: im2, sx: c * w2, sy: r * h2, w: w2, h: h2 })); if (m2.parado[ln] !== undefined) p.novasParado[ln] = p.novas[ln][m2.parado[ln]]; });
     p.poses = {}; p.piscando = {}; if (m2.parados) for (const k in m2.parados) { p.poses[k] = p.novas.parados[m2.parados[k]]; if (p.novas.piscando) p.piscando[k] = p.novas.piscando[m2.parados[k]]; } // poses paradas próprias (e com o olho fechado)
     p.medidas = m2.medidas || {};
+    if (J.arte === 'mestre') { // v7: corrida, começar/parar, parado animado de frente, pose diagonal de costas, corpo sem cauda + caudas
+      const [im3, m3] = await Promise.all([carregarImg(ASSETS + 'purim/purim_extras.png'), fetch(ASSETS + 'purim/purim_extras.json').then((r) => r.json())]);
+      const X = {}; for (const n in m3.pos) X[n] = m3.pos[n].map(([x, y, w, h]) => ({ img: im3, sx: x, sy: y, w, h }));
+      X.quadril = m3.quadril; X.base = m3.base_cauda; p.extras = X;
+    }
   } catch (e) { console.warn('sem folhas novas', e); }
   return p;
 }
@@ -366,9 +373,15 @@ addEventListener('pointerup', () => { segurando = false; });
 function passo(dt) {
   let dx = 0, dy = 0; J.teclas.forEach((k) => { dx += MAPA[k][0]; dy += MAPA[k][1]; });
   if (!dx && !dy && J.alvo) { const ax = J.alvo[0] - J.x, ay = J.alvo[1] - J.y, d = Math.hypot(ax, ay); if (d > 2) { dx = ax / d; dy = ay / d; } else J.alvo = null; }
-  const n = Math.hypot(dx, dy); J.andando = n > 0;
+  const n = Math.hypot(dx, dy), andavaAntes = J.andando; J.andando = n > 0;
+  const lateral = (d) => d === 'direita' || d === 'esquerda';
+  const X = J.pers && J.pers.extras && J.anim === 'novas' ? J.pers.extras : null;
+  if (X && J.andando && !andavaAntes && !J.correndo) J.pendente = 'comecar'; // decide depois de saber a direção
+  if (X && !J.andando && andavaAntes) { if (lateral(J.dir8) && !J.correndo) J.trans = { tipo: 'parar', dir: J.dir8, t: 0 }; J.molaA = J.correndo ? 4.5 : 3.2; }
+  if (J.trans) { J.trans.t += dt; if (J.trans.t >= 0.27 || (J.trans.tipo === 'parar' && J.andando)) J.trans = null; }
+  J.molaA *= Math.exp(-2.2 * dt);
   if (J.andando) {
-    dx /= n; dy /= n; const v = J.correndo ? 150 : 88; // px por segundo
+    dx /= n; dy /= n; const v = J.correndo ? 165 : 88; // px por segundo
     const m = 18, x1 = SALA.tx * SALA.t - m, y1 = SALA.ty * SALA.t - 6;
     J.x = Math.max(m, Math.min(x1, J.x + dx * v * dt)); J.y = Math.max(m + 30, Math.min(y1, J.y + dy * v * dt));
     // direção: o eixo mais forte; na diagonal fica o lado
@@ -378,6 +391,8 @@ function passo(dt) {
     // ao soltar as duas teclas da diagonal, uma solta antes da outra: só troca de direção se a nova durar 0,09 s
     if (nova !== J.dir8) { if (J.candidata !== nova) { J.candidata = nova; J.tCand = 0; } J.tCand += dt; if (J.tCand >= 0.09 || !J.andouAntes) J.dir8 = nova; } else J.candidata = null;
     J.andouAntes = true;
+    if (J.pendente === 'comecar') { if (lateral(J.dir8)) J.trans = { tipo: 'comecar', dir: J.dir8, t: 0 }; J.pendente = null; }
+    if (J.correndo) J.tc += dt * 14;
     J.dir = { diag_fd: 'direita', diag_cd: 'direita', diag_fe: 'esquerda', diag_ce: 'esquerda' }[J.dir8] || J.dir8;
     if (J.anim === 'novas' && J.pers && J.pers.medidas && J.pers.medidas.direita) {
       // pé que não escorrega: um ciclo de 8 quadros = 2 passos; o tamanho do passo vem da folha lateral, encurtado pela perspectiva
@@ -396,7 +411,17 @@ function passo(dt) {
 
 // ---------- desenho ----------
 function spriteAtual() {
-  const p = J.pers; if (!p) return null; let s, bob = 0;
+  const p = J.pers; if (!p) return null; let s, bob = 0; const X = J.anim === 'novas' ? p.extras : null;
+  if (X) {
+    if (J.trans) { const l = X[J.trans.tipo + '_' + J.trans.dir]; return { s: l[Math.min(2, Math.floor(J.trans.t / 0.09))], bob: 0 }; }
+    if (J.andando && J.correndo && J.dir8 !== 'frente' && J.dir8 !== 'costas') return { s: X['correr_' + J.dir][Math.floor(J.tc) % 8], bob: 0 };
+    if (!J.andando && J.parado === 'vista') {
+      if (J.dir8 === 'frente') { const i = Math.floor(J.tp * 5) % 6; return { s: (J.pisca ? X.parado_frente_pisca : X.parado_frente)[i], bob: 0 }; }
+      if (J.dir8 === 'diag_cd' || J.dir8 === 'diag_ce') return { s: X['pose_' + J.dir8][0], bob: 0, respira: J.respira };
+      const ic = { costas: [1, 1], direita: [2, 0], esquerda: [3, 3] }[J.dir8];
+      if (J.fisica && ic) return { s: X.sem_cauda[ic[0]], bob: 0, respira: J.respira, cauda: { s: X.caudas[ic[1]], quad: X.quadril[ic[0]], base: X.base[ic[1]], frente: J.dir8 === 'costas', horiz: ic[1] !== 1 } };
+    }
+  }
   const ln = J.dir8 === 'costas' ? J.costas : (p.novas && p.novas[J.dir8] ? J.dir8 : J.dir);
   if (J.anim === 'novas' && p.novas) {
     if (J.andando) s = p.novas[ln][J.quadro % 8];
@@ -408,6 +433,18 @@ function spriteAtual() {
   else if (!J.andando && J.parado === 'quadro' && p.temAndar) { s = p.andar[J.dir][0]; }
   else { s = p.passo ? (!J.andando && J.respira ? p.passo[J.dir].respira : p.passo[J.dir].parado) : p.parado[J.dir]; if (J.andando) bob = (J.quadro % 4 < 2) ? -1 : 0; } // balanço: sobe 1 px a cada passo
   return { s, bob };
+}
+// cauda com física: a base fica presa no quadril e o resto ondula como mola (atraso cresce para a ponta)
+function desenharCauda(c, cd, x0, y0) {
+  const s = cd.s, hx = x0 + cd.quad[0], hy = y0 + (cd.corpoH - cd.quad[1]), bx = cd.base[0], by = s.h - cd.base[1];
+  const tx = hx - bx, ty = hy - by, amp = 1.1 + J.molaA, fase = J.tp * 2.6;
+  if (cd.horiz) { // cauda de lado: cada coluna sobe/desce
+    const len = Math.max(bx, s.w - bx) || 1;
+    for (let col = 0; col < s.w; col++) { const d = Math.abs(col - bx) / len, off = Math.round(amp * Math.pow(d, 1.5) * Math.sin(fase - d * 2.2)); c.drawImage(s.img, s.sx + col, s.sy, 1, s.h, tx + col, ty + off, 1, s.h); }
+  } else { // cauda de trás: cada linha vai pros lados
+    const len = Math.max(1, s.h - by);
+    for (let lin = 0; lin < s.h; lin++) { const d = Math.max(0, lin - by) / len, off = Math.round(amp * 1.4 * Math.pow(d, 1.5) * Math.sin(fase - d * 2.2)); c.drawImage(s.img, s.sx, s.sy + lin, s.w, 1, tx + off, ty + lin, s.w, 1); }
+  }
 }
 function desenhar() {
   const [W, H] = J.res, c = BX, T = SALA.t, mw = SALA.tx * T, mh = SALA.ty * T;
@@ -424,9 +461,11 @@ function desenhar() {
     const rx = 17, ry = 5; c.fillStyle = J.arte === 'mestre' ? '#0d0709' : 'rgba(0,0,0,.5)';
     for (let yy = -ry; yy <= ry; yy++) for (let xx = -rx; xx <= rx; xx++) { const e = (xx / rx) ** 2 + (yy / ry) ** 2; if (e > 1) continue; if (e > 0.55 && ((fx + xx + fy + yy) & 1)) continue; c.fillRect(fx + xx, fy - 1 + yy, 1, 1); }
     const s = a.s, x = fx - Math.floor(s.w / 2), y = fy - s.h + a.bob;
+    if (a.cauda) { a.cauda.corpoH = s.h; if (!a.cauda.frente) desenharCauda(c, a.cauda, x, y); }
     if (s.espelho && !s.jaEspelhado) { c.save(); c.translate(x + s.w, y); c.scale(-1, 1); c.drawImage(s.img, s.sx, s.sy, s.w, s.h, 0, 0, s.w, s.h); c.restore(); }
     else if (a.respira) { const corte = Math.round(s.h * 0.66); c.drawImage(s.img, s.sx, s.sy + corte, s.w, s.h - corte, x, y + corte, s.w, s.h - corte); c.drawImage(s.img, s.sx, s.sy, s.w, corte + 1, x, y - 1, s.w, corte + 1); } // respira: tronco e cabeça sobem 1 px
     else c.drawImage(s.img, s.sx, s.sy, s.w, s.h, x, y, s.w, s.h);
+    if (a.cauda && a.cauda.frente) desenharCauda(c, a.cauda, x, y);
   }
   const tela = $('tela').getContext('2d'); tela.imageSmoothingEnabled = false; tela.drawImage(BUF, 0, 0, $('tela').width, $('tela').height);
 }
