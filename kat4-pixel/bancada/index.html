@@ -68,6 +68,8 @@
   <span style="font-size:12px;opacity:.8">Parado:</span>
   <div class="opcoes" id="opParado" style="margin:0"><button class="btn on" data-v="vista">Pose parada</button><button class="btn" data-v="quadro">Quadro do andar</button></div>
   <div class="sep"></div>
+  <span style="font-size:12px;opacity:.8">Arte:</span><div class="opcoes" id="opArte" style="margin:0"><button class="btn on" data-v="mestre">Paleta mestra</button><button class="btn" data-v="auto">Automática</button></div>
+  <div class="sep"></div>
   <span style="font-size:12px;opacity:.8">Costas:</span><div class="opcoes" id="opCostas" style="margin:0"><button class="btn on" data-v="costas">A</button><button class="btn" data-v="costas_b">B</button></div>
   <div class="sep"></div>
   <label class="checks" style="font-size:13px"><input type="checkbox" id="ckGrade"> Grade</label>
@@ -236,10 +238,11 @@ function aceitarSoltar(aoReceber) {
 
 const RES = [[384, 216], [480, 270], [640, 360]];
 const ASSETS = '../assets/';
-const PISO_URL = '../../kat4-3d/assets/arte/piso_arte.png'; // o piso que já tínhamos (ladrilho de 64 px)
+const PISO_URL = { auto: '../../kat4-3d/assets/arte/piso_arte.png', mestre: ASSETS + 'piso_mestre.png' }; // o piso que já tínhamos (ladrilho de 64 px); a versão mestra é mais escura e fria pra o personagem destacar
+const PISOS = {};
 const SALA = { tx: 14, ty: 10, t: 64 }; // sala de 14 × 10 ladrilhos
 const J = {
-  res: [480, 270], anim: 'novas', costas: 'costas', parado: 'vista', grade: false,
+  res: [480, 270], anim: 'novas', costas: 'costas', arte: 'mestre', parado: 'vista', grade: false,
   x: SALA.tx * SALA.t / 2, y: SALA.ty * SALA.t / 2, dir: 'frente', andando: false, correndo: false, t: 0, quadro: 0,
   cam: [0, 0], dir8: 'frente', alvo: null, teclas: new Set(), pers: null,
 };
@@ -248,6 +251,7 @@ RES.forEach(([w, h]) => { const b = document.createElement('button'); b.classNam
 marcar('opRes', J.res.join('x'));
 document.querySelectorAll('#opAnim .btn').forEach((b) => b.onclick = () => { J.anim = b.dataset.v; marcar('opAnim', J.anim); });
 document.querySelectorAll('#opParado .btn').forEach((b) => b.onclick = () => { J.parado = b.dataset.v; marcar('opParado', J.parado); });
+document.querySelectorAll('#opArte .btn').forEach((b) => b.onclick = async () => { J.arte = b.dataset.v; marcar('opArte', J.arte); if ($('selPers').value === 'purim') J.pers = await carregarPurim(); PISO = PISOS[J.arte] || PISO; });
 document.querySelectorAll('#opCostas .btn').forEach((b) => b.onclick = () => { J.costas = b.dataset.v; marcar('opCostas', J.costas); });
 $('ckGrade').onchange = (e) => { J.grade = e.target.checked; };
 
@@ -321,10 +325,11 @@ async function carregarPurim() {
   prepararPassos(p);
   // v4: folhas de caminhada novas (8 quadros por direção, a esquerda é a direita espelhada)
   try {
-    const [im2, m2] = await Promise.all([carregarImg(ASSETS + 'purim/purim_andar.png'), fetch(ASSETS + 'purim/purim_andar.json').then((r) => r.json())]);
+    const [im2, m2] = await Promise.all([carregarImg(ASSETS + 'purim/' + (J.arte === 'mestre' ? 'purim_mestre' : 'purim_andar') + '.png'), fetch(ASSETS + 'purim/' + (J.arte === 'mestre' ? 'purim_mestre' : 'purim_andar') + '.json').then((r) => r.json())]);
     const [w2, h2] = m2.celula; p.novas = {}; p.novasParado = {};
     m2.linhas.forEach((ln, r) => { p.novas[ln] = [...Array(m2.quadros).keys()].map((c) => ({ img: im2, sx: c * w2, sy: r * h2, w: w2, h: h2 })); if (m2.parado[ln] !== undefined) p.novasParado[ln] = p.novas[ln][m2.parado[ln]]; });
-    p.poses = {}; if (m2.parados) for (const k in m2.parados) p.poses[k] = p.novas.parados[m2.parados[k]]; // poses paradas próprias
+    p.poses = {}; p.piscando = {}; if (m2.parados) for (const k in m2.parados) { p.poses[k] = p.novas.parados[m2.parados[k]]; if (p.novas.piscando) p.piscando[k] = p.novas.piscando[m2.parados[k]]; } // poses paradas próprias (e com o olho fechado)
+    p.medidas = m2.medidas || {};
   } catch (e) { console.warn('sem folhas novas', e); }
   return p;
 }
@@ -363,7 +368,7 @@ function passo(dt) {
   if (!dx && !dy && J.alvo) { const ax = J.alvo[0] - J.x, ay = J.alvo[1] - J.y, d = Math.hypot(ax, ay); if (d > 2) { dx = ax / d; dy = ay / d; } else J.alvo = null; }
   const n = Math.hypot(dx, dy); J.andando = n > 0;
   if (J.andando) {
-    dx /= n; dy /= n; const v = J.correndo ? 140 : 72; // px por segundo
+    dx /= n; dy /= n; const v = J.correndo ? 150 : 88; // px por segundo
     const m = 18, x1 = SALA.tx * SALA.t - m, y1 = SALA.ty * SALA.t - 6;
     J.x = Math.max(m, Math.min(x1, J.x + dx * v * dt)); J.y = Math.max(m + 30, Math.min(y1, J.y + dy * v * dt));
     // direção: o eixo mais forte; na diagonal fica o lado
@@ -374,16 +379,30 @@ function passo(dt) {
     if (nova !== J.dir8) { if (J.candidata !== nova) { J.candidata = nova; J.tCand = 0; } J.tCand += dt; if (J.tCand >= 0.09 || !J.andouAntes) J.dir8 = nova; } else J.candidata = null;
     J.andouAntes = true;
     J.dir = { diag_fd: 'direita', diag_cd: 'direita', diag_fe: 'esquerda', diag_ce: 'esquerda' }[J.dir8] || J.dir8;
-    J.t += dt * (J.correndo ? 18 : 11); J.quadro = Math.floor(J.t) % NQ;
-  } else { J.t = 0; J.quadro = 0; J.andouAntes = false; J.candidata = null; }
-  J.tp = (J.tp || 0) + dt; J.respira = (J.tp % 1.6) > 0.8; // parado respira devagar
+    if (J.anim === 'novas' && J.pers && J.pers.medidas && J.pers.medidas.direita) {
+      // pé que não escorrega: um ciclo de 8 quadros = 2 passos; o tamanho do passo vem da folha lateral, encurtado pela perspectiva
+      const persp = { direita: 1, esquerda: 1, frente: 0.62, costas: 0.62 }[J.dir8] || 0.82;
+      const passoPx = J.pers.medidas.direita.passo_px * persp, ciclosPorSeg = v / (2 * passoPx);
+      // tempo por quadro: contato (0 e 4) fica 35% mais, o resto divide o que sobra
+      const pesos = [1.35, 0.88, 0.88, 0.88, 1.35, 0.88, 0.88, 0.88], soma = 8;
+      J.fase = ((J.fase || 0) + dt * ciclosPorSeg * soma) % soma; let acc = 0, q = 0; while (q < 7 && acc + pesos[q] <= J.fase) { acc += pesos[q]; q++; }
+      const cont = (J.pers.medidas[J.dir8 === 'costas' ? J.costas : J.dir8] || J.pers.medidas[J.dir] || {}).contato || [0];
+      J.quadro = (q + cont[0]) % 8; // começa a contar do quadro de contato daquela folha
+    } else { J.t += dt * (J.correndo ? 18 : 11); J.quadro = Math.floor(J.t) % NQ; }
+  } else { J.t = 0; J.quadro = 0; J.fase = 0; J.andouAntes = false; J.candidata = null; }
+  J.tp = (J.tp || 0) + dt; J.respira = (J.tp % 1.8) > 0.9; // parado respira devagar
+  J.pisca = !J.andando && (J.tp % 3.4) > 3.25; // pisca a cada 3,4 s por 0,15 s
 }
 
 // ---------- desenho ----------
 function spriteAtual() {
   const p = J.pers; if (!p) return null; let s, bob = 0;
   const ln = J.dir8 === 'costas' ? J.costas : (p.novas && p.novas[J.dir8] ? J.dir8 : J.dir);
-  if (J.anim === 'novas' && p.novas) s = J.andando ? p.novas[ln][J.quadro % 8] : (J.parado === 'vista' && p.poses && p.poses[J.dir8] ? p.poses[J.dir8] : p.novasParado[ln]);
+  if (J.anim === 'novas' && p.novas) {
+    if (J.andando) s = p.novas[ln][J.quadro % 8];
+    else if (J.parado === 'vista' && p.poses && p.poses[J.dir8]) { s = (J.pisca && p.piscando[J.dir8]) ? p.piscando[J.dir8] : p.poses[J.dir8]; return { s, bob: 0, respira: J.respira }; }
+    else s = p.novasParado[ln];
+  }
   else if (J.andando && J.anim === 'vista' && p.passo) s = p.passo[J.dir][J.quadro];
   else if (J.andando && J.anim === 'folha' && p.temAndar) s = p.andar[J.dir][J.quadro % 4];
   else if (!J.andando && J.parado === 'quadro' && p.temAndar) { s = p.andar[J.dir][0]; }
@@ -401,9 +420,12 @@ function desenhar() {
   const a = spriteAtual();
   if (a && a.s) {
     const fx = Math.round(J.x) - cx, fy = Math.round(J.y) - cy;
-    c.fillStyle = 'rgba(0,0,0,.42)'; c.beginPath(); c.ellipse(fx, fy - 1, 17, 5, 0, 0, 7); c.fill(); // sombra
+    // sombra em pixel: miolo chapado e borda em xadrez, na cor mais escura do piso
+    const rx = 17, ry = 5; c.fillStyle = J.arte === 'mestre' ? '#0d0709' : 'rgba(0,0,0,.5)';
+    for (let yy = -ry; yy <= ry; yy++) for (let xx = -rx; xx <= rx; xx++) { const e = (xx / rx) ** 2 + (yy / ry) ** 2; if (e > 1) continue; if (e > 0.55 && ((fx + xx + fy + yy) & 1)) continue; c.fillRect(fx + xx, fy - 1 + yy, 1, 1); }
     const s = a.s, x = fx - Math.floor(s.w / 2), y = fy - s.h + a.bob;
     if (s.espelho && !s.jaEspelhado) { c.save(); c.translate(x + s.w, y); c.scale(-1, 1); c.drawImage(s.img, s.sx, s.sy, s.w, s.h, 0, 0, s.w, s.h); c.restore(); }
+    else if (a.respira) { const corte = Math.round(s.h * 0.66); c.drawImage(s.img, s.sx, s.sy + corte, s.w, s.h - corte, x, y + corte, s.w, s.h - corte); c.drawImage(s.img, s.sx, s.sy, s.w, corte + 1, x, y - 1, s.w, corte + 1); } // respira: tronco e cabeça sobem 1 px
     else c.drawImage(s.img, s.sx, s.sy, s.w, s.h, x, y, s.w, s.h);
   }
   const tela = $('tela').getContext('2d'); tela.imageSmoothingEnabled = false; tela.drawImage(BUF, 0, 0, $('tela').width, $('tela').height);
@@ -417,7 +439,7 @@ function laco(t) {
 }
 (async () => {
   ajustarTela();
-  try { PISO = await carregarImg(PISO_URL); } catch (e) { console.warn('piso não carregou', e); }
+  for (const k in PISO_URL) { try { PISOS[k] = await carregarImg(PISO_URL[k]); } catch (e) { console.warn('piso não carregou', k, e); } } PISO = PISOS[J.arte] || PISOS.auto;
   J.pers = await carregarPurim();
   requestAnimationFrame(laco);
 })();

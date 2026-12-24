@@ -1,5 +1,6 @@
 # converte as 4 folhas de caminhada (fundo magenta) em pixel art 96 px, mesma paleta, e monta o atlas
 import numpy as np, json, sys
+MODO=sys.argv[1] if len(sys.argv)>1 else 'auto'  # 'auto' = paleta tirada das folhas; 'mestre' = paleta mestra do jogo
 from PIL import Image, ImageOps
 from scipy import ndimage as nd
 FOLHAS={'direita':'/mnt/user-data/uploads/3384d7d6-image.png','frente':'/mnt/user-data/uploads/a04f1b33-image.png',
@@ -12,7 +13,7 @@ def eh_fundo(a):
     return (r>110)&(b>110)&(g<0.62*np.minimum(r,b))
 def quadros(path,n_q=8):
     im=np.array(Image.open(path).convert('RGB')); f=eh_fundo(im); m=~f
-    m=nd.binary_opening(m,iterations=1)
+    m=nd.binary_opening(m,iterations=1); m=nd.binary_erosion(m,iterations=2)
     lab,n=nd.label(nd.binary_dilation(m,iterations=5)); tam=nd.sum(m,lab,range(1,n+1))
     ids=np.argsort(tam)[::-1][:n_q]+1; sl=nd.find_objects(lab)
     out=[]
@@ -55,7 +56,25 @@ pal=kmeans(px,18)
 X=oklab(px.astype(float)); dm=((X[:,None]-oklab(pal.astype(float))[None])**2).sum(-1).min(1); longe=px[dm>0.004]
 print('pixels longe',len(longe))
 if len(longe)>30: pal=np.vstack([pal,kmeans(longe,3,seed=5)])
-L=oklab(pal.astype(float)); pal=pal[np.argsort(L[:,0])]; PL=oklab(pal.astype(float))
+L=oklab(pal.astype(float)); pal=pal[np.argsort(L[:,0])]
+# ---------- paleta mestra: rampas com variação de matiz (sombra puxa pro roxo/vinho, luz pro laranja/amarelo) ----------
+RAMPAS={
+ 'escuro':['#120709','#24100f'],
+ 'pelo':['#2e1512','#40201a','#552c21','#6b3a28','#844b31','#9d613f','#b77b52'],
+ 'couro':['#3a2a2c','#5a4440','#7d6458','#a08670'],
+ 'creme':['#b49278','#d2b394','#ead2b2','#fbeedd'],
+ 'vermelho':['#5e0d1d','#8f1424','#c42a2e','#e0583e'],
+ 'azul':['#1d3f66','#3f7fb0','#8cc8e8'],
+ 'ouro':['#8a5a1c','#d0a040'],
+ 'rosa':['#a8605c','#d08a80'],
+}
+hx=lambda h:[int(h[i:i+2],16) for i in (1,3,5)]
+if MODO=='mestre':
+    pal=np.array([hx(c) for r in RAMPAS.values() for c in r]); RAMPA_DE={}
+    k=0
+    for nome,r in RAMPAS.items():
+        for i,_ in enumerate(r): RAMPA_DE[k]=(nome,i); k+=1
+PL=oklab(pal.astype(float))
 def quant(q):
     a=q.copy(); op=a[...,3]>=128; X=oklab(a[...,:3].astype(float)); d=((X[...,None,:]-PL)**2); d[...,0]*=1.2
     idx=d.sum(-1).argmin(-1); a[...,:3]=pal[idx]; a[...,3]=np.where(op,255,0); return a
@@ -78,7 +97,19 @@ def limpa(a):
     return b
 def contorno(a):
     p=np.pad(a,((1,1),(1,1),(0,0))); op=p[...,3]>0; viz=nd.binary_dilation(op,structure=np.array([[0,1,0],[1,1,1],[0,1,0]]))&~op
-    p[viz,:3]=pal[0]; p[viz,3]=255; return p
+    if MODO!='mestre':
+        p[viz,:3]=pal[0]; p[viz,3]=255; return p
+    # contorno colorido (sel-out): cada pixel do contorno é o tom mais escuro da rampa da cor vizinha; embaixo e à direita (lado da sombra) fica o escuro geral
+    cor_idx=lambda c: int(np.argmin(((pal-c)**2).sum(1)))
+    H,W=op.shape
+    for y,x in zip(*np.where(viz)):
+        viz_c=[(yy,xx) for yy,xx in ((y-1,x),(y+1,x),(y,x-1),(y,x+1)) if 0<=yy<H and 0<=xx<W and op[yy,xx]]
+        nome,_=RAMPA_DE[cor_idx(p[viz_c[0]][:3])]
+        lado_sombra=any(yy<y for yy,_ in viz_c) or any(xx<x for _,xx in viz_c)  # contorno embaixo/à direita do personagem = lado da sombra (luz vem de cima à esquerda)
+        if nome in ('escuro','pelo','couro') or lado_sombra: c=hx(RAMPAS['escuro'][0])
+        else: c=hx(RAMPAS[nome][0]) if nome!='creme' else hx(RAMPAS['pelo'][2])
+        p[y,x,:3]=c; p[y,x,3]=255
+    return p
 fin={n:[contorno(limpa(quant(q))) for q in l] for n,l in red.items()}
 # nas costas-diagonal o lenço não aparece embaixo do pescoço: vermelho na metade de baixo é resto do fundo magenta
 from collections import Counter
@@ -102,12 +133,45 @@ fin['parados']=[P[0],P[1],P[2],P[2][:,::-1].copy(),P[3],P[3][:,::-1].copy()]
 PAR={'frente':0,'costas':1,'direita':2,'esquerda':3,'diag_fd':4,'diag_fe':5}
 print('quadro parado',idle)
 ordem=['frente','direita','costas','esquerda','costas_b','diag_fd','diag_cd','diag_fe','diag_ce','parados']
-W=max(q.shape[1] for l in fin.values() for q in l)+2; H=max(q.shape[0] for l in fin.values() for q in l)
+# ---------- alinhamento: o tronco (25% a 60% da altura) fica na mesma coluna em todos os quadros da direção ----------
+def centro_tronco(q):
+    h=q.shape[0]; m=q[int(h*0.25):int(h*0.6),:,3]>0; xs=np.where(m)[1]; return xs.mean() if len(xs) else q.shape[1]/2
+DESL={n:[0]*len(l) for n,l in fin.items()}
+for n,l in fin.items():
+    if n=='parados': continue
+    cs=[centro_tronco(q)-q.shape[1]/2 for q in l]; med=float(np.median(cs)); DESL[n]=[int(round(med-c)) for c in cs]
+# ---------- medidas pro passo: abertura das pernas por quadro -> quadros de contato e tamanho do passo ----------
+MED={}
+for n,l in fin.items():
+    if n=='parados': continue
+    ab=[larg_pernas(q) for q in l]; mx,mn=max(ab),min(ab)
+    MED[n]={'contato':[i for i,v in enumerate(ab) if v>=mx-2][:2],'passo_px':int(mx-mn+6)}
+print('medidas',MED)
+# ---------- piscar: nas poses paradas de frente/diagonal, o olho (azul) vira pálpebra (a cor logo acima) ----------
+def piscar(q):
+    a=q.copy(); r,g,b=a[...,0].astype(int),a[...,1].astype(int),a[...,2].astype(int); olho=(a[...,3]>0)&(b>r+25)&(b>90)
+    olho=nd.binary_dilation(olho,iterations=1)&(a[...,3]>0)&(a[...,:3].sum(2)<360)|olho
+    ys,xs=np.where(olho)
+    if not len(ys): return a
+    for y,x in zip(ys,xs):
+        yy=y-1
+        while yy>0 and olho[yy,x]: yy-=1
+        a[y,x]=a[yy,x]
+    # traço da pálpebra fechada na linha do meio do olho
+    lab,n=nd.label(olho)
+    for i in range(1,n+1):
+        yy,xx=np.where(lab==i); ym=int(np.round(yy.mean()))
+        for x in range(xx.min(),xx.max()+1): a[ym,x,:3]=hx(RAMPAS['escuro'][0]) if MODO=='mestre' else pal[0]
+    return a
+fin['piscando']=[piscar(q) for q in fin['parados']]
+ordem.append('piscando')
+W=max(q.shape[1] for l in fin.values() for q in l)+10; H=max(q.shape[0] for l in fin.values() for q in l)
 at=np.zeros((H*len(ordem),W*8,4),np.uint8)
 for r,n in enumerate(ordem):
     for c,q in enumerate(fin[n]):
-        h,w=q.shape[:2]; x=c*W+(W-w)//2; at[r*H+H-h:r*H+H, x:x+w]=q
+        h,w=q.shape[:2]; x=c*W+(W-w)//2+DESL.get(n,[0]*8)[c] if n in DESL else c*W+(W-w)//2; x=max(c*W,min(c*W+W-w,x)); at[r*H+H-h:r*H+H, x:x+w]=q
 dest='/home/claude/matraqueado/kat4-pixel/assets/purim/'
-Image.fromarray(at).save(dest+'purim_andar.png')
-json.dump({'celula':[W,H],'linhas':ordem,'quadros':8,'parado':idle,'parados':PAR,'paleta':['#%02x%02x%02x'%tuple(c) for c in pal],'origem':'base centro de cada célula = pés'},open(dest+'purim_andar.json','w'),ensure_ascii=False)
-big=Image.fromarray(at).resize((at.shape[1]*2,at.shape[0]*2),Image.NEAREST); bg=Image.new('RGBA',big.size,(40,26,18,255)); bg.alpha_composite(big); bg.save('/tmp/andar_ver.png'); print('celula',W,H)
+NOME='purim_mestre' if MODO=='mestre' else 'purim_andar'
+Image.fromarray(at).save(dest+NOME+'.png')
+json.dump({'celula':[W,H],'linhas':ordem,'quadros':8,'parado':idle,'parados':PAR,'medidas':MED,'modo':MODO,'paleta':['#%02x%02x%02x'%tuple(c) for c in pal],'origem':'base centro de cada célula = pés'},open(dest+NOME+'.json','w'),ensure_ascii=False)
+big=Image.fromarray(at).resize((at.shape[1]*2,at.shape[0]*2),Image.NEAREST); bg=Image.new('RGBA',big.size,(40,26,18,255)); bg.alpha_composite(big); bg.save('/tmp/'+NOME+'_ver.png'); print('celula',W,H)
