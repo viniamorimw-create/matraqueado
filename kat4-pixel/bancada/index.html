@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>KAT4 — Bancada Pixel</title>
+<style>
+  :root { --ouro:#f2b233; --ouro2:#ffd36b; --creme:#f4e6c8; --fundo:#140b07; --painel:#1d110b; --borda:#6b3a1a; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; height:100%; background:var(--fundo); color:var(--creme); font-family:"Trebuchet MS",system-ui,sans-serif; overflow:hidden; }
+  #barra { position:fixed; left:0; right:0; top:0; height:48px; display:flex; align-items:center; gap:6px; padding:0 8px; background:#0e0704; border-bottom:2px solid var(--borda); overflow-x:auto; white-space:nowrap; z-index:5; }
+  #barra h1 { font-size:15px; margin:0 8px 0 2px; color:var(--ouro2); letter-spacing:1px; }
+  #barra a { color:var(--creme); text-decoration:none; }
+  .btn { background:linear-gradient(#5a2f17,#3a1c0d); color:var(--creme); border:2px solid var(--ouro); border-radius:6px; padding:5px 10px; font:inherit; font-size:13px; font-weight:700; cursor:pointer; display:inline-block; }
+  .btn:hover { filter:brightness(1.2); }
+  .btn.on { background:linear-gradient(#a8741c,#6a4410); color:#fff; }
+  .btn:disabled { opacity:.4; cursor:default; }
+  .sep { width:1px; height:26px; background:var(--borda); margin:0 4px; flex:none; }
+  #palco { position:fixed; left:0; top:48px; right:330px; bottom:0; overflow:auto; }
+  #painel { position:fixed; right:0; top:48px; bottom:0; width:330px; background:var(--painel); border-left:2px solid var(--borda); overflow-y:auto; padding:10px 12px 40px; font-size:13px; z-index:4; }
+  #painel h2 { font-size:13px; color:var(--ouro2); margin:14px 0 6px; text-transform:uppercase; letter-spacing:1px; border-bottom:1px solid var(--borda); padding-bottom:3px; }
+  #painel h2:first-of-type { margin-top:2px; }
+  .linha { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:5px 0; }
+  .linha label { flex:1; }
+  .linha input[type=range] { flex:1.4; accent-color:var(--ouro); }
+  .linha output { width:38px; text-align:right; font-family:ui-monospace,Consolas,monospace; font-size:12px; }
+  input[type=text], input[type=number], select { background:#0e0704; color:var(--creme); border:1px solid var(--borda); border-radius:4px; padding:4px 6px; font:inherit; }
+  .opcoes { display:flex; flex-wrap:wrap; gap:5px; margin:4px 0; }
+  .opcoes .btn { font-size:12px; padding:4px 8px; }
+  .checks label { display:inline-flex; align-items:center; gap:5px; margin:3px 10px 3px 0; }
+  .checks input { accent-color:var(--ouro); }
+  .nota { font-size:11.5px; opacity:.75; line-height:1.4; margin:4px 0; }
+  .px { image-rendering:pixelated; image-rendering:crisp-edges; }
+  #paleta { display:flex; flex-wrap:wrap; gap:3px; margin:6px 0; }
+  #paleta .cor { width:20px; height:20px; border:1px solid #000; border-radius:3px; cursor:pointer; }
+  #paleta .cor.sel { outline:2px solid var(--ouro2); outline-offset:1px; }
+  .cartao { background:#0e0704; border:1px solid var(--borda); border-radius:8px; padding:10px; margin:10px; }
+  .cartao h3 { margin:0 0 8px; font-size:13px; color:var(--ouro2); text-transform:uppercase; letter-spacing:1px; }
+  #soltar { position:fixed; inset:0; background:#f2b23333; border:4px dashed var(--ouro); display:none; align-items:center; justify-content:center; font-size:26px; font-weight:900; z-index:9; pointer-events:none; }
+  #soltar.on { display:flex; }
+  .lista { display:flex; flex-wrap:wrap; gap:6px; }
+  .item { background:#140b07; border:1px solid var(--borda); border-radius:6px; padding:4px; text-align:center; font-size:11px; cursor:pointer; min-width:64px; }
+  .item.on { border-color:var(--ouro2); }
+  .item canvas, .item img { display:block; margin:0 auto 3px; }
+  .x { color:#ff9a6a; cursor:pointer; margin-left:4px; }
+  @media (max-width:760px) {
+    #palco { right:0; bottom:46%; }
+    #painel { top:auto; height:46%; width:100%; border-left:none; border-top:2px solid var(--borda); }
+    #barra h1 { display:none; }
+  }
+
+  #palco { right:0; display:flex; align-items:center; justify-content:center; background:#070302; }
+  #tela { display:block; touch-action:none; }
+  #hud { position:fixed; left:8px; bottom:8px; font:600 12px/1.45 ui-monospace,Consolas,monospace; background:#000c; border:1px solid #c8902e; color:#ffe7b0; padding:5px 9px; border-radius:6px; pointer-events:none; white-space:pre; }
+  #ajuda { position:fixed; right:8px; bottom:8px; font-size:12px; background:#000b; border:1px solid var(--borda); padding:5px 9px; border-radius:6px; max-width:360px; line-height:1.45; }
+  select { font-size:13px; }
+</style>
+</head>
+<body>
+<div id="barra">
+  <h1>BANCADA PIXEL</h1>
+  <span style="font-size:12px;opacity:.8">Tela:</span>
+  <div class="opcoes" id="opRes" style="margin:0"></div>
+  <div class="sep"></div>
+  <span style="font-size:12px;opacity:.8">Andar:</span>
+  <div class="opcoes" id="opAnim" style="margin:0"><button class="btn on" data-v="folha">Quadros da folha</button><button class="btn" data-v="balanco">Balanço</button></div>
+  <div class="sep"></div>
+  <span style="font-size:12px;opacity:.8">Parado:</span>
+  <div class="opcoes" id="opParado" style="margin:0"><button class="btn on" data-v="vista">Vista da folha</button><button class="btn" data-v="quadro">Quadro do andar</button></div>
+  <div class="sep"></div>
+  <label class="checks" style="font-size:13px"><input type="checkbox" id="ckGrade"> Grade</label>
+  <select id="selPers"><option value="purim">Purim (folha)</option></select>
+  <div class="sep"></div>
+  <a class="btn" href="../personagens/">Personagens</a>
+  <a class="btn" href="../ambiente/">Ambiente</a>
+</div>
+<div id="palco"><canvas id="tela" class="px"></canvas></div>
+<div id="hud"></div>
+<div id="ajuda">WASD ou setas pra andar · Shift corre · no celular, toque e segure onde ele deve ir.</div>
+
+<script>
+// ===== comum aos estúdios KAT4 (personagens e ambiente) =====
+const $ = (id) => document.getElementById(id);
+const LS = {
+  ler(k, padrao) { try { const v = localStorage.getItem(k); return v == null ? padrao : JSON.parse(v); } catch (e) { return padrao; } },
+  gravar(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { alert('Não deu pra salvar no navegador (espaço cheio ou bloqueado).'); return false; } },
+};
+const CHAVE_PALETA = 'kat4px_paleta_jogo', CHAVE_PERS = 'kat4px_personagens', CHAVE_CENAS = 'kat4px_cenas', CHAVE_TAM = 'kat4px_altura_personagem';
+
+// ---- cores ----
+const hexRgb = (h) => { h = h.replace('#', ''); return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]; };
+const rgbHex = (r, g, b) => '#' + [r, g, b].map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+const lin = (c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
+const LIN = new Float32Array(256); for (let i = 0; i < 256; i++) LIN[i] = lin(i);
+function oklab(r, g, b) {
+  const R = LIN[r | 0], G = LIN[g | 0], B = LIN[b | 0];
+  const l = Math.cbrt(0.4122214708 * R + 0.5363325363 * G + 0.0514459929 * B);
+  const m = Math.cbrt(0.2119034982 * R + 0.6806995451 * G + 0.1073969566 * B);
+  const s = Math.cbrt(0.0883024619 * R + 0.2817188376 * G + 0.6299787005 * B);
+  return [0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s, 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s];
+}
+// paleta "compilada": rgb + oklab, com cache de vizinho mais próximo
+function compilarPaleta(hexes) {
+  const rgb = hexes.map(hexRgb), lab = rgb.map((c) => oklab(...c)), cache = new Map();
+  function perto(r, g, b) {
+    const k = ((r >> 2) << 12) | ((g >> 2) << 6) | (b >> 2); let i = cache.get(k); if (i !== undefined) return i;
+    const [L, A, B] = oklab(r, g, b); let melhor = 1e9; i = 0;
+    for (let j = 0; j < lab.length; j++) { const d = (lab[j][0] - L) ** 2 * 1.2 + (lab[j][1] - A) ** 2 + (lab[j][2] - B) ** 2; if (d < melhor) { melhor = d; i = j; } }
+    cache.set(k, i); return i;
+  }
+  return { hexes, rgb, lab, perto };
+}
+// k-means em OKLab sobre pixels opacos (amostra), k cores
+function kmeans(data, k, semente = 7) {
+  const pts = []; const passo = Math.max(1, Math.floor(data.length / 4 / 30000));
+  for (let i = 0; i < data.length; i += 4 * passo) if (data[i + 3] > 128) pts.push(oklab(data[i], data[i + 1], data[i + 2]).concat([data[i], data[i + 1], data[i + 2]]));
+  if (!pts.length) return ['#000000'];
+  let s = semente; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+  const cs = [pts[Math.floor(rnd() * pts.length)].slice(0, 3)], dist = new Float32Array(pts.length).fill(1e9);
+  while (cs.length < Math.min(k, pts.length)) { // k-means++
+    const c = cs[cs.length - 1]; let soma = 0;
+    for (let i = 0; i < pts.length; i++) { const d = (pts[i][0] - c[0]) ** 2 + (pts[i][1] - c[1]) ** 2 + (pts[i][2] - c[2]) ** 2; if (d < dist[i]) dist[i] = d; soma += dist[i]; }
+    let alvo = rnd() * soma, i = 0; for (; i < pts.length - 1; i++) { alvo -= dist[i]; if (alvo <= 0) break; } cs.push(pts[i].slice(0, 3));
+  }
+  const dono = new Int32Array(pts.length);
+  for (let it = 0; it < 14; it++) {
+    for (let i = 0; i < pts.length; i++) { let m = 1e9; for (let j = 0; j < cs.length; j++) { const d = (pts[i][0] - cs[j][0]) ** 2 + (pts[i][1] - cs[j][1]) ** 2 + (pts[i][2] - cs[j][2]) ** 2; if (d < m) { m = d; dono[i] = j; } } }
+    const acc = cs.map(() => [0, 0, 0, 0]); for (let i = 0; i < pts.length; i++) { const a = acc[dono[i]]; a[0] += pts[i][0]; a[1] += pts[i][1]; a[2] += pts[i][2]; a[3]++; }
+    acc.forEach((a, j) => { if (a[3]) cs[j] = [a[0] / a[3], a[1] / a[3], a[2] / a[3]]; });
+  }
+  // cor final de cada grupo = média em RGB dos pixels do grupo (fica fiel à imagem)
+  const rgb = cs.map(() => [0, 0, 0, 0]); for (let i = 0; i < pts.length; i++) { const a = rgb[dono[i]]; a[0] += pts[i][3]; a[1] += pts[i][4]; a[2] += pts[i][5]; a[3]++; }
+  return rgb.filter((a) => a[3]).map((a) => rgbHex(a[0] / a[3], a[1] / a[3], a[2] / a[3])).sort((x, y) => oklab(...hexRgb(x))[0] - oklab(...hexRgb(y))[0]);
+}
+
+// cores de destaque: áreas pequenas e bem diferentes (olhos, lenço) que o k-means engole. Agrupa os pixels mais longe da paleta e acrescenta até n cores
+function comDestaques(data, hexes, n = 3) {
+  const pal = compilarPaleta(hexes), longe = []; const passo = Math.max(1, Math.floor(data.length / 4 / 40000));
+  for (let i = 0; i < data.length; i += 4 * passo) { if (data[i + 3] < 128) continue; const L = oklab(data[i], data[i + 1], data[i + 2]), c = pal.lab[pal.perto(data[i], data[i + 1], data[i + 2])];
+    const d = (L[0] - c[0]) ** 2 + (L[1] - c[1]) ** 2 + (L[2] - c[2]) ** 2; if (d > 0.006) longe.push(i); }
+  if (longe.length < 12) return hexes;
+  const sub = new Uint8ClampedArray(longe.length * 4); longe.forEach((i, j) => { sub[j * 4] = data[i]; sub[j * 4 + 1] = data[i + 1]; sub[j * 4 + 2] = data[i + 2]; sub[j * 4 + 3] = 255; });
+  const extra = kmeans(sub, Math.min(n, Math.ceil(longe.length / 12)), 11);
+  return [...new Set(hexes.concat(extra))].sort((x, y) => oklab(...hexRgb(x))[0] - oklab(...hexRgb(y))[0]);
+}
+// ---- imagens ----
+function lerArquivoImagem(arq) {
+  return new Promise((ok, erro) => { const url = URL.createObjectURL(arq); const im = new Image(); im.onload = () => ok(im); im.onerror = erro; im.src = url; });
+}
+function canvasDe(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+// reduz a imagem grande pra no máximo `max` px no lado maior (com suavização boa) antes do processamento pesado
+function reduzirFonte(im, max = 900) {
+  const k = Math.min(1, max / Math.max(im.naturalWidth || im.width, im.naturalHeight || im.height));
+  const c = canvasDe(Math.max(1, Math.round((im.naturalWidth || im.width) * k)), Math.max(1, Math.round((im.naturalHeight || im.height) * k)));
+  const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, c.width, c.height); return c;
+}
+// ajustes de cor antes de quantizar (brilho -1..1, contraste 0..2, saturação 0..2)
+function ajustarCor(d, brilho, contraste, saturacao) {
+  if (!brilho && contraste === 1 && saturacao === 1) return;
+  for (let i = 0; i < d.length; i += 4) {
+    let r = d[i], g = d[i + 1], b = d[i + 2];
+    const cinza = 0.299 * r + 0.587 * g + 0.114 * b;
+    r = cinza + (r - cinza) * saturacao; g = cinza + (g - cinza) * saturacao; b = cinza + (b - cinza) * saturacao;
+    r = (r - 128) * contraste + 128 + brilho * 128; g = (g - 128) * contraste + 128 + brilho * 128; b = (b - 128) * contraste + 128 + brilho * 128;
+    d[i] = r < 0 ? 0 : r > 255 ? 255 : r; d[i + 1] = g < 0 ? 0 : g > 255 ? 255 : g; d[i + 2] = b < 0 ? 0 : b > 255 ? 255 : b;
+  }
+}
+// redução por área. metodo 'media' (média das cores) ou 'dominante' (a cor da paleta que mais aparece no bloco)
+function reduzir(src, sx0, sy0, sw, sh, W, H, metodo, pal, corte = 0.5) {
+  const d = src.getContext('2d').getImageData(0, 0, src.width, src.height).data, SW = src.width;
+  const out = new ImageData(W, H), o = out.data, kx = sw / W, ky = sh / H, cont = new Float32Array(pal ? pal.hexes.length : 1);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const x0 = sx0 + x * kx, x1 = x0 + kx, y0 = sy0 + y * ky, y1 = y0 + ky;
+    let r = 0, g = 0, b = 0, a = 0, n = 0; if (metodo === 'dominante') cont.fill(0);
+    for (let yy = Math.floor(y0); yy < Math.ceil(y1); yy++) {
+      if (yy < 0 || yy >= src.height) continue; const wy = Math.min(yy + 1, y1) - Math.max(yy, y0);
+      for (let xx = Math.floor(x0); xx < Math.ceil(x1); xx++) {
+        if (xx < 0 || xx >= SW) continue; const w = (Math.min(xx + 1, x1) - Math.max(xx, x0)) * wy, i = (yy * SW + xx) * 4, al = d[i + 3] / 255;
+        n += w; a += al * w;
+        if (metodo === 'dominante') { if (al > 0.5) cont[pal.perto(d[i], d[i + 1], d[i + 2])] += w; }
+        else { r += d[i] * al * w; g += d[i + 1] * al * w; b += d[i + 2] * al * w; }
+      }
+    }
+    const j = (y * W + x) * 4;
+    if (!n || a / n < corte) { o[j + 3] = 0; continue; }
+    if (metodo === 'dominante') { let m = 0, im = 0; for (let c = 0; c < cont.length; c++) if (cont[c] > m) { m = cont[c]; im = c; } const c = pal.rgb[im]; o[j] = c[0]; o[j + 1] = c[1]; o[j + 2] = c[2]; }
+    else { o[j] = r / a; o[j + 1] = g / a; o[j + 2] = b / a; }
+    o[j + 3] = 255;
+  }
+  return out;
+}
+function quantizar(img, pal) {
+  const d = img.data;
+  for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 128) { d[i + 3] = 0; continue; } const c = pal.rgb[pal.perto(d[i], d[i + 1], d[i + 2])]; d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255; }
+  return img;
+}
+// limpeza: pixel sem nenhum vizinho da mesma cor vira a cor que domina em volta (precisa de 3+ vizinhos iguais)
+function limpar(img, removerSoltos = true) {
+  const W = img.width, H = img.height, d = img.data, o = new Uint8ClampedArray(d), cor = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? -1 : (d[(y * W + x) * 4 + 3] ? (d[(y * W + x) * 4] << 16) | (d[(y * W + x) * 4 + 1] << 8) | d[(y * W + x) * 4 + 2] : -1);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const c = cor(x, y), i = (y * W + x) * 4; if (c === -1) continue;
+    const viz = new Map(); let iguais = 0, opacos4 = 0;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { if (!dx && !dy) continue; const v = cor(x + dx, y + dy); if (v === c) iguais++; viz.set(v, (viz.get(v) || 0) + 1); if (v !== -1 && (!dx || !dy)) opacos4++; }
+    if (removerSoltos && opacos4 === 0) { o[i + 3] = 0; continue; }
+    if (iguais) continue; let m = 0, melhor = c; viz.forEach((n, v) => { if (n > m) { m = n; melhor = v; } });
+    if (m >= 3) { if (melhor === -1) o[i + 3] = 0; else { o[i] = melhor >> 16; o[i + 1] = (melhor >> 8) & 255; o[i + 2] = melhor & 255; } }
+  }
+  d.set(o); return img;
+}
+function desenharImg(canvas, img, escala) {
+  canvas.width = img.width * escala; canvas.height = img.height * escala;
+  const t = canvasDe(img.width, img.height); t.getContext('2d').putImageData(img, 0, 0);
+  const x = canvas.getContext('2d'); x.imageSmoothingEnabled = false; x.clearRect(0, 0, canvas.width, canvas.height); x.drawImage(t, 0, 0, canvas.width, canvas.height); return t;
+}
+function imgParaURL(img) { const t = canvasDe(img.width, img.height); t.getContext('2d').putImageData(img, 0, 0); return t.toDataURL('image/png'); }
+function urlParaImg(url) { return new Promise((ok) => { const im = new Image(); im.onload = () => { const t = canvasDe(im.width, im.height), x = t.getContext('2d'); x.drawImage(im, 0, 0); ok(x.getImageData(0, 0, im.width, im.height)); }; im.src = url; }); }
+function baixar(canvasOuImg, nome, escala = 1) {
+  let c = canvasOuImg; if (canvasOuImg instanceof ImageData) { c = canvasDe(canvasOuImg.width * escala, canvasOuImg.height * escala); const t = canvasDe(canvasOuImg.width, canvasOuImg.height); t.getContext('2d').putImageData(canvasOuImg, 0, 0); const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(t, 0, 0, c.width, c.height); }
+  const a = document.createElement('a'); a.download = nome; a.href = c.toDataURL('image/png'); a.click();
+}
+// paleta: painel de amostras + botões padrão
+function montarPaleta(el, hexes, sel, aoEscolher) {
+  el.innerHTML = ''; hexes.forEach((h, i) => { const s = document.createElement('div'); s.className = 'cor' + (i === sel ? ' sel' : ''); s.style.background = h; s.title = h; s.onclick = () => aoEscolher(i); el.appendChild(s); });
+}
+async function paletaAntigaDuelo() { try { const r = await fetch('../../kat4-3d/assets/paleta_arte_duelo.json'); const j = await r.json(); return j.cores; } catch (e) { alert('Não consegui abrir a paleta antiga.'); return null; } }
+// arrastar e soltar arquivo
+function aceitarSoltar(aoReceber) {
+  const s = $('soltar');
+  addEventListener('dragover', (e) => { e.preventDefault(); s.classList.add('on'); });
+  addEventListener('dragleave', (e) => { if (e.target === document.documentElement || e.clientX <= 0) s.classList.remove('on'); });
+  addEventListener('drop', (e) => { e.preventDefault(); s.classList.remove('on'); const f = e.dataTransfer.files[0]; if (f && f.type.startsWith('image/')) aoReceber(f); });
+  addEventListener('paste', (e) => { const it = [...(e.clipboardData || {}).items || []].find((i) => i.type.startsWith('image/')); if (it) aoReceber(it.getAsFile()); });
+}
+
+const RES = [[384, 216], [480, 270], [640, 360]];
+const ASSETS = '../assets/';
+const PISO_URL = '../../kat4-3d/assets/arte/piso_arte.png'; // o piso que já tínhamos (ladrilho de 64 px)
+const SALA = { tx: 14, ty: 10, t: 64 }; // sala de 14 × 10 ladrilhos
+const J = {
+  res: [480, 270], anim: 'folha', parado: 'vista', grade: false,
+  x: SALA.tx * SALA.t / 2, y: SALA.ty * SALA.t / 2, dir: 'frente', andando: false, correndo: false, t: 0, quadro: 0,
+  cam: [0, 0], alvo: null, teclas: new Set(), pers: null,
+};
+function marcar(g, v) { document.querySelectorAll('#' + g + ' .btn').forEach((b) => b.classList.toggle('on', b.dataset.v == v)); }
+RES.forEach(([w, h]) => { const b = document.createElement('button'); b.className = 'btn'; b.textContent = w + '×' + h; b.dataset.v = w + 'x' + h; b.onclick = () => { J.res = [w, h]; marcar('opRes', b.dataset.v); ajustarTela(); }; $('opRes').appendChild(b); });
+marcar('opRes', J.res.join('x'));
+document.querySelectorAll('#opAnim .btn').forEach((b) => b.onclick = () => { J.anim = b.dataset.v; marcar('opAnim', J.anim); });
+document.querySelectorAll('#opParado .btn').forEach((b) => b.onclick = () => { J.parado = b.dataset.v; marcar('opParado', J.parado); });
+$('ckGrade').onchange = (e) => { J.grade = e.target.checked; };
+
+// ---------- recursos ----------
+const carregarImg = (u) => new Promise((ok, erro) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => erro(u); i.src = u; });
+let PISO = null, BUF = null, BX = null;
+async function carregarPurim() {
+  const [img, meta] = await Promise.all([carregarImg(ASSETS + 'purim/purim_atlas.png'), fetch(ASSETS + 'purim/purim_atlas.json').then((r) => r.json())]);
+  const [W, H] = meta.celula, q = (n) => { const c = meta.quadros[n]; return c ? { img, sx: c[0] * W, sy: c[1] * H, w: W, h: H } : null; };
+  const p = { nome: 'Purim', parado: {}, andar: {}, temAndar: true };
+  for (const d of ['frente', 'direita', 'costas', 'esquerda']) { p.parado[d] = q('parado_' + d); p.andar[d] = [0, 1, 2, 3].map((i) => q('andar_' + d + '_' + i)); }
+  return p;
+}
+async function carregarSalvo(s) { // personagem do estúdio: só as vistas paradas, andar = balanço
+  const p = { nome: s.nome, parado: {}, andar: {}, temAndar: false };
+  for (const d of ['frente', 'direita', 'costas', 'esquerda']) {
+    const u = s.dirs[d] || (d === 'direita' || d === 'esquerda' ? s.dirs.lado : null) || s.dirs.frente || Object.values(s.dirs)[0];
+    const i = await carregarImg(u); p.parado[d] = { img: i, sx: 0, sy: 0, w: i.width, h: i.height, espelho: !s.dirs[d] && d === 'esquerda' && !!s.dirs.lado };
+  }
+  return p;
+}
+LS.ler(CHAVE_PERS, []).forEach((s) => { const o = document.createElement('option'); o.value = s.id; o.textContent = s.nome + ' (' + s.altura + ' px, estúdio)'; $('selPers').appendChild(o); });
+$('selPers').onchange = async (e) => { const v = e.target.value; J.pers = v === 'purim' ? await carregarPurim() : await carregarSalvo(LS.ler(CHAVE_PERS, []).find((s) => s.id === v)); if (!J.pers.temAndar) { J.anim = 'balanco'; marcar('opAnim', 'balanco'); } };
+
+// ---------- tela ----------
+function ajustarTela() {
+  const [W, H] = J.res; BUF = canvasDe(W, H); BX = BUF.getContext('2d'); BX.imageSmoothingEnabled = false;
+  const tela = $('tela'), p = $('palco'), z = Math.max(1, Math.floor(Math.min(p.clientWidth / W, p.clientHeight / H)));
+  tela.width = W * z; tela.height = H * z; J.zoom = z; const x = tela.getContext('2d'); x.imageSmoothingEnabled = false;
+}
+addEventListener('resize', ajustarTela);
+
+// ---------- controle ----------
+const MAPA = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
+addEventListener('keydown', (e) => { if (MAPA[e.code]) { J.teclas.add(e.code); J.alvo = null; e.preventDefault(); } if (e.key === 'Shift') J.correndo = true; });
+addEventListener('keyup', (e) => { J.teclas.delete(e.code); if (e.key === 'Shift') J.correndo = false; });
+addEventListener('blur', () => { J.teclas.clear(); J.correndo = false; });
+const paraMundo = (e) => { const b = $('tela').getBoundingClientRect(); return [(e.clientX - b.left) / J.zoom + J.cam[0], (e.clientY - b.top) / J.zoom + J.cam[1]]; };
+let segurando = false;
+$('tela').addEventListener('pointerdown', (e) => { segurando = true; J.alvo = paraMundo(e); $('tela').setPointerCapture(e.pointerId); });
+$('tela').addEventListener('pointermove', (e) => { if (segurando) J.alvo = paraMundo(e); });
+addEventListener('pointerup', () => { segurando = false; });
+
+function passo(dt) {
+  let dx = 0, dy = 0; J.teclas.forEach((k) => { dx += MAPA[k][0]; dy += MAPA[k][1]; });
+  if (!dx && !dy && J.alvo) { const ax = J.alvo[0] - J.x, ay = J.alvo[1] - J.y, d = Math.hypot(ax, ay); if (d > 2) { dx = ax / d; dy = ay / d; } else J.alvo = null; }
+  const n = Math.hypot(dx, dy); J.andando = n > 0;
+  if (J.andando) {
+    dx /= n; dy /= n; const v = J.correndo ? 140 : 72; // px por segundo
+    const m = 18, x1 = SALA.tx * SALA.t - m, y1 = SALA.ty * SALA.t - 6;
+    J.x = Math.max(m, Math.min(x1, J.x + dx * v * dt)); J.y = Math.max(m + 30, Math.min(y1, J.y + dy * v * dt));
+    // direção: o eixo mais forte; na diagonal fica o lado
+    J.dir = Math.abs(dx) >= Math.abs(dy) * 0.9 ? (dx > 0 ? 'direita' : 'esquerda') : (dy > 0 ? 'frente' : 'costas');
+    J.t += dt * (J.correndo ? 12 : 8); J.quadro = Math.floor(J.t) % 4;
+  } else { J.t = 0; J.quadro = 0; }
+}
+
+// ---------- desenho ----------
+function spriteAtual() {
+  const p = J.pers; if (!p) return null; let s, bob = 0;
+  if (J.andando && J.anim === 'folha' && p.temAndar) s = p.andar[J.dir][J.quadro];
+  else if (!J.andando && J.parado === 'quadro' && p.temAndar) s = p.andar[J.dir][0];
+  else { s = p.parado[J.dir]; if (J.andando) bob = (J.quadro % 2) ? -1 : 0; } // balanço: sobe 1 px a cada passo
+  return { s, bob };
+}
+function desenhar() {
+  const [W, H] = J.res, c = BX, T = SALA.t, mw = SALA.tx * T, mh = SALA.ty * T;
+  // câmera segue o personagem, em pixels inteiros, presa na sala
+  J.cam = [Math.round(Math.max(Math.min(0, (mw - W) / 2), Math.min(Math.max(mw - W, (mw - W) / 2), J.x - W / 2))), Math.round(Math.max(Math.min(0, (mh - H) / 2), Math.min(Math.max(mh - H, (mh - H) / 2), J.y - 48 - H / 2)))];
+  const [cx, cy] = J.cam;
+  c.fillStyle = '#070302'; c.fillRect(0, 0, W, H);
+  if (PISO) for (let ty = 0; ty < SALA.ty; ty++) for (let tx = 0; tx < SALA.tx; tx++) { const x = tx * T - cx, y = ty * T - cy; if (x > -T && y > -T && x < W && y < H) c.drawImage(PISO, x, y, T, T); }
+  if (J.grade) { c.fillStyle = 'rgba(255,220,150,.18)'; for (let i = 0; i <= SALA.tx; i++) c.fillRect(i * T - cx, -cy, 1, mh); for (let j = 0; j <= SALA.ty; j++) c.fillRect(-cx, j * T - cy, mw, 1); }
+  const a = spriteAtual();
+  if (a && a.s) {
+    const fx = Math.round(J.x) - cx, fy = Math.round(J.y) - cy;
+    c.fillStyle = 'rgba(0,0,0,.42)'; c.beginPath(); c.ellipse(fx, fy - 1, 17, 5, 0, 0, 7); c.fill(); // sombra
+    const s = a.s, x = fx - Math.floor(s.w / 2), y = fy - s.h + a.bob;
+    if (s.espelho) { c.save(); c.translate(x + s.w, y); c.scale(-1, 1); c.drawImage(s.img, s.sx, s.sy, s.w, s.h, 0, 0, s.w, s.h); c.restore(); }
+    else c.drawImage(s.img, s.sx, s.sy, s.w, s.h, x, y, s.w, s.h);
+  }
+  const tela = $('tela').getContext('2d'); tela.imageSmoothingEnabled = false; tela.drawImage(BUF, 0, 0, $('tela').width, $('tela').height);
+}
+let ult = performance.now(), fpsN = 0, fpsT = 0, fps = 0;
+function laco(t) {
+  const dt = Math.min(0.05, (t - ult) / 1000); ult = t; passo(dt); desenhar();
+  fpsN++; fpsT += dt; if (fpsT > 0.5) { fps = Math.round(fpsN / fpsT); fpsN = 0; fpsT = 0; }
+  $('hud').textContent = (J.pers ? J.pers.nome : '…') + ' · ' + J.dir + (J.andando ? (J.correndo ? ' · correndo' : ' · andando') + ' q' + (J.quadro + 1) : ' · parado') + '\npés ' + Math.round(J.x) + ', ' + Math.round(J.y) + ' · tela ' + J.res.join('×') + ' ×' + J.zoom + ' · ' + fps + ' fps';
+  requestAnimationFrame(laco);
+}
+(async () => {
+  ajustarTela();
+  try { PISO = await carregarImg(PISO_URL); } catch (e) { console.warn('piso não carregou', e); }
+  J.pers = await carregarPurim();
+  requestAnimationFrame(laco);
+})();
+window.__jogo = J;
+</script>
+</body>
+</html>
