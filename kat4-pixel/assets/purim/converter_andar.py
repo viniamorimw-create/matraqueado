@@ -1,0 +1,90 @@
+# converte as 4 folhas de caminhada (fundo magenta) em pixel art 96 px, mesma paleta, e monta o atlas
+import numpy as np, json, sys
+from PIL import Image, ImageOps
+from scipy import ndimage as nd
+FOLHAS={'direita':'/mnt/user-data/uploads/3384d7d6-image.png','frente':'/mnt/user-data/uploads/a04f1b33-image.png',
+        'costas':'/mnt/user-data/uploads/bd36ff09-image.png','costas_b':'/mnt/user-data/uploads/8568df6a-image.png'}
+ALT=96
+def eh_fundo(a):
+    r,g,b=a[...,0].astype(int),a[...,1].astype(int),a[...,2].astype(int)
+    return (r>110)&(b>110)&(g<0.62*np.minimum(r,b))
+def quadros(path):
+    im=np.array(Image.open(path).convert('RGB')); f=eh_fundo(im); m=~f
+    m=nd.binary_opening(m,iterations=1)
+    lab,n=nd.label(nd.binary_dilation(m,iterations=5)); tam=nd.sum(m,lab,range(1,n+1))
+    ids=np.argsort(tam)[::-1][:8]+1; sl=nd.find_objects(lab)
+    out=[]
+    for i in ids:
+        s=sl[i-1]; sub=im[s].copy(); mm=(lab[s]==i)&m[s]
+        rgba=np.dstack([sub,(mm*255).astype(np.uint8)]); out.append((s[1].start,rgba))
+    out.sort(key=lambda t:t[0]); return [r for _,r in out]
+def lin(c): c=c/255.0; return np.where(c<=0.04045,c/12.92,((c+0.055)/1.055)**2.4)
+def oklab(rgb):
+    R,G,B=[lin(rgb[...,i]) for i in range(3)]
+    l=np.cbrt(0.4122214708*R+0.5363325363*G+0.0514459929*B); m=np.cbrt(0.2119034982*R+0.6806995451*G+0.1073969566*B); s=np.cbrt(0.0883024619*R+0.2817188376*G+0.6299787005*B)
+    return np.stack([0.2104542553*l+0.7936177850*m-0.0040720468*s,1.9779984951*l-2.4285922050*m+0.4505937099*s,0.0259040371*l+0.7827717662*m-0.8086757660*s],-1)
+def kmeans(rgb,k,it=20,seed=3):
+    rng=np.random.default_rng(seed); X=oklab(rgb.astype(float)); C=X[rng.choice(len(X),1)]
+    for _ in range(k-1):
+        d=((X[:,None]-C[None])**2).sum(-1).min(1); C=np.vstack([C,X[rng.choice(len(X),p=d/d.sum())]])
+    for _ in range(it):
+        a=((X[:,None]-C[None])**2).sum(-1).argmin(1)
+        C=np.array([X[a==j].mean(0) if (a==j).any() else C[j] for j in range(k)])
+    a=((X[:,None]-C[None])**2).sum(-1).argmin(1)
+    return np.array([rgb[a==j].mean(0) for j in range(k) if (a==j).any()]).round().astype(int)
+# 1) recorta e reduz cada quadro (mesma escala dentro de cada folha)
+red={}
+for nome,p in FOLHAS.items():
+    qs=quadros(p); mh=max(q.shape[0] for q in qs); k=ALT/mh; lista=[]
+    for q in qs:
+        h,w=q.shape[:2]; im=Image.fromarray(q,'RGBA'); W=max(1,round(w*k)); H=max(1,round(h*k))
+        lista.append(np.array(im.resize((W,H),Image.BOX)))
+    red[nome]=lista; print(nome,len(qs),'altura fonte',mh,'escala',round(k,3))
+# 2) paleta única de todas as folhas
+px=np.concatenate([q[q[...,3]>140][:,:3] for l in red.values() for q in l]); px=px[np.random.default_rng(1).choice(len(px),min(len(px),40000),replace=False)]
+pal=kmeans(px,18)
+# cores de destaque (olho azul etc.): pixels longe de todas as cores da paleta
+X=oklab(px.astype(float)); dm=((X[:,None]-oklab(pal.astype(float))[None])**2).sum(-1).min(1); longe=px[dm>0.004]
+print('pixels longe',len(longe))
+if len(longe)>30: pal=np.vstack([pal,kmeans(longe,3,seed=5)])
+L=oklab(pal.astype(float)); pal=pal[np.argsort(L[:,0])]; PL=oklab(pal.astype(float))
+def quant(q):
+    a=q.copy(); op=a[...,3]>=128; X=oklab(a[...,:3].astype(float)); d=((X[...,None,:]-PL)**2); d[...,0]*=1.2
+    idx=d.sum(-1).argmin(-1); a[...,:3]=pal[idx]; a[...,3]=np.where(op,255,0); return a
+def limpa(a):
+    m=a[...,3]>0; lab,n=nd.label(m,structure=np.ones((3,3))); tam=nd.sum(m,lab,range(1,n+1))
+    if n: princ=1+int(np.argmax(tam)); perto=nd.binary_dilation(lab==princ,iterations=2)
+    for i in range(1,n+1):
+        c=lab==i
+        if i!=princ and (tam[i-1]<6 or not (c&perto).any()) and tam[i-1]<40: a[c]=0
+    # pixel solto: sem vizinho igual -> cor dominante dos vizinhos
+    H,W=m.shape; b=a.copy()
+    for y in range(H):
+        for x in range(W):
+            if not a[y,x,3]: continue
+            v=[tuple(a[yy,xx]) for yy in range(max(0,y-1),min(H,y+2)) for xx in range(max(0,x-1),min(W,x+2)) if (yy,xx)!=(y,x)]
+            if tuple(a[y,x]) in v: continue
+            from collections import Counter
+            c,nn=Counter(v).most_common(1)[0]
+            if nn>=3: b[y,x]=c
+    return b
+def contorno(a):
+    p=np.pad(a,((1,1),(1,1),(0,0))); op=p[...,3]>0; viz=nd.binary_dilation(op,structure=np.array([[0,1,0],[1,1,1],[0,1,0]]))&~op
+    p[viz,:3]=pal[0]; p[viz,3]=255; return p
+fin={n:[contorno(limpa(quant(q))) for q in l] for n,l in red.items()}
+fin['esquerda']=[np.ascontiguousarray(q[:,::-1]) for q in fin['direita']]
+# parado = quadro com as pernas mais juntas (menor largura na faixa das pernas)
+def larg_pernas(a):
+    h=a.shape[0]; m=a[int(h*0.8):,:,3]>0; xs=np.where(m.any(0))[0]; return xs.max()-xs.min() if len(xs) else 999
+idle={n:int(np.argmin([larg_pernas(q) for q in l])) for n,l in fin.items()}
+print('quadro parado',idle)
+ordem=['frente','direita','costas','esquerda','costas_b']
+W=max(q.shape[1] for l in fin.values() for q in l)+2; H=max(q.shape[0] for l in fin.values() for q in l)
+at=np.zeros((H*len(ordem),W*8,4),np.uint8)
+for r,n in enumerate(ordem):
+    for c,q in enumerate(fin[n]):
+        h,w=q.shape[:2]; x=c*W+(W-w)//2; at[r*H+H-h:r*H+H, x:x+w]=q
+dest='/home/claude/matraqueado/kat4-pixel/assets/purim/'
+Image.fromarray(at).save(dest+'purim_andar.png')
+json.dump({'celula':[W,H],'linhas':ordem,'quadros':8,'parado':idle,'paleta':['#%02x%02x%02x'%tuple(c) for c in pal],'origem':'base centro de cada célula = pés'},open(dest+'purim_andar.json','w'),ensure_ascii=False)
+big=Image.fromarray(at).resize((at.shape[1]*2,at.shape[0]*2),Image.NEAREST); bg=Image.new('RGBA',big.size,(40,26,18,255)); bg.alpha_composite(big); bg.save('/tmp/andar_ver.png'); print('celula',W,H)

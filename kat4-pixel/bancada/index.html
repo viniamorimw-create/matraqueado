@@ -63,10 +63,12 @@
   <div class="opcoes" id="opRes" style="margin:0"></div>
   <div class="sep"></div>
   <span style="font-size:12px;opacity:.8">Andar:</span>
-  <div class="opcoes" id="opAnim" style="margin:0"><button class="btn on" data-v="vista">Passo da vista</button><button class="btn" data-v="folha">Quadros da folha</button><button class="btn" data-v="balanco">Balanço</button></div>
+  <div class="opcoes" id="opAnim" style="margin:0"><button class="btn on" data-v="novas">Sprites novas</button><button class="btn" data-v="vista">Passo da vista</button><button class="btn" data-v="folha">Quadros da folha</button><button class="btn" data-v="balanco">Balanço</button></div>
   <div class="sep"></div>
   <span style="font-size:12px;opacity:.8">Parado:</span>
   <div class="opcoes" id="opParado" style="margin:0"><button class="btn on" data-v="vista">Vista da folha</button><button class="btn" data-v="quadro">Quadro do andar</button></div>
+  <div class="sep"></div>
+  <span style="font-size:12px;opacity:.8">Costas:</span><div class="opcoes" id="opCostas" style="margin:0"><button class="btn on" data-v="costas">A</button><button class="btn" data-v="costas_b">B</button></div>
   <div class="sep"></div>
   <label class="checks" style="font-size:13px"><input type="checkbox" id="ckGrade"> Grade</label>
   <select id="selPers"><option value="purim">Purim (folha)</option></select>
@@ -237,7 +239,7 @@ const ASSETS = '../assets/';
 const PISO_URL = '../../kat4-3d/assets/arte/piso_arte.png'; // o piso que já tínhamos (ladrilho de 64 px)
 const SALA = { tx: 14, ty: 10, t: 64 }; // sala de 14 × 10 ladrilhos
 const J = {
-  res: [480, 270], anim: 'vista', parado: 'vista', grade: false,
+  res: [480, 270], anim: 'novas', costas: 'costas', parado: 'vista', grade: false,
   x: SALA.tx * SALA.t / 2, y: SALA.ty * SALA.t / 2, dir: 'frente', andando: false, correndo: false, t: 0, quadro: 0,
   cam: [0, 0], alvo: null, teclas: new Set(), pers: null,
 };
@@ -246,6 +248,7 @@ RES.forEach(([w, h]) => { const b = document.createElement('button'); b.classNam
 marcar('opRes', J.res.join('x'));
 document.querySelectorAll('#opAnim .btn').forEach((b) => b.onclick = () => { J.anim = b.dataset.v; marcar('opAnim', J.anim); });
 document.querySelectorAll('#opParado .btn').forEach((b) => b.onclick = () => { J.parado = b.dataset.v; marcar('opParado', J.parado); });
+document.querySelectorAll('#opCostas .btn').forEach((b) => b.onclick = () => { J.costas = b.dataset.v; marcar('opCostas', J.costas); });
 $('ckGrade').onchange = (e) => { J.grade = e.target.checked; };
 
 // ---------- passo gerado a partir da própria vista parada (o desenho nunca muda) ----------
@@ -315,7 +318,14 @@ async function carregarPurim() {
   const [W, H] = meta.celula, q = (n) => { const c = meta.quadros[n]; return c ? { img, sx: c[0] * W, sy: c[1] * H, w: W, h: H } : null; };
   const p = { nome: 'Purim', parado: {}, andar: {}, temAndar: true };
   for (const d of ['frente', 'direita', 'costas', 'esquerda']) { p.parado[d] = q('parado_' + d); p.andar[d] = [0, 1, 2, 3].map((i) => q('andar_' + d + '_' + i)); }
-  prepararPassos(p); return p;
+  prepararPassos(p);
+  // v4: folhas de caminhada novas (8 quadros por direção, a esquerda é a direita espelhada)
+  try {
+    const [im2, m2] = await Promise.all([carregarImg(ASSETS + 'purim/purim_andar.png'), fetch(ASSETS + 'purim/purim_andar.json').then((r) => r.json())]);
+    const [w2, h2] = m2.celula; p.novas = {}; p.novasParado = {};
+    m2.linhas.forEach((ln, r) => { p.novas[ln] = [...Array(m2.quadros).keys()].map((c) => ({ img: im2, sx: c * w2, sy: r * h2, w: w2, h: h2 })); p.novasParado[ln] = p.novas[ln][m2.parado[ln]]; });
+  } catch (e) { console.warn('sem folhas novas', e); }
+  return p;
 }
 async function carregarSalvo(s) { // personagem do estúdio: só as vistas paradas, andar = balanço
   const p = { nome: s.nome, parado: {}, andar: {}, temAndar: false };
@@ -326,7 +336,7 @@ async function carregarSalvo(s) { // personagem do estúdio: só as vistas parad
   prepararPassos(p); return p;
 }
 LS.ler(CHAVE_PERS, []).forEach((s) => { const o = document.createElement('option'); o.value = s.id; o.textContent = s.nome + ' (' + s.altura + ' px, estúdio)'; $('selPers').appendChild(o); });
-$('selPers').onchange = async (e) => { const v = e.target.value; J.pers = v === 'purim' ? await carregarPurim() : await carregarSalvo(LS.ler(CHAVE_PERS, []).find((s) => s.id === v)); if (!J.pers.temAndar && J.anim === 'folha') { J.anim = 'vista'; marcar('opAnim', 'vista'); } };
+$('selPers').onchange = async (e) => { const v = e.target.value; J.pers = v === 'purim' ? await carregarPurim() : await carregarSalvo(LS.ler(CHAVE_PERS, []).find((s) => s.id === v)); if (!J.pers.temAndar && (J.anim === 'folha' || J.anim === 'novas')) { J.anim = 'vista'; marcar('opAnim', 'vista'); } };
 
 // ---------- tela ----------
 function ajustarTela() {
@@ -365,7 +375,9 @@ function passo(dt) {
 // ---------- desenho ----------
 function spriteAtual() {
   const p = J.pers; if (!p) return null; let s, bob = 0;
-  if (J.andando && J.anim === 'vista' && p.passo) s = p.passo[J.dir][J.quadro];
+  const ln = J.dir === 'costas' ? J.costas : J.dir;
+  if (J.anim === 'novas' && p.novas) s = J.andando ? p.novas[ln][J.quadro % 8] : p.novasParado[ln];
+  else if (J.andando && J.anim === 'vista' && p.passo) s = p.passo[J.dir][J.quadro];
   else if (J.andando && J.anim === 'folha' && p.temAndar) s = p.andar[J.dir][J.quadro % 4];
   else if (!J.andando && J.parado === 'quadro' && p.temAndar) { s = p.andar[J.dir][0]; }
   else { s = p.passo ? (!J.andando && J.respira ? p.passo[J.dir].respira : p.passo[J.dir].parado) : p.parado[J.dir]; if (J.andando) bob = (J.quadro % 4 < 2) ? -1 : 0; } // balanço: sobe 1 px a cada passo
