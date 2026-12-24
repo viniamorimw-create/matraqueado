@@ -248,35 +248,62 @@ document.querySelectorAll('#opAnim .btn').forEach((b) => b.onclick = () => { J.a
 document.querySelectorAll('#opParado .btn').forEach((b) => b.onclick = () => { J.parado = b.dataset.v; marcar('opParado', J.parado); });
 $('ckGrade').onchange = (e) => { J.grade = e.target.checked; };
 
-// ---------- passo gerado a partir da própria vista parada (mantém o personagem igual) ----------
-// frente/costas: as pernas sobem 2 px alternadas (esquerda, direita) e o corpo sobe 1 px no passo.
-// lados: as pernas inclinam pra frente e pra trás (o pé anda 3 px) e o corpo sobe 1 px.
+// ---------- passo gerado a partir da própria vista parada (o desenho nunca muda) ----------
+// O sprite é dividido em partes (cabeça, tronco, braços, pernas e o que sai pros lados: cauda) e cada parte
+// se mexe num tempo diferente: pernas alternam, corpo sobe no passo, braços balançam ao contrário das pernas,
+// a cabeça chega um pouco atrasada e a cauda balança. 8 quadros por ciclo.
+const NQ = 8;
 function gerarPasso(q, lado) {
-  const W = q.w, H = q.h + 2, base = canvasDe(q.w, q.h), bx = base.getContext('2d');
-  if (q.espelho) { bx.translate(q.w, 0); bx.scale(-1, 1); } bx.drawImage(q.img, q.sx, q.sy, q.w, q.h, 0, 0, q.w, q.h);
-  const src = bx.getImageData(0, 0, q.w, q.h), d = src.data;
-  let topo = q.h, x0 = q.w, x1 = 0; for (let y = 0; y < q.h; y++) for (let x = 0; x < q.w; x++) if (d[(y * q.w + x) * 4 + 3]) { if (y < topo) topo = y; if (x < x0) x0 = x; if (x > x1) x1 = x; }
-  const alt = q.h - topo, quadril = Math.round(q.h - alt * 0.27), meio = Math.round((x0 + x1) / 2);
-  // centro das pernas = média das colunas opacas na última linha com pixel
-  let soma = 0, n = 0; for (let y = q.h - 1; y > quadril && !n; y--) for (let x = 0; x < q.w; x++) if (d[(y * q.w + x) * 4 + 3]) { soma += x; n++; }
-  const cPernas = n ? Math.round(soma / n) : meio;
-  const quadros = [];
-  for (let f = 0; f < 4; f++) {
-    const out = new ImageData(W, H), o = out.data, sobe = (f % 2) ? 1 : 0;
+  const sw = q.w, sh = q.h, base = canvasDe(sw, sh), bx = base.getContext('2d');
+  if (q.espelho) { bx.translate(sw, 0); bx.scale(-1, 1); } bx.drawImage(q.img, q.sx, q.sy, sw, sh, 0, 0, sw, sh);
+  const d = bx.getImageData(0, 0, sw, sh).data, A = (x, y) => d[(y * sw + x) * 4 + 3];
+  let topo = sh; for (let y = 0; y < sh && topo === sh; y++) for (let x = 0; x < sw; x++) if (A(x, y)) { topo = y; break; }
+  const alt = sh - topo, fimCabeca = Math.round(topo + alt * 0.42), quadril = Math.round(sh - alt * 0.28);
+  const faixa = (y0, y1, filtro = () => true) => { let a = sw, b = -1; for (let y = y0; y < y1; y++) for (let x = 0; x < sw; x++) if (A(x, y) && filtro(x, y)) { if (x < a) a = x; if (x > b) b = x; } return [a, b]; };
+  const [hx0, hx1] = faixa(Math.round(topo + alt * 0.2), fimCabeca); // largura da cabeça (sem a ponta das orelhas)
+  const ehCauda = (x, y) => y >= fimCabeca && (x < hx0 - 1 || x > hx1 + 1);
+  const [tx0, tx1] = faixa(fimCabeca, quadril, (x, y) => !ehCauda(x, y));
+  let soma = 0, n = 0; for (let y = sh - 1; y > quadril && !n; y--) for (let x = 0; x < sw; x++) if (A(x, y)) { soma += x; n++; }
+  const cPernas = n ? Math.round(soma / n) : Math.round((tx0 + tx1) / 2), braco = Math.max(3, Math.round((tx1 - tx0) * 0.22));
+  // parte de cada pixel
+  const parte = new Uint8Array(sw * sh); // 1 cabeça 2 tronco 3 braço esq 4 braço dir 5 perna esq 6 perna dir 7 cauda
+  for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) {
+    if (!A(x, y)) continue; let p;
+    if (y < fimCabeca) p = 1; else if (ehCauda(x, y)) p = 7; else if (y >= quadril) p = x < cPernas ? 5 : 6;
+    else if (!lado && x < tx0 + braco) p = 3; else if (!lado && x > tx1 - braco) p = 4; else p = 2;
+    parte[y * sw + x] = p;
+  }
+  const M = 5, W = sw + M * 2, H = sh + M, quadros = [];
+  for (let f = 0; f < NQ; f++) {
+    const fi = f / NQ * Math.PI * 2, s = Math.sin(fi), c = Math.cos(fi), r = Math.round;
+    const corpo = r(Math.abs(s) * 2), cabeca = r(Math.abs(Math.sin(fi - 0.7)) * 2), ginga = lado ? 0 : r(s * 1);
+    const off = { // [dx, dy(para cima)] por parte; perna recebe tratamento por linha
+      1: [ginga + (lado ? r(Math.abs(s) * 0.6) : 0), cabeca], 2: [ginga, corpo],
+      3: [ginga, corpo - r(s * 1.6)], 4: [ginga, corpo + r(s * 1.6)],
+      7: [lado ? 0 : r(-s * 2), corpo + r(Math.sin(fi + 1.6) * 2)],
+    };
+    const out = new ImageData(W, H), o = out.data;
     const put = (x, y, i) => { if (x < 0 || y < 0 || x >= W || y >= H) return; const j = (y * W + x) * 4; o[j] = d[i]; o[j + 1] = d[i + 1]; o[j + 2] = d[i + 2]; o[j + 3] = 255; };
-    // corpo (acima do quadril)
-    for (let y = 0; y < quadril; y++) for (let x = 0; x < q.w; x++) { const i = (y * q.w + x) * 4; if (d[i + 3]) put(x, y + 2 - sobe, i); }
-    // pernas
-    for (let y = quadril; y < q.h; y++) {
-      const k = (y - quadril) / (q.h - quadril);
-      for (let x = 0; x < q.w; x++) {
-        const i = (y * q.w + x) * 4; if (!d[i + 3]) continue;
-        if (lado) { const des = f === 1 ? Math.round(k * 3) : f === 3 ? -Math.round(k * 3) : 0; put(x + des, y + 2 - (f % 2 ? Math.round((1 - k) * 1) : 0), i); }
-        else { const esq = x < cPernas, ergue = (f === 1 && esq) || (f === 3 && !esq) ? 2 : 0; put(x, y + 2 - ergue - (ergue ? 0 : sobe * (1 - k > 0.5 ? 1 : 0)), i); }
+    for (const ordem of [7, 5, 6, 2, 3, 4, 1]) { // de trás pra frente
+      for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) {
+        if (parte[y * sw + x] !== ordem) continue; const i = (y * sw + x) * 4; let dx, dy;
+        if (ordem === 5 || ordem === 6) {
+          const k = (y - quadril) / (sh - quadril);
+          if (lado) { dx = r(s * 4 * k); dy = r(Math.abs(c) < 0.6 ? (1 - k) * corpo + (1 - Math.abs(c)) * 2 * k : (1 - k) * corpo); }
+          else { const sobe = ordem === 5 ? Math.max(0, s) : Math.max(0, -s); dx = ginga * (1 - k) | 0; dy = r(sobe * 3) + r((1 - k) * corpo); }
+        } else [dx, dy] = off[ordem];
+        put(x + dx + M, y - dy + M, i);
       }
     }
-    const c = canvasDe(W, H); c.getContext('2d').putImageData(out, 0, 0); quadros.push({ img: c, sx: 0, sy: 0, w: W, h: H });
+    // tapa buraquinhos de 1 px que abrem entre as partes (copia o vizinho de cima)
+    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const j = (y * W + x) * 4; if (o[j + 3]) continue; const cima = j - W * 4, baixo = j + W * 4; const fonte = (o[cima + 3] && o[baixo + 3]) ? cima : (o[j - 1] && o[j + 7]) ? j - 4 : -1; if (fonte >= 0) { o[j] = o[fonte]; o[j + 1] = o[fonte + 1]; o[j + 2] = o[fonte + 2]; o[j + 3] = 255; } }
+    const cv = canvasDe(W, H); cv.getContext('2d').putImageData(out, 0, 0); quadros.push({ img: cv, sx: 0, sy: 0, w: W, h: H });
   }
+  // parado = o próprio desenho, com a mesma margem
+  const par = canvasDe(W, H); par.getContext('2d').drawImage(base, M, M); quadros.parado = { img: par, sx: 0, sy: 0, w: W, h: H };
+  // respiração parado: tronco e cabeça sobem 1 px (as pernas ficam)
+  const res = canvasDe(W, H), rx = res.getContext('2d'); rx.drawImage(base, 0, quadril, sw, sh - quadril, M, M + quadril, sw, sh - quadril); rx.drawImage(base, 0, 0, sw, quadril + 1, M, M - 1, sw, quadril + 1);
+  quadros.respira = { img: res, sx: 0, sy: 0, w: W, h: H };
   return quadros;
 }
 function prepararPassos(p) { p.passo = {}; for (const d of ['frente', 'direita', 'costas', 'esquerda']) p.passo[d] = gerarPasso(p.parado[d], d === 'direita' || d === 'esquerda'); }
@@ -330,17 +357,18 @@ function passo(dt) {
     J.x = Math.max(m, Math.min(x1, J.x + dx * v * dt)); J.y = Math.max(m + 30, Math.min(y1, J.y + dy * v * dt));
     // direção: o eixo mais forte; na diagonal fica o lado
     J.dir = Math.abs(dx) >= Math.abs(dy) * 0.9 ? (dx > 0 ? 'direita' : 'esquerda') : (dy > 0 ? 'frente' : 'costas');
-    J.t += dt * (J.correndo ? 12 : 8); J.quadro = Math.floor(J.t) % 4;
+    J.t += dt * (J.correndo ? 18 : 11); J.quadro = Math.floor(J.t) % NQ;
   } else { J.t = 0; J.quadro = 0; }
+  J.tp = (J.tp || 0) + dt; J.respira = (J.tp % 1.6) > 0.8; // parado respira devagar
 }
 
 // ---------- desenho ----------
 function spriteAtual() {
   const p = J.pers; if (!p) return null; let s, bob = 0;
   if (J.andando && J.anim === 'vista' && p.passo) s = p.passo[J.dir][J.quadro];
-  else if (J.andando && J.anim === 'folha' && p.temAndar) s = p.andar[J.dir][J.quadro];
-  else if (!J.andando && J.parado === 'quadro' && p.temAndar) s = p.andar[J.dir][0];
-  else { s = p.passo ? p.passo[J.dir][0] : p.parado[J.dir]; if (J.andando) bob = (J.quadro % 2) ? -1 : 0; } // o quadro 0 do passo é a vista parada (com 2 px de folga em cima) // balanço: sobe 1 px a cada passo
+  else if (J.andando && J.anim === 'folha' && p.temAndar) s = p.andar[J.dir][J.quadro % 4];
+  else if (!J.andando && J.parado === 'quadro' && p.temAndar) { s = p.andar[J.dir][0]; }
+  else { s = p.passo ? (!J.andando && J.respira ? p.passo[J.dir].respira : p.passo[J.dir].parado) : p.parado[J.dir]; if (J.andando) bob = (J.quadro % 4 < 2) ? -1 : 0; } // balanço: sobe 1 px a cada passo
   return { s, bob };
 }
 function desenhar() {
