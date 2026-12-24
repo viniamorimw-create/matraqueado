@@ -3,19 +3,27 @@ import numpy as np, json, sys
 from PIL import Image, ImageOps
 from scipy import ndimage as nd
 FOLHAS={'direita':'/mnt/user-data/uploads/3384d7d6-image.png','frente':'/mnt/user-data/uploads/a04f1b33-image.png',
-        'costas':'/mnt/user-data/uploads/bd36ff09-image.png','costas_b':'/mnt/user-data/uploads/8568df6a-image.png'}
+        'costas':'/mnt/user-data/uploads/bd36ff09-image.png','costas_b':'/mnt/user-data/uploads/8568df6a-image.png',
+        'diag_fd':'/mnt/user-data/uploads/ae1f98b5-image.png','diag_cd':'/mnt/user-data/uploads/1df12e36-image.png','parados':'/mnt/user-data/uploads/0cb737c9-image.png'}
+QTD={'parados':4}
 ALT=96
 def eh_fundo(a):
     r,g,b=a[...,0].astype(int),a[...,1].astype(int),a[...,2].astype(int)
     return (r>110)&(b>110)&(g<0.62*np.minimum(r,b))
-def quadros(path):
+def quadros(path,n_q=8):
     im=np.array(Image.open(path).convert('RGB')); f=eh_fundo(im); m=~f
     m=nd.binary_opening(m,iterations=1)
     lab,n=nd.label(nd.binary_dilation(m,iterations=5)); tam=nd.sum(m,lab,range(1,n+1))
-    ids=np.argsort(tam)[::-1][:8]+1; sl=nd.find_objects(lab)
+    ids=np.argsort(tam)[::-1][:n_q]+1; sl=nd.find_objects(lab)
     out=[]
     for i in ids:
         s=sl[i-1]; sub=im[s].copy(); mm=(lab[s]==i)&m[s]
+        # buracos pequenos de fundo dentro do personagem (ex.: miolo da cauda): fecha e pinta com a cor vizinha
+        cheio=nd.binary_fill_holes(mm); bur=cheio&~mm; lb,nb=nd.label(bur)
+        for j in range(1,nb+1):
+            if (lb==j).sum()<1500: mm=mm|(lb==j)
+        idx=nd.distance_transform_edt(~((lab[s]==i)&m[s]),return_distances=False,return_indices=True)
+        sub=sub[idx[0],idx[1]]
         rgba=np.dstack([sub,(mm*255).astype(np.uint8)]); out.append((s[1].start,rgba))
     out.sort(key=lambda t:t[0]); return [r for _,r in out]
 def lin(c): c=c/255.0; return np.where(c<=0.04045,c/12.92,((c+0.055)/1.055)**2.4)
@@ -35,7 +43,7 @@ def kmeans(rgb,k,it=20,seed=3):
 # 1) recorta e reduz cada quadro (mesma escala dentro de cada folha)
 red={}
 for nome,p in FOLHAS.items():
-    qs=quadros(p); mh=max(q.shape[0] for q in qs); k=ALT/mh; lista=[]
+    qs=quadros(p,QTD.get(nome,8)); mh=max(q.shape[0] for q in qs); k=ALT/mh; lista=[]
     for q in qs:
         h,w=q.shape[:2]; im=Image.fromarray(q,'RGBA'); W=max(1,round(w*k)); H=max(1,round(h*k))
         lista.append(np.array(im.resize((W,H),Image.BOX)))
@@ -72,13 +80,28 @@ def contorno(a):
     p=np.pad(a,((1,1),(1,1),(0,0))); op=p[...,3]>0; viz=nd.binary_dilation(op,structure=np.array([[0,1,0],[1,1,1],[0,1,0]]))&~op
     p[viz,:3]=pal[0]; p[viz,3]=255; return p
 fin={n:[contorno(limpa(quant(q))) for q in l] for n,l in red.items()}
-fin['esquerda']=[np.ascontiguousarray(q[:,::-1]) for q in fin['direita']]
+# nas costas-diagonal o lenço não aparece embaixo do pescoço: vermelho na metade de baixo é resto do fundo magenta
+from collections import Counter
+def sem_vermelho_baixo(a):
+    H=a.shape[0]; r,g,b=a[...,0].astype(int),a[...,1].astype(int),a[...,2].astype(int); verm=(a[...,3]>0)&(r>g*1.8)&(r>b*1.6)&(r>90)
+    for y,x in zip(*np.where(verm)):
+        if y<H*0.4: continue
+        viz=[tuple(a[yy,xx]) for yy in range(max(0,y-2),min(H,y+3)) for xx in range(max(0,x-2),min(a.shape[1],x+3)) if a[yy,xx,3] and not verm[yy,xx]]
+        if viz: a[y,x]=Counter(viz).most_common(1)[0][0]
+    return a
+for n in ['diag_cd','costas','costas_b']: fin[n]=[sem_vermelho_baixo(q) for q in fin[n]]
+esp=lambda l:[np.ascontiguousarray(q[:,::-1]) for q in l]
+fin['esquerda']=esp(fin['direita']); fin['diag_fe']=esp(fin['diag_fd']); fin['diag_ce']=esp(fin['diag_cd'])
+P=fin.pop('parados')  # ordem da folha: frente, costas, direita, diagonal frente-direita
 # parado = quadro com as pernas mais juntas (menor largura na faixa das pernas)
 def larg_pernas(a):
     h=a.shape[0]; m=a[int(h*0.8):,:,3]>0; xs=np.where(m.any(0))[0]; return xs.max()-xs.min() if len(xs) else 999
 idle={n:int(np.argmin([larg_pernas(q) for q in l])) for n,l in fin.items()}
+# poses paradas próprias (linha 'parados'): frente, costas, direita, esquerda, diag_fd, diag_fe
+fin['parados']=[P[0],P[1],P[2],P[2][:,::-1].copy(),P[3],P[3][:,::-1].copy()]
+PAR={'frente':0,'costas':1,'direita':2,'esquerda':3,'diag_fd':4,'diag_fe':5}
 print('quadro parado',idle)
-ordem=['frente','direita','costas','esquerda','costas_b']
+ordem=['frente','direita','costas','esquerda','costas_b','diag_fd','diag_cd','diag_fe','diag_ce','parados']
 W=max(q.shape[1] for l in fin.values() for q in l)+2; H=max(q.shape[0] for l in fin.values() for q in l)
 at=np.zeros((H*len(ordem),W*8,4),np.uint8)
 for r,n in enumerate(ordem):
@@ -86,5 +109,5 @@ for r,n in enumerate(ordem):
         h,w=q.shape[:2]; x=c*W+(W-w)//2; at[r*H+H-h:r*H+H, x:x+w]=q
 dest='/home/claude/matraqueado/kat4-pixel/assets/purim/'
 Image.fromarray(at).save(dest+'purim_andar.png')
-json.dump({'celula':[W,H],'linhas':ordem,'quadros':8,'parado':idle,'paleta':['#%02x%02x%02x'%tuple(c) for c in pal],'origem':'base centro de cada célula = pés'},open(dest+'purim_andar.json','w'),ensure_ascii=False)
+json.dump({'celula':[W,H],'linhas':ordem,'quadros':8,'parado':idle,'parados':PAR,'paleta':['#%02x%02x%02x'%tuple(c) for c in pal],'origem':'base centro de cada célula = pés'},open(dest+'purim_andar.json','w'),ensure_ascii=False)
 big=Image.fromarray(at).resize((at.shape[1]*2,at.shape[0]*2),Image.NEAREST); bg=Image.new('RGBA',big.size,(40,26,18,255)); bg.alpha_composite(big); bg.save('/tmp/andar_ver.png'); print('celula',W,H)

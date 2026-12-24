@@ -66,7 +66,7 @@
   <div class="opcoes" id="opAnim" style="margin:0"><button class="btn on" data-v="novas">Sprites novas</button><button class="btn" data-v="vista">Passo da vista</button><button class="btn" data-v="folha">Quadros da folha</button><button class="btn" data-v="balanco">Balanço</button></div>
   <div class="sep"></div>
   <span style="font-size:12px;opacity:.8">Parado:</span>
-  <div class="opcoes" id="opParado" style="margin:0"><button class="btn on" data-v="vista">Vista da folha</button><button class="btn" data-v="quadro">Quadro do andar</button></div>
+  <div class="opcoes" id="opParado" style="margin:0"><button class="btn on" data-v="vista">Pose parada</button><button class="btn" data-v="quadro">Quadro do andar</button></div>
   <div class="sep"></div>
   <span style="font-size:12px;opacity:.8">Costas:</span><div class="opcoes" id="opCostas" style="margin:0"><button class="btn on" data-v="costas">A</button><button class="btn" data-v="costas_b">B</button></div>
   <div class="sep"></div>
@@ -241,7 +241,7 @@ const SALA = { tx: 14, ty: 10, t: 64 }; // sala de 14 × 10 ladrilhos
 const J = {
   res: [480, 270], anim: 'novas', costas: 'costas', parado: 'vista', grade: false,
   x: SALA.tx * SALA.t / 2, y: SALA.ty * SALA.t / 2, dir: 'frente', andando: false, correndo: false, t: 0, quadro: 0,
-  cam: [0, 0], alvo: null, teclas: new Set(), pers: null,
+  cam: [0, 0], dir8: 'frente', alvo: null, teclas: new Set(), pers: null,
 };
 function marcar(g, v) { document.querySelectorAll('#' + g + ' .btn').forEach((b) => b.classList.toggle('on', b.dataset.v == v)); }
 RES.forEach(([w, h]) => { const b = document.createElement('button'); b.className = 'btn'; b.textContent = w + '×' + h; b.dataset.v = w + 'x' + h; b.onclick = () => { J.res = [w, h]; marcar('opRes', b.dataset.v); ajustarTela(); }; $('opRes').appendChild(b); });
@@ -323,7 +323,8 @@ async function carregarPurim() {
   try {
     const [im2, m2] = await Promise.all([carregarImg(ASSETS + 'purim/purim_andar.png'), fetch(ASSETS + 'purim/purim_andar.json').then((r) => r.json())]);
     const [w2, h2] = m2.celula; p.novas = {}; p.novasParado = {};
-    m2.linhas.forEach((ln, r) => { p.novas[ln] = [...Array(m2.quadros).keys()].map((c) => ({ img: im2, sx: c * w2, sy: r * h2, w: w2, h: h2 })); p.novasParado[ln] = p.novas[ln][m2.parado[ln]]; });
+    m2.linhas.forEach((ln, r) => { p.novas[ln] = [...Array(m2.quadros).keys()].map((c) => ({ img: im2, sx: c * w2, sy: r * h2, w: w2, h: h2 })); if (m2.parado[ln] !== undefined) p.novasParado[ln] = p.novas[ln][m2.parado[ln]]; });
+    p.poses = {}; if (m2.parados) for (const k in m2.parados) p.poses[k] = p.novas.parados[m2.parados[k]]; // poses paradas próprias
   } catch (e) { console.warn('sem folhas novas', e); }
   return p;
 }
@@ -366,17 +367,23 @@ function passo(dt) {
     const m = 18, x1 = SALA.tx * SALA.t - m, y1 = SALA.ty * SALA.t - 6;
     J.x = Math.max(m, Math.min(x1, J.x + dx * v * dt)); J.y = Math.max(m + 30, Math.min(y1, J.y + dy * v * dt));
     // direção: o eixo mais forte; na diagonal fica o lado
-    J.dir = Math.abs(dx) >= Math.abs(dy) * 0.9 ? (dx > 0 ? 'direita' : 'esquerda') : (dy > 0 ? 'frente' : 'costas');
+    // 8 direções (fatias de 45°); sem sprite diagonal, cai na lateral
+    const ang = Math.atan2(dy, dx), oit = ((Math.round(ang / (Math.PI / 4)) % 8) + 8) % 8;
+    const nova = ['direita', 'diag_fd', 'frente', 'diag_fe', 'esquerda', 'diag_ce', 'costas', 'diag_cd'][oit];
+    // ao soltar as duas teclas da diagonal, uma solta antes da outra: só troca de direção se a nova durar 0,09 s
+    if (nova !== J.dir8) { if (J.candidata !== nova) { J.candidata = nova; J.tCand = 0; } J.tCand += dt; if (J.tCand >= 0.09 || !J.andouAntes) J.dir8 = nova; } else J.candidata = null;
+    J.andouAntes = true;
+    J.dir = { diag_fd: 'direita', diag_cd: 'direita', diag_fe: 'esquerda', diag_ce: 'esquerda' }[J.dir8] || J.dir8;
     J.t += dt * (J.correndo ? 18 : 11); J.quadro = Math.floor(J.t) % NQ;
-  } else { J.t = 0; J.quadro = 0; }
+  } else { J.t = 0; J.quadro = 0; J.andouAntes = false; J.candidata = null; }
   J.tp = (J.tp || 0) + dt; J.respira = (J.tp % 1.6) > 0.8; // parado respira devagar
 }
 
 // ---------- desenho ----------
 function spriteAtual() {
   const p = J.pers; if (!p) return null; let s, bob = 0;
-  const ln = J.dir === 'costas' ? J.costas : J.dir;
-  if (J.anim === 'novas' && p.novas) s = J.andando ? p.novas[ln][J.quadro % 8] : p.novasParado[ln];
+  const ln = J.dir8 === 'costas' ? J.costas : (p.novas && p.novas[J.dir8] ? J.dir8 : J.dir);
+  if (J.anim === 'novas' && p.novas) s = J.andando ? p.novas[ln][J.quadro % 8] : (J.parado === 'vista' && p.poses && p.poses[J.dir8] ? p.poses[J.dir8] : p.novasParado[ln]);
   else if (J.andando && J.anim === 'vista' && p.passo) s = p.passo[J.dir][J.quadro];
   else if (J.andando && J.anim === 'folha' && p.temAndar) s = p.andar[J.dir][J.quadro % 4];
   else if (!J.andando && J.parado === 'quadro' && p.temAndar) { s = p.andar[J.dir][0]; }
@@ -405,7 +412,7 @@ let ult = performance.now(), fpsN = 0, fpsT = 0, fps = 0;
 function laco(t) {
   const dt = Math.min(0.05, (t - ult) / 1000); ult = t; passo(dt); desenhar();
   fpsN++; fpsT += dt; if (fpsT > 0.5) { fps = Math.round(fpsN / fpsT); fpsN = 0; fpsT = 0; }
-  $('hud').textContent = (J.pers ? J.pers.nome : '…') + ' · ' + J.dir + (J.andando ? (J.correndo ? ' · correndo' : ' · andando') + ' q' + (J.quadro + 1) : ' · parado') + '\npés ' + Math.round(J.x) + ', ' + Math.round(J.y) + ' · tela ' + J.res.join('×') + ' ×' + J.zoom + ' · ' + fps + ' fps';
+  $('hud').textContent = (J.pers ? J.pers.nome : '…') + ' · ' + J.dir8 + (J.andando ? (J.correndo ? ' · correndo' : ' · andando') + ' q' + (J.quadro + 1) : ' · parado') + '\npés ' + Math.round(J.x) + ', ' + Math.round(J.y) + ' · tela ' + J.res.join('×') + ' ×' + J.zoom + ' · ' + fps + ' fps';
   requestAnimationFrame(laco);
 }
 (async () => {
