@@ -75,6 +75,8 @@
   <span style="font-size:12px;opacity:.8">Ver:</span>
   <div class="opcoes" id="opAnim" style="margin:0"><button class="btn on" data-v="parado">Parado</button><button class="btn" data-v="andar">Andando</button><button class="btn" data-v="correr">Correndo</button></div>
   <div class="sep"></div>
+  <span style="font-size:12px;opacity:.8">Fonte:</span><div class="opcoes" id="opFonte" style="margin:0"><button class="btn on" data-v="2d">Folha 2D</button><button class="btn" data-v="3d">Matriz 3D (teste)</button></div>
+  <div class="sep"></div>
   <div class="opcoes" id="opZoom" style="margin:0"><button class="btn" data-v="3">×3</button><button class="btn on" data-v="4">×4</button><button class="btn" data-v="6">×6</button></div>
   <div class="sep"></div>
   <a class="btn" href="../bancada/">Bancada →</a>
@@ -120,6 +122,11 @@
   <h2>Roupa</h2>
   <div class="checks"><label><input type="checkbox" id="ckLenco" checked> Lenço</label></div>
   <div class="nota">Trocar peças (outra jaqueta, chapéu, colete) precisa das folhas da roupa nova — o prompt está na conversa. As cores de cada peça já trocam aqui embaixo.</div>
+
+  <h2>Padrão da pelagem</h2>
+  <div class="opcoes" id="opPadrao"><button class="btn on" data-v="">Liso</button><button class="btn" data-v="listras">Listras</button><button class="btn" data-v="manchas">Manchas</button></div>
+  <div class="opcoes" id="opPadraoTom"><button class="btn on" data-v="escuro">Mais escuro</button><button class="btn" data-v="claro">Mais claro</button></div>
+  <div class="nota">Só na matriz 3D: o padrão vem de uma máscara presa ao corpo, então fica igual em todos os quadros e direções.</div>
 
   <h2>Cores</h2>
   <div id="cores"></div>
@@ -362,8 +369,8 @@ const PRESETS = {
   10: [['Marrom', null], ['Preta', '#2a2428'], ['Vinho', '#5e1e28'], ['Cinza', '#6a6a70']],
   11: [['Creme', null], ['Branco', '#ece8e0'], ['Preto', '#2a2428']],
 };
-const A = { anim: 'parado', dir: 'frente', zoom: 4, expr: 'normal', v: { nome: 'Purim', cores: {}, semLenco: false, expr: 'normal' }, id: null, regSel: 1, t: 0 };
-let M = null, X = null, BASE = {}, REG = {}, CORES = {}, REC = {}, REGAUTO = {};
+const A = { fonte: '2d', anim: 'parado', dir: 'frente', zoom: 4, expr: 'normal', v: { nome: 'Purim', cores: {}, semLenco: false, expr: 'normal' }, id: null, regSel: 1, t: 0 };
+let M = null, X = null, BASE = {}, REG = {}, CORES = {}, REC = {}, REGAUTO = {}, PAD = null, FONTES = {};
 function marcar(g, v) { document.querySelectorAll('#' + g + ' .btn').forEach((b) => b.classList.toggle('on', b.dataset.v == v)); }
 const imgData = (im) => { const c = canvasDe(im.width, im.height), x = c.getContext('2d'); x.drawImage(im, 0, 0); return x.getImageData(0, 0, im.width, im.height); };
 const carregar = (u) => new Promise((ok, erro) => { const i = new Image(); i.onload = () => ok(i); i.onerror = erro; i.src = u; });
@@ -372,6 +379,7 @@ const carregar = (u) => new Promise((ok, erro) => { const i = new Image(); i.onl
 function quadros(anim, dir) {
   const W = M.celula[0], H = M.celula[1], linha = (ln) => M.linhas.indexOf(ln), cel = (ln, c) => ({ src: 'm', x: c * W, y: linha(ln) * H, w: W, h: H });
   const px = (n) => X.pos[n].map(([x, y, w, h]) => ({ src: 'x', x, y, w, h }));
+  if (!X) { if (anim === 'parado') return [cel('parados', M.parados[dir])]; return [...Array(8).keys()].map((c) => cel(dir, c)); }
   if (anim === 'parado') {
     if (M.parados[dir] !== undefined) return [cel('parados', M.parados[dir])];
     if (X.pos['pose_' + dir]) return px('pose_' + dir);
@@ -384,8 +392,10 @@ const ladoDe = (dir) => (dir === 'esquerda' || dir === 'diag_fe' || dir === 'dia
 
 // ---------- recolorir ----------
 function refazerCores() {
-  for (const k of ['m', 'x']) REC[k] = recolorir(BASE[k], REG[k], CORES[k], A.v);
-  REC.cv = {}; for (const k of ['m', 'x']) { const c = canvasDe(REC[k].width, REC[k].height); c.getContext('2d').putImageData(REC[k], 0, 0); REC.cv[k] = c; }
+  const ks = X ? ['m', 'x'] : ['m'];
+  for (const k of ks) REC[k] = recolorir(BASE[k], REG[k], CORES[k], A.v);
+  if (PAD && A.v.padrao) aplicarPadrao(REC.m, REG.m, PAD, A.v.padrao === 'listras' ? 0 : 1, A.v.padraoTom === 'claro' ? 2 : -2);
+  REC.cv = {}; for (const k of ks) { const c = canvasDe(REC[k].width, REC[k].height); c.getContext('2d').putImageData(REC[k], 0, 0); REC.cv[k] = c; }
   desenharEditor(); mostrarLista();
 }
 function recorte(q, fonte) { const im = fonte[q.src], c = canvasDe(q.w, q.h), x = c.getContext('2d'); x.putImageData(im, -q.x, -q.y, q.x, q.y, q.w, q.h); return x.getImageData(0, 0, q.w, q.h); }
@@ -394,6 +404,12 @@ function spriteFinal(q, dir) { // quadro recolorido + expressão
   const c = canvasDe(q.w, q.h); c.getContext('2d').putImageData(img, 0, 0); return c;
 }
 
+// padrão: na região da pelagem, onde a máscara marca, a cor anda 2 degraus na rampa da pelagem (mais escura ou mais clara)
+function aplicarPadrao(img, reg, pad, canal, passo) {
+  const rampa = (A.v.cores[1] || CORES.m[1].map((c) => rgbHex(...c))).map(hexRgb), idx = new Map(); rampa.forEach((c, i) => idx.set((c[0] << 16) | (c[1] << 8) | c[2], i));
+  const d = img.data, r = reg.data, p = pad.data;
+  for (let i = 0; i < d.length; i += 4) { if (r[i] !== 1 || !d[i + 3] || p[i + canal] < 128) continue; const j = idx.get((d[i] << 16) | (d[i + 1] << 8) | d[i + 2]); if (j === undefined) continue; const c = rampa[Math.max(0, Math.min(rampa.length - 1, j + passo))]; d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; }
+}
 // ---------- cena ----------
 let PISO = null, CACHE = new Map(), chaveCache = '';
 function desenharCena() {
@@ -404,7 +420,7 @@ function desenharCena() {
   if (PISO) for (let ty = 0; ty < 2; ty++) for (let tx = 0; tx < 3; tx++) x.drawImage(PISO, tx * 64 - 20, ty * 64 - 10); else { x.fillStyle = '#271819'; x.fillRect(0, 0, W, H); }
   const fx = 70, fy = 110;
   x.fillStyle = '#0d0709'; for (let yy = -5; yy <= 5; yy++) for (let xx = -17; xx <= 17; xx++) { const e = (xx / 17) ** 2 + (yy / 5) ** 2; if (e > 1 || (e > 0.55 && ((xx + yy) & 1))) continue; x.fillRect(fx + xx, fy - 1 + yy, 1, 1); }
-  x.drawImage(sp, fx - Math.floor(q.w / 2), fy - q.h);
+  x.drawImage(sp, fx - Math.floor(q.w / 2), fy - q.h + (q.src === 'm' && M.pe ? M.pe : 0)); // pe = pixels da célula abaixo dos pés (matriz 3D)
 }
 let ult = performance.now();
 function laco(t) { A.t += Math.min(0.05, (t - ult) / 1000); ult = t; if (M) desenharCena(); requestAnimationFrame(laco); }
@@ -427,9 +443,9 @@ function pintarReg(e) {
 }
 $('ed').addEventListener('pointerdown', (e) => { ED.desfazer.push({ src: QED.src, dados: new Uint8ClampedArray(REG[QED.src].data) }); ED.desfazer = ED.desfazer.slice(-20); ED.pintando = true; $('ed').setPointerCapture(e.pointerId); pintarReg(e); });
 $('ed').addEventListener('pointermove', (e) => { if (ED.pintando) pintarReg(e); });
-addEventListener('pointerup', () => { if (ED.pintando) { ED.pintando = false; salvarReg(); CORES.m = coresPorRegiao(BASE.m, REG.m); CORES.x = coresPorRegiao(BASE.x, REG.x); CACHE.clear(); refazerCores(); } });
-$('btDesfazerReg').onclick = () => { const u = ED.desfazer.pop(); if (!u) return; REG[u.src].data.set(u.dados); salvarReg(); CORES[u.src] = coresPorRegiao(BASE[u.src], REG[u.src]); CACHE.clear(); refazerCores(); };
-$('btAutoReg').onclick = () => { if (!confirm('Voltar as regiões ao automático? As correções feitas à mão somem.')) return; for (const k of ['m', 'x']) REG[k] = new ImageData(new Uint8ClampedArray(REGAUTO[k].data), REGAUTO[k].width, REGAUTO[k].height); try { localStorage.removeItem(CHAVE_REG); } catch (e) {} CORES.m = coresPorRegiao(BASE.m, REG.m); CORES.x = coresPorRegiao(BASE.x, REG.x); CACHE.clear(); refazerCores(); };
+addEventListener('pointerup', () => { if (ED.pintando) { ED.pintando = false; salvarReg(); CORES.m = coresPorRegiao(BASE.m, REG.m); if (X) CORES.x = coresPorRegiao(BASE.x, REG.x); CACHE.clear(); refazerCores(); } });
+$('btDesfazerReg').onclick = () => { const u = ED.desfazer.pop(); if (!u) return; REG[u.src].data.set(u.dados); salvarReg(); if (BASE[u.src]) CORES[u.src] = coresPorRegiao(BASE[u.src], REG[u.src]); CACHE.clear(); refazerCores(); };
+$('btAutoReg').onclick = () => { if (!confirm('Voltar as regiões ao automático? As correções feitas à mão somem.')) return; for (const k in REGAUTO) REG[k] = new ImageData(new Uint8ClampedArray(REGAUTO[k].data), REGAUTO[k].width, REGAUTO[k].height); try { localStorage.removeItem(CHAVE_REG); } catch (e) {} CORES.m = coresPorRegiao(BASE.m, REG.m); if (X) CORES.x = coresPorRegiao(BASE.x, REG.x); CACHE.clear(); refazerCores(); };
 // propagar: em cada outro quadro da animação, cada pixel pega a região do pixel de mesma cor mais perto no quadro corrigido
 $('btPropagar').onclick = () => {
   const qs = quadros(A.anim, A.dir), q0 = qs[0], R0 = REG[q0.src], B0 = BASE[q0.src]; if (qs.length < 2) return alert('Essa pose tem um quadro só.');
@@ -440,14 +456,17 @@ $('btPropagar').onclick = () => {
     for (let y = 0; y < q.h; y++) for (let x = 0; x < q.w; x++) { const i = ((q.y + y) * B.width + q.x + x) * 4; if (!B.data[i + 3]) continue; const cor = (B.data[i] << 16) | (B.data[i + 1] << 8) | B.data[i + 2];
       let best = 1e9, reg = 0; for (const [rx, ry, rc, rr] of ref) { if (rc !== cor) continue; const dd = (rx - x) ** 2 + (ry - y) ** 2; if (dd < best) { best = dd; reg = rr; } }
       if (reg && best <= 36 && R.data[i] !== reg) { R.data[i] = reg; R.data[i + 3] = 255; mud++; } } });
-  salvarReg(); CORES.m = coresPorRegiao(BASE.m, REG.m); CORES.x = coresPorRegiao(BASE.x, REG.x); CACHE.clear(); refazerCores(); alert(mud + ' pixels corrigidos nos outros ' + (qs.length - 1) + ' quadros.');
+  salvarReg(); CORES.m = coresPorRegiao(BASE.m, REG.m); if (X) CORES.x = coresPorRegiao(BASE.x, REG.x); CACHE.clear(); refazerCores(); alert(mud + ' pixels corrigidos nos outros ' + (qs.length - 1) + ' quadros.');
 };
-function salvarReg() { const u = {}; for (const k of ['m', 'x']) u[k] = imgParaURL(REG[k]); try { localStorage.setItem(CHAVE_REG, JSON.stringify(u)); } catch (e) { console.warn('regiões não couberam no navegador', e); } }
+function salvarReg() { if (A.fonte !== '2d') return; const u = {}; for (const k of ['m', 'x']) u[k] = imgParaURL(REG[k]); try { localStorage.setItem(CHAVE_REG, JSON.stringify(u)); } catch (e) { console.warn('regiões não couberam no navegador', e); } }
 $('ckVerReg').onchange = desenharEditor;
 
 // ---------- painel ----------
 DIR8.forEach(([d, s]) => { const b = document.createElement('button'); b.className = 'btn' + (d === A.dir ? ' on' : ''); b.textContent = s; b.dataset.v = d || ''; b.disabled = !d; if (d) b.onclick = () => { A.dir = d; marcar('dirs', d); desenharEditor(); }; $('dirs').appendChild(b); });
 document.querySelectorAll('#opAnim .btn').forEach((b) => b.onclick = () => { A.anim = b.dataset.v; marcar('opAnim', A.anim); desenharEditor(); });
+document.querySelectorAll('#opPadrao .btn').forEach((b) => b.onclick = () => { if (!PAD && b.dataset.v) return alert('Os padrões estão disponíveis na matriz 3D (botão Fonte, lá em cima).'); A.v.padrao = b.dataset.v; marcar('opPadrao', b.dataset.v); CACHE.clear(); refazerCores(); });
+document.querySelectorAll('#opPadraoTom .btn').forEach((b) => b.onclick = () => { A.v.padraoTom = b.dataset.v; marcar('opPadraoTom', b.dataset.v); CACHE.clear(); refazerCores(); });
+document.querySelectorAll('#opFonte .btn').forEach((b) => b.onclick = () => trocarFonte(b.dataset.v));
 document.querySelectorAll('#opZoom .btn').forEach((b) => b.onclick = () => { A.zoom = +b.dataset.v; marcar('opZoom', b.dataset.v); });
 for (const e in EXPRESSOES) { const b = document.createElement('button'); b.className = 'btn' + (e === 'normal' ? ' on' : ''); b.textContent = EXPRESSOES[e]; b.dataset.v = e; b.onclick = () => { A.v.expr = e; marcar('opExpr', e); }; $('opExpr').appendChild(b); }
 $('ckLenco').onchange = (e) => { A.v.semLenco = !e.target.checked; CACHE.clear(); refazerCores(); };
@@ -455,7 +474,7 @@ for (const id in REGIOES) { if (+id === 12) continue; const b = document.createE
 function montarCores() {
   const el = $('cores'); el.innerHTML = '';
   for (const id in PRESETS) {
-    const n = Math.max(3, (CORES.m[id] || []).length + ((CORES.x[id] || []).length ? 0 : 0)), t = document.createElement('div'); t.className = 'regiao'; t.innerHTML = '<i style="background:' + RCOR[id] + '"></i>' + REGIOES[id]; el.appendChild(t);
+    const n = Math.max(3, (CORES.m[id] || []).length + (((CORES.x && CORES.x[id]) || []).length ? 0 : 0)), t = document.createElement('div'); t.className = 'regiao'; t.innerHTML = '<i style="background:' + RCOR[id] + '"></i>' + REGIOES[id]; el.appendChild(t);
     const box = document.createElement('div'); box.className = 'rampas'; el.appendChild(box);
     const atual = A.v.cores[id];
     PRESETS[id].forEach(([nome, base]) => {
@@ -470,7 +489,7 @@ function montarCores() {
 }
 // ---------- variantes ----------
 function lista() { return LS.ler(CHAVE_VAR, []); }
-$('btSalvar').onclick = () => { const l = lista(); A.id = A.id || 'v' + Date.now(); const v = { id: A.id, nome: $('nome').value.trim() || 'Variante', base: 'purim', cores: A.v.cores, semLenco: A.v.semLenco, expr: A.v.expr };
+$('btSalvar').onclick = () => { const l = lista(); A.id = A.id || 'v' + Date.now(); const v = { id: A.id, nome: $('nome').value.trim() || 'Variante', base: 'purim', cores: A.v.cores, semLenco: A.v.semLenco, expr: A.v.expr, padrao: A.v.padrao || '', padraoTom: A.v.padraoTom || 'escuro', fonte: A.fonte };
   const i = l.findIndex((q) => q.id === A.id); if (i >= 0) l[i] = v; else l.push(v); if (LS.gravar(CHAVE_VAR, l)) mostrarLista(); };
 $('btNova').onclick = () => { A.id = null; A.v = { nome: 'Purim', cores: {}, semLenco: false, expr: 'normal' }; $('nome').value = 'Purim'; $('ckLenco').checked = true; marcar('opExpr', 'normal'); CACHE.clear(); refazerCores(); montarCores(); };
 function carregarVar(v) { A.id = v.id; A.v = { nome: v.nome, cores: JSON.parse(JSON.stringify(v.cores || {})), semLenco: !!v.semLenco, expr: v.expr || 'normal' }; $('nome').value = v.nome; $('ckLenco').checked = !v.semLenco; marcar('opExpr', A.v.expr); CACHE.clear(); refazerCores(); montarCores(); }
@@ -490,12 +509,24 @@ $('btBaixar').onclick = () => { const n = ($('nome').value.trim() || 'variante')
 (async () => {
   const [im1, j1, r1, im2, j2, r2, piso] = await Promise.all([carregar(ASSETS + 'purim_mestre.png'), fetch(ASSETS + 'purim_mestre.json').then((r) => r.json()), carregar(ASSETS + 'purim_mestre_regioes.png'),
     carregar(ASSETS + 'purim_extras.png'), fetch(ASSETS + 'purim_extras.json').then((r) => r.json()), carregar(ASSETS + 'purim_extras_regioes.png'), carregar('../assets/piso_mestre.png').catch(() => null)]);
-  M = j1; X = j2; PISO = piso; BASE.m = imgData(im1); BASE.x = imgData(im2); REGAUTO.m = imgData(r1); REGAUTO.x = imgData(r2);
+  PISO = piso; BASE.m = imgData(im1); BASE.x = imgData(im2); REGAUTO.m = imgData(r1); REGAUTO.x = imgData(r2);
   REG.m = new ImageData(new Uint8ClampedArray(REGAUTO.m.data), REGAUTO.m.width, REGAUTO.m.height); REG.x = new ImageData(new Uint8ClampedArray(REGAUTO.x.data), REGAUTO.x.width, REGAUTO.x.height);
   const salvo = LS.ler(CHAVE_REG, null); if (salvo) { try { REG.m = await urlParaImg(salvo.m); REG.x = await urlParaImg(salvo.x); } catch (e) {} }
-  CORES.m = coresPorRegiao(BASE.m, REG.m); CORES.x = coresPorRegiao(BASE.x, REG.x);
+  FONTES['2d'] = { M: j1, X: j2, BASE: { ...BASE }, REG: { ...REG }, REGAUTO: { ...REGAUTO }, PAD: null };
+  M = j1; X = j2; CORES.m = coresPorRegiao(BASE.m, REG.m); CORES.x = coresPorRegiao(BASE.x, REG.x);
   refazerCores(); montarCores(); requestAnimationFrame(laco);
 })();
+async function trocarFonte(f) {
+  if (f === A.fonte) return;
+  if (f === '3d' && !FONTES['3d']) {
+    const [im, j, r, pd] = await Promise.all([carregar('../assets/purim3d/purim3d.png'), fetch('../assets/purim3d/purim3d.json').then((x) => x.json()), carregar('../assets/purim3d/purim3d_regioes.png'), carregar('../assets/purim3d/purim3d_padroes.png')]);
+    const R = imgData(r); FONTES['3d'] = { M: j, X: null, BASE: { m: imgData(im) }, REG: { m: R }, REGAUTO: { m: new ImageData(new Uint8ClampedArray(R.data), R.width, R.height) }, PAD: imgData(pd) };
+  }
+  const F = FONTES[f]; A.fonte = f; M = F.M; X = F.X; BASE = F.BASE; REG = F.REG; REGAUTO = F.REGAUTO; PAD = F.PAD;
+  CORES = { m: coresPorRegiao(BASE.m, REG.m) }; if (X) CORES.x = coresPorRegiao(BASE.x, REG.x);
+  if (!PAD) { A.v.padrao = ''; marcar('opPadrao', ''); }
+  marcar('opFonte', f); CACHE.clear(); refazerCores(); montarCores();
+}
 window.__atelie = A;
 </script>
 </body>

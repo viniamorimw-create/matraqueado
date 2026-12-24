@@ -74,7 +74,7 @@
   <div class="sep"></div>
   <label class="checks" style="font-size:13px"><input type="checkbox" id="ckCauda" checked> Cauda com física</label>
   <label class="checks" style="font-size:13px"><input type="checkbox" id="ckGrade"> Grade</label>
-  <select id="selPers"><option value="purim">Purim (folha)</option></select>
+  <select id="selPers"><option value="purim">Purim (folha)</option><option value="purim3d">Purim (matriz 3D — teste)</option></select>
   <div class="sep"></div>
   <a class="btn" href="../personagens/">Personagens</a>
   <a class="btn" href="../ambiente/">Ambiente</a>
@@ -403,13 +403,15 @@ async function carregarPurim() {
   prepararPassos(p);
   // v4: folhas de caminhada novas (8 quadros por direção, a esquerda é a direita espelhada)
   try {
-    let [im2, m2] = await Promise.all([carregarImg(ASSETS + 'purim/' + (J.arte === 'mestre' ? 'purim_mestre' : 'purim_andar') + '.png'), fetch(ASSETS + 'purim/' + (J.arte === 'mestre' ? 'purim_mestre' : 'purim_andar') + '.json').then((r) => r.json())]);
+    const arq = J.fonte3d ? 'purim3d/purim3d' : 'purim/' + (J.arte === 'mestre' ? 'purim_mestre' : 'purim_andar');
+    let [im2, m2] = await Promise.all([carregarImg(ASSETS + arq + '.png'), fetch(ASSETS + arq + '.json').then((r) => r.json())]);
     const [w2, h2] = m2.celula; p.novas = {}; p.novasParado = {};
-    if (J.arte === 'mestre') im2 = await aplicarVariante(im2, 'purim_mestre');
-    m2.linhas.forEach((ln, r) => { p.novas[ln] = [...Array(m2.quadros).keys()].map((c) => ({ img: im2, sx: c * w2, sy: r * h2, w: w2, h: h2 })); if (m2.parado[ln] !== undefined) p.novasParado[ln] = p.novas[ln][m2.parado[ln]]; });
+    if (J.arte === 'mestre' && !J.fonte3d) im2 = await aplicarVariante(im2, 'purim_mestre');
+    if (J.fonte3d) p.nome = 'Purim (matriz 3D)';
+    m2.linhas.forEach((ln, r) => { p.novas[ln] = [...Array(m2.quadros).keys()].map((c) => ({ img: im2, sx: c * w2, sy: r * h2, w: w2, h: h2, pe: m2.pe || 0 })); if (m2.parado[ln] !== undefined) p.novasParado[ln] = p.novas[ln][m2.parado[ln]]; });
     p.poses = {}; p.piscando = {}; if (m2.parados) for (const k in m2.parados) { p.poses[k] = p.novas.parados[m2.parados[k]]; if (p.novas.piscando) p.piscando[k] = p.novas.piscando[m2.parados[k]]; } // poses paradas próprias (e com o olho fechado)
     p.medidas = m2.medidas || {};
-    if (J.arte === 'mestre') { // v7: corrida, começar/parar, parado animado de frente, pose diagonal de costas, corpo sem cauda + caudas
+    if (J.arte === 'mestre' && !J.fonte3d) { // v7: corrida, começar/parar, parado animado de frente, pose diagonal de costas, corpo sem cauda + caudas
       let [im3, m3] = await Promise.all([carregarImg(ASSETS + 'purim/purim_extras.png'), fetch(ASSETS + 'purim/purim_extras.json').then((r) => r.json())]);
       im3 = await aplicarVariante(im3, 'purim_extras');
       const X = {}; for (const n in m3.pos) X[n] = m3.pos[n].map(([x, y, w, h]) => ({ img: im3, sx: x, sy: y, w, h }));
@@ -428,7 +430,7 @@ async function carregarSalvo(s) { // personagem do estúdio: só as vistas parad
 }
 LS.ler(CHAVE_VAR, []).forEach((v) => { const o = document.createElement('option'); o.value = 'var:' + v.id; o.textContent = 'Purim · ' + v.nome + ' (ateliê)'; $('selPers').appendChild(o); });
 LS.ler(CHAVE_PERS, []).forEach((s) => { const o = document.createElement('option'); o.value = s.id; o.textContent = s.nome + ' (' + s.altura + ' px, estúdio)'; $('selPers').appendChild(o); });
-$('selPers').onchange = async (e) => { const v = e.target.value; J.variante = v.startsWith('var:') ? LS.ler(CHAVE_VAR, []).find((q) => 'var:' + q.id === v) : null; if (J.variante && J.arte !== 'mestre') { J.arte = 'mestre'; marcar('opArte', 'mestre'); PISO = PISOS.mestre || PISO; } J.pers = v === 'purim' || J.variante ? await carregarPurim() : await carregarSalvo(LS.ler(CHAVE_PERS, []).find((s) => s.id === v)); if (!J.pers.temAndar && (J.anim === 'folha' || J.anim === 'novas')) { J.anim = 'vista'; marcar('opAnim', 'vista'); } };
+$('selPers').onchange = async (e) => { const v = e.target.value; J.variante = v.startsWith('var:') ? LS.ler(CHAVE_VAR, []).find((q) => 'var:' + q.id === v) : null; if (J.variante && J.arte !== 'mestre') { J.arte = 'mestre'; marcar('opArte', 'mestre'); PISO = PISOS.mestre || PISO; } J.fonte3d = v === 'purim3d'; J.pers = v === 'purim' || v === 'purim3d' || J.variante ? await carregarPurim() : await carregarSalvo(LS.ler(CHAVE_PERS, []).find((s) => s.id === v)); if (!J.pers.temAndar && (J.anim === 'folha' || J.anim === 'novas')) { J.anim = 'vista'; marcar('opAnim', 'vista'); } };
 
 // ---------- tela ----------
 function ajustarTela() {
@@ -573,7 +575,7 @@ function desenhar() {
   if (J.grade) { c.fillStyle = 'rgba(255,220,150,.18)'; for (let i = 0; i <= SALA.tx; i++) c.fillRect(i * T - cx, -cy, 1, mh); for (let j = 0; j <= SALA.ty; j++) c.fillRect(-cx, j * T - cy, mw, 1); }
   // rastro do dash: silhueta creme em xadrez, cada vez mais rala
   J.rastro.forEach((r) => {
-    const g = fantasma(r.s, r.t < 0.09 ? 0 : 1), x = Math.round(r.x) - cx - Math.floor(r.s.w / 2), y = Math.round(r.y) - cy - r.s.h;
+    const g = fantasma(r.s, r.t < 0.09 ? 0 : 1), x = Math.round(r.x) - cx - Math.floor(r.s.w / 2), y = Math.round(r.y) - cy - r.s.h + (r.s.pe || 0);
     c.drawImage(g, x, y);
   });
   J.poeira.forEach((p) => { const f = p.t / p.vida; c.fillStyle = f < 0.5 ? '#d2b394' : '#a08670'; c.fillRect(Math.round(p.x) - cx, Math.round(p.y) - cy, p.tam, p.tam); });
@@ -583,7 +585,7 @@ function desenhar() {
     // sombra em pixel: miolo chapado e borda em xadrez, na cor mais escura do piso
     const rx = 17, ry = 5; c.fillStyle = J.arte === 'mestre' ? '#0d0709' : 'rgba(0,0,0,.5)';
     for (let yy = -ry; yy <= ry; yy++) for (let xx = -rx; xx <= rx; xx++) { const e = (xx / rx) ** 2 + (yy / ry) ** 2; if (e > 1) continue; if (e > 0.55 && ((fx + xx + fy + yy) & 1)) continue; c.fillRect(fx + xx, fy - 1 + yy, 1, 1); }
-    const s = a.s, x = fx - Math.floor(s.w / 2), y = fy - s.h + a.bob;
+    const s = a.s, x = fx - Math.floor(s.w / 2), y = fy - s.h + a.bob + (s.pe || 0);
     if (a.cauda) { a.cauda.corpoH = s.h; if (!a.cauda.frente) desenharCauda(c, a.cauda, x, y); }
     if (s.espelho && !s.jaEspelhado) { c.save(); c.translate(x + s.w, y); c.scale(-1, 1); c.drawImage(s.img, s.sx, s.sy, s.w, s.h, 0, 0, s.w, s.h); c.restore(); }
     else if (a.respira) { const corte = Math.round(s.h * 0.66); c.drawImage(s.img, s.sx, s.sy + corte, s.w, s.h - corte, x, y + corte, s.w, s.h - corte); c.drawImage(s.img, s.sx, s.sy, s.w, corte + 1, x, y - 1, s.w, corte + 1); } // respira: tronco e cabeça sobem 1 px
