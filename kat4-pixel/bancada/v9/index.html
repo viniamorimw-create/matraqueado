@@ -1,0 +1,528 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>KAT4 — Bancada Pixel</title>
+<style>
+  :root { --ouro:#f2b233; --ouro2:#ffd36b; --creme:#f4e6c8; --fundo:#140b07; --painel:#1d110b; --borda:#6b3a1a; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; height:100%; background:var(--fundo); color:var(--creme); font-family:"Trebuchet MS",system-ui,sans-serif; overflow:hidden; }
+  #barra { position:fixed; left:0; right:0; top:0; height:48px; display:flex; align-items:center; gap:6px; padding:0 8px; background:#0e0704; border-bottom:2px solid var(--borda); overflow-x:auto; white-space:nowrap; z-index:5; }
+  #barra h1 { font-size:15px; margin:0 8px 0 2px; color:var(--ouro2); letter-spacing:1px; }
+  #barra a { color:var(--creme); text-decoration:none; }
+  .btn { background:linear-gradient(#5a2f17,#3a1c0d); color:var(--creme); border:2px solid var(--ouro); border-radius:6px; padding:5px 10px; font:inherit; font-size:13px; font-weight:700; cursor:pointer; display:inline-block; }
+  .btn:hover { filter:brightness(1.2); }
+  .btn.on { background:linear-gradient(#a8741c,#6a4410); color:#fff; }
+  .btn:disabled { opacity:.4; cursor:default; }
+  .sep { width:1px; height:26px; background:var(--borda); margin:0 4px; flex:none; }
+  #palco { position:fixed; left:0; top:48px; right:330px; bottom:0; overflow:auto; }
+  #painel { position:fixed; right:0; top:48px; bottom:0; width:330px; background:var(--painel); border-left:2px solid var(--borda); overflow-y:auto; padding:10px 12px 40px; font-size:13px; z-index:4; }
+  #painel h2 { font-size:13px; color:var(--ouro2); margin:14px 0 6px; text-transform:uppercase; letter-spacing:1px; border-bottom:1px solid var(--borda); padding-bottom:3px; }
+  #painel h2:first-of-type { margin-top:2px; }
+  .linha { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:5px 0; }
+  .linha label { flex:1; }
+  .linha input[type=range] { flex:1.4; accent-color:var(--ouro); }
+  .linha output { width:38px; text-align:right; font-family:ui-monospace,Consolas,monospace; font-size:12px; }
+  input[type=text], input[type=number], select { background:#0e0704; color:var(--creme); border:1px solid var(--borda); border-radius:4px; padding:4px 6px; font:inherit; }
+  .opcoes { display:flex; flex-wrap:wrap; gap:5px; margin:4px 0; }
+  .opcoes .btn { font-size:12px; padding:4px 8px; }
+  .checks label { display:inline-flex; align-items:center; gap:5px; margin:3px 10px 3px 0; }
+  .checks input { accent-color:var(--ouro); }
+  .nota { font-size:11.5px; opacity:.75; line-height:1.4; margin:4px 0; }
+  .px { image-rendering:pixelated; image-rendering:crisp-edges; }
+  #paleta { display:flex; flex-wrap:wrap; gap:3px; margin:6px 0; }
+  #paleta .cor { width:20px; height:20px; border:1px solid #000; border-radius:3px; cursor:pointer; }
+  #paleta .cor.sel { outline:2px solid var(--ouro2); outline-offset:1px; }
+  .cartao { background:#0e0704; border:1px solid var(--borda); border-radius:8px; padding:10px; margin:10px; }
+  .cartao h3 { margin:0 0 8px; font-size:13px; color:var(--ouro2); text-transform:uppercase; letter-spacing:1px; }
+  #soltar { position:fixed; inset:0; background:#f2b23333; border:4px dashed var(--ouro); display:none; align-items:center; justify-content:center; font-size:26px; font-weight:900; z-index:9; pointer-events:none; }
+  #soltar.on { display:flex; }
+  .lista { display:flex; flex-wrap:wrap; gap:6px; }
+  .item { background:#140b07; border:1px solid var(--borda); border-radius:6px; padding:4px; text-align:center; font-size:11px; cursor:pointer; min-width:64px; }
+  .item.on { border-color:var(--ouro2); }
+  .item canvas, .item img { display:block; margin:0 auto 3px; }
+  .x { color:#ff9a6a; cursor:pointer; margin-left:4px; }
+  @media (max-width:760px) {
+    #palco { right:0; bottom:46%; }
+    #painel { top:auto; height:46%; width:100%; border-left:none; border-top:2px solid var(--borda); }
+    #barra h1 { display:none; }
+  }
+
+  #palco { right:0; display:flex; align-items:center; justify-content:center; background:#070302; }
+  #tela { display:block; touch-action:none; }
+  #hud { position:fixed; left:8px; bottom:8px; font:600 12px/1.45 ui-monospace,Consolas,monospace; background:#000c; border:1px solid #c8902e; color:#ffe7b0; padding:5px 9px; border-radius:6px; pointer-events:none; white-space:pre; }
+  #ajuda { position:fixed; right:8px; bottom:8px; font-size:12px; background:#000b; border:1px solid var(--borda); padding:5px 9px; border-radius:6px; max-width:360px; line-height:1.45; }
+  select { font-size:13px; }
+</style>
+</head>
+<body>
+<div id="barra">
+  <h1>BANCADA PIXEL</h1>
+  <span style="font-size:12px;opacity:.8">Tela:</span>
+  <div class="opcoes" id="opRes" style="margin:0"></div>
+  <div class="sep"></div>
+  <span style="font-size:12px;opacity:.8">Andar:</span>
+  <div class="opcoes" id="opAnim" style="margin:0"><button class="btn on" data-v="novas">Sprites novas</button><button class="btn" data-v="vista">Passo da vista</button><button class="btn" data-v="folha">Quadros da folha</button><button class="btn" data-v="balanco">Balanço</button></div>
+  <div class="sep"></div>
+  <span style="font-size:12px;opacity:.8">Parado:</span>
+  <div class="opcoes" id="opParado" style="margin:0"><button class="btn on" data-v="vista">Pose parada</button><button class="btn" data-v="quadro">Quadro do andar</button></div>
+  <div class="sep"></div>
+  <span style="font-size:12px;opacity:.8">Arte:</span><div class="opcoes" id="opArte" style="margin:0"><button class="btn on" data-v="mestre">Paleta mestra</button><button class="btn" data-v="auto">Automática</button></div>
+  <div class="sep"></div>
+  <span style="font-size:12px;opacity:.8">Costas:</span><div class="opcoes" id="opCostas" style="margin:0"><button class="btn on" data-v="costas">A</button><button class="btn" data-v="costas_b">B</button></div>
+  <div class="sep"></div>
+  <label class="checks" style="font-size:13px"><input type="checkbox" id="ckCauda" checked> Cauda com física</label>
+  <label class="checks" style="font-size:13px"><input type="checkbox" id="ckGrade"> Grade</label>
+  <select id="selPers"><option value="purim">Purim (folha)</option></select>
+  <div class="sep"></div>
+  <a class="btn" href="../../personagens/">Personagens</a>
+  <a class="btn" href="../../ambiente/">Ambiente</a>
+</div>
+<div id="palco"><canvas id="tela" class="px"></canvas></div>
+<div id="hud"></div>
+<div id="ajuda">WASD ou setas pra andar · Shift corre · Espaço dá um dash · no celular, toque e segure onde ele deve ir (dois dedos = dash).</div>
+
+<script>
+// ===== comum aos estúdios KAT4 (personagens e ambiente) =====
+const $ = (id) => document.getElementById(id);
+const LS = {
+  ler(k, padrao) { try { const v = localStorage.getItem(k); return v == null ? padrao : JSON.parse(v); } catch (e) { return padrao; } },
+  gravar(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { alert('Não deu pra salvar no navegador (espaço cheio ou bloqueado).'); return false; } },
+};
+const CHAVE_PALETA = 'kat4px_paleta_jogo', CHAVE_PERS = 'kat4px_personagens', CHAVE_CENAS = 'kat4px_cenas', CHAVE_TAM = 'kat4px_altura_personagem';
+
+// ---- cores ----
+const hexRgb = (h) => { h = h.replace('#', ''); return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]; };
+const rgbHex = (r, g, b) => '#' + [r, g, b].map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+const lin = (c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
+const LIN = new Float32Array(256); for (let i = 0; i < 256; i++) LIN[i] = lin(i);
+function oklab(r, g, b) {
+  const R = LIN[r | 0], G = LIN[g | 0], B = LIN[b | 0];
+  const l = Math.cbrt(0.4122214708 * R + 0.5363325363 * G + 0.0514459929 * B);
+  const m = Math.cbrt(0.2119034982 * R + 0.6806995451 * G + 0.1073969566 * B);
+  const s = Math.cbrt(0.0883024619 * R + 0.2817188376 * G + 0.6299787005 * B);
+  return [0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s, 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s];
+}
+// paleta "compilada": rgb + oklab, com cache de vizinho mais próximo
+function compilarPaleta(hexes) {
+  const rgb = hexes.map(hexRgb), lab = rgb.map((c) => oklab(...c)), cache = new Map();
+  function perto(r, g, b) {
+    const k = ((r >> 2) << 12) | ((g >> 2) << 6) | (b >> 2); let i = cache.get(k); if (i !== undefined) return i;
+    const [L, A, B] = oklab(r, g, b); let melhor = 1e9; i = 0;
+    for (let j = 0; j < lab.length; j++) { const d = (lab[j][0] - L) ** 2 * 1.2 + (lab[j][1] - A) ** 2 + (lab[j][2] - B) ** 2; if (d < melhor) { melhor = d; i = j; } }
+    cache.set(k, i); return i;
+  }
+  return { hexes, rgb, lab, perto };
+}
+// k-means em OKLab sobre pixels opacos (amostra), k cores
+function kmeans(data, k, semente = 7) {
+  const pts = []; const passo = Math.max(1, Math.floor(data.length / 4 / 30000));
+  for (let i = 0; i < data.length; i += 4 * passo) if (data[i + 3] > 128) pts.push(oklab(data[i], data[i + 1], data[i + 2]).concat([data[i], data[i + 1], data[i + 2]]));
+  if (!pts.length) return ['#000000'];
+  let s = semente; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+  const cs = [pts[Math.floor(rnd() * pts.length)].slice(0, 3)], dist = new Float32Array(pts.length).fill(1e9);
+  while (cs.length < Math.min(k, pts.length)) { // k-means++
+    const c = cs[cs.length - 1]; let soma = 0;
+    for (let i = 0; i < pts.length; i++) { const d = (pts[i][0] - c[0]) ** 2 + (pts[i][1] - c[1]) ** 2 + (pts[i][2] - c[2]) ** 2; if (d < dist[i]) dist[i] = d; soma += dist[i]; }
+    let alvo = rnd() * soma, i = 0; for (; i < pts.length - 1; i++) { alvo -= dist[i]; if (alvo <= 0) break; } cs.push(pts[i].slice(0, 3));
+  }
+  const dono = new Int32Array(pts.length);
+  for (let it = 0; it < 14; it++) {
+    for (let i = 0; i < pts.length; i++) { let m = 1e9; for (let j = 0; j < cs.length; j++) { const d = (pts[i][0] - cs[j][0]) ** 2 + (pts[i][1] - cs[j][1]) ** 2 + (pts[i][2] - cs[j][2]) ** 2; if (d < m) { m = d; dono[i] = j; } } }
+    const acc = cs.map(() => [0, 0, 0, 0]); for (let i = 0; i < pts.length; i++) { const a = acc[dono[i]]; a[0] += pts[i][0]; a[1] += pts[i][1]; a[2] += pts[i][2]; a[3]++; }
+    acc.forEach((a, j) => { if (a[3]) cs[j] = [a[0] / a[3], a[1] / a[3], a[2] / a[3]]; });
+  }
+  // cor final de cada grupo = média em RGB dos pixels do grupo (fica fiel à imagem)
+  const rgb = cs.map(() => [0, 0, 0, 0]); for (let i = 0; i < pts.length; i++) { const a = rgb[dono[i]]; a[0] += pts[i][3]; a[1] += pts[i][4]; a[2] += pts[i][5]; a[3]++; }
+  return rgb.filter((a) => a[3]).map((a) => rgbHex(a[0] / a[3], a[1] / a[3], a[2] / a[3])).sort((x, y) => oklab(...hexRgb(x))[0] - oklab(...hexRgb(y))[0]);
+}
+
+// cores de destaque: áreas pequenas e bem diferentes (olhos, lenço) que o k-means engole. Agrupa os pixels mais longe da paleta e acrescenta até n cores
+function comDestaques(data, hexes, n = 3) {
+  const pal = compilarPaleta(hexes), longe = []; const passo = Math.max(1, Math.floor(data.length / 4 / 40000));
+  for (let i = 0; i < data.length; i += 4 * passo) { if (data[i + 3] < 128) continue; const L = oklab(data[i], data[i + 1], data[i + 2]), c = pal.lab[pal.perto(data[i], data[i + 1], data[i + 2])];
+    const d = (L[0] - c[0]) ** 2 + (L[1] - c[1]) ** 2 + (L[2] - c[2]) ** 2; if (d > 0.006) longe.push(i); }
+  if (longe.length < 12) return hexes;
+  const sub = new Uint8ClampedArray(longe.length * 4); longe.forEach((i, j) => { sub[j * 4] = data[i]; sub[j * 4 + 1] = data[i + 1]; sub[j * 4 + 2] = data[i + 2]; sub[j * 4 + 3] = 255; });
+  const extra = kmeans(sub, Math.min(n, Math.ceil(longe.length / 12)), 11);
+  return [...new Set(hexes.concat(extra))].sort((x, y) => oklab(...hexRgb(x))[0] - oklab(...hexRgb(y))[0]);
+}
+// ---- imagens ----
+function lerArquivoImagem(arq) {
+  return new Promise((ok, erro) => { const url = URL.createObjectURL(arq); const im = new Image(); im.onload = () => ok(im); im.onerror = erro; im.src = url; });
+}
+function canvasDe(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+// reduz a imagem grande pra no máximo `max` px no lado maior (com suavização boa) antes do processamento pesado
+function reduzirFonte(im, max = 900) {
+  const k = Math.min(1, max / Math.max(im.naturalWidth || im.width, im.naturalHeight || im.height));
+  const c = canvasDe(Math.max(1, Math.round((im.naturalWidth || im.width) * k)), Math.max(1, Math.round((im.naturalHeight || im.height) * k)));
+  const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, c.width, c.height); return c;
+}
+// ajustes de cor antes de quantizar (brilho -1..1, contraste 0..2, saturação 0..2)
+function ajustarCor(d, brilho, contraste, saturacao) {
+  if (!brilho && contraste === 1 && saturacao === 1) return;
+  for (let i = 0; i < d.length; i += 4) {
+    let r = d[i], g = d[i + 1], b = d[i + 2];
+    const cinza = 0.299 * r + 0.587 * g + 0.114 * b;
+    r = cinza + (r - cinza) * saturacao; g = cinza + (g - cinza) * saturacao; b = cinza + (b - cinza) * saturacao;
+    r = (r - 128) * contraste + 128 + brilho * 128; g = (g - 128) * contraste + 128 + brilho * 128; b = (b - 128) * contraste + 128 + brilho * 128;
+    d[i] = r < 0 ? 0 : r > 255 ? 255 : r; d[i + 1] = g < 0 ? 0 : g > 255 ? 255 : g; d[i + 2] = b < 0 ? 0 : b > 255 ? 255 : b;
+  }
+}
+// redução por área. metodo 'media' (média das cores) ou 'dominante' (a cor da paleta que mais aparece no bloco)
+function reduzir(src, sx0, sy0, sw, sh, W, H, metodo, pal, corte = 0.5) {
+  const d = src.getContext('2d').getImageData(0, 0, src.width, src.height).data, SW = src.width;
+  const out = new ImageData(W, H), o = out.data, kx = sw / W, ky = sh / H, cont = new Float32Array(pal ? pal.hexes.length : 1);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const x0 = sx0 + x * kx, x1 = x0 + kx, y0 = sy0 + y * ky, y1 = y0 + ky;
+    let r = 0, g = 0, b = 0, a = 0, n = 0; if (metodo === 'dominante') cont.fill(0);
+    for (let yy = Math.floor(y0); yy < Math.ceil(y1); yy++) {
+      if (yy < 0 || yy >= src.height) continue; const wy = Math.min(yy + 1, y1) - Math.max(yy, y0);
+      for (let xx = Math.floor(x0); xx < Math.ceil(x1); xx++) {
+        if (xx < 0 || xx >= SW) continue; const w = (Math.min(xx + 1, x1) - Math.max(xx, x0)) * wy, i = (yy * SW + xx) * 4, al = d[i + 3] / 255;
+        n += w; a += al * w;
+        if (metodo === 'dominante') { if (al > 0.5) cont[pal.perto(d[i], d[i + 1], d[i + 2])] += w; }
+        else { r += d[i] * al * w; g += d[i + 1] * al * w; b += d[i + 2] * al * w; }
+      }
+    }
+    const j = (y * W + x) * 4;
+    if (!n || a / n < corte) { o[j + 3] = 0; continue; }
+    if (metodo === 'dominante') { let m = 0, im = 0; for (let c = 0; c < cont.length; c++) if (cont[c] > m) { m = cont[c]; im = c; } const c = pal.rgb[im]; o[j] = c[0]; o[j + 1] = c[1]; o[j + 2] = c[2]; }
+    else { o[j] = r / a; o[j + 1] = g / a; o[j + 2] = b / a; }
+    o[j + 3] = 255;
+  }
+  return out;
+}
+function quantizar(img, pal) {
+  const d = img.data;
+  for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 128) { d[i + 3] = 0; continue; } const c = pal.rgb[pal.perto(d[i], d[i + 1], d[i + 2])]; d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255; }
+  return img;
+}
+// limpeza: pixel sem nenhum vizinho da mesma cor vira a cor que domina em volta (precisa de 3+ vizinhos iguais)
+function limpar(img, removerSoltos = true) {
+  const W = img.width, H = img.height, d = img.data, o = new Uint8ClampedArray(d), cor = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? -1 : (d[(y * W + x) * 4 + 3] ? (d[(y * W + x) * 4] << 16) | (d[(y * W + x) * 4 + 1] << 8) | d[(y * W + x) * 4 + 2] : -1);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const c = cor(x, y), i = (y * W + x) * 4; if (c === -1) continue;
+    const viz = new Map(); let iguais = 0, opacos4 = 0;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { if (!dx && !dy) continue; const v = cor(x + dx, y + dy); if (v === c) iguais++; viz.set(v, (viz.get(v) || 0) + 1); if (v !== -1 && (!dx || !dy)) opacos4++; }
+    if (removerSoltos && opacos4 === 0) { o[i + 3] = 0; continue; }
+    if (iguais) continue; let m = 0, melhor = c; viz.forEach((n, v) => { if (n > m) { m = n; melhor = v; } });
+    if (m >= 3) { if (melhor === -1) o[i + 3] = 0; else { o[i] = melhor >> 16; o[i + 1] = (melhor >> 8) & 255; o[i + 2] = melhor & 255; } }
+  }
+  d.set(o); return img;
+}
+function desenharImg(canvas, img, escala) {
+  canvas.width = img.width * escala; canvas.height = img.height * escala;
+  const t = canvasDe(img.width, img.height); t.getContext('2d').putImageData(img, 0, 0);
+  const x = canvas.getContext('2d'); x.imageSmoothingEnabled = false; x.clearRect(0, 0, canvas.width, canvas.height); x.drawImage(t, 0, 0, canvas.width, canvas.height); return t;
+}
+function imgParaURL(img) { const t = canvasDe(img.width, img.height); t.getContext('2d').putImageData(img, 0, 0); return t.toDataURL('image/png'); }
+function urlParaImg(url) { return new Promise((ok) => { const im = new Image(); im.onload = () => { const t = canvasDe(im.width, im.height), x = t.getContext('2d'); x.drawImage(im, 0, 0); ok(x.getImageData(0, 0, im.width, im.height)); }; im.src = url; }); }
+function baixar(canvasOuImg, nome, escala = 1) {
+  let c = canvasOuImg; if (canvasOuImg instanceof ImageData) { c = canvasDe(canvasOuImg.width * escala, canvasOuImg.height * escala); const t = canvasDe(canvasOuImg.width, canvasOuImg.height); t.getContext('2d').putImageData(canvasOuImg, 0, 0); const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(t, 0, 0, c.width, c.height); }
+  const a = document.createElement('a'); a.download = nome; a.href = c.toDataURL('image/png'); a.click();
+}
+// paleta: painel de amostras + botões padrão
+function montarPaleta(el, hexes, sel, aoEscolher) {
+  el.innerHTML = ''; hexes.forEach((h, i) => { const s = document.createElement('div'); s.className = 'cor' + (i === sel ? ' sel' : ''); s.style.background = h; s.title = h; s.onclick = () => aoEscolher(i); el.appendChild(s); });
+}
+async function paletaAntigaDuelo() { try { const r = await fetch('../../../kat4-3d/assets/paleta_arte_duelo.json'); const j = await r.json(); return j.cores; } catch (e) { alert('Não consegui abrir a paleta antiga.'); return null; } }
+// arrastar e soltar arquivo
+function aceitarSoltar(aoReceber) {
+  const s = $('soltar');
+  addEventListener('dragover', (e) => { e.preventDefault(); s.classList.add('on'); });
+  addEventListener('dragleave', (e) => { if (e.target === document.documentElement || e.clientX <= 0) s.classList.remove('on'); });
+  addEventListener('drop', (e) => { e.preventDefault(); s.classList.remove('on'); const f = e.dataTransfer.files[0]; if (f && f.type.startsWith('image/')) aoReceber(f); });
+  addEventListener('paste', (e) => { const it = [...(e.clipboardData || {}).items || []].find((i) => i.type.startsWith('image/')); if (it) aoReceber(it.getAsFile()); });
+}
+
+const RES = [[384, 216], [480, 270], [640, 360]];
+const ASSETS = 'v9_assets/';
+const PISO_URL = { auto: '../../../kat4-3d/assets/arte/piso_arte.png', mestre: ASSETS + 'piso_mestre.png' }; // o piso que já tínhamos (ladrilho de 64 px); a versão mestra é mais escura e fria pra o personagem destacar
+const PISOS = {};
+const SALA = { tx: 14, ty: 10, t: 64 }; // sala de 14 × 10 ladrilhos
+const J = {
+  res: [480, 270], anim: 'novas', costas: 'costas', arte: 'mestre', fisica: true, trans: null, molaA: 0, tc: 0, parado: 'vista', grade: false,
+  x: SALA.tx * SALA.t / 2, y: SALA.ty * SALA.t / 2, dir: 'frente', andando: false, correndo: false, t: 0, quadro: 0,
+  cam: [0, 0], dir8: 'frente', alvo: null, teclas: new Set(), pers: null,
+};
+function marcar(g, v) { document.querySelectorAll('#' + g + ' .btn').forEach((b) => b.classList.toggle('on', b.dataset.v == v)); }
+RES.forEach(([w, h]) => { const b = document.createElement('button'); b.className = 'btn'; b.textContent = w + '×' + h; b.dataset.v = w + 'x' + h; b.onclick = () => { J.res = [w, h]; marcar('opRes', b.dataset.v); ajustarTela(); }; $('opRes').appendChild(b); });
+marcar('opRes', J.res.join('x'));
+document.querySelectorAll('#opAnim .btn').forEach((b) => b.onclick = () => { J.anim = b.dataset.v; marcar('opAnim', J.anim); });
+document.querySelectorAll('#opParado .btn').forEach((b) => b.onclick = () => { J.parado = b.dataset.v; marcar('opParado', J.parado); });
+document.querySelectorAll('#opArte .btn').forEach((b) => b.onclick = async () => { J.arte = b.dataset.v; marcar('opArte', J.arte); if ($('selPers').value === 'purim') J.pers = await carregarPurim(); PISO = PISOS[J.arte] || PISO; });
+document.querySelectorAll('#opCostas .btn').forEach((b) => b.onclick = () => { J.costas = b.dataset.v; marcar('opCostas', J.costas); });
+$('ckCauda').onchange = (e) => { J.fisica = e.target.checked; };
+$('ckGrade').onchange = (e) => { J.grade = e.target.checked; };
+
+// ---------- passo gerado a partir da própria vista parada (o desenho nunca muda) ----------
+// O sprite é dividido em partes (cabeça, tronco, braços, pernas e o que sai pros lados: cauda) e cada parte
+// se mexe num tempo diferente: pernas alternam, corpo sobe no passo, braços balançam ao contrário das pernas,
+// a cabeça chega um pouco atrasada e a cauda balança. 8 quadros por ciclo.
+const NQ = 8;
+function gerarPasso(q, lado) {
+  const sw = q.w, sh = q.h, base = canvasDe(sw, sh), bx = base.getContext('2d');
+  if (q.espelho) { bx.translate(sw, 0); bx.scale(-1, 1); } bx.drawImage(q.img, q.sx, q.sy, sw, sh, 0, 0, sw, sh);
+  const d = bx.getImageData(0, 0, sw, sh).data, A = (x, y) => d[(y * sw + x) * 4 + 3];
+  let topo = sh; for (let y = 0; y < sh && topo === sh; y++) for (let x = 0; x < sw; x++) if (A(x, y)) { topo = y; break; }
+  const alt = sh - topo, fimCabeca = Math.round(topo + alt * 0.42), quadril = Math.round(sh - alt * 0.28);
+  const faixa = (y0, y1, filtro = () => true) => { let a = sw, b = -1; for (let y = y0; y < y1; y++) for (let x = 0; x < sw; x++) if (A(x, y) && filtro(x, y)) { if (x < a) a = x; if (x > b) b = x; } return [a, b]; };
+  const [hx0, hx1] = faixa(Math.round(topo + alt * 0.2), fimCabeca); // largura da cabeça (sem a ponta das orelhas)
+  const ehCauda = (x, y) => y >= fimCabeca && (x < hx0 - 1 || x > hx1 + 1);
+  const [tx0, tx1] = faixa(fimCabeca, quadril, (x, y) => !ehCauda(x, y));
+  let soma = 0, n = 0; for (let y = sh - 1; y > quadril && !n; y--) for (let x = 0; x < sw; x++) if (A(x, y)) { soma += x; n++; }
+  const cPernas = n ? Math.round(soma / n) : Math.round((tx0 + tx1) / 2), braco = Math.max(3, Math.round((tx1 - tx0) * 0.22));
+  // parte de cada pixel
+  const parte = new Uint8Array(sw * sh); // 1 cabeça 2 tronco 3 braço esq 4 braço dir 5 perna esq 6 perna dir 7 cauda
+  for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) {
+    if (!A(x, y)) continue; let p;
+    if (y < fimCabeca) p = 1; else if (ehCauda(x, y)) p = 7; else if (y >= quadril) p = x < cPernas ? 5 : 6;
+    else if (!lado && x < tx0 + braco) p = 3; else if (!lado && x > tx1 - braco) p = 4; else p = 2;
+    parte[y * sw + x] = p;
+  }
+  const M = 5, W = sw + M * 2, H = sh + M, quadros = [];
+  for (let f = 0; f < NQ; f++) {
+    const fi = f / NQ * Math.PI * 2, s = Math.sin(fi), c = Math.cos(fi), r = Math.round;
+    const corpo = r(Math.abs(s) * 2), cabeca = r(Math.abs(Math.sin(fi - 0.7)) * 2), ginga = lado ? 0 : r(s * 1);
+    const off = { // [dx, dy(para cima)] por parte; perna recebe tratamento por linha
+      1: [ginga + (lado ? r(Math.abs(s) * 0.6) : 0), cabeca], 2: [ginga, corpo],
+      3: [ginga, corpo - r(s * 1.6)], 4: [ginga, corpo + r(s * 1.6)],
+      7: [lado ? 0 : r(-s * 2), corpo + r(Math.sin(fi + 1.6) * 2)],
+    };
+    const out = new ImageData(W, H), o = out.data;
+    const put = (x, y, i) => { if (x < 0 || y < 0 || x >= W || y >= H) return; const j = (y * W + x) * 4; o[j] = d[i]; o[j + 1] = d[i + 1]; o[j + 2] = d[i + 2]; o[j + 3] = 255; };
+    for (const ordem of [7, 5, 6, 2, 3, 4, 1]) { // de trás pra frente
+      for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) {
+        if (parte[y * sw + x] !== ordem) continue; const i = (y * sw + x) * 4; let dx, dy;
+        if (ordem === 5 || ordem === 6) {
+          const k = (y - quadril) / (sh - quadril);
+          if (lado) { dx = r(s * 4 * k); dy = r(Math.abs(c) < 0.6 ? (1 - k) * corpo + (1 - Math.abs(c)) * 2 * k : (1 - k) * corpo); }
+          else { const sobe = ordem === 5 ? Math.max(0, s) : Math.max(0, -s); dx = ginga * (1 - k) | 0; dy = r(sobe * 3) + r((1 - k) * corpo); }
+        } else [dx, dy] = off[ordem];
+        put(x + dx + M, y - dy + M, i);
+      }
+    }
+    // tapa buraquinhos de 1 px que abrem entre as partes (copia o vizinho de cima)
+    for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) { const j = (y * W + x) * 4; if (o[j + 3]) continue; const cima = j - W * 4, baixo = j + W * 4; const fonte = (o[cima + 3] && o[baixo + 3]) ? cima : (o[j - 1] && o[j + 7]) ? j - 4 : -1; if (fonte >= 0) { o[j] = o[fonte]; o[j + 1] = o[fonte + 1]; o[j + 2] = o[fonte + 2]; o[j + 3] = 255; } }
+    const cv = canvasDe(W, H); cv.getContext('2d').putImageData(out, 0, 0); quadros.push({ img: cv, sx: 0, sy: 0, w: W, h: H });
+  }
+  // parado = o próprio desenho, com a mesma margem
+  const par = canvasDe(W, H); par.getContext('2d').drawImage(base, M, M); quadros.parado = { img: par, sx: 0, sy: 0, w: W, h: H };
+  // respiração parado: tronco e cabeça sobem 1 px (as pernas ficam)
+  const res = canvasDe(W, H), rx = res.getContext('2d'); rx.drawImage(base, 0, quadril, sw, sh - quadril, M, M + quadril, sw, sh - quadril); rx.drawImage(base, 0, 0, sw, quadril + 1, M, M - 1, sw, quadril + 1);
+  quadros.respira = { img: res, sx: 0, sy: 0, w: W, h: H };
+  return quadros;
+}
+function prepararPassos(p) { p.passo = {}; for (const d of ['frente', 'direita', 'costas', 'esquerda']) p.passo[d] = gerarPasso(p.parado[d], d === 'direita' || d === 'esquerda'); }
+// ---------- recursos ----------
+const carregarImg = (u) => new Promise((ok, erro) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => erro(u); i.src = u; });
+let PISO = null, BUF = null, BX = null;
+async function carregarPurim() {
+  const [img, meta] = await Promise.all([carregarImg(ASSETS + 'purim/purim_atlas.png'), fetch(ASSETS + 'purim/purim_atlas.json').then((r) => r.json())]);
+  const [W, H] = meta.celula, q = (n) => { const c = meta.quadros[n]; return c ? { img, sx: c[0] * W, sy: c[1] * H, w: W, h: H } : null; };
+  const p = { nome: 'Purim', parado: {}, andar: {}, temAndar: true };
+  for (const d of ['frente', 'direita', 'costas', 'esquerda']) { p.parado[d] = q('parado_' + d); p.andar[d] = [0, 1, 2, 3].map((i) => q('andar_' + d + '_' + i)); }
+  prepararPassos(p);
+  // v4: folhas de caminhada novas (8 quadros por direção, a esquerda é a direita espelhada)
+  try {
+    const [im2, m2] = await Promise.all([carregarImg(ASSETS + 'purim/' + (J.arte === 'mestre' ? 'purim_mestre' : 'purim_andar') + '.png'), fetch(ASSETS + 'purim/' + (J.arte === 'mestre' ? 'purim_mestre' : 'purim_andar') + '.json').then((r) => r.json())]);
+    const [w2, h2] = m2.celula; p.novas = {}; p.novasParado = {};
+    m2.linhas.forEach((ln, r) => { p.novas[ln] = [...Array(m2.quadros).keys()].map((c) => ({ img: im2, sx: c * w2, sy: r * h2, w: w2, h: h2 })); if (m2.parado[ln] !== undefined) p.novasParado[ln] = p.novas[ln][m2.parado[ln]]; });
+    p.poses = {}; p.piscando = {}; if (m2.parados) for (const k in m2.parados) { p.poses[k] = p.novas.parados[m2.parados[k]]; if (p.novas.piscando) p.piscando[k] = p.novas.piscando[m2.parados[k]]; } // poses paradas próprias (e com o olho fechado)
+    p.medidas = m2.medidas || {};
+    if (J.arte === 'mestre') { // v7: corrida, começar/parar, parado animado de frente, pose diagonal de costas, corpo sem cauda + caudas
+      const [im3, m3] = await Promise.all([carregarImg(ASSETS + 'purim/purim_extras.png'), fetch(ASSETS + 'purim/purim_extras.json').then((r) => r.json())]);
+      const X = {}; for (const n in m3.pos) X[n] = m3.pos[n].map(([x, y, w, h]) => ({ img: im3, sx: x, sy: y, w, h }));
+      X.quadril = m3.quadril; X.base = m3.base_cauda; p.extras = X;
+    }
+  } catch (e) { console.warn('sem folhas novas', e); }
+  return p;
+}
+async function carregarSalvo(s) { // personagem do estúdio: só as vistas paradas, andar = balanço
+  const p = { nome: s.nome, parado: {}, andar: {}, temAndar: false };
+  for (const d of ['frente', 'direita', 'costas', 'esquerda']) {
+    const u = s.dirs[d] || (d === 'direita' || d === 'esquerda' ? s.dirs.lado : null) || s.dirs.frente || Object.values(s.dirs)[0];
+    const i = await carregarImg(u); p.parado[d] = { img: i, sx: 0, sy: 0, w: i.width, h: i.height, espelho: !s.dirs[d] && d === 'esquerda' && !!s.dirs.lado };
+  }
+  prepararPassos(p); return p;
+}
+LS.ler(CHAVE_PERS, []).forEach((s) => { const o = document.createElement('option'); o.value = s.id; o.textContent = s.nome + ' (' + s.altura + ' px, estúdio)'; $('selPers').appendChild(o); });
+$('selPers').onchange = async (e) => { const v = e.target.value; J.pers = v === 'purim' ? await carregarPurim() : await carregarSalvo(LS.ler(CHAVE_PERS, []).find((s) => s.id === v)); if (!J.pers.temAndar && (J.anim === 'folha' || J.anim === 'novas')) { J.anim = 'vista'; marcar('opAnim', 'vista'); } };
+
+// ---------- tela ----------
+function ajustarTela() {
+  const [W, H] = J.res; BUF = canvasDe(W, H); BX = BUF.getContext('2d'); BX.imageSmoothingEnabled = false;
+  const tela = $('tela'), p = $('palco'), z = Math.max(1, Math.floor(Math.min(p.clientWidth / W, p.clientHeight / H)));
+  tela.width = W * z; tela.height = H * z; J.zoom = z; const x = tela.getContext('2d'); x.imageSmoothingEnabled = false;
+}
+addEventListener('resize', ajustarTela);
+
+// ---------- controle ----------
+const MAPA = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
+addEventListener('keydown', (e) => { if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) dash(); return; } if (MAPA[e.code]) { J.teclas.add(e.code); J.alvo = null; e.preventDefault(); } if (e.key === 'Shift') J.correndo = true; });
+addEventListener('keyup', (e) => { J.teclas.delete(e.code); if (e.key === 'Shift') J.correndo = false; });
+addEventListener('blur', () => { J.teclas.clear(); J.correndo = false; });
+const paraMundo = (e) => { const b = $('tela').getBoundingClientRect(); return [(e.clientX - b.left) / J.zoom + J.cam[0], (e.clientY - b.top) / J.zoom + J.cam[1]]; };
+let segurando = false;
+$('tela').addEventListener('pointerdown', (e) => { if (segurando && e.pointerType === 'touch') { dash(); return; } segurando = true; J.alvo = paraMundo(e); $('tela').setPointerCapture(e.pointerId); });
+$('tela').addEventListener('pointermove', (e) => { if (segurando) J.alvo = paraMundo(e); });
+addEventListener('pointerup', () => { segurando = false; });
+
+// ---------- dash (espaço): arrancada curta na direção do movimento (ou pra onde ele olha), com rastro e poeira ----------
+const VET8 = { direita: [1, 0], diag_fd: [0.707, 0.707], frente: [0, 1], diag_fe: [-0.707, 0.707], esquerda: [-1, 0], diag_ce: [-0.707, -0.707], costas: [0, -1], diag_cd: [0.707, -0.707] };
+const DASH = { dist: 78, dur: 0.2, recarga: 0.45 };
+J.rastro = []; J.poeira = []; J.recarga = 0;
+function poeira(x, y, n, forca) { for (let i = 0; i < n; i++) { const a = Math.PI + (Math.random() - 0.5) * 2.4 + Math.atan2(J.dashV ? J.dashV[1] : 0, J.dashV ? J.dashV[0] : 1); J.poeira.push({ x, y: y - 1, vx: Math.cos(a) * forca * (0.5 + Math.random()), vy: Math.sin(a) * forca * 0.4 * (0.5 + Math.random()) - 6, t: 0, vida: 0.28 + Math.random() * 0.12, tam: Math.random() < 0.4 ? 2 : 1 }); } }
+function dash() {
+  if (J.dash || J.recarga > 0) return;
+  let dx = 0, dy = 0; J.teclas.forEach((k) => { dx += MAPA[k][0]; dy += MAPA[k][1]; });
+  let v = Math.hypot(dx, dy) ? [dx / Math.hypot(dx, dy), dy / Math.hypot(dx, dy)] : VET8[J.dir8];
+  const oit = ((Math.round(Math.atan2(v[1], v[0]) / (Math.PI / 4)) % 8) + 8) % 8; J.dir8 = ['direita', 'diag_fd', 'frente', 'diag_fe', 'esquerda', 'diag_ce', 'costas', 'diag_cd'][oit];
+  J.dir = { diag_fd: 'direita', diag_cd: 'direita', diag_fe: 'esquerda', diag_ce: 'esquerda' }[J.dir8] || J.dir8;
+  J.dash = { t: 0, x0: J.x, y0: J.y, v }; J.dashV = v; J.trans = null; J.alvo = null; J.rastroT = 0;
+  poeira(J.x, J.y, 7, 40);
+}
+function passoDash(dt) {
+  const d = J.dash; d.t += dt; const k = Math.min(1, d.t / DASH.dur), e = 1 - (1 - k) * (1 - k); // sai rápido e freia no fim
+  const m = 18, x1 = SALA.tx * SALA.t - m, y1 = SALA.ty * SALA.t - 6;
+  J.x = Math.max(m, Math.min(x1, d.x0 + d.v[0] * DASH.dist * e)); J.y = Math.max(m + 30, Math.min(y1, d.y0 + d.v[1] * DASH.dist * e * 0.8));
+  J.rastroT += dt; if (J.rastroT > 0.03 && k < 0.85) { J.rastroT = 0; const a = spriteAtual(); if (a && a.s) J.rastro.push({ x: J.x, y: J.y, s: a.s, t: 0 }); }
+  if (k >= 1) { J.dash = null; J.recarga = DASH.recarga; J.molaA = 4.5; poeira(J.x, J.y, 5, 22); if ((J.dir8 === 'direita' || J.dir8 === 'esquerda') && J.pers && J.pers.extras) J.trans = { tipo: 'parar', dir: J.dir8, t: 0.09 }; }
+}
+function passo(dt) {
+  J.recarga = Math.max(0, J.recarga - dt);
+  J.rastro.forEach((r) => r.t += dt); J.rastro = J.rastro.filter((r) => r.t < 0.2);
+  J.poeira.forEach((p) => { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.9; p.vy += 30 * dt; }); J.poeira = J.poeira.filter((p) => p.t < p.vida);
+  if (J.dash) { passoDash(dt); J.andando = true; J.tp = (J.tp || 0) + dt; return; }
+  let dx = 0, dy = 0; J.teclas.forEach((k) => { dx += MAPA[k][0]; dy += MAPA[k][1]; });
+  if (!dx && !dy && J.alvo) { const ax = J.alvo[0] - J.x, ay = J.alvo[1] - J.y, d = Math.hypot(ax, ay); if (d > 2) { dx = ax / d; dy = ay / d; } else J.alvo = null; }
+  const n = Math.hypot(dx, dy), andavaAntes = J.andando; J.andando = n > 0;
+  const lateral = (d) => d === 'direita' || d === 'esquerda';
+  const X = J.pers && J.pers.extras && J.anim === 'novas' ? J.pers.extras : null;
+  if (X && J.andando && !andavaAntes && !J.correndo) J.pendente = 'comecar'; // decide depois de saber a direção
+  if (X && !J.andando && andavaAntes) { if (lateral(J.dir8) && !J.correndo) J.trans = { tipo: 'parar', dir: J.dir8, t: 0 }; J.molaA = J.correndo ? 4.5 : 3.2; }
+  if (J.trans) { J.trans.t += dt; if (J.trans.t >= 0.27 || (J.trans.tipo === 'parar' && J.andando)) J.trans = null; }
+  J.molaA *= Math.exp(-2.2 * dt);
+  if (J.andando) {
+    dx /= n; dy /= n; const v = J.correndo ? 165 : 88; // px por segundo
+    const m = 18, x1 = SALA.tx * SALA.t - m, y1 = SALA.ty * SALA.t - 6;
+    J.x = Math.max(m, Math.min(x1, J.x + dx * v * dt)); J.y = Math.max(m + 30, Math.min(y1, J.y + dy * v * dt));
+    // direção: o eixo mais forte; na diagonal fica o lado
+    // 8 direções (fatias de 45°); sem sprite diagonal, cai na lateral
+    const ang = Math.atan2(dy, dx), oit = ((Math.round(ang / (Math.PI / 4)) % 8) + 8) % 8;
+    const nova = ['direita', 'diag_fd', 'frente', 'diag_fe', 'esquerda', 'diag_ce', 'costas', 'diag_cd'][oit];
+    // ao soltar as duas teclas da diagonal, uma solta antes da outra: só troca de direção se a nova durar 0,09 s
+    if (nova !== J.dir8) { if (J.candidata !== nova) { J.candidata = nova; J.tCand = 0; } J.tCand += dt; if (J.tCand >= 0.09 || !J.andouAntes) J.dir8 = nova; } else J.candidata = null;
+    J.andouAntes = true;
+    if (J.pendente === 'comecar') { if (lateral(J.dir8)) J.trans = { tipo: 'comecar', dir: J.dir8, t: 0 }; J.pendente = null; }
+    if (J.correndo) J.tc += dt * 14;
+    J.dir = { diag_fd: 'direita', diag_cd: 'direita', diag_fe: 'esquerda', diag_ce: 'esquerda' }[J.dir8] || J.dir8;
+    if (J.anim === 'novas' && J.pers && J.pers.medidas && J.pers.medidas.direita) {
+      // pé que não escorrega: um ciclo de 8 quadros = 2 passos; o tamanho do passo vem da folha lateral, encurtado pela perspectiva
+      const persp = { direita: 1, esquerda: 1, frente: 0.62, costas: 0.62 }[J.dir8] || 0.82;
+      const passoPx = J.pers.medidas.direita.passo_px * persp, ciclosPorSeg = v / (2 * passoPx);
+      // tempo por quadro: contato (0 e 4) fica 35% mais, o resto divide o que sobra
+      const pesos = [1.35, 0.88, 0.88, 0.88, 1.35, 0.88, 0.88, 0.88], soma = 8;
+      J.fase = ((J.fase || 0) + dt * ciclosPorSeg * soma) % soma; let acc = 0, q = 0; while (q < 7 && acc + pesos[q] <= J.fase) { acc += pesos[q]; q++; }
+      const cont = (J.pers.medidas[J.dir8 === 'costas' ? J.costas : J.dir8] || J.pers.medidas[J.dir] || {}).contato || [0];
+      J.quadro = (q + cont[0]) % 8; // começa a contar do quadro de contato daquela folha
+    } else { J.t += dt * (J.correndo ? 18 : 11); J.quadro = Math.floor(J.t) % NQ; }
+  } else { J.t = 0; J.quadro = 0; J.fase = 0; J.andouAntes = false; J.candidata = null; }
+  J.tp = (J.tp || 0) + dt; J.respira = (J.tp % 1.8) > 0.9; // parado respira devagar
+  J.pisca = !J.andando && (J.tp % 3.4) > 3.25; // pisca a cada 3,4 s por 0,15 s
+}
+
+// ---------- desenho ----------
+function spriteAtual() {
+  const p = J.pers; if (!p) return null; let s, bob = 0; const X = J.anim === 'novas' ? p.extras : null;
+  if (X) {
+    if (J.dash) { const ld = J.dir8 === 'frente' || J.dir8 === 'costas' ? null : X['correr_' + J.dir]; if (ld) return { s: ld[4], bob: 0 }; }
+    if (J.trans) { const l = X[J.trans.tipo + '_' + J.trans.dir]; return { s: l[Math.min(2, Math.floor(J.trans.t / 0.09))], bob: 0 }; }
+    if (J.andando && J.correndo && J.dir8 !== 'frente' && J.dir8 !== 'costas') return { s: X['correr_' + J.dir][Math.floor(J.tc) % 8], bob: 0 };
+    if (!J.andando && J.parado === 'vista') {
+      if (J.dir8 === 'diag_cd' || J.dir8 === 'diag_ce') return { s: X['pose_' + J.dir8][0], bob: 0, respira: J.respira };
+      const ic = { costas: [1, 1], direita: [2, 0], esquerda: [3, 3] }[J.dir8];
+      if (J.fisica && ic) return { s: X.sem_cauda[ic[0]], bob: 0, respira: J.respira, cauda: { s: X.caudas[ic[1]], quad: X.quadril[ic[0]], base: X.base[ic[1]], frente: J.dir8 === 'costas', horiz: ic[1] !== 1 } };
+    }
+  }
+  const ln = J.dir8 === 'costas' ? J.costas : (p.novas && p.novas[J.dir8] ? J.dir8 : J.dir);
+  if (J.dash && p.novas) { const f = p.medidas && p.medidas[ln] ? p.medidas[ln].contato[0] : 0; return { s: p.novas[ln][f], bob: -1 }; }
+  if (J.anim === 'novas' && p.novas) {
+    if (J.andando) s = p.novas[ln][J.quadro % 8];
+    else if (J.parado === 'vista' && p.poses && p.poses[J.dir8]) { s = (J.pisca && p.piscando[J.dir8]) ? p.piscando[J.dir8] : p.poses[J.dir8]; return { s, bob: 0, respira: J.respira }; }
+    else s = p.novasParado[ln];
+  }
+  else if (J.andando && J.anim === 'vista' && p.passo) s = p.passo[J.dir][J.quadro];
+  else if (J.andando && J.anim === 'folha' && p.temAndar) s = p.andar[J.dir][J.quadro % 4];
+  else if (!J.andando && J.parado === 'quadro' && p.temAndar) { s = p.andar[J.dir][0]; }
+  else { s = p.passo ? (!J.andando && J.respira ? p.passo[J.dir].respira : p.passo[J.dir].parado) : p.parado[J.dir]; if (J.andando) bob = (J.quadro % 4 < 2) ? -1 : 0; } // balanço: sobe 1 px a cada passo
+  return { s, bob };
+}
+// cauda com física: a base fica presa no quadril e o resto ondula como mola (atraso cresce para a ponta)
+function desenharCauda(c, cd, x0, y0) {
+  const s = cd.s, hx = x0 + cd.quad[0], hy = y0 + (cd.corpoH - cd.quad[1]), bx = cd.base[0], by = s.h - cd.base[1];
+  const tx = hx - bx, ty = hy - by, amp = 1.1 + J.molaA, fase = J.tp * 2.6;
+  if (cd.horiz) { // cauda de lado: cada coluna sobe/desce
+    const len = Math.max(bx, s.w - bx) || 1;
+    for (let col = 0; col < s.w; col++) { const d = Math.abs(col - bx) / len, off = Math.round(amp * Math.pow(d, 1.5) * Math.sin(fase - d * 2.2)); c.drawImage(s.img, s.sx + col, s.sy, 1, s.h, tx + col, ty + off, 1, s.h); }
+  } else { // cauda de trás: cada linha vai pros lados
+    const len = Math.max(1, s.h - by);
+    for (let lin = 0; lin < s.h; lin++) { const d = Math.max(0, lin - by) / len, off = Math.round(amp * 1.4 * Math.pow(d, 1.5) * Math.sin(fase - d * 2.2)); c.drawImage(s.img, s.sx, s.sy + lin, s.w, 1, tx + off, ty + lin, s.w, 1); }
+  }
+}
+const FANT = new Map();
+function fantasma(s, nivel) { // silhueta do sprite em creme, com pixels tirados em xadrez (nível 1 tira 3 de cada 4)
+  const k = s.sx + ',' + s.sy + ',' + s.w + ',' + s.h + ',' + nivel + (s.img.src || s.img.width); if (FANT.has(k)) return FANT.get(k);
+  const cv = canvasDe(s.w, s.h), x = cv.getContext('2d'); x.drawImage(s.img, s.sx, s.sy, s.w, s.h, 0, 0, s.w, s.h);
+  const d = x.getImageData(0, 0, s.w, s.h), o = d.data;
+  for (let yy = 0; yy < s.h; yy++) for (let xx = 0; xx < s.w; xx++) { const i = (yy * s.w + xx) * 4; if (!o[i + 3]) continue; const fica = nivel ? (xx % 2 === 0 && yy % 2 === 0) : ((xx + yy) % 2 === 0); if (!fica) { o[i + 3] = 0; continue; } o[i] = 0xea; o[i + 1] = 0xd2; o[i + 2] = 0xb2; o[i + 3] = 255; }
+  x.putImageData(d, 0, 0); FANT.set(k, cv); return cv;
+}
+function desenhar() {
+  const [W, H] = J.res, c = BX, T = SALA.t, mw = SALA.tx * T, mh = SALA.ty * T;
+  // câmera segue o personagem, em pixels inteiros, presa na sala
+  J.cam = [Math.round(Math.max(Math.min(0, (mw - W) / 2), Math.min(Math.max(mw - W, (mw - W) / 2), J.x - W / 2))), Math.round(Math.max(Math.min(0, (mh - H) / 2), Math.min(Math.max(mh - H, (mh - H) / 2), J.y - 48 - H / 2)))];
+  const [cx, cy] = J.cam;
+  c.fillStyle = '#070302'; c.fillRect(0, 0, W, H);
+  if (PISO) for (let ty = 0; ty < SALA.ty; ty++) for (let tx = 0; tx < SALA.tx; tx++) { const x = tx * T - cx, y = ty * T - cy; if (x > -T && y > -T && x < W && y < H) c.drawImage(PISO, x, y, T, T); }
+  if (J.grade) { c.fillStyle = 'rgba(255,220,150,.18)'; for (let i = 0; i <= SALA.tx; i++) c.fillRect(i * T - cx, -cy, 1, mh); for (let j = 0; j <= SALA.ty; j++) c.fillRect(-cx, j * T - cy, mw, 1); }
+  // rastro do dash: silhueta creme em xadrez, cada vez mais rala
+  J.rastro.forEach((r) => {
+    const g = fantasma(r.s, r.t < 0.09 ? 0 : 1), x = Math.round(r.x) - cx - Math.floor(r.s.w / 2), y = Math.round(r.y) - cy - r.s.h;
+    c.drawImage(g, x, y);
+  });
+  J.poeira.forEach((p) => { const f = p.t / p.vida; c.fillStyle = f < 0.5 ? '#d2b394' : '#a08670'; c.fillRect(Math.round(p.x) - cx, Math.round(p.y) - cy, p.tam, p.tam); });
+  const a = spriteAtual();
+  if (a && a.s) {
+    const fx = Math.round(J.x) - cx, fy = Math.round(J.y) - cy;
+    // sombra em pixel: miolo chapado e borda em xadrez, na cor mais escura do piso
+    const rx = 17, ry = 5; c.fillStyle = J.arte === 'mestre' ? '#0d0709' : 'rgba(0,0,0,.5)';
+    for (let yy = -ry; yy <= ry; yy++) for (let xx = -rx; xx <= rx; xx++) { const e = (xx / rx) ** 2 + (yy / ry) ** 2; if (e > 1) continue; if (e > 0.55 && ((fx + xx + fy + yy) & 1)) continue; c.fillRect(fx + xx, fy - 1 + yy, 1, 1); }
+    const s = a.s, x = fx - Math.floor(s.w / 2), y = fy - s.h + a.bob;
+    if (a.cauda) { a.cauda.corpoH = s.h; if (!a.cauda.frente) desenharCauda(c, a.cauda, x, y); }
+    if (s.espelho && !s.jaEspelhado) { c.save(); c.translate(x + s.w, y); c.scale(-1, 1); c.drawImage(s.img, s.sx, s.sy, s.w, s.h, 0, 0, s.w, s.h); c.restore(); }
+    else if (a.respira) { const corte = Math.round(s.h * 0.66); c.drawImage(s.img, s.sx, s.sy + corte, s.w, s.h - corte, x, y + corte, s.w, s.h - corte); c.drawImage(s.img, s.sx, s.sy, s.w, corte + 1, x, y - 1, s.w, corte + 1); } // respira: tronco e cabeça sobem 1 px
+    else c.drawImage(s.img, s.sx, s.sy, s.w, s.h, x, y, s.w, s.h);
+    if (a.cauda && a.cauda.frente) desenharCauda(c, a.cauda, x, y);
+  }
+  const tela = $('tela').getContext('2d'); tela.imageSmoothingEnabled = false; tela.drawImage(BUF, 0, 0, $('tela').width, $('tela').height);
+}
+let ult = performance.now(), fpsN = 0, fpsT = 0, fps = 0;
+function laco(t) {
+  const dt = Math.min(0.05, (t - ult) / 1000); ult = t; passo(dt); desenhar();
+  fpsN++; fpsT += dt; if (fpsT > 0.5) { fps = Math.round(fpsN / fpsT); fpsN = 0; fpsT = 0; }
+  $('hud').textContent = (J.pers ? J.pers.nome : '…') + ' · ' + J.dir8 + (J.andando ? (J.correndo ? ' · correndo' : ' · andando') + ' q' + (J.quadro + 1) : ' · parado') + '\npés ' + Math.round(J.x) + ', ' + Math.round(J.y) + ' · tela ' + J.res.join('×') + ' ×' + J.zoom + ' · ' + fps + ' fps';
+  requestAnimationFrame(laco);
+}
+(async () => {
+  ajustarTela();
+  for (const k in PISO_URL) { try { PISOS[k] = await carregarImg(PISO_URL[k]); } catch (e) { console.warn('piso não carregou', k, e); } } PISO = PISOS[J.arte] || PISOS.auto;
+  J.pers = await carregarPurim();
+  requestAnimationFrame(laco);
+})();
+window.__jogo = J;
+</script>
+</body>
+</html>

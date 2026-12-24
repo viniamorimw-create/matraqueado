@@ -405,6 +405,10 @@ function passo(dt) {
   if (X && !J.andando && andavaAntes) { if (lateral(J.dir8) && !J.correndo) J.trans = { tipo: 'parar', dir: J.dir8, t: 0 }; J.molaA = J.correndo ? 4.5 : 3.2; }
   if (J.trans) { J.trans.t += dt; if (J.trans.t >= 0.27 || (J.trans.tipo === 'parar' && J.andando)) J.trans = null; }
   J.molaA *= Math.exp(-2.2 * dt);
+  // cauda viva: de tempos em tempos sorteia uma posição nova (às vezes uma sacudida forte) e uma mola leva a cauda até lá
+  const CA = J.cauda || (J.cauda = { pos: 0, vel: 0, alvo: 0, prox: 0, vel_onda: 2.6, fase: 0 }), agora = J.tp || 0;
+  if (agora >= CA.prox) { const forte = Math.random() < 0.18; CA.alvo = (Math.random() * 2 - 1) * (forte ? 6 : 3.5); CA.prox = agora + (forte ? 0.35 : 0.7 + Math.random() * 1.6); CA.vel_onda = 1.8 + Math.random() * 2.2; }
+  CA.vel += ((CA.alvo - CA.pos) * 22 - CA.vel * 5.5) * dt; CA.pos += CA.vel * dt; CA.fase += CA.vel_onda * dt;
   if (J.andando) {
     dx /= n; dy /= n; const v = J.correndo ? 165 : 88; // px por segundo
     const m = 18, x1 = SALA.tx * SALA.t - m, y1 = SALA.ty * SALA.t - 6;
@@ -443,7 +447,7 @@ function spriteAtual() {
     if (J.andando && J.correndo && J.dir8 !== 'frente' && J.dir8 !== 'costas') return { s: X['correr_' + J.dir][Math.floor(J.tc) % 8], bob: 0 };
     if (!J.andando && J.parado === 'vista') {
       if (J.dir8 === 'diag_cd' || J.dir8 === 'diag_ce') return { s: X['pose_' + J.dir8][0], bob: 0, respira: J.respira };
-      const ic = { costas: [1, 1], direita: [2, 0], esquerda: [3, 3] }[J.dir8];
+      const ic = { frente: [0, 0], costas: [1, 1], direita: [2, 0], esquerda: [3, 3] }[J.dir8]; // [corpo sem cauda, cauda]
       if (J.fisica && ic) return { s: X.sem_cauda[ic[0]], bob: 0, respira: J.respira, cauda: { s: X.caudas[ic[1]], quad: X.quadril[ic[0]], base: X.base[ic[1]], frente: J.dir8 === 'costas', horiz: ic[1] !== 1 } };
     }
   }
@@ -463,13 +467,13 @@ function spriteAtual() {
 // cauda com física: a base fica presa no quadril e o resto ondula como mola (atraso cresce para a ponta)
 function desenharCauda(c, cd, x0, y0) {
   const s = cd.s, hx = x0 + cd.quad[0], hy = y0 + (cd.corpoH - cd.quad[1]), bx = cd.base[0], by = s.h - cd.base[1];
-  const tx = hx - bx, ty = hy - by, amp = 1.1 + J.molaA, fase = J.tp * 2.6;
+  const CA = J.cauda || { pos: 0, fase: J.tp * 2.6 }, tx = hx - bx, ty = hy - by, amp = 0.8 + J.molaA, fase = CA.fase, base0 = CA.pos;
   if (cd.horiz) { // cauda de lado: cada coluna sobe/desce
     const len = Math.max(bx, s.w - bx) || 1;
-    for (let col = 0; col < s.w; col++) { const d = Math.abs(col - bx) / len, off = Math.round(amp * Math.pow(d, 1.5) * Math.sin(fase - d * 2.2)); c.drawImage(s.img, s.sx + col, s.sy, 1, s.h, tx + col, ty + off, 1, s.h); }
+    for (let col = 0; col < s.w; col++) { const d = Math.abs(col - bx) / len, off = Math.round(base0 * Math.pow(d, 1.3) + amp * Math.pow(d, 1.5) * Math.sin(fase - d * 2.2)); c.drawImage(s.img, s.sx + col, s.sy, 1, s.h, tx + col, ty + off, 1, s.h); }
   } else { // cauda de trás: cada linha vai pros lados
     const len = Math.max(1, s.h - by);
-    for (let lin = 0; lin < s.h; lin++) { const d = Math.max(0, lin - by) / len, off = Math.round(amp * 1.4 * Math.pow(d, 1.5) * Math.sin(fase - d * 2.2)); c.drawImage(s.img, s.sx, s.sy + lin, s.w, 1, tx + off, ty + lin, s.w, 1); }
+    for (let lin = 0; lin < s.h; lin++) { const d = Math.max(0, lin - by) / len, off = Math.round(base0 * 1.3 * Math.pow(d, 1.3) + amp * 1.4 * Math.pow(d, 1.5) * Math.sin(fase - d * 2.2)); c.drawImage(s.img, s.sx, s.sy + lin, s.w, 1, tx + off, ty + lin, s.w, 1); }
   }
 }
 const FANT = new Map();
