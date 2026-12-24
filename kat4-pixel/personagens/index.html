@@ -75,7 +75,13 @@
 </div>
 
 <div id="palco">
-  <div id="vazio"><b>Abra, arraste ou cole (Ctrl+V)</b> a referência do personagem.<br>Funciona melhor com fundo liso (branco ou de uma cor só) e o personagem inteiro, em pé.<br>Cada vista (frente, costas, lado) recebe a sua imagem.</div>
+  <div id="vazio"><b>Abra, arraste ou cole (Ctrl+V)</b> a referência do personagem.<br>Funciona melhor com fundo liso (branco ou de uma cor só) e o personagem inteiro, em pé.<br>Pode ser uma folha com várias poses: cada vista (frente, direita, costas, esquerda) recorta a sua.</div>
+  <div class="cartao" id="cartaoRef" hidden>
+    <h3 id="tituloRef">Referência</h3>
+    <div class="nota" id="notaRef">Arraste um retângulo em volta da pose desta vista. Numa folha com várias poses, cada vista recorta a sua.</div>
+    <canvas id="refCv" style="cursor:crosshair;touch-action:none;max-width:100%"></canvas>
+    <div class="opcoes"><button class="btn" id="btInteira">Usar a imagem inteira</button></div>
+  </div>
   <div class="cartao" id="cartaoCmp" hidden>
     <h3>Tamanhos lado a lado</h3>
     <div class="nota">Mesma ampliação pra todos: dá pra ver o tamanho real de cada um sobre o piso de ladrilhos de 16 px. Clique num tamanho pra escolher.</div>
@@ -85,7 +91,6 @@
     <h3 id="tituloEd">Retoque</h3>
     <div id="editorBox">
       <div><canvas id="editor" class="px"></canvas><div class="nota">Clique e arraste pra pintar com a cor escolhida na paleta. Botão direito apaga. Ctrl+Z desfaz.</div></div>
-      <div><div class="rotulo">Referência</div><img id="refMini" alt=""></div>
     </div>
   </div>
 </div>
@@ -103,7 +108,7 @@
 
   <h2>Fundo</h2>
   <div class="linha"><label>Tolerância do fundo</label><input type="range" id="rTol" min="0" max="140" value="45"><output id="oTol"></output></div>
-  <div class="nota">Apaga a cor dos cantos da imagem a partir das bordas. Imagem com fundo transparente não precisa.</div>
+  <div class="nota">Apaga a cor dos cantos da imagem a partir das bordas. Em fundo escuro a tolerância fica limitada a 14, pra não comer o pelo escuro. Imagem com fundo transparente não precisa.</div>
 
   <h2>Conversão</h2>
   <div class="opcoes" id="opMetodo"><button class="btn on" data-v="media">Média</button><button class="btn" data-v="dominante">Cor dominante</button></div>
@@ -111,7 +116,7 @@
   <div class="linha"><label>Brilho</label><input type="range" id="rBrilho" min="-0.5" max="0.5" step="0.02" value="0"><output id="oBrilho"></output></div>
   <div class="linha"><label>Contraste</label><input type="range" id="rContraste" min="0.5" max="1.8" step="0.02" value="1.1"><output id="oContraste"></output></div>
   <div class="linha"><label>Saturação</label><input type="range" id="rSat" min="0" max="1.8" step="0.02" value="1"><output id="oSat"></output></div>
-  <div class="checks"><label><input type="checkbox" id="ckLimpar" checked> Limpar pixels soltos</label><label><input type="checkbox" id="ckContorno" checked> Contorno de 1 px</label></div>
+  <div class="checks"><label><input type="checkbox" id="ckSombra" checked> Tirar sombra do chão</label><label><input type="checkbox" id="ckLimpar" checked> Limpar pixels soltos</label><label><input type="checkbox" id="ckContorno" checked> Contorno de 1 px</label></div>
 
   <h2>Paleta</h2>
   <div class="opcoes" id="opPaleta"><button class="btn on" data-v="auto">Automática</button><button class="btn" data-v="fixa">Travada</button></div>
@@ -182,6 +187,16 @@ function kmeans(data, k, semente = 7) {
   return rgb.filter((a) => a[3]).map((a) => rgbHex(a[0] / a[3], a[1] / a[3], a[2] / a[3])).sort((x, y) => oklab(...hexRgb(x))[0] - oklab(...hexRgb(y))[0]);
 }
 
+// cores de destaque: áreas pequenas e bem diferentes (olhos, lenço) que o k-means engole. Agrupa os pixels mais longe da paleta e acrescenta até n cores
+function comDestaques(data, hexes, n = 3) {
+  const pal = compilarPaleta(hexes), longe = []; const passo = Math.max(1, Math.floor(data.length / 4 / 40000));
+  for (let i = 0; i < data.length; i += 4 * passo) { if (data[i + 3] < 128) continue; const L = oklab(data[i], data[i + 1], data[i + 2]), c = pal.lab[pal.perto(data[i], data[i + 1], data[i + 2])];
+    const d = (L[0] - c[0]) ** 2 + (L[1] - c[1]) ** 2 + (L[2] - c[2]) ** 2; if (d > 0.006) longe.push(i); }
+  if (longe.length < 12) return hexes;
+  const sub = new Uint8ClampedArray(longe.length * 4); longe.forEach((i, j) => { sub[j * 4] = data[i]; sub[j * 4 + 1] = data[i + 1]; sub[j * 4 + 2] = data[i + 2]; sub[j * 4 + 3] = 255; });
+  const extra = kmeans(sub, Math.min(n, Math.ceil(longe.length / 12)), 11);
+  return [...new Set(hexes.concat(extra))].sort((x, y) => oklab(...hexRgb(x))[0] - oklab(...hexRgb(y))[0]);
+}
 // ---- imagens ----
 function lerArquivoImagem(arq) {
   return new Promise((ok, erro) => { const url = URL.createObjectURL(arq); const im = new Image(); im.onload = () => ok(im); im.onerror = erro; im.src = url; });
@@ -271,12 +286,12 @@ function aceitarSoltar(aoReceber) {
   addEventListener('paste', (e) => { const it = [...(e.clipboardData || {}).items || []].find((i) => i.type.startsWith('image/')); if (it) aoReceber(it.getAsFile()); });
 }
 
-const VISTAS = [['frente', 'Frente'], ['costas', 'Costas'], ['lado', 'Lado']];
+const VISTAS = [['frente', 'Frente'], ['direita', 'Direita'], ['costas', 'Costas'], ['esquerda', 'Esquerda']];
 const ALTURAS = [32, 48, 64, 96];
 const E = {
   vista: 'frente', altura: LS.ler(CHAVE_TAM, 48), metodo: 'media', modoPal: 'auto', paleta: LS.ler(CHAVE_PALETA, null) || ['#120a08', '#3b2418', '#6e4a30', '#a87a52', '#e6c9a0', '#f7eee0'],
   corSel: 0, id: null,
-  slots: { frente: {}, costas: {}, lado: {} }, // cada um: { ref:Image, refURL, fonte:canvas sem fundo, res:ImageData (altura atual), desfazer:[] }
+  slots: { frente: {}, direita: {}, costas: {}, esquerda: {} }, // cada um: { ref:Image, refURL, fonte:canvas sem fundo, res:ImageData (altura atual), desfazer:[] }
 };
 if (LS.ler(CHAVE_PALETA, null)) E.modoPal = 'fixa';
 let PAL = compilarPaleta(E.paleta);
@@ -298,7 +313,7 @@ let espera = 0; const depois = (f) => { clearTimeout(espera); espera = setTimeou
 ['rBrilho', 'rContraste', 'rSat'].forEach((id) => $(id).addEventListener('input', () => depois(() => reconverter(true, true))));
 $('rTol').addEventListener('input', () => depois(() => reconverter(true, true)));
 $('rCores').addEventListener('input', () => depois(() => { if (E.modoPal === 'auto') reconverter(true); }));
-['ckLimpar', 'ckContorno'].forEach((id) => $(id).onchange = () => reconverter());
+['ckLimpar', 'ckContorno'].forEach((id) => $(id).onchange = () => reconverter()); $('ckSombra').onchange = () => reconverter(false, true);
 
 function definirPaleta(hexes, modo) { E.paleta = hexes.slice(); PAL = compilarPaleta(E.paleta); if (modo) { E.modoPal = modo; marcar('opPaleta', modo); } E.corSel = Math.min(E.corSel, hexes.length - 1); mostrarPaleta(); }
 function mostrarPaleta() {
@@ -312,13 +327,29 @@ $('btDuelo').onclick = async () => { const p = await paletaAntigaDuelo(); if (p)
 // ---------- conversão ----------
 const slot = () => E.slots[E.vista];
 async function receber(arq) {
-  const im = await lerArquivoImagem(arq); const s = slot();
-  s.ref = im; s.refURL = im.src; s.base = reduzirFonte(im, 900); s.res = null; s.desfazer = [];
+  const im = await lerArquivoImagem(arq);
+  VISTAS.forEach(([v]) => { const t = E.slots[v]; if (v === E.vista || !t.img || t.compartilhada) { const nova = v !== E.vista; Object.assign(t, { img: im, compartilhada: nova, corte: null, base: null, fonte: null, res: nova ? t.res : null, desfazer: [] }); if (!nova) t.base = reduzirFonte(im, 900); } });
   reconverter(true, true);
 }
 $('arq').onchange = (e) => { if (e.target.files[0]) receber(e.target.files[0]); e.target.value = ''; };
 aceitarSoltar(receber);
 
+function cortar(s, c) { // c = [x,y,w,h] em pixels da imagem original
+  s.corte = c; s.compartilhada = false; const t = canvasDe(Math.max(1, Math.round(c[2])), Math.max(1, Math.round(c[3])));
+  t.getContext('2d').drawImage(s.img, c[0], c[1], c[2], c[3], 0, 0, t.width, t.height); s.base = reduzirFonte(t, 900); s.fonte = null; s.res = null; s.desfazer = [];
+}
+const RC = { k: 1, arr: null };
+function desenharRef() {
+  const s = slot(), cv = $('refCv'); if (!s.img) return; const iw = s.img.naturalWidth, ih = s.img.naturalHeight;
+  const maxW = Math.max(240, $('palco').clientWidth - 60); RC.k = Math.min(1, maxW / iw, 420 / ih);
+  cv.width = Math.round(iw * RC.k); cv.height = Math.round(ih * RC.k); const x = cv.getContext('2d'); x.drawImage(s.img, 0, 0, cv.width, cv.height);
+  const c = RC.arr || s.corte; if (c) { x.fillStyle = 'rgba(0,0,0,.45)'; x.fillRect(0, 0, cv.width, cv.height); x.drawImage(s.img, c[0], c[1], c[2], c[3], c[0] * RC.k, c[1] * RC.k, c[2] * RC.k, c[3] * RC.k); x.strokeStyle = '#ffd36b'; x.lineWidth = 2; x.strokeRect(c[0] * RC.k, c[1] * RC.k, c[2] * RC.k, c[3] * RC.k); }
+  $('tituloRef').textContent = 'Referência · ' + VISTAS.find((v) => v[0] === E.vista)[1] + (s.corte ? ' · recortada' : s.compartilhada ? ' · falta recortar' : ' · imagem inteira');
+}
+$('refCv').addEventListener('pointerdown', (e) => { const b = $('refCv').getBoundingClientRect(), k = RC.k * b.width / $('refCv').width; RC.ini = [(e.clientX - b.left) / k, (e.clientY - b.top) / k]; RC.kk = k; RC.arr = [...RC.ini, 0, 0]; $('refCv').setPointerCapture(e.pointerId); });
+$('refCv').addEventListener('pointermove', (e) => { if (!RC.ini) return; const b = $('refCv').getBoundingClientRect(), x = (e.clientX - b.left) / RC.kk, y = (e.clientY - b.top) / RC.kk; RC.arr = [Math.min(x, RC.ini[0]), Math.min(y, RC.ini[1]), Math.abs(x - RC.ini[0]), Math.abs(y - RC.ini[1])]; desenharRef(); });
+$('refCv').addEventListener('pointerup', () => { if (!RC.ini) return; const c = RC.arr; RC.ini = null; RC.arr = null; if (c[2] > 8 && c[3] > 8) { cortar(slot(), c); reconverter(false, true); } else desenharRef(); });
+$('btInteira').onclick = () => { const s = slot(); if (!s.img) return; s.corte = null; s.compartilhada = false; s.base = reduzirFonte(s.img, 900); s.fonte = null; reconverter(false, true); };
 // fundo: cor média dos cantos, apagada por inundação a partir das bordas
 function tirarFundo(base, tol) {
   const c = canvasDe(base.width, base.height), x = c.getContext('2d'); x.drawImage(base, 0, 0);
@@ -327,9 +358,13 @@ function tirarFundo(base, tol) {
   ajustarCor(d, +$('rBrilho').value, +$('rContraste').value, +$('rSat').value);
   if (!temAlfa && tol > 0) {
     const amostra = []; for (const [cx, cy] of [[0, 0], [W - 4, 0], [0, H - 4], [W - 4, H - 4]]) for (let yy = 0; yy < 4; yy++) for (let xx = 0; xx < 4; xx++) { const i = ((cy + yy) * W + cx + xx) * 4; amostra.push([d[i], d[i + 1], d[i + 2]]); }
-    const f = [0, 1, 2].map((k) => amostra.reduce((s, a) => s + a[k], 0) / amostra.length), t2 = tol * tol;
+    const f = [0, 1, 2].map((k) => amostra.reduce((s, a) => s + a[k], 0) / amostra.length), t2 = tol * tol, lumF = (f[0] + f[1] + f[2]) / 3, sombra = $('ckSombra').checked;
+    // fundo escuro: tolerância menor, senão o pelo escuro some junto (o contorno escuro encosta no fundo)
+    const fundoEscuro = lumF < 60;
     const visto = new Uint8Array(W * H), fila = new Int32Array(W * H); let ini = 0, fim = 0;
-    const tenta = (p) => { if (visto[p]) return; visto[p] = 1; const i = p * 4; if ((d[i] - f[0]) ** 2 + (d[i + 1] - f[1]) ** 2 + (d[i + 2] - f[2]) ** 2 <= t2) { d[i + 3] = 0; fila[fim++] = p; } };
+    const lim = fundoEscuro ? Math.min(t2, 14 * 14) : t2;
+    const ehFundo = (i) => { const r = d[i], g = d[i + 1], b = d[i + 2]; if ((r - f[0]) ** 2 + (g - f[1]) ** 2 + (b - f[2]) ** 2 <= lim) return true; return sombra && Math.max(r, g, b) - Math.min(r, g, b) < 8 && (r + g + b) / 3 <= lumF + 3; }; // sombra = cinza neutro mais escuro que o fundo
+    const tenta = (p) => { if (visto[p]) return; visto[p] = 1; const i = p * 4; if (ehFundo(i)) { d[i + 3] = 0; fila[fim++] = p; } };
     for (let xx = 0; xx < W; xx++) { tenta(xx); tenta((H - 1) * W + xx); } for (let yy = 0; yy < H; yy++) { tenta(yy * W); tenta(yy * W + W - 1); }
     while (ini < fim) { const p = fila[ini++], px = p % W, py = (p / W) | 0; if (px > 0) tenta(p - 1); if (px < W - 1) tenta(p + 1); if (py > 0) tenta(p - W); if (py < H - 1) tenta(p + W); }
   }
@@ -356,7 +391,7 @@ function converter(s, H) {
 function reconverter(recalcPal = false, refazFundo = false) {
   VISTAS.forEach(([v]) => { const s = E.slots[v]; if (!s.base) return; if (refazFundo || !s.fonte) s.fonte = tirarFundo(s.base, +$('rTol').value); });
   const s = slot();
-  if (recalcPal && E.modoPal === 'auto' && s.fonte) definirPaleta(kmeans(s.fonte.dados, +$('rCores').value));
+  if (recalcPal && E.modoPal === 'auto' && s.fonte) definirPaleta(comDestaques(s.fonte.dados, kmeans(s.fonte.dados, +$('rCores').value)));
   VISTAS.forEach(([v]) => { const t = E.slots[v]; if (t.fonte) { t.res = null; t.desfazer = []; } });
   atualizarTudo(false);
 }
@@ -366,12 +401,11 @@ function resAtual(s = slot()) { if (!s.res && s.fonte) s.res = converter(s, E.al
 function atualizarTudo() {
   mostrarPaleta();
   const s = slot(), tem = !!(s.fonte || s.res);
-  $('vazio').hidden = tem; $('cartaoCmp').hidden = !s.fonte; $('cartaoEd').hidden = !tem;
-  document.querySelectorAll('#vistas .btn').forEach((b) => { const t = E.slots[b.dataset.v]; b.textContent = VISTAS.find((x) => x[0] === b.dataset.v)[1] + (t.res || t.fonte ? ' ✓' : ''); });
+  $('vazio').hidden = tem || !!s.img; $('cartaoRef').hidden = !s.img; $('cartaoCmp').hidden = !s.fonte; $('cartaoEd').hidden = !tem; if (s.img) desenharRef();
+  document.querySelectorAll('#vistas .btn').forEach((b) => { const t = E.slots[b.dataset.v]; b.textContent = VISTAS.find((x) => x[0] === b.dataset.v)[1] + (t.res || t.fonte ? ' ✓' : t.compartilhada ? ' …' : ''); });
   if (!tem) return;
   if (s.fonte) desenharComparacao(s);
   desenharEditor();
-  $('refMini').src = s.refURL || ''; $('refMini').hidden = !s.refURL;
   $('tituloEd').textContent = 'Retoque · ' + VISTAS.find((x) => x[0] === E.vista)[1] + ' · ' + E.altura + ' px';
 }
 const CMP = { zoom: 4, caixas: [] };
@@ -400,7 +434,7 @@ $('cmp').onclick = (e) => { const r = $('cmp').getBoundingClientRect(), x = (e.c
 const ED = { zoom: 8, pintando: false, apagar: false };
 function desenharEditor() {
   const r = resAtual(); if (!r) return;
-  const max = Math.max(260, ($('palco').clientWidth - 360)); ED.zoom = Math.max(2, Math.min(16, Math.floor(Math.min(max / r.width, 520 / r.height))));
+  const max = Math.max(260, ($('palco').clientWidth - 60)); ED.zoom = Math.max(2, Math.min(16, Math.floor(Math.min(max / r.width, 460 / r.height))));
   const c = $('editor'); desenharImg(c, r, ED.zoom);
   if (ED.zoom >= 8) { const x = c.getContext('2d'); x.strokeStyle = 'rgba(255,255,255,.07)'; x.lineWidth = 1; x.beginPath(); for (let i = 0; i <= r.width; i++) { x.moveTo(i * ED.zoom + .5, 0); x.lineTo(i * ED.zoom + .5, c.height); } for (let j = 0; j <= r.height; j++) { x.moveTo(0, j * ED.zoom + .5); x.lineTo(c.width, j * ED.zoom + .5); } x.stroke(); }
 }

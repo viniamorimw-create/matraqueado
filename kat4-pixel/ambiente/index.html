@@ -174,6 +174,16 @@ function kmeans(data, k, semente = 7) {
   return rgb.filter((a) => a[3]).map((a) => rgbHex(a[0] / a[3], a[1] / a[3], a[2] / a[3])).sort((x, y) => oklab(...hexRgb(x))[0] - oklab(...hexRgb(y))[0]);
 }
 
+// cores de destaque: áreas pequenas e bem diferentes (olhos, lenço) que o k-means engole. Agrupa os pixels mais longe da paleta e acrescenta até n cores
+function comDestaques(data, hexes, n = 3) {
+  const pal = compilarPaleta(hexes), longe = []; const passo = Math.max(1, Math.floor(data.length / 4 / 40000));
+  for (let i = 0; i < data.length; i += 4 * passo) { if (data[i + 3] < 128) continue; const L = oklab(data[i], data[i + 1], data[i + 2]), c = pal.lab[pal.perto(data[i], data[i + 1], data[i + 2])];
+    const d = (L[0] - c[0]) ** 2 + (L[1] - c[1]) ** 2 + (L[2] - c[2]) ** 2; if (d > 0.006) longe.push(i); }
+  if (longe.length < 12) return hexes;
+  const sub = new Uint8ClampedArray(longe.length * 4); longe.forEach((i, j) => { sub[j * 4] = data[i]; sub[j * 4 + 1] = data[i + 1]; sub[j * 4 + 2] = data[i + 2]; sub[j * 4 + 3] = 255; });
+  const extra = kmeans(sub, Math.min(n, Math.ceil(longe.length / 12)), 11);
+  return [...new Set(hexes.concat(extra))].sort((x, y) => oklab(...hexRgb(x))[0] - oklab(...hexRgb(y))[0]);
+}
 // ---- imagens ----
 function lerArquivoImagem(arq) {
   return new Promise((ok, erro) => { const url = URL.createObjectURL(arq); const im = new Image(); im.onload = () => ok(im); im.onerror = erro; im.src = url; });
@@ -308,7 +318,7 @@ function refazer(recalc) {
   else { if (kRef > kTela) { sw = f.width; sh = sw / kTela; } else { sh = f.height; sw = sh * kTela; } }
   sw /= z; sh /= z; const sx = (f.width - sw) * +$('rPx').value, sy = (f.height - sh) * +$('rPy').value;
   if (recalc || !fonteAjustada) { const c = canvasDe(f.width, f.height), x = c.getContext('2d'); x.drawImage(f, 0, 0); const d = x.getImageData(0, 0, c.width, c.height); ajustarCor(d.data, +$('rBrilho').value, +$('rContraste').value, +$('rSat').value); x.putImageData(d, 0, 0); fonteAjustada = { c, d }; }
-  if (recalc && E.modoPal === 'auto') definirPaleta(kmeans(fonteAjustada.d.data, +$('rCores').value));
+  if (recalc && E.modoPal === 'auto') definirPaleta(comDestaques(fonteAjustada.d.data, kmeans(fonteAjustada.d.data, +$('rCores').value), 4));
   let img = reduzir(fonteAjustada.c, sx, sy, sw, sh, W, H, E.metodo, PAL, 0);
   for (let i = 3; i < img.data.length; i += 4) if (!img.data[i]) { img.data[i - 3] = PAL.rgb[0][0]; img.data[i - 2] = PAL.rgb[0][1]; img.data[i - 1] = PAL.rgb[0][2]; img.data[i] = 255; } // fora da imagem = cor mais escura
   quantizar(img, PAL); if ($('ckLimpar').checked) limpar(img, false);
@@ -384,7 +394,7 @@ function mostrarSel() {
   } else {
     const t = document.createElement('div'); t.textContent = s.nome + ' · pés em ' + s.x + ', ' + s.y; el.appendChild(t);
     const o = document.createElement('div'); o.className = 'opcoes';
-    ['frente', 'costas', 'lado'].forEach((v) => { const b = document.createElement('button'); b.className = 'btn' + (s.vista === v ? ' on' : ''); b.textContent = v; b.onclick = () => { s.vista = v; mostrarSel(); compor(); }; o.appendChild(b); });
+    Object.keys((LS.ler(CHAVE_PERS, []).find((q) => q.id === s.pid) || { dirs: {} }).dirs).forEach((v) => { const b = document.createElement('button'); b.className = 'btn' + (s.vista === v ? ' on' : ''); b.textContent = v; b.onclick = () => { s.vista = v; mostrarSel(); compor(); }; o.appendChild(b); });
     const m = document.createElement('button'); m.className = 'btn' + (s.espelhar ? ' on' : ''); m.textContent = 'Espelhar'; m.onclick = () => { s.espelhar = !s.espelhar; mostrarSel(); compor(); }; o.appendChild(m); el.appendChild(o);
   }
   const b = document.createElement('button'); b.className = 'btn'; b.textContent = 'Remover (Delete)'; b.onclick = remover; el.appendChild(b);
