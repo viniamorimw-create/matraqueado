@@ -115,6 +115,19 @@
   <h2>Direção</h2>
   <div id="dirs"></div>
 
+  <h2>Espécie</h2>
+  <div class="opcoes" id="opEspecie"></div>
+  <div class="nota">Pacotes prontos de cores e feições. Depois dá pra ajustar cada item.</div>
+
+  <h2>Feições</h2>
+  <div class="regiao">Olhos</div><div class="opcoes" id="opOlhos"></div>
+  <div class="regiao">Boca</div><div class="opcoes" id="opBoca"></div>
+  <div class="regiao">Marcas no rosto</div><div class="opcoes" id="opMarcas"></div>
+  <div class="regiao">Juba</div><div class="opcoes" id="opJuba"></div>
+  <div class="rampas" id="corJuba"></div>
+  <div class="regiao">Padrão da pelagem</div><div class="opcoes" id="opPadrao2d"></div>
+  <div class="nota">As feições são geradas em cada quadro a partir das regiões: o programa acha os olhos, o nariz e a cabeça e desenha por cima, em todas as direções.</div>
+
   <h2>Expressão</h2>
   <div class="opcoes" id="opExpr"></div>
   <div class="nota">No sprite a expressão mexe só nos olhos e sobrancelhas (de frente, na diagonal e de lado).</div>
@@ -354,6 +367,132 @@ function aplicarExpressao(img, reg, expr, lado) {
   return img;
 }
 
+// ===== gerador de feições (2D): olhos, boca, marcas, juba e padrões, aplicados por quadro sobre as regiões =====
+const PARTES = {
+  olhos: { // k contorno, w branco, i íris, d íris escura, p pupila, h brilho
+    normal: ['kkk', 'ihk', 'dpk'],
+    grande: ['kkkk', 'kihk', 'kdpk', '.kk.'],
+    fofo: ['.kk.', 'khik', 'kipk', '.kk.'],
+    amendoado: ['kkk.', 'kihk', '.kkk'],
+    sonolento: ['kkk', 'ipk'],
+    afiado: ['k...', 'kkkk', '.ipk'],
+  },
+  bocas: { // k traço, r língua/boca aberta
+    gato: ['k...k', '.k.k.'],
+    sorriso: ['k...k', '.kkk.'],
+    aberta: ['.kkk.', '.krk.', '..k..'],
+    triste: ['.kkk.', 'k...k'],
+    presa: ['k...k', '.kwk.'],
+    reta: ['.kkk.'],
+  },
+};
+const NOMES_PARTES = { olhos: { normal: 'Normal', grande: 'Grande', fofo: 'Fofo', amendoado: 'Amendoado', sonolento: 'Sonolento', afiado: 'Afiado' }, bocas: { '': 'Original', gato: 'Gato', sorriso: 'Sorriso', aberta: 'Aberta', triste: 'Triste', presa: 'Presa', reta: 'Reta' },
+  marcas: { '': 'Nenhuma', mascara: 'Máscara', mancha_olho: 'Mancha no olho', focinho_claro: 'Faixa clara', bochechas: 'Bochechas' }, juba: { 0: 'Sem juba', 3: 'Pequena', 5: 'Média', 8: 'Grande' }, padrao2d: { '': 'Liso', listras: 'Listras', manchas: 'Manchas', rosetas: 'Rosetas' } };
+const ESPECIES = { // pacotes prontos (dá pra ajustar depois)
+  gato: { nome: 'Gato', f: {} },
+  leao: { nome: 'Leão', f: { juba: 8, padrao2d: '' }, cores: { 1: '#b07a3a', 2: '#e8c890' }, juba: '#6a3a1e' },
+  onca: { nome: 'Onça', f: { padrao2d: 'rosetas', olhos: 'afiado' }, cores: { 1: '#c08a30', 2: '#f0dcb0' } },
+  tigre: { nome: 'Tigre', f: { padrao2d: 'listras', olhos: 'afiado' }, cores: { 1: '#d06a20', 2: '#f2ece0' } },
+  guaxinim: { nome: 'Guaxinim', f: { marcas: 'mascara', padrao2d: 'listras' }, cores: { 1: '#6a6670', 2: '#d8d4d0' } },
+  pantera: { nome: 'Pantera', f: { olhos: 'amendoado' }, cores: { 1: '#2a2630', 2: '#4a4450' } },
+};
+const _hash = (x, y) => { let h = (x * 374761393 + y * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+function gerarFeicoes(img, reg, f, lado, ramps) {
+  // f = { olhos, boca, marcas, juba, jubaRampa, padrao2d }; ramps = { olho:[...], pelo:[...], claro:[...] } (rgb)
+  const W = img.width, H = img.height, d = img.data, r = reg.data, idx = (x, y) => (y * W + x) * 4, R = (x, y) => (x < 0 || y < 0 || x >= W || y >= H) ? 0 : r[idx(x, y)];
+  const op = (x, y) => x >= 0 && y >= 0 && x < W && y < H && d[idx(x, y) + 3] > 0;
+  const pinta = (x, y, c) => { if (!op(x, y)) return; const i = idx(x, y); d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; };
+  const K = [0x12, 0x07, 0x09], BR = [0xfb, 0xee, 0xdd];
+  // olhos do quadro (região 3)
+  const vis = new Uint8Array(W * H), grupos = [];
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (R(x, y) !== 3 || vis[y * W + x]) continue; const g = [], st = [[x, y]]; vis[y * W + x] = 1; while (st.length) { const [a, b] = st.pop(); g.push([a, b]); for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = a + dx, yy = b + dy; if (R(xx, yy) === 3 && !vis[yy * W + xx]) { vis[yy * W + xx] = 1; st.push([xx, yy]); } } } if (g.length >= 2) grupos.push(g); }
+  grupos.sort((a, b) => b.length - a.length); const olhos = grupos.slice(0, 2).map((g) => { const xs = g.map((p) => p[0]), ys = g.map((p) => p[1]); return { g, x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys), cx: (Math.min(...xs) + Math.max(...xs)) / 2, cy: (Math.min(...ys) + Math.max(...ys)) / 2 }; }).sort((a, b) => a.cx - b.cx);
+  // cabeça: pixels de pelagem/olhos/pele no alto do sprite
+  let topo = H; for (let y = 0; y < H && topo === H; y++) for (let x = 0; x < W; x++) if (op(x, y)) { topo = y; break; }
+  let pescoco = topo; for (let y = topo; y < topo + (H - topo) * 0.5; y++) for (let x = 0; x < W; x++) { const q = R(x, y); if (q === 1 || q === 2 || q === 3 || q === 4) { pescoco = Math.max(pescoco, y); break; } }
+  const temRosto = olhos.length > 0, ey = temRosto ? Math.round(olhos.reduce((s, o) => s + o.cy, 0) / olhos.length) : 0, ex = temRosto ? Math.round(olhos.reduce((s, o) => s + o.cx, 0) / olhos.length) : 0;
+  const tom = (ramp, k) => ramp[Math.max(0, Math.min(ramp.length - 1, k))];
+  // ---- padrão de pelagem (região 1), em coordenadas presas ao topo do sprite ----
+  if (f.padrao2d) {
+    const cx0 = Math.round(W / 2);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (R(x, y) !== 1 || !op(x, y)) continue; let marca = 0; const lx = x - cx0, ly = y - topo;
+      if (f.padrao2d === 'listras') marca = Math.floor((ly + Math.round(1.6 * Math.sin(lx * 0.55))) / 3) % 2 === 0 && ly > 3 ? 1 : 0;
+      else { const c = 6, gx = Math.floor((lx + 40) / c), gy = Math.floor(ly / c); for (let oy = -1; oy <= 1 && !marca; oy++) for (let ox = -1; ox <= 1 && !marca; ox++) { const hx = gx + ox, hy = gy + oy, px = hx * c - 40 + 1 + _hash(hx, hy) * (c - 2), py = hy * c + 1 + _hash(hy, hx + 7) * (c - 2), rr = 1.2 + _hash(hx + 3, hy) * 1.1, dd = Math.hypot(lx - px, ly - py); if (_hash(hx, hy + 11) < 0.25) continue; if (f.padrao2d === 'manchas' && dd <= rr) marca = 1; if (f.padrao2d === 'rosetas') { if (dd <= rr + 0.9 && dd > rr - 0.4) marca = 1; else if (dd <= rr - 0.4) marca = 2; } } }
+      if (marca === 1) pinta(x, y, tom(ramps.pelo, 0)); else if (marca === 2) pinta(x, y, tom(ramps.pelo, 1));
+    }
+  }
+  // ---- marcas no rosto ----
+  if (temRosto && f.marcas) {
+    for (let y = topo; y <= pescoco; y++) for (let x = 0; x < W; x++) {
+      const q = R(x, y); if (!(q === 1 || q === 2) || !op(x, y)) continue;
+      if (f.marcas === 'mascara' && Math.abs(y - ey) <= 1 + (Math.abs(x - ex) > 4 ? 1 : 0) && q === 2) pinta(x, y, tom(ramps.pelo, 1));
+      if (f.marcas === 'mascara' && Math.abs(y - ey) <= 1 && q === 1) pinta(x, y, tom(ramps.pelo, 0));
+      if (f.marcas === 'mancha_olho' && Math.hypot(x - olhos[0].cx, (y - olhos[0].cy) * 1.2) <= 3.2) pinta(x, y, tom(ramps.pelo, 0));
+      if (f.marcas === 'focinho_claro' && q === 1 && Math.abs(x - ex) <= 1 && y < ey) pinta(x, y, tom(ramps.claro, ramps.claro.length - 2));
+      if (f.marcas === 'bochechas' && olhos.length && olhos.some((o) => Math.hypot(x - (o.cx + (o.cx < ex ? -2 : 2)), y - (o.cy + 4)) <= 1.5)) pinta(x, y, tom(ramps.pelo, 1));
+    }
+  }
+  // ---- olhos: apaga os originais (com as pálpebras escuras em volta) e desenha o formato escolhido ----
+  if (temRosto && f.olhos && PARTES.olhos[f.olhos]) {
+    const borda = (x, y) => !op(x - 1, y) || !op(x + 1, y) || !op(x, y - 1) || !op(x, y + 1);
+    olhos.forEach((o) => {
+      // cor de fundo: a pelagem mais comum em volta
+      const conta = new Map(); for (let y = o.y0 - 3; y <= o.y1 + 3; y++) for (let x = o.x0 - 3; x <= o.x1 + 3; x++) { const q = R(x, y); if ((q === 1 || q === 2) && op(x, y)) { const i = idx(x, y), k = (d[i] << 16) | (d[i + 1] << 8) | d[i + 2]; conta.set(k, (conta.get(k) || 0) + 1); } }
+      let melhor = 0, fundo = null; conta.forEach((n, k) => { if (n > melhor) { melhor = n; fundo = [k >> 16, (k >> 8) & 255, k & 255]; } }); if (!fundo) return;
+      for (let y = o.y0 - 1; y <= o.y1 + 1; y++) for (let x = o.x0 - 1; x <= o.x1 + 1; x++) { const q = R(x, y); if (!op(x, y) || borda(x, y)) continue; if (q === 3 || q === 12) pinta(x, y, fundo); }
+      const pequeno = olhos.length === 2 && (o.x1 - o.x0) < (Math.max(...olhos.map((p) => p.x1 - p.x0))) - 1; // olho de trás na diagonal
+      let t = PARTES.olhos[f.olhos]; if (pequeno) t = t.map((l) => l.slice(0, Math.max(2, l.length - 1)));
+      const espelha = olhos.length === 2 ? o.cx < ex : lado < 0; // os dois olhos simétricos; de lado, o olho olha pra frente
+      const tw = t[0].length, th = t.length, x0 = Math.round(o.cx - (tw - 1) / 2), y0 = Math.round(o.cy - (th - 1) / 2);
+      for (let j = 0; j < th; j++) for (let i = 0; i < tw; i++) { const ch = t[j][espelha ? tw - 1 - i : i]; if (ch === '.') continue; const c = ch === 'k' ? K : ch === 'w' ? BR : ch === 'h' ? BR : ch === 'p' ? K : ch === 'i' ? tom(ramps.olho, ramps.olho.length - 2) : tom(ramps.olho, 0); pinta(x0 + i, y0 + j, c); }
+    });
+  }
+  // ---- boca (de frente e na diagonal) ----
+  if (temRosto && f.boca && olhos.length === 2 && PARTES.bocas[f.boca]) {
+    let ny = -1; for (let y = ey + 3; y <= ey + 9 && ny < 0; y++) { const i = idx(ex, y); if (op(ex, y) && d[i] + d[i + 1] + d[i + 2] < 200) ny = y; } // nariz escuro abaixo dos olhos
+    const t = PARTES.bocas[f.boca], tw = t[0].length, by = (ny > 0 ? ny + 1 : ey + 6), bx = Math.round(ex - (tw - 1) / 2);
+    for (let j = 0; j < t.length; j++) for (let i = 0; i < tw; i++) { const ch = t[j][i]; if (ch === '.') continue; pinta(bx + i, by + j, ch === 'k' ? K : ch === 'w' ? BR : [0xc0, 0x50, 0x58]); }
+  }
+  return { topo, pescoco, olhos, ey, ex };
+}
+// juba: anel recortado em volta da cabeça, desenhado atrás do sprite (só onde está vazio), com sombra e contorno
+function desenharJuba(img, reg, info, tam, ramp, topoLivre = Infinity) {
+  if (!tam || !info) return img;
+  const W = img.width, H = img.height, d = img.data, r = reg.data, cab = [];
+  for (let y = info.topo; y <= info.pescoco + 2; y++) for (let x = 0; x < W; x++) { const q = r[(y * W + x) * 4]; if ((q === 1 || q === 2 || q === 3 || q === 4 || q === 12) && d[(y * W + x) * 4 + 3]) cab.push([x, y]); }
+  if (!cab.length) return img;
+  const cx = cab.reduce((s, p) => s + p[0], 0) / cab.length, cy = cab.reduce((s, p) => s + p[1], 0) / cab.length;
+  const M = tam + 2, out = new ImageData(W + M * 2, H + M), o = out.data, put = (x, y, c) => { const i = (y * out.width + x) * 4; o[i] = c[0]; o[i + 1] = c[1]; o[i + 2] = c[2]; o[i + 3] = 255; };
+  const dentro = new Uint8Array(W * H); cab.forEach(([x, y]) => { dentro[y * W + x] = 1; });
+  // distância até a cabeça (busca simples num raio pequeno)
+  const juba = [];
+  for (let y = Math.max(0, info.topo - tam - 1); y <= Math.min(H - 1, info.pescoco + tam); y++) for (let x = -M; x < W + M; x++) {
+    if (x >= 0 && x < W && d[(y * W + x) * 4 + 3]) continue; let best = 99;
+    for (let dy = -tam - 1; dy <= tam + 1; dy++) for (let dx = -tam - 1; dx <= tam + 1; dx++) { const xx = x + dx, yy = y + dy; if (xx >= 0 && yy >= 0 && xx < W && yy < H && dentro[yy * W + xx]) best = Math.min(best, Math.hypot(dx, dy)); }
+    const ang = Math.atan2(y - cy, x - cx), lim = tam * (0.62 + 0.38 * Math.pow(0.5 + 0.5 * Math.sin(ang * 9), 0.6) + 0.18 * Math.sin(ang * 17 + 1)) * (y > cy ? 1.15 : 1) * (y < info.topo + 4 ? Math.min(1, (topoLivre - 0.6) / tam) : 1); // tufos pontudos, igual em todos os quadros; perto do topo da célula a juba encolhe em vez de ser cortada reta // ponta irregular, igual em todos os quadros
+    if (best <= lim && !(y > info.pescoco + 1 && Math.abs(x - cx) < (cab.length ? 4 : 0))) juba.push([x, y, best / Math.max(1, lim)]);
+  }
+  const ehJ = new Set(juba.map(([x, y]) => x + ',' + y));
+  juba.forEach(([x, y, t]) => { const borda = !ehJ.has((x - 1) + ',' + y) && !(x - 1 >= 0 && x - 1 < W && d[(y * W + x - 1) * 4 + 3]) || !ehJ.has((x + 1) + ',' + y) && !(x + 1 >= 0 && x + 1 < W && d[(y * W + x + 1) * 4 + 3]) || !ehJ.has(x + ',' + (y - 1)) && !(y - 1 >= 0 && x >= 0 && x < W && d[((y - 1) * W + x) * 4 + 3]);
+    const c = borda ? [0x12, 0x07, 0x09] : ramp[Math.max(0, Math.min(ramp.length - 1, Math.round((1 - t) * (ramp.length - 2)) + (y < cy ? 1 : 0)))]; put(x + M, y + M, c); });
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = (y * W + x) * 4; if (!d[i + 3]) continue; const j = ((y + M) * out.width + x + M) * 4; o[j] = d[i]; o[j + 1] = d[i + 1]; o[j + 2] = d[i + 2]; o[j + 3] = 255; }
+  out.margem = M; return out;
+}
+// aplica feições numa folha inteira (pra Bancada): cada célula é tratada como um quadro; a juba é cortada nos limites da célula
+function rampasVariante(v, cores) { const r = (id) => ((v.cores && v.cores[id]) || (cores[id] || []).map((c) => rgbHex(...c))).map(hexRgb); return { olho: r(3), pelo: r(1), claro: r(2) }; }
+function feicoesNaFolha(img, reg, celulas, v, cores, ladoDe) {
+  const f = v.f || {}; if (!f.olhos && !f.boca && !f.marcas && !f.juba && !f.padrao2d) return img;
+  const out = new ImageData(new Uint8ClampedArray(img.data), img.width, img.height), ramps = rampasVariante(v, cores), rj = v.jubaCor ? gerarRampa(v.jubaCor, 5).map(hexRgb) : ramps.pelo;
+  celulas.forEach(([x, y, w, h, lado]) => {
+    const pega = (src) => { const c = new ImageData(w, h); for (let j = 0; j < h; j++) c.data.set(src.data.subarray(((y + j) * src.width + x) * 4, ((y + j) * src.width + x + w) * 4), j * w * 4); return c; };
+    let a = pega(out); const rg = pega(reg), info = gerarFeicoes(a, rg, f, lado || 1, ramps);
+    if (f.juba) { const j = desenharJuba(a, rg, info, +f.juba, rj, info.topo), M = j.margem || 0; const b = new ImageData(w, h); for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) { const si = ((yy + M) * j.width + xx + M) * 4, di = (yy * w + xx) * 4; b.data[di] = j.data[si]; b.data[di + 1] = j.data[si + 1]; b.data[di + 2] = j.data[si + 2]; b.data[di + 3] = j.data[si + 3]; } a = b; }
+    for (let j = 0; j < h; j++) out.data.set(a.data.subarray(j * w * 4, (j + 1) * w * 4), ((y + j) * out.width + x) * 4);
+  });
+  return out;
+}
+
 const ASSETS = '../assets/purim/';
 const DIR8 = [['diag_ce', '↖'], ['costas', '↑'], ['diag_cd', '↗'], ['esquerda', '←'], [null, '·'], ['direita', '→'], ['diag_fe', '↙'], ['frente', '↓'], ['diag_fd', '↘']];
 const PRESETS = {
@@ -369,7 +508,7 @@ const PRESETS = {
   10: [['Marrom', null], ['Preta', '#2a2428'], ['Vinho', '#5e1e28'], ['Cinza', '#6a6a70']],
   11: [['Creme', null], ['Branco', '#ece8e0'], ['Preto', '#2a2428']],
 };
-const A = { fonte: '2d', anim: 'parado', dir: 'frente', zoom: 4, expr: 'normal', v: { nome: 'Purim', cores: {}, semLenco: false, expr: 'normal' }, id: null, regSel: 1, t: 0 };
+const A = { fonte: '2d', anim: 'parado', dir: 'frente', zoom: 4, expr: 'normal', v: { nome: 'Purim', cores: {}, semLenco: false, expr: 'normal', f: {}, jubaCor: '' }, id: null, regSel: 1, t: 0 };
 let M = null, X = null, BASE = {}, REG = {}, CORES = {}, REC = {}, REGAUTO = {}, PAD = null, FONTES = {};
 function marcar(g, v) { document.querySelectorAll('#' + g + ' .btn').forEach((b) => b.classList.toggle('on', b.dataset.v == v)); }
 const imgData = (im) => { const c = canvasDe(im.width, im.height), x = c.getContext('2d'); x.drawImage(im, 0, 0); return x.getImageData(0, 0, im.width, im.height); };
@@ -399,9 +538,12 @@ function refazerCores() {
   desenharEditor(); mostrarLista();
 }
 function recorte(q, fonte) { const im = fonte[q.src], c = canvasDe(q.w, q.h), x = c.getContext('2d'); x.putImageData(im, -q.x, -q.y, q.x, q.y, q.w, q.h); return x.getImageData(0, 0, q.w, q.h); }
-function spriteFinal(q, dir) { // quadro recolorido + expressão
-  const img = recorte(q, REC), reg = recorte(q, REG); aplicarExpressao(img, reg, A.v.expr, ladoDe(dir));
-  const c = canvasDe(q.w, q.h); c.getContext('2d').putImageData(img, 0, 0); return c;
+function spriteFinal(q, dir) { // quadro recolorido + feições + expressão (+ juba)
+  let img = recorte(q, REC); const reg = recorte(q, REG), f = A.v.f || {}; let info = null, ox = 0, oy = 0;
+  if (A.fonte === '2d' || true) { const ramps = rampasVariante(A.v, CORES.m); info = gerarFeicoes(img, reg, f, ladoDe(dir), ramps); }
+  aplicarExpressao(img, reg, A.v.expr, ladoDe(dir));
+  if (f.juba) { const rj = A.v.jubaCor ? gerarRampa(A.v.jubaCor, 5).map(hexRgb) : rampasVariante(A.v, CORES.m).pelo; img = desenharJuba(img, reg, info, +f.juba, rj); ox = oy = img.margem || 0; }
+  const c = canvasDe(img.width, img.height); c.getContext('2d').putImageData(img, 0, 0); c.ox = ox; c.oy = oy; return c;
 }
 
 // padrão: na região da pelagem, onde a máscara marca, a cor anda 2 degraus na rampa da pelagem (mais escura ou mais clara)
@@ -420,7 +562,7 @@ function desenharCena() {
   if (PISO) for (let ty = 0; ty < 2; ty++) for (let tx = 0; tx < 3; tx++) x.drawImage(PISO, tx * 64 - 20, ty * 64 - 10); else { x.fillStyle = '#271819'; x.fillRect(0, 0, W, H); }
   const fx = 70, fy = 110;
   x.fillStyle = '#0d0709'; for (let yy = -5; yy <= 5; yy++) for (let xx = -17; xx <= 17; xx++) { const e = (xx / 17) ** 2 + (yy / 5) ** 2; if (e > 1 || (e > 0.55 && ((xx + yy) & 1))) continue; x.fillRect(fx + xx, fy - 1 + yy, 1, 1); }
-  x.drawImage(sp, fx - Math.floor(q.w / 2), fy - q.h + (q.src === 'm' && M.pe ? M.pe : 0)); // pe = pixels da célula abaixo dos pés (matriz 3D)
+  x.drawImage(sp, fx - Math.floor(q.w / 2) - (sp.ox || 0), fy - q.h - (sp.oy || 0) + (q.src === 'm' && M.pe ? M.pe : 0)); // pe = pixels da célula abaixo dos pés (matriz 3D)
 }
 let ult = performance.now();
 function laco(t) { A.t += Math.min(0.05, (t - ult) / 1000); ult = t; if (M) desenharCena(); requestAnimationFrame(laco); }
@@ -469,6 +611,12 @@ document.querySelectorAll('#opPadraoTom .btn').forEach((b) => b.onclick = () => 
 document.querySelectorAll('#opFonte .btn').forEach((b) => b.onclick = () => trocarFonte(b.dataset.v));
 document.querySelectorAll('#opZoom .btn').forEach((b) => b.onclick = () => { A.zoom = +b.dataset.v; marcar('opZoom', b.dataset.v); });
 for (const e in EXPRESSOES) { const b = document.createElement('button'); b.className = 'btn' + (e === 'normal' ? ' on' : ''); b.textContent = EXPRESSOES[e]; b.dataset.v = e; b.onclick = () => { A.v.expr = e; marcar('opExpr', e); }; $('opExpr').appendChild(b); }
+function grupo(id, opcoes, chave, num) { const el = $(id); el.innerHTML = ''; for (const k in opcoes) { const b = document.createElement('button'); b.className = 'btn' + (String((A.v.f || {})[chave] || '') === String(k) ? ' on' : ''); b.textContent = opcoes[k]; b.dataset.v = k; b.onclick = () => { A.v.f = A.v.f || {}; A.v.f[chave] = num ? +k : k; marcar(id, k); CACHE.clear(); }; el.appendChild(b); } }
+function montarFeicoes() {
+  grupo('opOlhos', Object.assign({ '': 'Original' }, NOMES_PARTES.olhos), 'olhos'); grupo('opBoca', NOMES_PARTES.bocas, 'boca'); grupo('opMarcas', NOMES_PARTES.marcas, 'marcas'); grupo('opJuba', NOMES_PARTES.juba, 'juba', true); grupo('opPadrao2d', NOMES_PARTES.padrao2d, 'padrao2d');
+  const cj = $('corJuba'); cj.innerHTML = ''; [['Da pelagem', ''], ['Castanha', '#6a3a1e'], ['Preta', '#2a2228'], ['Dourada', '#c08a3a'], ['Ruiva', '#a8401e'], ['Clara', '#d8c0a0']].forEach(([n, h]) => { const r = document.createElement('div'); r.title = n; r.className = 'rampa' + ((A.v.jubaCor || '') === h ? ' on' : ''); if (!h) { r.classList.add('orig'); r.textContent = n; } else gerarRampa(h, 5).forEach((c) => { const sp = document.createElement('span'); sp.style.background = c; r.appendChild(sp); }); r.onclick = () => { A.v.jubaCor = h; CACHE.clear(); montarFeicoes(); }; cj.appendChild(r); });
+  const ee = $('opEspecie'); ee.innerHTML = ''; for (const k in ESPECIES) { const e = ESPECIES[k], b = document.createElement('button'); b.className = 'btn'; b.textContent = e.nome; b.onclick = () => { A.v.f = Object.assign({}, e.f); A.v.cores = {}; for (const id in (e.cores || {})) A.v.cores[id] = gerarRampa(e.cores[id], Math.max(3, (CORES.m[id] || []).length)); A.v.jubaCor = e.juba || ''; CACHE.clear(); refazerCores(); montarCores(); montarFeicoes(); }; ee.appendChild(b); }
+}
 $('ckLenco').onchange = (e) => { A.v.semLenco = !e.target.checked; CACHE.clear(); refazerCores(); };
 for (const id in REGIOES) { if (+id === 12) continue; const b = document.createElement('button'); b.className = 'btn' + (+id === A.regSel ? ' on' : ''); b.dataset.v = id; b.innerHTML = '<i style="background:' + RCOR[id] + '"></i>' + REGIOES[id]; b.onclick = () => { A.regSel = +id; marcar('listaReg', id); }; $('listaReg').appendChild(b); }
 function montarCores() {
@@ -489,10 +637,10 @@ function montarCores() {
 }
 // ---------- variantes ----------
 function lista() { return LS.ler(CHAVE_VAR, []); }
-$('btSalvar').onclick = () => { const l = lista(); A.id = A.id || 'v' + Date.now(); const v = { id: A.id, nome: $('nome').value.trim() || 'Variante', base: 'purim', cores: A.v.cores, semLenco: A.v.semLenco, expr: A.v.expr, padrao: A.v.padrao || '', padraoTom: A.v.padraoTom || 'escuro', fonte: A.fonte };
+$('btSalvar').onclick = () => { const l = lista(); A.id = A.id || 'v' + Date.now(); const v = { id: A.id, nome: $('nome').value.trim() || 'Variante', base: 'purim', cores: A.v.cores, semLenco: A.v.semLenco, expr: A.v.expr, padrao: A.v.padrao || '', padraoTom: A.v.padraoTom || 'escuro', fonte: A.fonte, f: A.v.f || {}, jubaCor: A.v.jubaCor || '' };
   const i = l.findIndex((q) => q.id === A.id); if (i >= 0) l[i] = v; else l.push(v); if (LS.gravar(CHAVE_VAR, l)) mostrarLista(); };
-$('btNova').onclick = () => { A.id = null; A.v = { nome: 'Purim', cores: {}, semLenco: false, expr: 'normal' }; $('nome').value = 'Purim'; $('ckLenco').checked = true; marcar('opExpr', 'normal'); CACHE.clear(); refazerCores(); montarCores(); };
-function carregarVar(v) { A.id = v.id; A.v = { nome: v.nome, cores: JSON.parse(JSON.stringify(v.cores || {})), semLenco: !!v.semLenco, expr: v.expr || 'normal' }; $('nome').value = v.nome; $('ckLenco').checked = !v.semLenco; marcar('opExpr', A.v.expr); CACHE.clear(); refazerCores(); montarCores(); }
+$('btNova').onclick = () => { A.id = null; A.v = { nome: 'Purim', cores: {}, semLenco: false, expr: 'normal', f: {}, jubaCor: '' }; montarFeicoes(); $('nome').value = 'Purim'; $('ckLenco').checked = true; marcar('opExpr', 'normal'); CACHE.clear(); refazerCores(); montarCores(); };
+function carregarVar(v) { A.id = v.id; A.v = { nome: v.nome, cores: JSON.parse(JSON.stringify(v.cores || {})), semLenco: !!v.semLenco, expr: v.expr || 'normal', f: JSON.parse(JSON.stringify(v.f || {})), jubaCor: v.jubaCor || '' }; setTimeout(montarFeicoes, 0); $('nome').value = v.nome; $('ckLenco').checked = !v.semLenco; marcar('opExpr', A.v.expr); CACHE.clear(); refazerCores(); montarCores(); }
 function mostrarLista() {
   const el = $('lista'); if (!M) return; el.innerHTML = '';
   lista().forEach((v) => {
@@ -514,7 +662,7 @@ $('btBaixar').onclick = () => { const n = ($('nome').value.trim() || 'variante')
   const salvo = LS.ler(CHAVE_REG, null); if (salvo) { try { REG.m = await urlParaImg(salvo.m); REG.x = await urlParaImg(salvo.x); } catch (e) {} }
   FONTES['2d'] = { M: j1, X: j2, BASE: { ...BASE }, REG: { ...REG }, REGAUTO: { ...REGAUTO }, PAD: null };
   M = j1; X = j2; CORES.m = coresPorRegiao(BASE.m, REG.m); CORES.x = coresPorRegiao(BASE.x, REG.x);
-  refazerCores(); montarCores(); requestAnimationFrame(laco);
+  refazerCores(); montarCores(); montarFeicoes(); requestAnimationFrame(laco);
 })();
 async function trocarFonte(f) {
   if (f === A.fonte) return;
