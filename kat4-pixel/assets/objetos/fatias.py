@@ -50,7 +50,8 @@ for z in range(Dm):
 folha=np.concatenate(fat,1); Image.fromarray(folha).save(D+'garrafa_fatias.png')
 info={'garrafa':{'fatias':Dm,'w':Dm,'h':L,'nota':'deitada; gargalo pra +y (baixo da folha); 1,8x o tamanho real'}}
 # ---------------- mesa redonda (90 cm, 72 cm): pé central, base, tampo de madeira com feltro verde ----------------
-Rm=int(round(0.45*PX)); Hm=int(round(0.72*PX)); Wm=2*Rm+1; cm=Rm
+Rm=40  # tampo maior que o real (1,33 m) pra caber garrafa girando, copo e dados
+_Rm_real=int(round(0.45*PX)); Hm=int(round(0.72*PX)); Wm=2*Rm+1; cm=Rm
 fm=[]
 for z in range(Hm):
     sl=np.zeros((Wm,Wm,4),np.uint8)
@@ -67,4 +68,58 @@ for z in range(Hm):
     fm.append(sl)
 Image.fromarray(np.concatenate(fm,1)).save(D+'mesa_fatias.png')
 info['mesa']={'fatias':Hm,'w':Wm,'h':Wm,'raio':Rm,'altura':Hm}
+# ---------------- dados (7 px de lado, bem maior que o real pra ler os pontos) ----------------
+PIPS={1:[(3,3)],2:[(1,1),(5,5)],3:[(1,1),(3,3),(5,5)],4:[(1,1),(1,5),(5,1),(5,5)],5:[(1,1),(1,5),(5,1),(5,5),(3,3)],6:[(1,1),(1,3),(1,5),(5,1),(5,3),(5,5)]}
+# para cada face de cima: frente (+y) e direita (+x) válidas (opostas somam 7, dado destro)
+LADOS={1:(2,3),2:(1,4),3:(1,2),4:(1,5),5:(1,3),6:(2,4)}
+N=7
+def face(v,u,w):  # u,w em 0..6 na face; True se é ponto
+    return (u,w) in PIPS[v]
+folhas=[]
+for topo in range(1,7):
+    fr,di=LADOS[topo]; fundo,tras,esq=7-topo,7-fr,7-di
+    fat=[]
+    for z in range(N):
+        sl=np.zeros((N,N,4),np.uint8)
+        for y in range(N):
+            for x in range(N):
+                canto=(x in (0,N-1)) and (y in (0,N-1))
+                if canto and z in (0,N-1): continue           # cantos arredondados
+                if canto: continue
+                if (z in (0,N-1)) and (x in (0,N-1) or y in (0,N-1)) and False: continue
+                c=tom('creme',2 if z<N-1 else 3); w=N-1-z
+                if z==N-1 and face(topo,x,y): c=tom('vermelho',1) if topo==1 else tom('escuro',0)
+                elif y==N-1 and face(fr,x,w): c=tom('escuro',0)
+                elif y==0 and face(tras,N-1-x,w): c=tom('escuro',0)
+                elif x==N-1 and face(di,N-1-y,w): c=tom('escuro',0)
+                elif x==0 and face(esq,y,w): c=tom('escuro',0)
+                elif z==0: c=tom('creme',0)
+                elif z<N-1 and (x in (0,N-1) or y in (0,N-1)): c=tom('creme',1 if z<3 else 2)
+                sl[y,x,:3]=c; sl[y,x,3]=255
+        fat.append(sl)
+    folhas.append(np.concatenate(fat,1))
+Image.fromarray(np.concatenate(folhas,0)).save(D+'dados_fatias.png')  # 6 linhas: face de cima 1..6
+info['dados']={'fatias':N,'w':N,'h':N,'linhas':'face de cima 1 a 6'}
+# ---------------- copo de couro (2,2x): parede de couro com a pata, aros de latão, oco por dentro ----------------
+couro=np.array(Image.open(A+'copo_couro.jpg').convert('RGB')); CH,CW=couro.shape[:2]
+EC=PX*2.2; Hc=int(round(0.1*EC)); Rt=0.042*EC; Rb=0.037*EC; Wc=int(math.ceil(2*Rt))+2; c0=(Wc-1)/2
+fc=[]
+for z in range(Hc):
+    sl=np.zeros((Wc,Wc,4),np.uint8); t=z/(Hc-1); Rz=Rb+(Rt-Rb)*t
+    for y in range(Wc):
+        for x in range(Wc):
+            r=math.hypot(x-c0,y-c0)
+            if r>Rz+0.35: continue
+            parede=r>Rz-1.25
+            if z<=1: c=tom('ouro',0) if parede else tom('pelo',0)          # fundo + aro da base
+            elif z==Hc-1: c=tom('ouro',1) if parede else None                # aro da boca
+            elif parede:
+                ang=math.atan2(y-c0,x-c0); u=((ang/(2*math.pi))+0.5+0.31)%1.0; v=1-t
+                p=couro[min(CH-1,int(v*CH)),min(CW-1,int(u*CW))].astype(float)*(0.85+0.35*t)
+                c=quant(np.clip(p,0,255)[None])[0]
+            else: c=None                                                      # oco
+            if c is not None: sl[y,x,:3]=c; sl[y,x,3]=255
+    fc.append(sl)
+Image.fromarray(np.concatenate(fc,1)).save(D+'copo_fatias.png')
+info['copo']={'fatias':Hc,'w':Wc,'h':Wc}
 json.dump(info,open(D+'objetos.json','w'),ensure_ascii=False,indent=1); print(info)

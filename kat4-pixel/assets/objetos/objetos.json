@@ -7,9 +7,20 @@
  },
  "mesa": {
   "fatias": 43,
-  "w": 55,
-  "h": 55,
-  "raio": 27,
+  "w": 81,
+  "h": 81,
+  "raio": 40,
   "altura": 43
+ },
+ "dados": {
+  "fatias": 7,
+  "w": 7,
+  "h": 7,
+  "linhas": "face de cima 1 a 6"
+ },
+ "copo": {
+  "fatias": 13,
+  "w": 14,
+  "h": 14
  }
 }

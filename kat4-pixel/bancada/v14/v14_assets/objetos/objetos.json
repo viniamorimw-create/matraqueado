@@ -1,0 +1,15 @@
+{
+ "garrafa": {
+  "fatias": 10,
+  "w": 10,
+  "h": 30,
+  "nota": "deitada; gargalo pra +y (baixo da folha); 1,8x o tamanho real"
+ },
+ "mesa": {
+  "fatias": 43,
+  "w": 55,
+  "h": 55,
+  "raio": 27,
+  "altura": 43
+ }
+}
