@@ -76,12 +76,14 @@
   <label class="checks" style="font-size:13px"><input type="checkbox" id="ckGrade"> Grade</label>
   <select id="selPers"><option value="purim">Purim (folha)</option><option value="purim3d">Purim (matriz 3D — teste)</option></select>
   <div class="sep"></div>
+  <button class="btn" id="btGirar">Girar garrafa (G)</button>
+  <div class="sep"></div>
   <a class="btn" href="../personagens/">Personagens</a>
   <a class="btn" href="../ambiente/">Ambiente</a>
 </div>
 <div id="palco"><canvas id="tela" class="px"></canvas></div>
 <div id="hud"></div>
-<div id="ajuda">WASD ou setas pra andar · Shift corre · Espaço dá um dash · no celular, toque e segure onde ele deve ir (dois dedos = dash).</div>
+<div id="ajuda">WASD ou setas pra andar · Shift corre · Espaço dá um dash · G gira a garrafa · no celular, toque e segure onde ele deve ir (dois dedos = dash).</div>
 
 <script>
 // ===== comum aos estúdios KAT4 (personagens e ambiente) =====
@@ -437,7 +439,7 @@ const PISOS = {};
 const SALA = { tx: 14, ty: 10, t: 64 }; // sala de 14 × 10 ladrilhos
 const J = {
   res: [480, 270], anim: 'novas', costas: 'costas', arte: 'mestre', fisica: true, trans: null, molaA: 0, tc: 0, parado: 'vista', grade: false,
-  x: SALA.tx * SALA.t / 2, y: SALA.ty * SALA.t / 2, dir: 'frente', andando: false, correndo: false, t: 0, quadro: 0,
+  x: SALA.tx * SALA.t / 2, y: SALA.ty * SALA.t / 2 + 70, dir: 'frente', andando: false, correndo: false, t: 0, quadro: 0,
   cam: [0, 0], dir8: 'frente', alvo: null, teclas: new Set(), pers: null,
 };
 function marcar(g, v) { document.querySelectorAll('#' + g + ' .btn').forEach((b) => b.classList.toggle('on', b.dataset.v == v)); }
@@ -448,6 +450,7 @@ document.querySelectorAll('#opParado .btn').forEach((b) => b.onclick = () => { J
 document.querySelectorAll('#opArte .btn').forEach((b) => b.onclick = async () => { J.arte = b.dataset.v; marcar('opArte', J.arte); if ($('selPers').value === 'purim') J.pers = await carregarPurim(); PISO = PISOS[J.arte] || PISO; });
 document.querySelectorAll('#opCostas .btn').forEach((b) => b.onclick = () => { J.costas = b.dataset.v; marcar('opCostas', J.costas); });
 $('ckCauda').onchange = (e) => { J.fisica = e.target.checked; };
+$('btGirar').onclick = girarGarrafa;
 $('ckGrade').onchange = (e) => { J.grade = e.target.checked; };
 
 // ---------- passo gerado a partir da própria vista parada (o desenho nunca muda) ----------
@@ -576,7 +579,7 @@ addEventListener('resize', ajustarTela);
 
 // ---------- controle ----------
 const MAPA = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
-addEventListener('keydown', (e) => { if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) dash(); return; } if (MAPA[e.code]) { J.teclas.add(e.code); J.alvo = null; e.preventDefault(); } if (e.key === 'Shift') J.correndo = true; });
+addEventListener('keydown', (e) => { if (e.code === 'KeyG') { girarGarrafa(); return; } if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) dash(); return; } if (MAPA[e.code]) { J.teclas.add(e.code); J.alvo = null; e.preventDefault(); } if (e.key === 'Shift') J.correndo = true; });
 addEventListener('keyup', (e) => { J.teclas.delete(e.code); if (e.key === 'Shift') J.correndo = false; });
 addEventListener('blur', () => { J.teclas.clear(); J.correndo = false; });
 const paraMundo = (e) => { const b = $('tela').getBoundingClientRect(); return [(e.clientX - b.left) / J.zoom + J.cam[0], (e.clientY - b.top) / J.zoom + J.cam[1]]; };
@@ -599,6 +602,42 @@ function dash() {
   J.dash = { t: 0, x0: J.x, y0: J.y, v }; J.dashV = v; J.trans = null; J.alvo = null; J.rastroT = 0;
   poeira(J.x, J.y, 7, 40);
 }
+// ---------- sprite stacking: mesa e garrafa como pilhas de fatias, giradas no mesmo ângulo e achatadas pela câmera ----------
+const OBJ = { pronto: false, squash: 0.75, giro: 0, roleta: null };
+async function carregarObjetos() {
+  try {
+    const [g, m, info] = await Promise.all([carregarImg(ASSETS + 'objetos/garrafa_fatias.png'), carregarImg(ASSETS + 'objetos/mesa_fatias.png'), fetch(ASSETS + 'objetos/objetos.json').then((r) => r.json())]);
+    OBJ.garrafa = { img: g, n: info.garrafa.fatias, w: info.garrafa.w, h: info.garrafa.h };
+    OBJ.mesaPilha = { img: m, n: info.mesa.fatias, w: info.mesa.w, h: info.mesa.h };
+    OBJ.mesa = { x: SALA.tx * SALA.t / 2, y: SALA.ty * SALA.t / 2, r: info.mesa.raio, alt: info.mesa.altura };
+    OBJ.mesaCv = pilha(OBJ.mesaPilha, 0, 0); OBJ.pronto = true; // a mesa não gira: desenhada uma vez
+  } catch (e) { console.warn('objetos não carregaram', e); }
+}
+// desenha a pilha num buffer próprio, faz o contorno uma vez só em volta do objeto inteiro e devolve o canvas (com o ponto do chão em ox, oy)
+function pilha(p, giro, levanta) {
+  const diag = Math.ceil(Math.hypot(p.w, p.h)) + 4, W = diag, H = diag + p.n + levanta + 4, cv = canvasDe(W, H), x = cv.getContext('2d'); x.imageSmoothingEnabled = false;
+  const ox = Math.floor(W / 2), oy = H - Math.ceil(diag / 2) - 1;
+  for (let z = 0; z < p.n; z++) { x.setTransform(1, 0, 0, 1, ox, oy - levanta - z); x.scale(1, OBJ.squash); x.rotate(giro); x.drawImage(p.img, z * p.w, 0, p.w, p.h, -Math.floor(p.w / 2), -Math.floor(p.h / 2), p.w, p.h); }
+  x.setTransform(1, 0, 0, 1, 0, 0);
+  const d = x.getImageData(0, 0, W, H), o = d.data, cp = new Uint8ClampedArray(o), A = (i, j) => i >= 0 && j >= 0 && i < W && j < H && cp[(j * W + i) * 4 + 3] > 127;
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const k = (j * W + i) * 4; if (cp[k + 3] > 127) { o[k + 3] = 255; continue; } o[k + 3] = 0; if (A(i - 1, j) || A(i + 1, j) || A(i, j - 1) || A(i, j + 1)) { o[k] = 0x12; o[k + 1] = 0x07; o[k + 2] = 0x09; o[k + 3] = 255; } }
+  x.putImageData(d, 0, 0); cv.ox = ox; cv.oy = oy; return cv;
+}
+function desenharMesa(c, cx, cy) {
+  const m = OBJ.mesa, px = Math.round(m.x) - cx, py = Math.round(m.y) - cy;
+  // sombra da mesa no chão (oval em pixel)
+  c.fillStyle = '#0d0709'; const rx = m.r - 6, ry = Math.round((m.r - 6) * OBJ.squash * 0.55);
+  for (let yy = -ry; yy <= ry; yy++) for (let xx = -rx; xx <= rx; xx++) { const e = (xx / rx) ** 2 + (yy / ry) ** 2; if (e > 1 || (e > 0.6 && ((px + xx + py + yy) & 1))) continue; c.fillRect(px + xx, py + yy, 1, 1); }
+  c.drawImage(OBJ.mesaCv, px - OBJ.mesaCv.ox, py - OBJ.mesaCv.oy);
+  const g = pilha(OBJ.garrafa, OBJ.giro, m.alt - 1); c.drawImage(g, px - g.ox, py - g.oy); // garrafa deitada no feltro, no centro da mesa
+}
+function colideMesa() {
+  if (!OBJ.pronto) return; const m = OBJ.mesa, dx = J.x - m.x, dy = (J.y - m.y) / OBJ.squash, d = Math.hypot(dx, dy), lim = m.r + 8;
+  if (d < lim && d > 0.01) { J.x = m.x + dx / d * lim; J.y = m.y + dy / d * lim * OBJ.squash; }
+}
+// roleta: gira de 3 a 6 voltas e desacelera até parar
+function girarGarrafa() { if (OBJ.roleta) return; OBJ.roleta = { de: OBJ.giro, total: (3 + Math.random() * 3) * Math.PI * 2 + Math.random() * Math.PI * 2, t: 0, dur: 2.6 + Math.random() * 1.4 }; }
+function passoGarrafa(dt) { const r = OBJ.roleta; if (!r) return; r.t += dt; const k = Math.min(1, r.t / r.dur), e = 1 - Math.pow(1 - k, 3); OBJ.giro = r.de + r.total * e; if (k >= 1) OBJ.roleta = null; }
 function passoDash(dt) {
   const d = J.dash; d.t += dt; const k = Math.min(1, d.t / DASH.dur), e = 1 - (1 - k) * (1 - k); // sai rápido e freia no fim
   const m = 18, x1 = SALA.tx * SALA.t - m, y1 = SALA.ty * SALA.t - 6;
@@ -607,6 +646,7 @@ function passoDash(dt) {
   if (k >= 1) { J.dash = null; J.recarga = DASH.recarga; J.molaA = 4.5; poeira(J.x, J.y, 5, 22); if ((J.dir8 === 'direita' || J.dir8 === 'esquerda') && J.pers && J.pers.extras) J.trans = { tipo: 'parar', dir: J.dir8, t: 0.09 }; }
 }
 function passo(dt) {
+  passoGarrafa(dt);
   J.recarga = Math.max(0, J.recarga - dt);
   J.rastro.forEach((r) => r.t += dt); J.rastro = J.rastro.filter((r) => r.t < 0.2);
   J.poeira.forEach((p) => { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.9; p.vy += 30 * dt; }); J.poeira = J.poeira.filter((p) => p.t < p.vida);
@@ -627,7 +667,7 @@ function passo(dt) {
   if (J.andando) {
     dx /= n; dy /= n; const v = J.correndo ? 165 : 88; // px por segundo
     const m = 18, x1 = SALA.tx * SALA.t - m, y1 = SALA.ty * SALA.t - 6;
-    J.x = Math.max(m, Math.min(x1, J.x + dx * v * dt)); J.y = Math.max(m + 30, Math.min(y1, J.y + dy * v * dt));
+    J.x = Math.max(m, Math.min(x1, J.x + dx * v * dt)); J.y = Math.max(m + 30, Math.min(y1, J.y + dy * v * dt)); colideMesa();
     // direção: o eixo mais forte; na diagonal fica o lado
     // 8 direções (fatias de 45°); sem sprite diagonal, cai na lateral
     const ang = Math.atan2(dy, dx), oit = ((Math.round(ang / (Math.PI / 4)) % 8) + 8) % 8;
@@ -713,6 +753,7 @@ function desenhar() {
     c.drawImage(g, x, y);
   });
   J.poeira.forEach((p) => { const f = p.t / p.vida; c.fillStyle = f < 0.5 ? '#d2b394' : '#a08670'; c.fillRect(Math.round(p.x) - cx, Math.round(p.y) - cy, p.tam, p.tam); });
+  const desenharPers = () => {
   const a = spriteAtual();
   if (a && a.s) {
     const fx = Math.round(J.x) - cx, fy = Math.round(J.y) - cy;
@@ -726,6 +767,10 @@ function desenhar() {
     else c.drawImage(s.img, s.sx, s.sy, s.w, s.h, x, y, s.w, s.h);
     if (a.cauda && a.cauda.frente) desenharCauda(c, a.cauda, x, y);
   }
+  };
+  // ordem pelo ponto onde cada coisa toca o chão: quem está mais embaixo na tela é desenhado por cima
+  const itens = [{ y: J.y, f: desenharPers }]; if (OBJ.pronto) itens.push({ y: OBJ.mesa.y, f: () => desenharMesa(c, cx, cy) });
+  itens.sort((a, b) => a.y - b.y).forEach((i) => i.f());
   const tela = $('tela').getContext('2d'); tela.imageSmoothingEnabled = false; tela.drawImage(BUF, 0, 0, $('tela').width, $('tela').height);
 }
 let ult = performance.now(), fpsN = 0, fpsT = 0, fps = 0;
@@ -738,6 +783,7 @@ function laco(t) {
 (async () => {
   ajustarTela();
   for (const k in PISO_URL) { try { PISOS[k] = await carregarImg(PISO_URL[k]); } catch (e) { console.warn('piso não carregou', k, e); } } PISO = PISOS[J.arte] || PISOS.auto;
+  await carregarObjetos();
   J.pers = await carregarPurim();
   requestAnimationFrame(laco);
 })();
