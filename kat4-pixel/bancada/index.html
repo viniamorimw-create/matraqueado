@@ -462,7 +462,7 @@ const PISOS = {};
 const SALA = { tx: 14, ty: 10, t: 64 }; // sala de 14 × 10 ladrilhos
 const J = {
   res: [480, 270], anim: 'novas', costas: 'costas', arte: 'mestre', fisica: true, trans: null, molaA: 0, tc: 0, parado: 'vista', grade: false,
-  x: SALA.tx * SALA.t / 2, y: SALA.ty * SALA.t / 2 + 70, dir: 'frente', andando: false, correndo: false, t: 0, quadro: 0,
+  x: SALA.tx * SALA.t / 2, y: SALA.ty * SALA.t / 2 + 110, dir: 'frente', andando: false, correndo: false, t: 0, quadro: 0,
   cam: [0, 0], dir8: 'frente', alvo: null, teclas: new Set(), pers: null,
 };
 function marcar(g, v) { document.querySelectorAll('#' + g + ' .btn').forEach((b) => b.classList.toggle('on', b.dataset.v == v)); }
@@ -554,7 +554,10 @@ function gerarPasso(q, lado) {
 }
 function prepararPassos(p) { p.passo = {}; for (const d of ['frente', 'direita', 'costas', 'esquerda']) p.passo[d] = gerarPasso(p.parado[d], d === 'direita' || d === 'esquerda'); }
 // ---------- recursos ----------
-const carregarImg = (u) => new Promise((ok, erro) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => erro(u); i.src = u; });
+// todo arquivo leva o número da versão da página no endereço: o celular não mistura página nova com imagem/JSON antigos guardados
+const VERSAO = new URLSearchParams(location.search).get('v') || String(Date.now());
+const comVersao = (u) => u.startsWith('data:') || u.startsWith('blob:') ? u : u + (u.includes('?') ? '&' : '?') + 'v=' + VERSAO;
+const carregarImg = (u) => new Promise((ok, erro) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => erro(u); i.src = comVersao(u); });
 let PISO = null, BUF = null, BX = null;
 // variante do Ateliê: recolore os atlas da paleta mestra por região
 async function aplicarVariante(img, nome, meta) {
@@ -574,7 +577,7 @@ async function aplicarVariante(img, nome, meta) {
   const c = canvasDe(img.width, img.height); c.getContext('2d').putImageData(out, 0, 0); return c;
 }
 async function carregarPurim() {
-  const [img, meta] = await Promise.all([carregarImg(ASSETS + 'purim/purim_atlas.png'), fetch(ASSETS + 'purim/purim_atlas.json').then((r) => r.json())]);
+  const [img, meta] = await Promise.all([carregarImg(ASSETS + 'purim/purim_atlas.png'), fetch(comVersao(ASSETS + 'purim/purim_atlas.json')).then((r) => r.json())]);
   const [W, H] = meta.celula, q = (n) => { const c = meta.quadros[n]; return c ? { img, sx: c[0] * W, sy: c[1] * H, w: W, h: H } : null; };
   const p = { nome: 'Purim', parado: {}, andar: {}, temAndar: true };
   for (const d of ['frente', 'direita', 'costas', 'esquerda']) { p.parado[d] = q('parado_' + d); p.andar[d] = [0, 1, 2, 3].map((i) => q('andar_' + d + '_' + i)); }
@@ -582,7 +585,7 @@ async function carregarPurim() {
   // v4: folhas de caminhada novas (8 quadros por direção, a esquerda é a direita espelhada)
   try {
     const arq = J.fonte3d ? 'purim3d/purim3d' : 'purim/' + (J.arte === 'mestre' ? 'purim_mestre' : 'purim_andar');
-    let [im2, m2] = await Promise.all([carregarImg(ASSETS + arq + '.png'), fetch(ASSETS + arq + '.json').then((r) => r.json())]);
+    let [im2, m2] = await Promise.all([carregarImg(ASSETS + arq + '.png'), fetch(comVersao(ASSETS + arq + '.json')).then((r) => r.json())]);
     const [w2, h2] = m2.celula; p.novas = {}; p.novasParado = {};
     if (J.arte === 'mestre' && !J.fonte3d) im2 = await aplicarVariante(im2, 'purim_mestre', m2);
     if (J.fonte3d) p.nome = 'Purim (matriz 3D)';
@@ -590,7 +593,7 @@ async function carregarPurim() {
     p.poses = {}; p.piscando = {}; if (m2.parados) for (const k in m2.parados) { p.poses[k] = p.novas.parados[m2.parados[k]]; if (p.novas.piscando) p.piscando[k] = p.novas.piscando[m2.parados[k]]; } // poses paradas próprias (e com o olho fechado)
     p.medidas = m2.medidas || {};
     if (J.arte === 'mestre' && !J.fonte3d) { // v7: corrida, começar/parar, parado animado de frente, pose diagonal de costas, corpo sem cauda + caudas
-      let [im3, m3] = await Promise.all([carregarImg(ASSETS + 'purim/purim_extras.png'), fetch(ASSETS + 'purim/purim_extras.json').then((r) => r.json())]);
+      let [im3, m3] = await Promise.all([carregarImg(ASSETS + 'purim/purim_extras.png'), fetch(comVersao(ASSETS + 'purim/purim_extras.json')).then((r) => r.json())]);
       im3 = await aplicarVariante(im3, 'purim_extras', m3);
       const X = {}; for (const n in m3.pos) X[n] = m3.pos[n].map(([x, y, w, h]) => ({ img: im3, sx: x, sy: y, w, h }));
       X.quadril = m3.quadril; X.base = m3.base_cauda; p.extras = X;
@@ -649,7 +652,8 @@ function dash() {
 const OBJ = { pronto: false, squash: 0.75, giro: 0, roleta: null };
 async function carregarObjetos() {
   try {
-    const [g, m, dd, cp, info] = await Promise.all([carregarImg(ASSETS + 'objetos/garrafa_fatias.png'), carregarImg(ASSETS + 'objetos/mesa_fatias.png'), carregarImg(ASSETS + 'objetos/dados_fatias.png'), carregarImg(ASSETS + 'objetos/copo_fatias.png'), fetch(ASSETS + 'objetos/objetos.json').then((r) => r.json())]);
+    const [g, m, dd, cp, info] = await Promise.all([carregarImg(ASSETS + 'objetos/garrafa_fatias.png'), carregarImg(ASSETS + 'objetos/mesa_fatias.png'), carregarImg(ASSETS + 'objetos/dados_fatias.png'), carregarImg(ASSETS + 'objetos/copo_fatias.png'), fetch(comVersao(ASSETS + 'objetos/objetos.json')).then((r) => r.json())]);
+    if (!info.dados || !info.copo) throw new Error('objetos.json antigo (sem copo/dados)');
     OBJ.dadoPilha = (v) => ({ img: dd, n: info.dados.fatias, w: info.dados.w, h: info.dados.h, sy: (v - 1) * info.dados.h });
     OBJ.copoPilha = { img: cp, n: info.copo.fatias, w: info.copo.w, h: info.copo.h };
     OBJ.copo = { x: 25, y: 13, giro: 0.4, dx: 0, lift: 0 };
