@@ -128,8 +128,8 @@ info['copo']={'fatias':Hc,'w':Wc,'h':Wc}
 json.dump(info,open(D+'objetos.json','w'),ensure_ascii=False,indent=1); print(info)
 # ---------------- dado parado: sprite desenhado (não pilha), geometria de cubo visto de cima a 3/4 ----------------
 # face de cima 12x10 com pontos de 2x2 (4 px); face da frente 12x7 com pontos de 2x1; contorno de 1 px por fora
-TW,TH,FH=10,9,6   # 20% menor que antes (era 12x10 + 7)
-COLS=[1,4,7]; LIN_T=[1,4,7]; LIN_F=[0,2,4]
+TW,TH,FH=12,11,6   # face de cima 12x11: 2 px de margem dos pontos até a borda (com 1 px eles encostavam no contorno)
+COLS=[2,5,8]; LIN_T=[2,5,8]; LIN_F=[0,2,4]
 def grade(v): return [(a//2,b//2) for (a,b) in PIPS[v]]  # (1,3,5) -> (0,1,2)
 def gira90(p): return [(2-b,a) for (a,b) in p]
 spr=[]

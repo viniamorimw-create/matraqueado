@@ -667,7 +667,7 @@ async function carregarObjetos() {
     OBJ.dadoParado = { img: dp, w: info.dados_parados.w, h: info.dados_parados.h };
     OBJ.copoPilha = { img: cp, n: info.copo.fatias, w: info.copo.w, h: info.copo.h };
     OBJ.copo = { x: 44, y: 12, giro: 0.4, dx: 0, lift: 0 };
-    OBJ.dados = [-26, -13, 0, 13, 26].map((x, i) => ({ x, y: 38 + (i % 2 ? -2 : 1), giro: 0, var: Math.random() < 0.5 ? 0 : 1, v: 1 + Math.floor(Math.random() * 6), lift: 0 }));
+    OBJ.dados = [-30, -15, 0, 15, 30].map((x, i) => ({ x, y: 38 + (i % 2 ? -2 : 1), giro: 0, var: Math.random() < 0.5 ? 0 : 1, v: 1 + Math.floor(Math.random() * 6), lift: 0 }));
     OBJ.cacheDado = new Map(); OBJ.copoCv = pilha(OBJ.copoPilha, OBJ.copo.giro, 0);
     OBJ.garrafa = { img: g, n: info.garrafa.fatias, w: info.garrafa.w, h: info.garrafa.h };
     OBJ.mesaPilha = { img: m, n: info.mesa.fatias, w: info.mesa.w, h: info.mesa.h };
@@ -706,7 +706,7 @@ function colideMesa() {
 function rolarDados() {
   if (OBJ.rolagem || !OBJ.pronto) return;
   OBJ.dados.forEach((d) => { d.parou = false; d.var = Math.random() < 0.5 ? 0 : 1; });
-  OBJ.rolagem = { t: 0, dados: OBJ.dados.map((d, i) => ({ d, x0: OBJ.copo.x - 6, y0: OBJ.copo.y + 3, x1: -26 + i * 13 + (Math.random() - 0.5) * 2, y1: 38 + (Math.random() - 0.5) * 6, g0: 0, voltas: Math.round(1 + Math.random() * 2) * 6.28 + (Math.random() - 0.5) * 0.4, atraso: 0.35 + i * 0.04, final: 1 + Math.floor(Math.random() * 6) })) };
+  OBJ.rolagem = { t: 0, dados: OBJ.dados.map((d, i) => ({ d, x0: OBJ.copo.x - 6, y0: OBJ.copo.y + 3, x1: -30 + i * 15 + (Math.random() - 0.5) * 2, y1: 38 + (Math.random() - 0.5) * 6, g0: 0, voltas: Math.round(1 + Math.random() * 2) * 6.28 + (Math.random() - 0.5) * 0.4, atraso: 0.35 + i * 0.04, final: 1 + Math.floor(Math.random() * 6) })) };
 }
 function passoDados(dt) {
   const R = OBJ.rolagem; if (!R) return; R.t += dt; const t = R.t;
