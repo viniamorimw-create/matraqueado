@@ -50,20 +50,20 @@ for z in range(Dm):
 folha=np.concatenate(fat,1); Image.fromarray(folha).save(D+'garrafa_fatias.png')
 info={'garrafa':{'fatias':Dm,'w':Dm,'h':L,'nota':'deitada; gargalo pra +y (baixo da folha); 1,8x o tamanho real'}}
 # ---------------- mesa redonda (90 cm, 72 cm): pé central, base, tampo de madeira com feltro verde ----------------
-Rm=40  # tampo maior que o real (1,33 m) pra caber garrafa girando, copo e dados
-_Rm_real=int(round(0.45*PX)); Hm=int(round(0.72*PX)); Wm=2*Rm+1; cm=Rm
+Rm=60  # tampo bem maior que o real (2 m na escala) pra caber garrafa girando, copo e dados
+_Rm_real=int(round(0.45*PX)); Hm=int(round(0.72*PX*1.5)); Wm=2*Rm+1; cm=Rm  # mesa 50% maior (diâmetro e altura)
 fm=[]
 for z in range(Hm):
     sl=np.zeros((Wm,Wm,4),np.uint8)
     for y in range(Wm):
         for x in range(Wm):
             r=math.hypot(x-cm,y-cm); c=None
-            if z<3 and r<=Rm*0.42: c=tom('pelo',1 if z<2 else 2)                       # base
-            elif 3<=z<Hm-4 and r<=(3.2 if z>8 else 3.2+(8-z)*0.9): c=tom('pelo',1+int(2*z/Hm))  # pé (alarga embaixo)
-            elif z>=Hm-4 and r<=Rm:                                                     # tampo
+            if z<4 and r<=Rm*0.42: c=tom('pelo',1 if z<3 else 2)                       # base
+            elif 4<=z<Hm-5 and r<=(4.8 if z>12 else 4.8+(12-z)*0.9): c=tom('pelo',1+int(2*z/Hm))  # pé (alarga embaixo)
+            elif z>=Hm-5 and r<=Rm:                                                     # tampo
                 if z==Hm-1 and r<=Rm-3: c=tom('feltro',2 if (x+y)%7 else 1)             # feltro em cima
                 elif z==Hm-1 and r<=Rm-2: c=tom('ouro',0)                               # filete dourado
-                else: c=tom('pelo',3 if z==Hm-1 else (2 if z>=Hm-3 else 1))           # borda de madeira
+                else: c=tom('pelo',3 if z==Hm-1 else (2 if z>=Hm-4 else 1))           # borda de madeira
             if c is not None: sl[y,x,:3]=c; sl[y,x,3]=255
     fm.append(sl)
 Image.fromarray(np.concatenate(fm,1)).save(D+'mesa_fatias.png')
@@ -128,8 +128,8 @@ info['copo']={'fatias':Hc,'w':Wc,'h':Wc}
 json.dump(info,open(D+'objetos.json','w'),ensure_ascii=False,indent=1); print(info)
 # ---------------- dado parado: sprite desenhado (não pilha), geometria de cubo visto de cima a 3/4 ----------------
 # face de cima 12x10 com pontos de 2x2 (4 px); face da frente 12x7 com pontos de 2x1; contorno de 1 px por fora
-TW,TH,FH=12,10,7
-COLS=[2,5,8]; LIN_T=[1,4,7]; LIN_F=[1,3,5]
+TW,TH,FH=10,9,6   # 20% menor que antes (era 12x10 + 7)
+COLS=[1,4,7]; LIN_T=[1,4,7]; LIN_F=[0,2,4]
 def grade(v): return [(a//2,b//2) for (a,b) in PIPS[v]]  # (1,3,5) -> (0,1,2)
 def gira90(p): return [(2-b,a) for (a,b) in p]
 spr=[]
