@@ -25,7 +25,7 @@
  },
  "dados_parados": {
   "w": 14,
-  "h": 19,
+  "h": 20,
   "linhas": "face de cima 1 a 6",
   "colunas": "0 = reto, 1 = virado 90°",
   "base": "pés = última linha"
