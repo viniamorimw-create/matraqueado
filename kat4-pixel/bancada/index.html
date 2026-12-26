@@ -661,12 +661,13 @@ function dash() {
 const OBJ = { pronto: false, squash: 0.75, giro: 0, roleta: null };
 async function carregarObjetos() {
   try {
-    const [g, m, dd, cp, info] = await Promise.all([carregarImg(ASSETS + 'objetos/garrafa_fatias.png'), carregarImg(ASSETS + 'objetos/mesa_fatias.png'), carregarImg(ASSETS + 'objetos/dados_fatias.png'), carregarImg(ASSETS + 'objetos/copo_fatias.png'), fetch(comVersao(ASSETS + 'objetos/objetos.json')).then((r) => r.json())]);
+    const [g, m, dd, cp, dp, info] = await Promise.all([carregarImg(ASSETS + 'objetos/garrafa_fatias.png'), carregarImg(ASSETS + 'objetos/mesa_fatias.png'), carregarImg(ASSETS + 'objetos/dados_fatias.png'), carregarImg(ASSETS + 'objetos/copo_fatias.png'), carregarImg(ASSETS + 'objetos/dados_parados.png'), fetch(comVersao(ASSETS + 'objetos/objetos.json')).then((r) => r.json())]);
     if (!info.dados || !info.copo) throw new Error('objetos.json antigo (sem copo/dados)');
     OBJ.dadoPilha = (v) => ({ img: dd, n: info.dados.fatias, w: info.dados.w, h: info.dados.h, sy: (v - 1) * info.dados.h });
+    OBJ.dadoParado = { img: dp, w: info.dados_parados.w, h: info.dados_parados.h };
     OBJ.copoPilha = { img: cp, n: info.copo.fatias, w: info.copo.w, h: info.copo.h };
     OBJ.copo = { x: 29, y: 8, giro: 0.4, dx: 0, lift: 0 };
-    OBJ.dados = [-28, -14, 0, 14, 28].map((x, i) => ({ x, y: 25 + (i % 2 ? -2 : 1), giro: (Math.random() - 0.5) * 0.4, v: 1 + Math.floor(Math.random() * 6), lift: 0 }));
+    OBJ.dados = [-28, -14, 0, 14, 28].map((x, i) => ({ x, y: 25 + (i % 2 ? -2 : 1), giro: 0, var: Math.random() < 0.5 ? 0 : 1, v: 1 + Math.floor(Math.random() * 6), lift: 0 }));
     OBJ.cacheDado = new Map(); OBJ.copoCv = pilha(OBJ.copoPilha, OBJ.copo.giro, 0);
     OBJ.garrafa = { img: g, n: info.garrafa.fatias, w: info.garrafa.w, h: info.garrafa.h };
     OBJ.mesaPilha = { img: m, n: info.mesa.fatias, w: info.mesa.w, h: info.mesa.h };
@@ -693,7 +694,8 @@ function desenharMesa(c, cx, cy) {
   // coisas em cima da mesa, da mais de trás pra mais da frente (y no plano do tampo)
   const topo = m.alt - 1, sobre = [{ y: 0, f: () => { const g = pilha(OBJ.garrafa, OBJ.giro, topo); c.drawImage(g, px - g.ox, py - g.oy); } }]; // garrafa deitada no centro
   const cp = OBJ.copo; sobre.push({ y: cp.y, f: () => { const cv = OBJ.copoCv; c.drawImage(cv, px + Math.round(cp.x + cp.dx) - cv.ox, py + Math.round(cp.y * OBJ.squash) - cv.oy - topo - Math.round(cp.lift)); } });
-  OBJ.dados.forEach((d) => sobre.push({ y: d.y, f: () => { if (d.oculto) return; const ang = Math.round(d.giro / (Math.PI / 32)) & 63, k = d.v * 64 + ang; let cv = OBJ.cacheDado.get(k); if (!cv) { cv = pilha(OBJ.dadoPilha(d.v), ang * Math.PI / 32, 0, 0.9); /* dado um pouco menos achatado: a face de cima fica legível */ OBJ.cacheDado.set(k, cv); }
+  OBJ.dados.forEach((d) => sobre.push({ y: d.y, f: () => { if (d.oculto) return;
+    if (!OBJ.rolagem || d.parou) { const P = OBJ.dadoParado; c.drawImage(P.img, d.var * P.w, (d.v - 1) * P.h, P.w, P.h, px + Math.round(d.x) - Math.floor(P.w / 2), py + Math.round(d.y * OBJ.squash) - P.h + 4 - topo, P.w, P.h); return; } /* parado: sprite desenhado (pontos de 4 px) */ const ang = Math.round(d.giro / (Math.PI / 32)) & 63, k = d.v * 64 + ang; let cv = OBJ.cacheDado.get(k); if (!cv) { cv = pilha(OBJ.dadoPilha(d.v), ang * Math.PI / 32, 0, 0.9); /* dado um pouco menos achatado: a face de cima fica legível */ OBJ.cacheDado.set(k, cv); }
     c.drawImage(cv, px + Math.round(d.x) - cv.ox, py + Math.round(d.y * OBJ.squash) - cv.oy - topo - Math.round(d.lift)); } }));
   sobre.sort((a, b) => a.y - b.y).forEach((i) => i.f());
 }
@@ -703,6 +705,7 @@ function colideMesa() {
 }
 function rolarDados() {
   if (OBJ.rolagem || !OBJ.pronto) return;
+  OBJ.dados.forEach((d) => { d.parou = false; d.var = Math.random() < 0.5 ? 0 : 1; });
   OBJ.rolagem = { t: 0, dados: OBJ.dados.map((d, i) => ({ d, x0: OBJ.copo.x - 4, y0: OBJ.copo.y + 2, x1: -28 + i * 14 + (Math.random() - 0.5) * 2, y1: 25 + (Math.random() - 0.5) * 5, g0: 0, voltas: Math.round(1 + Math.random() * 2) * 6.28 + (Math.random() - 0.5) * 0.4, atraso: 0.35 + i * 0.04, final: 1 + Math.floor(Math.random() * 6) })) };
 }
 function passoDados(dt) {
@@ -715,7 +718,7 @@ function passoDados(dt) {
     r.d.x = r.x0 + (r.x1 - r.x0) * e; r.d.y = r.y0 + (r.y1 - r.y0) * e;
     r.d.lift = Math.abs(Math.sin(k * Math.PI * 2.5)) * 7 * (1 - k); // quica e vai assentando
     r.d.giro = r.g0 + r.voltas * e;
-    r.d.v = k < 1 ? 1 + (Math.floor(t * 18 + r.atraso * 40) % 6) : r.final;
+    r.d.v = k < 1 ? 1 + (Math.floor(t * 18 + r.atraso * 40) % 6) : r.final; r.d.parou = k >= 1; if (k >= 1 && r.d.var === undefined) r.d.var = 0;
   });
   if (fim) { OBJ.rolagem = null; OBJ.dados.forEach((d) => { d.lift = 0; }); OBJ.resultado = OBJ.dados.map((d) => d.v); }
 }

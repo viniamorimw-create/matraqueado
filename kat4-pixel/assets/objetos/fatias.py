@@ -126,3 +126,43 @@ for z in range(Hc):
 Image.fromarray(np.concatenate(fc,1)).save(D+'copo_fatias.png')
 info['copo']={'fatias':Hc,'w':Wc,'h':Wc}
 json.dump(info,open(D+'objetos.json','w'),ensure_ascii=False,indent=1); print(info)
+# ---------------- dado parado: sprite desenhado (não pilha), geometria de cubo visto de cima a 3/4 ----------------
+# face de cima 12x10 com pontos de 2x2 (4 px); face da frente 12x7 com pontos de 2x1; contorno de 1 px por fora
+TW,TH,FH=12,10,7
+COLS=[2,5,8]; LIN_T=[1,4,7]; LIN_F=[1,3,5]
+def grade(v): return [(a//2,b//2) for (a,b) in PIPS[v]]  # (1,3,5) -> (0,1,2)
+def gira90(p): return [(2-b,a) for (a,b) in p]
+spr=[]
+for topo in range(1,7):
+    fr,di=LADOS[topo]
+    linha=[]
+    for var in range(2):
+        pt=grade(topo); frente=fr
+        if var==1: pt=gira90(pt); frente=di      # dado virado 90° em cima da mesa
+        im=np.zeros((TH+FH+2,TW+2,4),np.uint8)
+        def px(x,y,c): im[y+1,x+1,:3]=c; im[y+1,x+1,3]=255
+        for y in range(TH):
+            for x in range(TW):
+                if (x in (0,TW-1)) and y==0: continue                      # cantos de trás arredondados
+                c=tom('creme',3)
+                if x==TW-1 or y==TH-1: c=tom('creme',2)                    # aresta do lado da sombra
+                px(x,y,c)
+        for (a,b) in pt:
+            col=tom('vermelho',1) if topo==1 else tom('escuro',0)
+            for dy in range(2):
+                for dx in range(2): px(COLS[a]+dx,LIN_T[b]+dy,col)
+        for y in range(FH):
+            for x in range(TW):
+                if (x in (0,TW-1)) and y==FH-1: continue                   # cantos da frente arredondados
+                px(x,TH+y,tom('creme',1) if y<FH-1 else tom('creme',0))
+        for (a,b) in grade(frente):
+            col=tom('vermelho',0) if frente==1 else tom('escuro',1)
+            for dx in range(2): px(COLS[a]+dx,TH+LIN_F[b],col)
+        # contorno por fora
+        a=im[...,3]>0; o=np.zeros_like(a); o[1:]|=a[:-1]; o[:-1]|=a[1:]; o[:,1:]|=a[:,:-1]; o[:,:-1]|=a[:,1:]; o&=~a
+        im[o,:3]=tom('escuro',0); im[o,3]=255
+        linha.append(im)
+    spr.append(np.concatenate(linha,1))
+Image.fromarray(np.concatenate(spr,0)).save(D+'dados_parados.png')
+info['dados_parados']={'w':TW+2,'h':TH+FH+2,'linhas':'face de cima 1 a 6','colunas':'0 = reto, 1 = virado 90°','base':'pés = última linha'}
+json.dump(info,open(D+'objetos.json','w'),ensure_ascii=False,indent=1)
