@@ -1,0 +1,33 @@
+{
+ "garrafa": {
+  "fatias": 10,
+  "w": 10,
+  "h": 30,
+  "nota": "deitada; gargalo pra +y (baixo da folha); 1,8x o tamanho real"
+ },
+ "mesa": {
+  "fatias": 65,
+  "w": 121,
+  "h": 121,
+  "raio": 60,
+  "altura": 65
+ },
+ "dados": {
+  "fatias": 12,
+  "w": 12,
+  "h": 12,
+  "linhas": "face de cima 1 a 6"
+ },
+ "copo": {
+  "fatias": 18,
+  "w": 18,
+  "h": 18
+ },
+ "dados_parados": {
+  "w": 14,
+  "h": 20,
+  "linhas": "face de cima 1 a 6",
+  "colunas": "0 = reto, 1 = virado 90°",
+  "base": "pés = última linha"
+ }
+}

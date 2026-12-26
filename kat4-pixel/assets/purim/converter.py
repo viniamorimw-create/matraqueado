@@ -41,10 +41,23 @@ def kmeans(rgb,k,it=20,seed=3):
         C=np.array([X[a==j].mean(0) if (a==j).any() else C[j] for j in range(k)])
     a=((X[:,None]-C[None])**2).sum(-1).argmin(1)
     return np.array([rgb[a==j].mean(0) for j in range(k) if (a==j).any()]).round().astype(int)
+def encolher_cabeca(q, f=0.82, corte=0.42):
+    # a folha de andar de frente veio mais "chibi" (cabeça ~15% maior que na pose parada de frente): reduz só a cabeça, presa no pescoço, na resolução da fonte
+    h,w=q.shape[:2]; op=q[...,3]>0; ys=np.where(op.any(1))[0]; top=ys.min(); yc=int(top+(ys.max()-top)*corte)
+    xs=np.where(op[yc])[0]; xc=int(xs.mean()) if len(xs) else w//2
+    cab=Image.fromarray(q[:yc]); cw,ch=cab.size; nova=cab.resize((max(1,round(cw*f)),max(1,round(ch*f))),Image.LANCZOS)
+    limpo=q.copy(); limpo[:yc]=0; out=Image.fromarray(limpo); out.alpha_composite(nova,(int(round(xc-xc*f)),yc-nova.size[1]))
+    a=np.array(out); a[...,3]=np.where(a[...,3]>=128,255,0)
+    ys=np.where((a[...,3]>0).any(1))[0]; return a[ys.min():]  # corta as linhas vazias que sobram em cima
+CABECA={'frente':0.76}; ALT_MED={'frente':91}; LARG={'frente':0.88}
 # 1) recorta e reduz cada quadro (mesma escala dentro de cada folha)
 red={}
 for nome,p in FOLHAS.items():
-    qs=quadros(p,QTD.get(nome,8)); mh=max(q.shape[0] for q in qs); k=ALT/mh; lista=[]
+    qs=quadros(p,QTD.get(nome,8))
+    if nome in CABECA: qs=[encolher_cabeca(q,CABECA[nome]) for q in qs]
+    if nome in LARG: qs=[np.array(Image.fromarray(q,'RGBA').resize((max(1,round(q.shape[1]*LARG[nome])),q.shape[0]),Image.LANCZOS)) for q in qs]  # a folha de frente desenhou o corpo mais largo que a pose parada
+    mh=max(q.shape[0] for q in qs); k=ALT/mh; lista=[]
+    if nome in ALT_MED: k=ALT_MED[nome]/float(np.median([q.shape[0] for q in qs]))  # altura mediana certa (cabeça reduzida deixa ele mais baixo)
     for q in qs:
         h,w=q.shape[:2]; im=Image.fromarray(q,'RGBA'); W=max(1,round(w*k)); H=max(1,round(h*k))
         lista.append(np.array(im.resize((W,H),Image.BOX)))
