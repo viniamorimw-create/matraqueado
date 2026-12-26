@@ -13,14 +13,14 @@
   "altura": 43
  },
  "dados": {
-  "fatias": 7,
-  "w": 7,
-  "h": 7,
+  "fatias": 12,
+  "w": 12,
+  "h": 12,
   "linhas": "face de cima 1 a 6"
  },
  "copo": {
-  "fatias": 13,
-  "w": 14,
-  "h": 14
+  "fatias": 18,
+  "w": 18,
+  "h": 18
  }
 }

@@ -68,13 +68,15 @@ for z in range(Hm):
     fm.append(sl)
 Image.fromarray(np.concatenate(fm,1)).save(D+'mesa_fatias.png')
 info['mesa']={'fatias':Hm,'w':Wm,'h':Wm,'raio':Rm,'altura':Hm}
-# ---------------- dados (7 px de lado, bem maior que o real pra ler os pontos) ----------------
+# ---------------- dados (12 px de lado, pontos de 2x2, bem maior que o real pra ler a face) ----------------
 PIPS={1:[(3,3)],2:[(1,1),(5,5)],3:[(1,1),(3,3),(5,5)],4:[(1,1),(1,5),(5,1),(5,5)],5:[(1,1),(1,5),(5,1),(5,5),(3,3)],6:[(1,1),(1,3),(1,5),(5,1),(5,3),(5,5)]}
 # para cada face de cima: frente (+y) e direita (+x) válidas (opostas somam 7, dado destro)
 LADOS={1:(2,3),2:(1,4),3:(1,2),4:(1,5),5:(1,3),6:(2,4)}
-N=7
-def face(v,u,w):  # u,w em 0..6 na face; True se é ponto
-    return (u,w) in PIPS[v]
+N=12; INI={1:2,3:5,5:8}  # grade 3x3 de pontos de 2x2 px, centrada na face
+def face(v,u,w):  # u,w em 0..N-1 na face; True se cai num ponto
+    for (a,b) in PIPS[v]:
+        if INI[a]<=u<=INI[a]+1 and INI[b]<=w<=INI[b]+1: return True
+    return False
 folhas=[]
 for topo in range(1,7):
     fr,di=LADOS[topo]; fundo,tras,esq=7-topo,7-fr,7-di
@@ -87,14 +89,15 @@ for topo in range(1,7):
                 if canto and z in (0,N-1): continue           # cantos arredondados
                 if canto: continue
                 if (z in (0,N-1)) and (x in (0,N-1) or y in (0,N-1)) and False: continue
-                c=tom('creme',2 if z<N-1 else 3); w=N-1-z
+                c=tom('creme',3 if z==N-1 else 2); w=N-1-z
                 if z==N-1 and face(topo,x,y): c=tom('vermelho',1) if topo==1 else tom('escuro',0)
-                elif y==N-1 and face(fr,x,w): c=tom('escuro',0)
-                elif y==0 and face(tras,N-1-x,w): c=tom('escuro',0)
-                elif x==N-1 and face(di,N-1-y,w): c=tom('escuro',0)
-                elif x==0 and face(esq,y,w): c=tom('escuro',0)
+                elif z==N-1 and (x in (1,N-2) or y in (1,N-2)): c=tom('creme',2)   # borda da face de cima um tom abaixo: a face "salta"
+                elif y==N-1 and face(fr,x,w): c=tom('vermelho',1) if fr==1 else tom('escuro',1)
+                elif y==0 and face(tras,N-1-x,w): c=tom('vermelho',1) if tras==1 else tom('escuro',1)
+                elif x==N-1 and face(di,N-1-y,w): c=tom('vermelho',1) if di==1 else tom('escuro',1)
+                elif x==0 and face(esq,y,w): c=tom('vermelho',1) if esq==1 else tom('escuro',1)
                 elif z==0: c=tom('creme',0)
-                elif z<N-1 and (x in (0,N-1) or y in (0,N-1)): c=tom('creme',1 if z<3 else 2)
+                elif z<N-1 and (x in (0,N-1) or y in (0,N-1)): c=tom('creme',0 if z<3 else 1)  # laterais mais escuras que o topo
                 sl[y,x,:3]=c; sl[y,x,3]=255
         fat.append(sl)
     folhas.append(np.concatenate(fat,1))
@@ -102,7 +105,7 @@ Image.fromarray(np.concatenate(folhas,0)).save(D+'dados_fatias.png')  # 6 linhas
 info['dados']={'fatias':N,'w':N,'h':N,'linhas':'face de cima 1 a 6'}
 # ---------------- copo de couro (2,2x): parede de couro com a pata, aros de latão, oco por dentro ----------------
 couro=np.array(Image.open(A+'copo_couro.jpg').convert('RGB')); CH,CW=couro.shape[:2]
-EC=PX*2.2; Hc=int(round(0.1*EC)); Rt=0.042*EC; Rb=0.037*EC; Wc=int(math.ceil(2*Rt))+2; c0=(Wc-1)/2
+EC=PX*3.0; Hc=int(round(0.1*EC)); Rt=0.042*EC; Rb=0.037*EC; Wc=int(math.ceil(2*Rt))+2; c0=(Wc-1)/2
 fc=[]
 for z in range(Hc):
     sl=np.zeros((Wc,Wc,4),np.uint8); t=z/(Hc-1); Rz=Rb+(Rt-Rb)*t

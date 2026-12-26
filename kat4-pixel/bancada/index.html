@@ -665,8 +665,8 @@ async function carregarObjetos() {
     if (!info.dados || !info.copo) throw new Error('objetos.json antigo (sem copo/dados)');
     OBJ.dadoPilha = (v) => ({ img: dd, n: info.dados.fatias, w: info.dados.w, h: info.dados.h, sy: (v - 1) * info.dados.h });
     OBJ.copoPilha = { img: cp, n: info.copo.fatias, w: info.copo.w, h: info.copo.h };
-    OBJ.copo = { x: 25, y: 13, giro: 0.4, dx: 0, lift: 0 };
-    OBJ.dados = [-20, -10, 0, 10, 20].map((x, i) => ({ x, y: 25 + (i % 2 ? -2 : 1), giro: Math.random() * 6.28, v: 1 + Math.floor(Math.random() * 6), lift: 0 }));
+    OBJ.copo = { x: 29, y: 8, giro: 0.4, dx: 0, lift: 0 };
+    OBJ.dados = [-28, -14, 0, 14, 28].map((x, i) => ({ x, y: 25 + (i % 2 ? -2 : 1), giro: (Math.random() - 0.5) * 0.4, v: 1 + Math.floor(Math.random() * 6), lift: 0 }));
     OBJ.cacheDado = new Map(); OBJ.copoCv = pilha(OBJ.copoPilha, OBJ.copo.giro, 0);
     OBJ.garrafa = { img: g, n: info.garrafa.fatias, w: info.garrafa.w, h: info.garrafa.h };
     OBJ.mesaPilha = { img: m, n: info.mesa.fatias, w: info.mesa.w, h: info.mesa.h };
@@ -675,10 +675,10 @@ async function carregarObjetos() {
   } catch (e) { console.warn('objetos não carregaram', e); }
 }
 // desenha a pilha num buffer próprio, faz o contorno uma vez só em volta do objeto inteiro e devolve o canvas (com o ponto do chão em ox, oy)
-function pilha(p, giro, levanta) {
+function pilha(p, giro, levanta, achata = OBJ.squash) {
   const diag = Math.ceil(Math.hypot(p.w, p.h)) + 4, W = diag, H = diag + p.n + levanta + 4, cv = canvasDe(W, H), x = cv.getContext('2d'); x.imageSmoothingEnabled = false;
   const ox = Math.floor(W / 2), oy = H - Math.ceil(diag / 2) - 1;
-  for (let z = 0; z < p.n; z++) { x.setTransform(1, 0, 0, 1, ox, oy - levanta - z); x.scale(1, OBJ.squash); x.rotate(giro); x.drawImage(p.img, z * p.w, p.sy || 0, p.w, p.h, -Math.floor(p.w / 2), -Math.floor(p.h / 2), p.w, p.h); }
+  for (let z = 0; z < p.n; z++) { x.setTransform(1, 0, 0, 1, ox, oy - levanta - z); x.scale(1, achata); x.rotate(giro); x.drawImage(p.img, z * p.w, p.sy || 0, p.w, p.h, -Math.floor(p.w / 2), -Math.floor(p.h / 2), p.w, p.h); }
   x.setTransform(1, 0, 0, 1, 0, 0);
   const d = x.getImageData(0, 0, W, H), o = d.data, cp = new Uint8ClampedArray(o), A = (i, j) => i >= 0 && j >= 0 && i < W && j < H && cp[(j * W + i) * 4 + 3] > 127;
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const k = (j * W + i) * 4; if (cp[k + 3] > 127) { o[k + 3] = 255; continue; } o[k + 3] = 0; if (A(i - 1, j) || A(i + 1, j) || A(i, j - 1) || A(i, j + 1)) { o[k] = 0x12; o[k + 1] = 0x07; o[k + 2] = 0x09; o[k + 3] = 255; } }
@@ -693,7 +693,7 @@ function desenharMesa(c, cx, cy) {
   // coisas em cima da mesa, da mais de trás pra mais da frente (y no plano do tampo)
   const topo = m.alt - 1, sobre = [{ y: 0, f: () => { const g = pilha(OBJ.garrafa, OBJ.giro, topo); c.drawImage(g, px - g.ox, py - g.oy); } }]; // garrafa deitada no centro
   const cp = OBJ.copo; sobre.push({ y: cp.y, f: () => { const cv = OBJ.copoCv; c.drawImage(cv, px + Math.round(cp.x + cp.dx) - cv.ox, py + Math.round(cp.y * OBJ.squash) - cv.oy - topo - Math.round(cp.lift)); } });
-  OBJ.dados.forEach((d) => sobre.push({ y: d.y, f: () => { if (d.oculto) return; const ang = Math.round(d.giro / (Math.PI / 32)) & 63, k = d.v * 64 + ang; let cv = OBJ.cacheDado.get(k); if (!cv) { cv = pilha(OBJ.dadoPilha(d.v), ang * Math.PI / 32, 0); OBJ.cacheDado.set(k, cv); }
+  OBJ.dados.forEach((d) => sobre.push({ y: d.y, f: () => { if (d.oculto) return; const ang = Math.round(d.giro / (Math.PI / 32)) & 63, k = d.v * 64 + ang; let cv = OBJ.cacheDado.get(k); if (!cv) { cv = pilha(OBJ.dadoPilha(d.v), ang * Math.PI / 32, 0, 0.9); /* dado um pouco menos achatado: a face de cima fica legível */ OBJ.cacheDado.set(k, cv); }
     c.drawImage(cv, px + Math.round(d.x) - cv.ox, py + Math.round(d.y * OBJ.squash) - cv.oy - topo - Math.round(d.lift)); } }));
   sobre.sort((a, b) => a.y - b.y).forEach((i) => i.f());
 }
@@ -703,7 +703,7 @@ function colideMesa() {
 }
 function rolarDados() {
   if (OBJ.rolagem || !OBJ.pronto) return;
-  OBJ.rolagem = { t: 0, dados: OBJ.dados.map((d, i) => ({ d, x0: OBJ.copo.x - 4, y0: OBJ.copo.y + 2, x1: -20 + i * 10 + (Math.random() - 0.5) * 2, y1: 23 + (Math.random() - 0.5) * 6, g0: Math.random() * 6.28, voltas: (1 + Math.random() * 2) * 6.28, atraso: 0.35 + i * 0.04, final: 1 + Math.floor(Math.random() * 6) })) };
+  OBJ.rolagem = { t: 0, dados: OBJ.dados.map((d, i) => ({ d, x0: OBJ.copo.x - 4, y0: OBJ.copo.y + 2, x1: -28 + i * 14 + (Math.random() - 0.5) * 2, y1: 25 + (Math.random() - 0.5) * 5, g0: 0, voltas: Math.round(1 + Math.random() * 2) * 6.28 + (Math.random() - 0.5) * 0.4, atraso: 0.35 + i * 0.04, final: 1 + Math.floor(Math.random() * 6) })) };
 }
 function passoDados(dt) {
   const R = OBJ.rolagem; if (!R) return; R.t += dt; const t = R.t;
