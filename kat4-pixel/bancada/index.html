@@ -70,6 +70,9 @@
     #controles { display:flex; position:fixed; left:0; right:0; bottom:0; height:178px; padding:10px 14px calc(10px + env(safe-area-inset-bottom)); align-items:center; justify-content:space-between; background:#0a0503; border-top:2px solid var(--borda); touch-action:none; user-select:none; -webkit-user-select:none; z-index:6; }
   }
   #joy { width:140px; height:140px; border-radius:50%; background:radial-gradient(#2a1a10,#160c07); border:2px solid var(--borda); position:relative; touch-action:none; }
+  #joy::after { content:''; position:absolute; inset:12px; border-radius:50%; border:2px dashed #f2b23355; pointer-events:none; } /* anel = começo da corrida */
+  #joy.corre { border-color:var(--ouro2); box-shadow:0 0 14px #f2b23366; }
+  #joy.corre::after { border-color:#ffd36b; border-style:solid; }
   #joyP { width:58px; height:58px; border-radius:50%; background:linear-gradient(#a8741c,#6a4410); border:2px solid var(--ouro2); position:absolute; left:41px; top:41px; pointer-events:none; }
   #acoes { display:grid; grid-template-columns:repeat(2,74px); gap:10px; }
   #acoes button { height:62px; border-radius:14px; font-size:13px; font-weight:800; touch-action:none; }
@@ -476,10 +479,16 @@ J.joy = [0, 0]; J.correrToque = false;
 (() => {
   const joy = $('joy'), p = $('joyP'); let id = null;
   const mover = (e) => { const r = joy.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, R = r.width / 2 - 20; let dx = e.clientX - cx, dy = e.clientY - cy; const d = Math.hypot(dx, dy); if (d > R) { dx = dx / d * R; dy = dy / d * R; }
-    p.style.transform = 'translate(' + dx + 'px,' + dy + 'px)'; const m = Math.min(1, d / R); J.joy = m < 0.22 ? [0, 0] : [dx / R, dy / R]; J.joyForte = m > 0.92; };
+    let m = Math.min(1, d / R);
+    // trava entre andar e correr: o pino "segura" no limite do andar até você empurrar com vontade; ao entrar na corrida vibra
+    if (!J.joyForte && m >= 0.92) { J.joyForte = true; if (navigator.vibrate) navigator.vibrate(18); joy.classList.add('corre'); }
+    else if (J.joyForte && m < 0.66) { J.joyForte = false; joy.classList.remove('corre'); }
+    let mv = m; if (!J.joyForte && m > 0.72) mv = 0.72 + (m - 0.72) * 0.25; // resistência: o pino quase não anda dentro da trava
+    const k = d > 0 ? mv * R / d : 0; p.style.transform = 'translate(' + dx * k + 'px,' + dy * k + 'px)';
+    J.joy = m < 0.22 ? [0, 0] : [dx / R, dy / R]; };
   joy.addEventListener('pointerdown', (e) => { id = e.pointerId; joy.setPointerCapture(id); J.alvo = null; mover(e); e.preventDefault(); });
   joy.addEventListener('pointermove', (e) => { if (e.pointerId === id) mover(e); });
-  const solta = (e) => { if (e.pointerId !== id) return; id = null; J.joy = [0, 0]; J.joyForte = false; p.style.transform = ''; };
+  const solta = (e) => { if (e.pointerId !== id) return; id = null; J.joy = [0, 0]; J.joyForte = false; joy.classList.remove('corre'); p.style.transform = ''; };
   joy.addEventListener('pointerup', solta); joy.addEventListener('pointercancel', solta);
   const toque = (el, f) => el.addEventListener('pointerdown', (e) => { e.preventDefault(); f(); if (navigator.vibrate) navigator.vibrate(12); });
   toque($('tDash'), () => dash()); toque($('tGarrafa'), () => girarGarrafa()); toque($('tDados'), () => rolarDados());
