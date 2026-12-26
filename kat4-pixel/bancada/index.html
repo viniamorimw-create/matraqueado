@@ -54,11 +54,32 @@
   #hud { position:fixed; left:8px; bottom:8px; font:600 12px/1.45 ui-monospace,Consolas,monospace; background:#000c; border:1px solid #c8902e; color:#ffe7b0; padding:5px 9px; border-radius:6px; pointer-events:none; white-space:pre; }
   #ajuda { position:fixed; right:8px; bottom:8px; font-size:12px; background:#000b; border:1px solid var(--borda); padding:5px 9px; border-radius:6px; max-width:360px; line-height:1.45; }
   select { font-size:13px; }
+  #btAjustes, #controles { display:none; }
+  /* celular: barra recolhida num botão de ajustes, tela cheia e controles de toque embaixo */
+  @media (max-width:760px), (pointer:coarse) {
+    #barra { height:auto; min-height:48px; flex-wrap:wrap; white-space:normal; align-content:flex-start; padding:6px 8px; gap:6px; }
+    #barra > :not(h1):not(#btAjustes) { display:none; }
+    #barra.aberta > * { display:inline-flex !important; }
+    #barra.aberta { max-height:70vh; overflow-y:auto; background:#0e0704f2; box-shadow:0 8px 20px #000a; }
+    #barra h1 { display:block !important; font-size:14px; margin-right:auto; }
+    #btAjustes { display:inline-block; }
+    #barra .sep { display:none !important; }
+    #palco { top:48px; bottom:178px; right:0; }
+    #ajuda { display:none; }
+    #hud { top:56px; bottom:auto; left:6px; font-size:10px; padding:3px 6px; opacity:.85; }
+    #controles { display:flex; position:fixed; left:0; right:0; bottom:0; height:178px; padding:10px 14px calc(10px + env(safe-area-inset-bottom)); align-items:center; justify-content:space-between; background:#0a0503; border-top:2px solid var(--borda); touch-action:none; user-select:none; -webkit-user-select:none; z-index:6; }
+  }
+  #joy { width:140px; height:140px; border-radius:50%; background:radial-gradient(#2a1a10,#160c07); border:2px solid var(--borda); position:relative; touch-action:none; }
+  #joyP { width:58px; height:58px; border-radius:50%; background:linear-gradient(#a8741c,#6a4410); border:2px solid var(--ouro2); position:absolute; left:41px; top:41px; pointer-events:none; }
+  #acoes { display:grid; grid-template-columns:repeat(2,74px); gap:10px; }
+  #acoes button { height:62px; border-radius:14px; font-size:13px; font-weight:800; touch-action:none; }
+  #acoes button.grande { background:linear-gradient(#b8801e,#6a4410); color:#fff; }
 </style>
 </head>
 <body>
 <div id="barra">
   <h1>BANCADA PIXEL</h1>
+  <button class="btn" id="btAjustes">⚙ Ajustes</button>
   <span style="font-size:12px;opacity:.8">Tela:</span>
   <div class="opcoes" id="opRes" style="margin:0"></div>
   <div class="sep"></div>
@@ -84,6 +105,7 @@
 </div>
 <div id="palco"><canvas id="tela" class="px"></canvas></div>
 <div id="hud"></div>
+<div id="controles"><div id="joy"><div id="joyP"></div></div><div id="acoes"><button class="btn grande" id="tDash">Dash</button><button class="btn" id="tCorrer">Correr</button><button class="btn" id="tGarrafa">Garrafa</button><button class="btn" id="tDados">Dados</button></div></div>
 <div id="ajuda">WASD ou setas pra andar · Shift corre · Espaço dá um dash · G gira a garrafa · R rola os dados · no celular, toque e segure onde ele deve ir (dois dedos = dash).</div>
 
 <script>
@@ -433,7 +455,7 @@ function feicoesNaFolha(img, reg, celulas, v, cores, ladoDe) {
   return out;
 }
 
-const RES = [[384, 216], [480, 270], [640, 360]];
+const RES = [[216, 384], [384, 216], [480, 270], [640, 360]]; // a primeira é pro celular em pé
 const ASSETS = '../assets/';
 const PISO_URL = { auto: '../../kat4-3d/assets/arte/piso_arte.png', mestre: ASSETS + 'piso_mestre.png' }; // o piso que já tínhamos (ladrilho de 64 px); a versão mestra é mais escura e fria pra o personagem destacar
 const PISOS = {};
@@ -444,8 +466,26 @@ const J = {
   cam: [0, 0], dir8: 'frente', alvo: null, teclas: new Set(), pers: null,
 };
 function marcar(g, v) { document.querySelectorAll('#' + g + ' .btn').forEach((b) => b.classList.toggle('on', b.dataset.v == v)); }
-RES.forEach(([w, h]) => { const b = document.createElement('button'); b.className = 'btn'; b.textContent = w + '×' + h; b.dataset.v = w + 'x' + h; b.onclick = () => { J.res = [w, h]; marcar('opRes', b.dataset.v); ajustarTela(); }; $('opRes').appendChild(b); });
+RES.forEach(([w, h]) => { const b = document.createElement('button'); b.className = 'btn'; b.textContent = w < h ? 'Em pé' : w + '×' + h; b.dataset.v = w + 'x' + h; b.onclick = () => { J.res = [w, h]; marcar('opRes', b.dataset.v); ajustarTela(); }; $('opRes').appendChild(b); });
+const ehCelular = matchMedia('(max-width:760px), (pointer:coarse)').matches;
+if (ehCelular) J.res = innerHeight > innerWidth ? [216, 384] : [384, 216]; // em pé: tela vertical, o personagem fica grande
 marcar('opRes', J.res.join('x'));
+$('btAjustes').onclick = () => { $('barra').classList.toggle('aberta'); };
+// ---------- controles de toque: alavanca + botões ----------
+J.joy = [0, 0]; J.correrToque = false;
+(() => {
+  const joy = $('joy'), p = $('joyP'); let id = null;
+  const mover = (e) => { const r = joy.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, R = r.width / 2 - 20; let dx = e.clientX - cx, dy = e.clientY - cy; const d = Math.hypot(dx, dy); if (d > R) { dx = dx / d * R; dy = dy / d * R; }
+    p.style.transform = 'translate(' + dx + 'px,' + dy + 'px)'; const m = Math.min(1, d / R); J.joy = m < 0.22 ? [0, 0] : [dx / R, dy / R]; J.joyForte = m > 0.92; };
+  joy.addEventListener('pointerdown', (e) => { id = e.pointerId; joy.setPointerCapture(id); J.alvo = null; mover(e); e.preventDefault(); });
+  joy.addEventListener('pointermove', (e) => { if (e.pointerId === id) mover(e); });
+  const solta = (e) => { if (e.pointerId !== id) return; id = null; J.joy = [0, 0]; J.joyForte = false; p.style.transform = ''; };
+  joy.addEventListener('pointerup', solta); joy.addEventListener('pointercancel', solta);
+  const toque = (el, f) => el.addEventListener('pointerdown', (e) => { e.preventDefault(); f(); if (navigator.vibrate) navigator.vibrate(12); });
+  toque($('tDash'), () => dash()); toque($('tGarrafa'), () => girarGarrafa()); toque($('tDados'), () => rolarDados());
+  toque($('tCorrer'), () => { J.correrToque = !J.correrToque; $('tCorrer').classList.toggle('on', J.correrToque); });
+})();
+addEventListener('orientationchange', () => setTimeout(() => { if (ehCelular) { J.res = innerHeight > innerWidth ? [216, 384] : [384, 216]; marcar('opRes', J.res.join('x')); } ajustarTela(); }, 300));
 document.querySelectorAll('#opAnim .btn').forEach((b) => b.onclick = () => { J.anim = b.dataset.v; marcar('opAnim', J.anim); });
 document.querySelectorAll('#opParado .btn').forEach((b) => b.onclick = () => { J.parado = b.dataset.v; marcar('opParado', J.parado); });
 document.querySelectorAll('#opArte .btn').forEach((b) => b.onclick = async () => { J.arte = b.dataset.v; marcar('opArte', J.arte); if ($('selPers').value === 'purim') J.pers = await carregarPurim(); PISO = PISOS[J.arte] || PISO; });
@@ -573,16 +613,18 @@ $('selPers').onchange = async (e) => { const v = e.target.value; J.variante = v.
 // ---------- tela ----------
 function ajustarTela() {
   const [W, H] = J.res; BUF = canvasDe(W, H); BX = BUF.getContext('2d'); BX.imageSmoothingEnabled = false;
-  const tela = $('tela'), p = $('palco'), z = Math.max(1, Math.floor(Math.min(p.clientWidth / W, p.clientHeight / H)));
-  tela.width = W * z; tela.height = H * z; J.zoom = z; const x = tela.getContext('2d'); x.imageSmoothingEnabled = false;
+  // ampliação inteira em pixels REAIS da tela (no celular o devicePixelRatio é 2 ou 3, então cabe um zoom bem maior sem borrar)
+  const dpr = window.devicePixelRatio || 1, tela = $('tela'), p = $('palco'), z = Math.max(1, Math.floor(Math.min(p.clientWidth * dpr / W, p.clientHeight * dpr / H)));
+  tela.width = W * z; tela.height = H * z; tela.style.width = (W * z / dpr) + 'px'; tela.style.height = (H * z / dpr) + 'px';
+  J.zoom = z / dpr; J.zoomReal = z; const x = tela.getContext('2d'); x.imageSmoothingEnabled = false;
 }
 addEventListener('resize', ajustarTela);
 
 // ---------- controle ----------
 const MAPA = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
-addEventListener('keydown', (e) => { if (e.code === 'KeyG') { girarGarrafa(); return; } if (e.code === 'KeyR') { rolarDados(); return; } if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) dash(); return; } if (MAPA[e.code]) { J.teclas.add(e.code); J.alvo = null; e.preventDefault(); } if (e.key === 'Shift') J.correndo = true; });
-addEventListener('keyup', (e) => { J.teclas.delete(e.code); if (e.key === 'Shift') J.correndo = false; });
-addEventListener('blur', () => { J.teclas.clear(); J.correndo = false; });
+addEventListener('keydown', (e) => { if (e.code === 'KeyG') { girarGarrafa(); return; } if (e.code === 'KeyR') { rolarDados(); return; } if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) dash(); return; } if (MAPA[e.code]) { J.teclas.add(e.code); J.alvo = null; e.preventDefault(); } if (e.key === 'Shift') J.shift = true; });
+addEventListener('keyup', (e) => { J.teclas.delete(e.code); if (e.key === 'Shift') J.shift = false; });
+addEventListener('blur', () => { J.teclas.clear(); J.shift = false; });
 const paraMundo = (e) => { const b = $('tela').getBoundingClientRect(); return [(e.clientX - b.left) / J.zoom + J.cam[0], (e.clientY - b.top) / J.zoom + J.cam[1]]; };
 let segurando = false;
 $('tela').addEventListener('pointerdown', (e) => { if (segurando && e.pointerType === 'touch') { dash(); return; } segurando = true; J.alvo = paraMundo(e); $('tela').setPointerCapture(e.pointerId); });
@@ -596,7 +638,7 @@ J.rastro = []; J.poeira = []; J.recarga = 0;
 function poeira(x, y, n, forca) { for (let i = 0; i < n; i++) { const a = Math.PI + (Math.random() - 0.5) * 2.4 + Math.atan2(J.dashV ? J.dashV[1] : 0, J.dashV ? J.dashV[0] : 1); J.poeira.push({ x, y: y - 1, vx: Math.cos(a) * forca * (0.5 + Math.random()), vy: Math.sin(a) * forca * 0.4 * (0.5 + Math.random()) - 6, t: 0, vida: 0.28 + Math.random() * 0.12, tam: Math.random() < 0.4 ? 2 : 1 }); } }
 function dash() {
   if (J.dash || J.recarga > 0) return;
-  let dx = 0, dy = 0; J.teclas.forEach((k) => { dx += MAPA[k][0]; dy += MAPA[k][1]; });
+  let dx = 0, dy = 0; J.teclas.forEach((k) => { dx += MAPA[k][0]; dy += MAPA[k][1]; }); if (!dx && !dy && J.joy && (J.joy[0] || J.joy[1])) { dx = J.joy[0]; dy = J.joy[1]; }
   let v = Math.hypot(dx, dy) ? [dx / Math.hypot(dx, dy), dy / Math.hypot(dx, dy)] : VET8[J.dir8];
   const oit = ((Math.round(Math.atan2(v[1], v[0]) / (Math.PI / 4)) % 8) + 8) % 8; J.dir8 = ['direita', 'diag_fd', 'frente', 'diag_fe', 'esquerda', 'diag_ce', 'costas', 'diag_cd'][oit];
   J.dir = { diag_fd: 'direita', diag_cd: 'direita', diag_fe: 'esquerda', diag_ce: 'esquerda' }[J.dir8] || J.dir8;
@@ -675,12 +717,13 @@ function passoDash(dt) {
   if (k >= 1) { J.dash = null; J.recarga = DASH.recarga; J.molaA = 4.5; poeira(J.x, J.y, 5, 22); if ((J.dir8 === 'direita' || J.dir8 === 'esquerda') && J.pers && J.pers.extras) J.trans = { tipo: 'parar', dir: J.dir8, t: 0.09 }; }
 }
 function passo(dt) {
+  J.correndo = !!(J.shift || J.correrToque || J.joyForte); // Shift, botão Correr ou alavanca no máximo
   passoGarrafa(dt); passoDados(dt);
   J.recarga = Math.max(0, J.recarga - dt);
   J.rastro.forEach((r) => r.t += dt); J.rastro = J.rastro.filter((r) => r.t < 0.2);
   J.poeira.forEach((p) => { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.9; p.vy += 30 * dt; }); J.poeira = J.poeira.filter((p) => p.t < p.vida);
   if (J.dash) { passoDash(dt); J.andando = true; J.tp = (J.tp || 0) + dt; return; }
-  let dx = 0, dy = 0; J.teclas.forEach((k) => { dx += MAPA[k][0]; dy += MAPA[k][1]; });
+  let dx = 0, dy = 0; J.teclas.forEach((k) => { dx += MAPA[k][0]; dy += MAPA[k][1]; }); if (!dx && !dy && J.joy && (J.joy[0] || J.joy[1])) { dx = J.joy[0]; dy = J.joy[1]; }
   if (!dx && !dy && J.alvo) { const ax = J.alvo[0] - J.x, ay = J.alvo[1] - J.y, d = Math.hypot(ax, ay); if (d > 2) { dx = ax / d; dy = ay / d; } else J.alvo = null; }
   const n = Math.hypot(dx, dy), andavaAntes = J.andando; J.andando = n > 0;
   const lateral = (d) => d === 'direita' || d === 'esquerda';
@@ -806,7 +849,7 @@ let ult = performance.now(), fpsN = 0, fpsT = 0, fps = 0;
 function laco(t) {
   const dt = Math.min(0.05, (t - ult) / 1000); ult = t; passo(dt); desenhar();
   fpsN++; fpsT += dt; if (fpsT > 0.5) { fps = Math.round(fpsN / fpsT); fpsN = 0; fpsT = 0; }
-  $('hud').textContent = (J.pers ? J.pers.nome : '…') + ' · ' + J.dir8 + (J.andando ? (J.correndo ? ' · correndo' : ' · andando') + ' q' + (J.quadro + 1) : ' · parado') + (OBJ.resultado ? '\ndados: ' + OBJ.resultado.join(' ') + ' (soma ' + OBJ.resultado.reduce((a, b) => a + b, 0) + ')' : '') + '\npés ' + Math.round(J.x) + ', ' + Math.round(J.y) + ' · tela ' + J.res.join('×') + ' ×' + J.zoom + ' · ' + fps + ' fps';
+  $('hud').textContent = (J.pers ? J.pers.nome : '…') + ' · ' + J.dir8 + (J.andando ? (J.correndo ? ' · correndo' : ' · andando') + ' q' + (J.quadro + 1) : ' · parado') + (OBJ.resultado ? '\ndados: ' + OBJ.resultado.join(' ') + ' (soma ' + OBJ.resultado.reduce((a, b) => a + b, 0) + ')' : '') + '\npés ' + Math.round(J.x) + ', ' + Math.round(J.y) + ' · tela ' + J.res.join('×') + ' ×' + (J.zoomReal || J.zoom) + ' · ' + fps + ' fps';
   requestAnimationFrame(laco);
 }
 (async () => {
