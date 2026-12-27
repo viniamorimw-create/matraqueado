@@ -16,7 +16,7 @@ def borda(y):  # laterais do tampo nessa linha
 lug=[]
 for lado in (-1,1):
     for f in (0.2,0.5,0.8):
-        y=fy0+f*(fy1-fy0); l,r=borda(y); x=(l-24) if lado<0 else (r+24)   # banqueta inteira fora do tampo (não fica por cima da borda)
+        y=fy0+f*(fy1-fy0); l,r=borda(y); x=(l-30) if lado<0 else (r+30)   # banqueta inteira fora do tampo (não fica por cima da borda)
         lug.append([int(round(x-cx)),int(round(y+alt-oy))])
 lug.append([0,int(round(fy0-oy+4))])          # ponta de trás: o assento aparece por trás do tampo
 lug.append([0,int(round(h-oy+48))])           # ponta da frente: longe o bastante para o personagem não ficar preso entre ela e a mesa
@@ -31,7 +31,7 @@ im.alpha_composite(gar,(int(x-gar.width//2),int(y-gar.height+5)))
 im.save(OUT+'mesa_retangular.png')
 # banqueta da ponta da frente 50% maior (mais perto da câmera), refeita da folha no tamanho novo
 F6=[p for p in pecas('/mnt/user-data/uploads/fb89bffc-image.png') if p.shape[0]<300]
-Image.fromarray(reduz(F6[1],36*1.5/F6[1].shape[1]),'RGBA').save(OUT+'banqueta_frente.png')   # a de feltro verde
+BAR6=[p for p in pecas('/mnt/user-data/uploads/8499b5fb-image.png')]; alta=max(BAR6,key=lambda p:p.shape[0]); Image.fromarray(reduz(alta,38*1.3/alta.shape[1]),'RGBA').save(OUT+'banqueta_frente.png')   # banqueta alta de madeira, 30% maior (mais perto da câmera)
 sq=0.40
 info=json.load(open(OUT+'moveis.json'))
 info['mesa_retangular']={'w':int(w),'h':int(h),'ox':int(round(cx)),'oy':oy,'alt':alt,'a':int(round(w/2-2)),'b':int(round((h-alt)/2/sq)),'sq':sq,
