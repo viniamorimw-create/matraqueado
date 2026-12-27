@@ -1,0 +1,209 @@
+{
+ "mesa_redonda": {
+  "w": 119,
+  "h": 110,
+  "feltro_cy": 27,
+  "feltro_rx": 47,
+  "feltro_ry": 19
+ },
+ "mesa_redonda_gasta": {
+  "w": 118,
+  "h": 110,
+  "feltro_cy": 27,
+  "feltro_rx": 45,
+  "feltro_ry": 19
+ },
+ "mesa_quadrada": {
+  "w": 119,
+  "h": 117
+ },
+ "mesa_bar": {
+  "w": 70,
+  "h": 110
+ },
+ "mesa_balcao": {
+  "w": 208,
+  "h": 134
+ },
+ "banqueta_couro": {
+  "w": 34,
+  "h": 45
+ },
+ "banqueta_feltro": {
+  "w": 34,
+  "h": 45
+ },
+ "banqueta_madeira": {
+  "w": 35,
+  "h": 46
+ },
+ "banqueta_bar_ferro": {
+  "w": 34,
+  "h": 63
+ },
+ "banqueta_bar_madeira": {
+  "w": 38,
+  "h": 66
+ },
+ "banqueta_luxo": {
+  "w": 34,
+  "h": 46
+ },
+ "mesa_grande": {
+  "w": 214,
+  "h": 127,
+  "feltro_cy": 39,
+  "feltro_rx": 84,
+  "feltro_ry": 24
+ },
+ "banquetag_couro": {
+  "w": 34,
+  "h": 43
+ },
+ "banquetag_feltro": {
+  "w": 34,
+  "h": 43
+ },
+ "banquetag_vermelho": {
+  "w": 34,
+  "h": 42
+ },
+ "banquetag_preto": {
+  "w": 34,
+  "h": 43
+ },
+ "banquetag_caramelo": {
+  "w": 34,
+  "h": 42
+ },
+ "banquetag_madeira": {
+  "w": 34,
+  "h": 43
+ },
+ "mesa_vertical": {
+  "w": 131,
+  "h": 221,
+  "ox": 65,
+  "oy": 167,
+  "alt": 74,
+  "a": 64,
+  "b": 230,
+  "sq": 0.4,
+  "feltro_rx": 53,
+  "feltro_ry": 87,
+  "lugares": [
+   [
+    -88,
+    -143
+   ],
+   [
+    -88,
+    0
+   ],
+   [
+    -88,
+    143
+   ],
+   [
+    88,
+    -143
+   ],
+   [
+    88,
+    0
+   ],
+   [
+    88,
+    143
+   ],
+   [
+    0,
+    -256
+   ],
+   [
+    0,
+    256
+   ]
+  ]
+ },
+ "mesa_retangular": {
+  "w": 207,
+  "h": 366,
+  "ox": 104,
+  "oy": 243,
+  "alt": 99,
+  "a": 102,
+  "b": 334,
+  "sq": 0.4,
+  "feltro_rx": 59,
+  "feltro_ry": 116,
+  "lugares": [
+   [
+    -108,
+    -83
+   ],
+   [
+    -108,
+    -5
+   ],
+   [
+    -108,
+    67
+   ],
+   [
+    108,
+    -83
+   ],
+   [
+    108,
+    -5
+   ],
+   [
+    108,
+    67
+   ],
+   [
+    0,
+    -216
+   ],
+   [
+    0,
+    160
+   ]
+  ],
+  "porta_copos": [
+   [
+    -76,
+    -83
+   ],
+   [
+    -76,
+    -5
+   ],
+   [
+    -76,
+    67
+   ],
+   [
+    76,
+    -83
+   ],
+   [
+    76,
+    -5
+   ],
+   [
+    76,
+    67
+   ],
+   [
+    0,
+    -131
+   ],
+   [
+    0,
+    133
+   ]
+  ]
+ }
+}
