@@ -7,7 +7,8 @@ FOLHAS={'direita':'/mnt/user-data/uploads/3384d7d6-image.png','frente':'/mnt/use
         'costas':'/mnt/user-data/uploads/bd36ff09-image.png','costas_b':'/mnt/user-data/uploads/8568df6a-image.png',
         'diag_fd':'/mnt/user-data/uploads/ae1f98b5-image.png','diag_cd':'/mnt/user-data/uploads/1df12e36-image.png','parados':'/mnt/user-data/uploads/0cb737c9-image.png'}
 QTD={'parados':4}
-ALT=96
+E=1.5  # escala do personagem (1,5× para ficar proporcional à mesa e aos dados)
+ALT=round(96*E)
 def eh_fundo(a):
     r,g,b=a[...,0].astype(int),a[...,1].astype(int),a[...,2].astype(int)
     return (r>110)&(b>110)&(g<0.62*np.minimum(r,b))
@@ -49,7 +50,7 @@ def encolher_cabeca(q, f=0.82, corte=0.42):
     limpo=q.copy(); limpo[:yc]=0; out=Image.fromarray(limpo); out.alpha_composite(nova,(int(round(xc-xc*f)),yc-nova.size[1]))
     a=np.array(out); a[...,3]=np.where(a[...,3]>=128,255,0)
     ys=np.where((a[...,3]>0).any(1))[0]; return a[ys.min():]  # corta as linhas vazias que sobram em cima
-CABECA={'frente':0.76}; ALT_MED={'frente':91}; LARG={'frente':0.88}
+CABECA={'frente':0.76}; ALT_MED={'frente':round(91*E)}; LARG={'frente':0.88}
 # 1) recorta e reduz cada quadro (mesma escala dentro de cada folha)
 red={}
 for nome,p in FOLHAS.items():

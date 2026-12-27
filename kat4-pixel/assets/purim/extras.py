@@ -4,6 +4,7 @@ from PIL import Image
 from scipy import ndimage as nd
 sys.argv=['converter','mestre']; G=runpy.run_path('/home/claude/kat4px_src/andar2/converter.py', run_name='lib')
 eh_fundo, quant, limpa, contorno, piscar, hx, RAMPAS = G['eh_fundo'], G['quant'], G['limpa'], G['contorno'], G['piscar'], G['hx'], G['RAMPAS']
+ALT, E = G['ALT'], G['E']
 U='/mnt/user-data/uploads/'
 def pecas(path, n, ordem='x'):
     im=np.array(Image.open(path).convert('RGB')); m=~eh_fundo(im); m=nd.binary_opening(m,iterations=1); m=nd.binary_erosion(m,iterations=2)
@@ -28,7 +29,7 @@ def cabeca(qs):  # largura mediana da cabeça (40 a 90 px abaixo do topo, na fon
         w+= [np.ptp(np.where(a[top+y])[0]) for y in range(40,90) if a[top+y].any()]
     return float(np.median(w))
 # referência de tamanho: a caminhada lateral (a corrida e o começar/parar se ajustam pela cabeça, não pela altura — correndo ele fica mais baixo e não pode crescer)
-ref=pecas(U+'3384d7d6-image.png',8); K_REF=96/max(q.shape[0] for q in ref); CAB_REF=cabeca(ref)
+ref=pecas(U+'3384d7d6-image.png',8); K_REF=ALT/max(q.shape[0] for q in ref); CAB_REF=cabeca(ref)
 def k_cabeca(qs): return K_REF*CAB_REF/cabeca(qs)
 def encolher_cabeca(q, f=0.88, corte=0.40):
     # a folha de corrida veio mais "chibi" (cabeça grande pro corpo): reduz só a cabeça, presa no pescoço, na resolução da fonte
@@ -40,17 +41,17 @@ def encolher_cabeca(q, f=0.88, corte=0.40):
     a=np.array(out); a[...,3]=np.where(a[...,3]>=128,255,0); return a
 L={}
 # corrida lateral (8)
-c=[encolher_cabeca(q,0.80,0.42) for q in pecas(U+'53dd7c65-image.png',8)]; k=86/float(np.median([q.shape[0] for q in c])); print('escala corrida',round(k,3),'(caminhada',round(K_REF,3),')'); L['correr_direita']=px(reduz(c,k)); L['correr_esquerda']=esp(L['correr_direita'])  # correndo ele fica ~90% da altura em pé
+c=[encolher_cabeca(q,0.80,0.42) for q in pecas(U+'53dd7c65-image.png',8)]; k=round(86*E)/float(np.median([q.shape[0] for q in c])); print('escala corrida',round(k,3),'(caminhada',round(K_REF,3),')'); L['correr_direita']=px(reduz(c,k)); L['correr_esquerda']=esp(L['correr_direita'])  # correndo ele fica ~90% da altura em pé
 # começar / parar / virar (grade 3x3)
 g=pecas(U+'136bfbb3-image.png',9,'grade'); k=k_cabeca(g[:6]); g=px(reduz(g,k))
 L['comecar_direita']=g[0:3]; L['parar_direita']=g[3:6]; L['virar_direita']=g[6:9]
 L['comecar_esquerda']=esp(L['comecar_direita']); L['parar_esquerda']=esp(L['parar_direita']); L['virar_esquerda']=esp(L['virar_direita'])
 # parado de frente animado (6) + versão piscando
-f=pecas(U+'6b4524a0-image.png',6); k=96/max(q.shape[0] for q in f); L['parado_frente']=px(reduz(f,k)); L['parado_frente_pisca']=[piscar(q) for q in L['parado_frente']]
+f=pecas(U+'6b4524a0-image.png',6); k=ALT/max(q.shape[0] for q in f); L['parado_frente']=px(reduz(f,k)); L['parado_frente_pisca']=[piscar(q) for q in L['parado_frente']]
 # pose parada diagonal costas-direita
-d=pecas(U+'0d0299d1-image.png',1); k=96/d[0].shape[0]; L['pose_diag_cd']=px(reduz(d,k)); L['pose_diag_ce']=esp(L['pose_diag_cd'])
+d=pecas(U+'0d0299d1-image.png',1); k=ALT/d[0].shape[0]; L['pose_diag_cd']=px(reduz(d,k)); L['pose_diag_ce']=esp(L['pose_diag_cd'])
 # corpo sem cauda (4) + caudas (3), mesma escala
-t=pecas(U+'6197a1da-image.png',7); corpos,caudas=t[:4],t[4:]; k=96/max(q.shape[0] for q in corpos)
+t=pecas(U+'6197a1da-image.png',7); corpos,caudas=t[:4],t[4:]; k=ALT/max(q.shape[0] for q in corpos)
 sc=px(reduz(corpos,k)); cd=px(reduz(caudas,k*0.8))  # a folha desenhou a cauda solta maior que no corpo
 L['sem_cauda']=[sc[0],sc[1],sc[2],sc[2][:,::-1].copy(),sc[3],sc[3][:,::-1].copy()]  # frente, costas, direita, esquerda, diag_fd, diag_fe
 L['caudas']=[cd[0],cd[1],cd[2],cd[0][:,::-1].copy(),cd[2][:,::-1].copy()]           # lado(sai pra esquerda), tras, tres4, lado espelhada, tres4 espelhada
