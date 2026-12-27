@@ -7,7 +7,7 @@ random.seed(11)
 PAREDE=300  # a parede ocupa o alto da sala (o chão começa aqui)
 def ajusta(x,br,sat,mul=(1,1,1)):
     f=x.astype(float); m=f.mean(2,keepdims=True); f=(m+(f-m)*sat)*br*np.array(mul); return f.clip(0,255).astype(np.uint8)
-CX=SW/2; RUG=(288,800,330,250)  # centro x, y, largura, altura (px do jogo)
+CX=SW/2; RUG=(288,790,290,440)  # tapete na vertical, sob a mesa comprida  # centro x, y, largura, altura (px do jogo)
 def gasto(x,y): return abs(x-CX)<300 and (PAREDE/K)<y<(RUG[1]-RUG[3]/2)/K and random.random()<0.5
 F=ajusta(chao(SW,SH,gasto),0.92,0.82)
 # parede de tijolos: a lajota da folha esquentada para tijolo, com rodapé de madeira e a tira de latão
