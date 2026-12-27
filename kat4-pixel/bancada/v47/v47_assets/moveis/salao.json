@@ -1,0 +1,178 @@
+{
+ "placa": {
+  "w": 212,
+  "h": 102
+ },
+ "estante": {
+  "w": 266,
+  "h": 148
+ },
+ "prateleira": {
+  "w": 82,
+  "h": 37
+ },
+ "garrafa_estrela": {
+  "w": 12,
+  "h": 30
+ },
+ "caneca": {
+  "w": 18,
+  "h": 23
+ },
+ "caneca2": {
+  "w": 18,
+  "h": 23
+ },
+ "garrafa_casa_0": {
+  "w": 19,
+  "h": 40
+ },
+ "garrafa_casa_1": {
+  "w": 13,
+  "h": 40
+ },
+ "garrafa_casa_2": {
+  "w": 18,
+  "h": 40
+ },
+ "garrafa_casa_3": {
+  "w": 14,
+  "h": 42
+ },
+ "balcao_salao": {
+  "w": 296,
+  "h": 131
+ },
+ "mesa_redonda_chopp": {
+  "w": 119,
+  "h": 110
+ },
+ "mesa_redonda_gasta_chopp": {
+  "w": 118,
+  "h": 110
+ },
+ "porta": {
+  "w": 126,
+  "h": 172
+ },
+ "luminaria": {
+  "w": 37,
+  "h": 72
+ },
+ "luminaria_apagada": {
+  "w": 36,
+  "h": 72
+ },
+ "quadro_dados": {
+  "w": 56,
+  "h": 62
+ },
+ "quadro_gato": {
+  "w": 54,
+  "h": 70
+ },
+ "poster": {
+  "w": 68,
+  "h": 62
+ },
+ "arandela": {
+  "w": 38,
+  "h": 35
+ },
+ "relogio": {
+  "w": 44,
+  "h": 45
+ },
+ "pilar": {
+  "w": 68,
+  "h": 276
+ },
+ "janela": {
+  "w": 58,
+  "h": 63
+ },
+ "parapeito": {
+  "w": 120,
+  "h": 70
+ },
+ "poste": {
+  "w": 18,
+  "h": 70
+ },
+ "escada": {
+  "w": 146,
+  "h": 133
+ },
+ "floreira": {
+  "w": 94,
+  "h": 49
+ },
+ "neon_estrela": {
+  "w": 52,
+  "h": 62
+ },
+ "alvo_dardos": {
+  "w": 44,
+  "h": 43
+ },
+ "jukebox_0": {
+  "w": 83,
+  "h": 122
+ },
+ "jukebox_1": {
+  "w": 81,
+  "h": 122
+ },
+ "jukebox_2": {
+  "w": 81,
+  "h": 122
+ },
+ "planta_grande": {
+  "w": 74,
+  "h": 102
+ },
+ "planta_pequena": {
+  "w": 34,
+  "h": 50
+ },
+ "barril": {
+  "w": 51,
+  "h": 76
+ },
+ "barris": {
+  "w": 84,
+  "h": 90
+ },
+ "cabideiro": {
+  "w": 71,
+  "h": 146
+ },
+ "caixote": {
+  "w": 48,
+  "h": 42
+ },
+ "engradado": {
+  "w": 49,
+  "h": 44
+ },
+ "piano": {
+  "w": 143,
+  "h": 114
+ },
+ "cofre": {
+  "w": 51,
+  "h": 56
+ },
+ "cuspideira": {
+  "w": 20,
+  "h": 42
+ },
+ "lousa": {
+  "w": 77,
+  "h": 58
+ },
+ "placa_dados": {
+  "w": 42,
+  "h": 50
+ }
+}

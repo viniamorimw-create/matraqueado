@@ -847,7 +847,10 @@ function colideMoveis() {
     const rx = c.rx + Math.round(6 * ESC), ry = c.ry + Math.round(3 * ESC), dx = (J.x - o.x) / rx, dy = (J.y - o.y) / ry, d = Math.hypot(dx, dy);
     if (d < 1 && d > 0.001) { J.x = o.x + dx / d * rx; J.y = o.y + dy / d * ry; } }
 }
-function colideMesa() {
+function colideMesa() { /* mesa e móveis empurram de volta; repete para uma banqueta não empurrar o personagem para dentro da mesa */
+  for (let k = 0; k < 3; k++) colideMesa1();
+}
+function colideMesa1() {
   if (!OBJ.pronto) return; const m = OBJ.mesa;
   if (m.pegada) { /* mesa retangular: a área real do tampo no chão (linha a linha), com folga para os pés do personagem */
     const P = m.pegada, ry = J.y - m.y, MX = 28, MY = 12, MF = 20, y0 = P[0][0], y1 = P[P.length - 1][0]; /* folga do tamanho do corpo: o Purim não encosta o corpo no tampo */

@@ -19,7 +19,7 @@ for lado in (-1,1):
         y=fy0+f*(fy1-fy0); l,r=borda(y); x=(l-24) if lado<0 else (r+24)   # banqueta inteira fora do tampo (não fica por cima da borda)
         lug.append([int(round(x-cx)),int(round(y+alt-oy))])
 lug.append([0,int(round(fy0-oy+4))])          # ponta de trás: o assento aparece por trás do tampo
-lug.append([0,int(round(h-oy+30))])           # ponta da frente
+lug.append([0,int(round(h-oy+48))])           # ponta da frente: longe o bastante para o personagem não ficar preso entre ela e a mesa
 # dois chopes na borda de madeira
 im=Image.fromarray(q,'RGBA'); can=Image.open(OUT+'caneca.png').convert('RGBA')
 for f,lado in [(0.22,-1),(0.55,1)]:
