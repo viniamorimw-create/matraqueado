@@ -76,9 +76,12 @@ for x,a in [(84,casa[0]),(108,uisque),(150,bandeja),(194,casa[1]),(216,casa[2])]
 salva('balcao_salao',np.array(B))
 # canecas de chope em cima das mesas redondas (cópias das mesas, a original fica igual)
 MI=json.load(open(OUT+'moveis.json'))
-for nome,itens in [('mesa_redonda',[(18,-2,0)]),('mesa_redonda_gasta',[(-20,0,1)])]:   # um chope por mesa
-    m=Image.open(OUT+nome+'.png').convert('RGBA'); f=MI[nome]; cx=m.width//2
-    for dx,dy,i in itens: c=Image.fromarray(canecas[i],'RGBA'); m.alpha_composite(c,(cx+dx-c.width//2,f['feltro_cy']+dy-c.height+3))
+for nome,itens in [('mesa_redonda',[(18,-2,0)]),('mesa_redonda_gasta',[(-20,0,1)])]:   # um chope e uma garrafa âmbar da casa (estrela vermelha) por mesa
+    base=Image.open(OUT+nome+'.png').convert('RGBA'); f=MI[nome]; cx=base.width//2; TOPO=26
+    m=Image.new('RGBA',(base.width,base.height+TOPO)); m.alpha_composite(base,(0,TOPO))   # espaço em cima pra garrafa não ser cortada
+    g=Image.fromarray(casa[0],'RGBA'); gx=-itens[0][0]
+    m.alpha_composite(g,(cx+gx-g.width//2,TOPO+f['feltro_cy']-6-g.height+3))
+    for dx,dy,i in itens: c=Image.fromarray(canecas[i],'RGBA'); m.alpha_composite(c,(cx+dx-c.width//2,TOPO+f['feltro_cy']+dy-c.height+3))
     m.save(OUT+nome+'_chopp.png'); S[nome+'_chopp']={'w':m.width,'h':m.height}
 # ---------- decoração ----------
 porta=salva('porta',reduz(DEC[0],176/DEC[0].shape[0]))

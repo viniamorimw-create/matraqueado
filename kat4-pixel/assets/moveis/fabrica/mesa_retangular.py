@@ -25,6 +25,9 @@ im=Image.fromarray(q,'RGBA'); can=Image.open(OUT+'caneca.png').convert('RGBA')
 for f,lado in [(0.22,-1),(0.55,1)]:
     y=fy0+f*(fy1-fy0); l,r=borda(y); xg=np.where(verde[int(y)])[0]; x=(l+xg.min())/2 if lado<0 else (r+xg.max())/2
     im.alpha_composite(can,(int(x-can.width//2),int(y-can.height+4)))
+# garrafa âmbar da casa na borda, do lado oposto ao primeiro chope (a imagem ganha espaço em cima se precisar)
+gar=Image.open(OUT+'garrafa_casa_0.png').convert('RGBA'); y=fy0+0.3*(fy1-fy0); l,r=borda(y); xg=np.where(verde[int(y)])[0]; x=(r+xg.max())/2
+im.alpha_composite(gar,(int(x-gar.width//2),int(y-gar.height+5)))
 im.save(OUT+'mesa_retangular.png')
 # banqueta da ponta da frente 50% maior (mais perto da câmera), refeita da folha no tamanho novo
 F6=[p for p in pecas('/mnt/user-data/uploads/fb89bffc-image.png') if p.shape[0]<300]
