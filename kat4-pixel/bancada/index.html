@@ -737,12 +737,17 @@ function pilha(p, giro, levanta, achata = OBJ.squash) {
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const k = (j * W + i) * 4; if (cp[k + 3] > 127) { o[k + 3] = 255; continue; } o[k + 3] = 0; if (A(i - 1, j) || A(i + 1, j) || A(i, j - 1) || A(i, j + 1)) { o[k] = 0x12; o[k + 1] = 0x07; o[k + 2] = 0x09; o[k + 3] = 255; } }
   x.putImageData(d, 0, 0); cv.ox = ox; cv.oy = oy; return cv;
 }
-function desenharMesa(c, cx, cy) {
-  const m = OBJ.mesa, px = Math.round(m.x) - cx, py = Math.round(m.y) - cy;
+function desenharMesa(c, cx, cy, parte, corte) { /* parte: 'tras' (linhas do tampo atrás do personagem), 'frente' (o resto) ou nada (a mesa inteira) */
+  const m = OBJ.mesa, px = Math.round(m.x) - cx, py = Math.round(m.y) - cy, cv0 = OBJ.mesaCv;
+  const objAtras = parte ? J.y >= m.y + 28 : true; /* dados, copo e garrafa ficam atrás do personagem só quando ele já passou da linha deles (senão o corte cobriria a base deles) */
+  if (parte === 'frente') { const r0 = Math.max(0, Math.min(cv0.height, corte)); if (r0 < cv0.height) c.drawImage(cv0, 0, r0, cv0.width, cv0.height - r0, px - cv0.ox, py - cv0.oy + r0, cv0.width, cv0.height - r0); if (objAtras) return; }
+  if (parte !== 'frente') {
   // sombra da mesa no chão (oval em pixel)
   c.fillStyle = '#0d0709'; const rx = m.r - 6, ry = Math.round((m.r - 6) * m.sq * 0.55);
   for (let yy = -ry; yy <= ry; yy++) for (let xx = -rx; xx <= rx; xx++) { const e = (xx / rx) ** 2 + (yy / ry) ** 2; if (e > 1 || (e > 0.6 && ((px + xx + py + yy) & 1))) continue; c.fillRect(px + xx, py + yy, 1, 1); }
-  c.drawImage(OBJ.mesaCv, px - OBJ.mesaCv.ox, py - OBJ.mesaCv.oy);
+  if (parte === 'tras') { const r1 = Math.max(0, Math.min(cv0.height, corte)); if (r1 > 0) c.drawImage(cv0, 0, 0, cv0.width, r1, px - cv0.ox, py - cv0.oy, cv0.width, r1); }
+  else c.drawImage(OBJ.mesaCv, px - OBJ.mesaCv.ox, py - OBJ.mesaCv.oy);
+  if (parte === 'tras' && !objAtras) return; }
   // coisas em cima da mesa, da mais de trás pra mais da frente (y no plano do tampo)
   const topo = m.alt - 1, gy = m.sq < 0.5 ? -16 : 0, sobre = [{ y: gy, f: () => { const g = pilha(OBJ.garrafa, OBJ.giro, topo); /* garrafa no achatamento original (0,75): na mesa grande (0,36) ela encurtava e parecia bem menor; fica um pouco pra trás pra não cobrir os dados */ c.drawImage(g, px - g.ox, py - g.oy + Math.round(gy * m.sq)); } }]; // garrafa deitada no centro
   const cp = OBJ.copo; sobre.push({ y: cp.y, f: () => { const cv = OBJ.copoCv; c.drawImage(cv, px + Math.round(cp.x + cp.dx) - cv.ox, py + Math.round(cp.y * m.sq) - cv.oy - topo - Math.round(cp.lift)); } });
@@ -756,7 +761,7 @@ const MOV = { lista: [], chao: null };
 const I_anim = (o) => o.anim[Math.floor((performance.now() / 1000) * o.fps) % o.anim.length]; /* quadros de animação (luzes da jukebox) */
 async function carregarMoveis() {
   try {
-    const nomes = ['mesa_redonda', 'mesa_redonda_gasta', 'mesa_quadrada', 'mesa_bar', 'mesa_balcao', 'banqueta_couro', 'banqueta_feltro', 'banqueta_madeira', 'banqueta_luxo', 'banqueta_bar_ferro', 'banqueta_bar_madeira', 'mesa_grande', 'mesa_vertical', 'mesa_retangular', 'mesa_redonda_chopp', 'mesa_redonda_gasta_chopp', 'jukebox_0', 'jukebox_1', 'jukebox_2', 'planta_grande', 'planta_pequena', 'barril', 'barris', 'engradado', 'piano', 'cuspideira', 'banquetag_couro', 'banquetag_feltro', 'banquetag_vermelho', 'banquetag_preto', 'banquetag_caramelo', 'banquetag_madeira', 'balcao_salao', 'parapeito', 'escada', 'floreira'];
+    const nomes = ['mesa_redonda', 'mesa_redonda_gasta', 'mesa_quadrada', 'mesa_bar', 'mesa_balcao', 'banqueta_couro', 'banqueta_feltro', 'banqueta_madeira', 'banqueta_luxo', 'banqueta_bar_ferro', 'banqueta_bar_madeira', 'mesa_grande', 'mesa_vertical', 'mesa_retangular', 'banqueta_frente', 'mesa_redonda_chopp', 'mesa_redonda_gasta_chopp', 'jukebox_0', 'jukebox_1', 'jukebox_2', 'planta_grande', 'planta_pequena', 'barril', 'barris', 'engradado', 'piano', 'cuspideira', 'banquetag_couro', 'banquetag_feltro', 'banquetag_vermelho', 'banquetag_preto', 'banquetag_caramelo', 'banquetag_madeira', 'balcao_salao', 'parapeito', 'escada', 'floreira'];
     const [info, chao, ...imgs] = await Promise.all([fetch(comVersao(ASSETS + 'moveis/moveis.json')).then((r) => r.json()), carregarImg(ASSETS + 'moveis/chao_sala.png'), ...nomes.map((n) => carregarImg(ASSETS + 'moveis/' + n + '.png'))]);
     const I = {}; nomes.forEach((n, i) => I[n] = imgs[i]); MOV.I = I; MOV.info = info; MOV.chao = chao;
     /* posição = ponto onde toca o chão; pe = quantas linhas acima da última fica esse ponto; col = elipse (rx, ry) ou caixa (bx, by) no chão */
@@ -780,8 +785,8 @@ async function carregarMoveis() {
         /* só mesas de feltro verde: a retangular grande na vertical com 8 lugares no centro e redondas com 1, 2 e 4 lugares; banquetas sem recorte para a cauda */
         B('mesa_redonda_gasta_chopp', 96, 540, { pe: 8, col: { rx: 58, ry: 24 } }); B('banqueta_madeira', 64, 588); B('banquetag_vermelho', 128, 588);
         B('mesa_redonda_chopp', 480, 540, { pe: 8, col: { rx: 58, ry: 24 } }); B('banquetag_caramelo', 480, 592);
-        { const gx = 288, gy = 770, f = MOV.info.mesa_retangular, P = f.lugares, cores = ['banquetag_couro', 'banquetag_preto', 'banqueta_feltro', 'banquetag_madeira', 'banquetag_vermelho', 'banqueta_couro', 'banquetag_caramelo', 'banquetag_feltro'];
-          P.forEach(([x, y], i) => { B(cores[i], gx + x, gy + y); /* posições já em pixels da tela, medidas nos porta-copos da folha */ });
+        { const gx = 288, gy = 770, f = MOV.info.mesa_retangular, P = f.lugares, cores = ['banquetag_couro', 'banquetag_preto', 'banqueta_feltro', 'banquetag_madeira', 'banquetag_vermelho', 'banqueta_couro', 'banquetag_caramelo', 'banqueta_frente']; /* a da ponta da frente é 50% maior */
+          P.forEach(([x, y], i) => { B(cores[i], gx + x, gy + y, cores[i] === 'banqueta_frente' ? { col: { rx: 17, ry: 9 } } : {}); /* posições já em pixels da tela, medidas nos porta-copos da folha */ });
           B('mesa_retangular', gx, gy, { mesaJogo: true }); }
         B('mesa_redonda_chopp', 80, 960, { pe: 8, col: { rx: 58, ry: 24 } }); B('banqueta_madeira', 48, 1008); B('banquetag_preto', 112, 1008);
         B('mesa_redonda_gasta_chopp', 476, 950, { pe: 8, col: { rx: 58, ry: 24 } }); B('banquetag_couro', 394, 950); B('banqueta_feltro', 558, 950); B('banquetag_madeira', 476, 898); B('banquetag_caramelo', 476, 1004);
@@ -1024,7 +1029,12 @@ function desenhar() {
   }
   };
   // ordem pelo ponto onde cada coisa toca o chão: quem está mais embaixo na tela é desenhado por cima
-  const itens = [{ y: J.y, f: desenharPers }]; if (OBJ.pronto) itens.push({ y: OBJ.mesa.y + (OBJ.mesa.pegada ? OBJ.mesa.pegada[0][0] : 0), f: () => desenharMesa(c, cx, cy) }); /* mesa comprida: ordenada pela borda de trás, então quem está ao lado ou na frente aparece por cima */
+  const itens = [{ y: J.y, f: desenharPers }]; if (OBJ.pronto) { const m = OBJ.mesa, P = m.pegada, cvm = OBJ.mesaCv;
+    /* mesa comprida e o personagem na faixa dela: corta o sprite na profundidade dos pés dele. O que está atrás vai antes, o que está na frente (inclusive o tampo erguido) vai depois */
+    if (P && Math.abs(J.x - m.x) < cvm.width / 2 + 40 && J.y > m.y + P[0][0] && J.y < m.y + P[P.length - 1][0] + 30) {
+      const corte = Math.round(J.y - m.y - m.alt + cvm.oy);
+      itens.push({ y: J.y - 0.001, f: () => desenharMesa(c, cx, cy, 'tras', corte) }, { y: J.y + 0.001, f: () => desenharMesa(c, cx, cy, 'frente', corte) });
+    } else itens.push({ y: m.y + (P ? P[0][0] : 0), f: () => desenharMesa(c, cx, cy) }); } /* mesa comprida: ordenada pela borda de trás, então quem está ao lado ou na frente aparece por cima */
   if (J.cenario !== 'antigo') MOV.lista.forEach((o) => !o.mesaJogo && itens.push({ y: o.y, f: () => { const im = o.anim ? I_anim(o) : o.img; c.drawImage(im, Math.round(o.x) - cx - Math.floor(im.width / 2), Math.round(o.y) - cy - im.height + o.pe); } }));
   itens.sort((a, b) => a.y - b.y).forEach((i) => i.f());
   const tela = $('tela').getContext('2d'); tela.imageSmoothingEnabled = false; tela.drawImage(BUF, 0, 0, $('tela').width, $('tela').height);

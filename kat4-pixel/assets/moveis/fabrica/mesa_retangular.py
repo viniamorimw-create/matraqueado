@@ -26,6 +26,9 @@ for f,lado in [(0.22,-1),(0.55,1)]:
     y=fy0+f*(fy1-fy0); l,r=borda(y); xg=np.where(verde[int(y)])[0]; x=(l+xg.min())/2 if lado<0 else (r+xg.max())/2
     im.alpha_composite(can,(int(x-can.width//2),int(y-can.height+4)))
 im.save(OUT+'mesa_retangular.png')
+# banqueta da ponta da frente 50% maior (mais perto da câmera), refeita da folha no tamanho novo
+F6=[p for p in pecas('/mnt/user-data/uploads/fb89bffc-image.png') if p.shape[0]<300]
+Image.fromarray(reduz(F6[1],36*1.5/F6[1].shape[1]),'RGBA').save(OUT+'banqueta_frente.png')   # a de feltro verde
 sq=0.40
 info=json.load(open(OUT+'moveis.json'))
 info['mesa_retangular']={'w':int(w),'h':int(h),'ox':int(round(cx)),'oy':oy,'alt':alt,'a':int(round(w/2-2)),'b':int(round((h-alt)/2/sq)),'sq':sq,
