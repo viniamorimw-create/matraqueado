@@ -42,6 +42,18 @@ def encolher_cabeca(q, f=0.88, corte=0.40):
 L={}
 # corrida lateral (8)
 c=[encolher_cabeca(q,0.80,0.42) for q in pecas(U+'53dd7c65-image.png',8)]; k=round(86*E)/float(np.median([q.shape[0] for q in c])); print('escala corrida',round(k,3),'(caminhada',round(K_REF,3),')'); L['correr_direita']=px(reduz(c,k)); L['correr_esquerda']=esp(L['correr_direita'])  # correndo ele fica ~90% da altura em pé
+# corrida de frente, de costas e na diagonal de costas (folhas novas): cabeça encolhida até a largura da caminhada na mesma direção, altura 95% da caminhada
+EC=G['encolher_cabeca']; MI=json.load(open('/home/claude/matraqueado/kat4-pixel/assets/purim/purim_mestre.json')); AI=np.array(Image.open('/home/claude/matraqueado/kat4-pixel/assets/purim/purim_mestre.png')); CW,CH=MI['celula']
+def alt_ref(nome):
+    r=MI['linhas'].index(nome); hs=[]
+    for c in range(8):
+        q=AI[r*CH:(r+1)*CH,c*CW:(c+1)*CW,3]>0; ys=np.where(q.any(1))[0]; hs.append(ys.max()-ys.min()+1)
+    return float(np.median(hs))
+for nome,arq,f,larg in [('frente','c441d222',0.62,0.85),('costas','2ea2d8f8',0.9,0.95),('diag_cd','4d340c3d',1.0,0.95)]:
+    qs=[EC(q,f) for q in pecas(U+arq+'-image.png',8)]
+    qs=[np.array(Image.fromarray(q,'RGBA').resize((max(1,round(q.shape[1]*larg)),q.shape[0]),Image.LANCZOS)) for q in qs]
+    k=alt_ref(nome)*0.95/float(np.median([q.shape[0] for q in qs])); L['correr_'+nome]=px(reduz(qs,k))
+L['correr_diag_ce']=esp(L['correr_diag_cd'])
 # começar / parar / virar (grade 3x3)
 g=pecas(U+'136bfbb3-image.png',9,'grade'); k=k_cabeca(g[:6]); g=px(reduz(g,k))
 L['comecar_direita']=g[0:3]; L['parar_direita']=g[3:6]; L['virar_direita']=g[6:9]

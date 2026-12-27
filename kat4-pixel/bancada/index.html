@@ -964,7 +964,8 @@ function spriteAtual() {
   if (X) {
     if (J.dash) { const ld = J.dir8 === 'frente' || J.dir8 === 'costas' ? null : X['correr_' + J.dir]; if (ld) return { s: ld[4], bob: 0 }; }
     if (J.trans) { const l = X[J.trans.tipo + '_' + J.trans.dir]; return { s: l[Math.min(2, Math.floor(J.trans.t / 0.09))], bob: 0 }; }
-    if (J.andando && J.correndo && J.dir8 !== 'frente' && J.dir8 !== 'costas') return { s: X['correr_' + J.dir][Math.floor(J.tc) % 8], bob: 0 };
+    if (J.andando && J.correndo) { /* corrida própria de frente, de costas e nas diagonais de costas; nas diagonais de frente usa a de lado */
+      const lc = X['correr_' + J.dir8] || (J.dir8 !== 'frente' && J.dir8 !== 'costas' ? X['correr_' + J.dir] : null); if (lc) return { s: lc[Math.floor(J.tc) % lc.length], bob: 0 }; }
     if (!J.andando && J.parado === 'vista') {
       if (J.dir8 === 'diag_cd' || J.dir8 === 'diag_ce') return { s: X['pose_' + J.dir8][0], bob: 0, respira: J.respira };
       const ic = { frente: [0, 0], costas: [1, 1], direita: [2, 0], esquerda: [3, 3] }[J.dir8]; // [corpo sem cauda, cauda]
