@@ -103,24 +103,13 @@
 <div id="barra">
   <h1>BANCADA PIXEL</h1>
   <button class="btn" id="btAjustes">⚙ Ajustes</button>
-  <span style="font-size:12px;opacity:.8">Tela:</span>
-  <div class="opcoes" id="opRes" style="margin:0"></div>
-  <div class="sep"></div>
-  <span style="font-size:12px;opacity:.8">Andar:</span>
-  <div class="opcoes" id="opAnim" style="margin:0"><button class="btn on" data-v="novas">Sprites novas</button><button class="btn" data-v="vista">Passo da vista</button><button class="btn" data-v="folha">Quadros da folha</button><button class="btn" data-v="balanco">Balanço</button></div>
-  <div class="sep"></div>
-  <span style="font-size:12px;opacity:.8">Parado:</span>
-  <div class="opcoes" id="opParado" style="margin:0"><button class="btn on" data-v="vista">Pose parada</button><button class="btn" data-v="quadro">Quadro do andar</button></div>
-  <div class="sep"></div>
   <span style="font-size:12px;opacity:.8">Cenário:</span><div class="opcoes" id="opCen" style="margin:0"><button class="btn on" data-v="lobby">Salão</button><button class="btn" data-v="kat4">Larga</button><button class="btn" data-v="antigo">Antigo</button></div>
-  <div class="sep"></div>
-  <span style="font-size:12px;opacity:.8">Arte:</span><div class="opcoes" id="opArte" style="margin:0"><button class="btn on" data-v="mestre">Paleta mestra</button><button class="btn" data-v="auto">Automática</button></div>
   <div class="sep"></div>
   <span style="font-size:12px;opacity:.8">Costas:</span><div class="opcoes" id="opCostas" style="margin:0"><button class="btn on" data-v="costas">A</button><button class="btn" data-v="costas_b">B</button></div>
   <div class="sep"></div>
   <label class="checks" style="font-size:13px"><input type="checkbox" id="ckCauda" checked> Cauda com física</label>
   <label class="checks" style="font-size:13px"><input type="checkbox" id="ckGrade"> Grade</label>
-  <select id="selPers"><option value="purim">Purim (folha)</option><option value="purim3d">Purim (matriz 3D — teste)</option></select>
+  <select id="selPers"><option value="purim">Purim</option></select>
   <div class="sep"></div>
   <button class="btn" id="btGirar">Girar garrafa (G)</button>
   <button class="btn" id="btRolar">Rolar dados (R)</button>
@@ -134,7 +123,7 @@
     <div class="hjMoeda"><svg viewBox="0 0 9 9" class="px"><path fill="#5e0d1d" d="M2 0h5v1h1v1h1v5h-1v1h-1v1h-5v-1h-1v-1h-1v-5h1v-1h1z"/><path fill="#c42a2e" d="M2 1h5v1h1v5h-1v1h-5v-1h-1v-5h1z"/><path fill="#fbeedd" d="M4 1h1v1h-1zM4 7h1v1h-1zM1 4h1v1h-1zM7 4h1v1h-1z"/><path fill="#8f1424" d="M3 3h3v3h-3z"/></svg><b id="hjFichas">250</b><button>+</button></div>
     <button id="hjEngr" title="Ajustes"><svg viewBox="0 0 9 9" class="px"><path fill="#ffe7b0" d="M4 0h1v1h1v1h1v-1h1v2h-1v1h2v1h-2v1h1v2h-1v-1h-1v1h-1v1h-1v-1h-1v1h-1v-2h1v-1h-2v-1h2v-1h-1v-2h1v1h1v-1h1zM4 3v3h1v-3z"/></svg></button></div>
   <div id="hjBaixo"><button data-a="jogar"><svg viewBox="0 0 9 9" class="px"><path fill="#ead2b2" d="M0 3h5v6h-5zM4 0h5v5h-4v-2h-1z"/><path fill="#24100f" d="M1 4h1v1h-1zM3 7h1v1h-1zM2 6h1v-1h-1zM6 1h1v1h-1zM8 3h-1v1h1z"/></svg>Jogar</button><button data-a="ranking"><svg viewBox="0 0 9 9" class="px"><path fill="#d0a040" d="M2 0h5v1h2v2h-1v1h-1v1h-1v1h-1v1h2v2h-5v-2h2v-1h-1v-1h-1v-1h-1v-1h-1v-2h2zM1 1v1h1v-1zM7 1v1h1v-1z"/></svg>Ranking</button><span></span><button data-a="loja"><svg viewBox="0 0 9 9" class="px"><path fill="#ead2b2" d="M0 0h2v1h7v4h-6v1h5v1h-6v-5h-1v-1h-1zM3 8h1v1h-1zM6 8h1v1h-1z"/></svg>Loja</button><button data-a="menu"><svg viewBox="0 0 9 9" class="px"><path fill="#ead2b2" d="M1 1h7v1h-7zM1 4h7v1h-7zM1 7h7v1h-7z"/></svg>Menu</button></div>
-  <div id="hjAviso"></div></div></div><div id="zoom"><button class="btn" id="zMenos" title="Afastar (−)">−</button><span id="zoomV">100%</span><button class="btn" id="zMais" title="Aproximar (+)">+</button></div></div>
+  <div id="hjAviso"></div></div></div></div>
 <div id="hud"></div>
 <div id="controles"><div id="joy"><div id="joyP"></div></div><div id="acoes"><button class="btn grande" id="tDash">Dash</button><button class="btn" id="tCorrer">Correr</button><button class="btn" id="tGarrafa">Garrafa</button><button class="btn" id="tDados">Dados</button></div></div>
 <div id="ajuda">WASD ou setas pra andar · Shift corre · Espaço dá um dash · G gira a garrafa · R rola os dados · no celular, toque e segure onde ele deve ir (dois dedos = dash).</div>
@@ -497,10 +486,9 @@ const J = {
   cam: [0, 0], dir8: 'frente', alvo: null, teclas: new Set(), pers: null,
 };
 function marcar(g, v) { document.querySelectorAll('#' + g + ' .btn').forEach((b) => b.classList.toggle('on', b.dataset.v == v)); }
-RES.forEach(([w, h]) => { const b = document.createElement('button'); b.className = 'btn'; b.textContent = w < h ? 'Em pé' : w + '×' + h; b.dataset.v = w + 'x' + h; b.onclick = () => { J.res = [w, h]; marcar('opRes', b.dataset.v); ajustarTela(); }; $('opRes').appendChild(b); });
+if (false) RES.forEach(([w, h]) => { const b = document.createElement('button'); b.className = 'btn'; b.textContent = w < h ? 'Em pé' : w + '×' + h; b.dataset.v = w + 'x' + h; b.onclick = () => { J.res = [w, h]; marcar('opRes', b.dataset.v); ajustarTela(); }; $('opRes').appendChild(b); });
 const ehCelular = matchMedia('(max-width:760px), (pointer:coarse)').matches;
-if (ehCelular) { J.res = innerHeight > innerWidth ? [360, 640] : [384, 216]; J.zoomNivel = -1; } /* no celular começa afastado: o salão inteiro cabe na largura */ // em pé: tela vertical, o personagem fica grande
-marcar('opRes', J.res.join('x'));
+J.res = [360, 640]; /* só a vista em pé (celular), também no computador */ /* no celular começa afastado: o salão inteiro cabe na largura */ // em pé: tela vertical, o personagem fica grande
 $('btAjustes').onclick = () => { $('barra').classList.toggle('aberta'); };
 // ---------- controles de toque: alavanca + botões ----------
 J.joy = [0, 0]; J.correrToque = false;
@@ -522,7 +510,7 @@ J.joy = [0, 0]; J.correrToque = false;
   toque($('tDash'), () => dash()); toque($('tGarrafa'), () => girarGarrafa()); toque($('tDados'), () => rolarDados());
   toque($('tCorrer'), () => { J.correrToque = !J.correrToque; $('tCorrer').classList.toggle('on', J.correrToque); });
 })();
-addEventListener('orientationchange', () => setTimeout(() => { if (ehCelular) { J.res = innerHeight > innerWidth ? [360, 640] : [384, 216]; marcar('opRes', J.res.join('x')); } ajustarTela(); }, 300));
+addEventListener('orientationchange', () => setTimeout(() => { ajustarTela(); }, 300));
 document.querySelectorAll('#opAnim .btn').forEach((b) => b.onclick = () => { J.anim = b.dataset.v; marcar('opAnim', J.anim); });
 document.querySelectorAll('#opParado .btn').forEach((b) => b.onclick = () => { J.parado = b.dataset.v; marcar('opParado', J.parado); });
 document.querySelectorAll('#opCen .btn').forEach((b) => b.onclick = () => { J.cenario = b.dataset.v; marcar('opCen', J.cenario); aplicarCenario(); });
@@ -648,7 +636,7 @@ async function carregarSalvo(s) { // personagem do estúdio: só as vistas parad
   prepararPassos(p); return p;
 }
 LS.ler(CHAVE_VAR, []).forEach((v) => { const o = document.createElement('option'); o.value = 'var:' + v.id; o.textContent = 'Purim · ' + v.nome + ' (ateliê)'; $('selPers').appendChild(o); });
-LS.ler(CHAVE_PERS, []).forEach((s) => { const o = document.createElement('option'); o.value = s.id; o.textContent = s.nome + ' (' + s.altura + ' px, estúdio)'; $('selPers').appendChild(o); });
+if (false) LS.ler(CHAVE_PERS, []).forEach((s) => { const o = document.createElement('option'); o.value = s.id; o.textContent = s.nome + ' (' + s.altura + ' px, estúdio)'; $('selPers').appendChild(o); });
 $('selPers').onchange = async (e) => { const v = e.target.value; J.variante = v.startsWith('var:') ? LS.ler(CHAVE_VAR, []).find((q) => 'var:' + q.id === v) : null; if (J.variante && J.arte !== 'mestre') { J.arte = 'mestre'; marcar('opArte', 'mestre'); PISO = PISOS.mestre || PISO; } J.fonte3d = v === 'purim3d'; J.pers = v === 'purim' || v === 'purim3d' || J.variante ? await carregarPurim() : await carregarSalvo(LS.ler(CHAVE_PERS, []).find((s) => s.id === v)); if (!J.pers.temAndar && (J.anim === 'folha' || J.anim === 'novas')) { J.anim = 'vista'; marcar('opAnim', 'vista'); } };
 
 // ---------- tela ----------
@@ -656,12 +644,11 @@ function ajustarTela() {
   let [W0, H0] = J.res;
   /* ampliação inteira em pixels REAIS da tela (no celular o devicePixelRatio é 2 ou 3, então cabe um zoom bem maior sem borrar) */
   const dpr = window.devicePixelRatio || 1, tela = $('tela'), p = $('palco'), z0 = Math.max(1, Math.floor(Math.min(p.clientWidth * dpr / W0, (p.clientHeight * dpr) / (H0 = (ehCelular && W0 < H0 ? Math.floor(W0 * p.clientHeight / p.clientWidth) : H0))) + 0.02)); /* no celular em pé a altura acompanha a tela; +0,02: 1078,9/360 ainda conta como 3× */
-  /* zoom: muda o tamanho de cada pixel (sempre inteiro) e mostra mais ou menos da sala no mesmo espaço da tela */
-  const z = Math.max(1, Math.min(z0 * 4, z0 + J.zoomNivel)); J.zoomNivel = z - z0;
-  const W = Math.max(64, Math.round(W0 * z0 / z)), H = Math.max(64, Math.round(H0 * z0 / z));
+  /* câmera fixa, sem zoom: 80% da ampliação que caberia na tela (nunca menor que 1 pixel por pixel) */
+  const caber = Math.min(p.clientWidth * dpr / W0, (p.clientHeight * dpr) / H0), z = Math.max(1, caber * 0.8);
+  const W = Math.round(W0 * caber / z), H = Math.round(H0 * caber / z);
   BUF = canvasDe(W, H); BX = BUF.getContext('2d'); BX.imageSmoothingEnabled = false; J.vis = [W, H];
-  $('zoomV').textContent = Math.round(z / z0 * 100) + '%';
-  tela.width = W * z; tela.height = H * z; tela.style.width = (W * z / dpr) + 'px'; tela.style.height = (H * z / dpr) + 'px';
+  tela.width = Math.round(W * z); tela.height = Math.round(H * z); tela.style.width = (tela.width / dpr) + 'px'; tela.style.height = (tela.height / dpr) + 'px';
   J.zoom = z / dpr; J.zoomReal = z; const x = tela.getContext('2d'); x.imageSmoothingEnabled = false;
 }
 addEventListener('resize', ajustarTela);
@@ -677,10 +664,6 @@ function desenharAvatar() { /* rosto do personagem atual, recortado da pose para
   const lado = Math.round(s.w * 0.62); x.drawImage(s.img, s.sx + Math.round((s.w - lado) / 2), s.sy + 2, lado, lado, 0, 0, 46, 46);
 }
 setInterval(() => { if (J.pers !== desenharAvatar.ult) { desenharAvatar.ult = J.pers; desenharAvatar(); } }, 500);
-const mudarZoom = (d) => { J.zoomNivel = d === 0 ? 0 : J.zoomNivel + d; ajustarTela(); };
-$('zMais').onclick = () => mudarZoom(1); $('zMenos').onclick = () => mudarZoom(-1); $('zoomV').onclick = () => mudarZoom(0); /* toque no número volta pro 100% */
-addEventListener('keydown', (e) => { if (e.key === '+' || e.key === '=') mudarZoom(1); else if (e.key === '-' || e.key === '_') mudarZoom(-1); else if (e.key === '0') mudarZoom(0); });
-$('palco').addEventListener('wheel', (e) => { e.preventDefault(); mudarZoom(e.deltaY < 0 ? 1 : -1); }, { passive: false });
 
 // ---------- controle ----------
 const MAPA = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
@@ -802,7 +785,7 @@ function aplicarCenario() {
   } else { OBJ.mesaCv = OBJ.mesaFatias; m.x = SALA.tx * SALA.t / 2; m.y = SALA.ty * SALA.t / 2; m.alt = OBJ.mesaAntiga.alt; m.r = OBJ.mesaAntiga.r; m.sq = OBJ.squash; OBJ.copo.x = 44; OBJ.copo.y = 12; }
   OBJ.copoCv = pilha(OBJ.copoPilha, OBJ.copo.giro, 0, m.sq);
   /* lugar de começo: no salão, entre o balcão e a mesa grande */
-  if (J.cenario === 'lobby') { J.x = 330; J.y = 640; if (!ehCelular && !aplicarCenario.feito) { J.res = [360, 640]; marcar('opRes', '360x640'); } aplicarCenario.feito = true; } else { J.x = Math.min(J.x, SALA.tx * SALA.t - 20); J.y = Math.min(Math.max(J.y, 60), SALA.ty * SALA.t - 10); }
+  if (J.cenario === 'lobby') { J.x = 330; J.y = 640; } else { J.x = Math.min(J.x, SALA.tx * SALA.t - 20); J.y = Math.min(Math.max(J.y, 60), SALA.ty * SALA.t - 10); }
   if (typeof ajustarTela === 'function' && BUF) ajustarTela();
 }
 function colideMoveis() {
