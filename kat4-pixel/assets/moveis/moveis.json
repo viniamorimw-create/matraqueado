@@ -45,5 +45,33 @@
  "banqueta_luxo": {
   "w": 34,
   "h": 46
+ },
+ "mesa_grande": {
+  "w": 214,
+  "h": 127
+ },
+ "banquetag_couro": {
+  "w": 34,
+  "h": 43
+ },
+ "banquetag_feltro": {
+  "w": 34,
+  "h": 43
+ },
+ "banquetag_vermelho": {
+  "w": 34,
+  "h": 42
+ },
+ "banquetag_preto": {
+  "w": 34,
+  "h": 43
+ },
+ "banquetag_caramelo": {
+  "w": 34,
+  "h": 42
+ },
+ "banquetag_madeira": {
+  "w": 34,
+  "h": 43
  }
 }

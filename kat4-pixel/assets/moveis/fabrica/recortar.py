@@ -49,3 +49,16 @@ kB=36/B[0].shape[1]*1.0
 for n,p in zip(['couro','feltro','madeira','bar_ferro','bar_madeira','luxo'],B):
     q=sprite('banqueta_'+n,p,kB); info['banqueta_'+n]={'w':q.shape[1],'h':q.shape[0]}
 json.dump(info,open(OUT+'moveis.json','w'),indent=1); print(info)
+# ---------- mesa grande de 6 lugares + 6 banquetas da mesma família ----------
+a=np.array(Image.open(U+'fb89bffc-image.png').convert('RGB')); m=mascara(a)
+lab,n=nd.label(nd.binary_dilation(m,iterations=4)); P=[]
+for i,s in enumerate(nd.find_objects(lab)):
+    if (s[0].stop-s[0].start)*(s[1].stop-s[1].start)<4000: continue
+    mm=m[s]&(lab[s]==i+1); P.append((s[0].start//300,s[1].start,np.dstack([a[s],(mm*255).astype(np.uint8)])))
+P.sort(key=lambda t:(t[0],t[1])); P=[p for *_,p in P]; print('grande',[p.shape for p in P])
+mesa=P[0]; kG=216/mesa.shape[1]  # 2,4 m de comprimento na escala do Purim 1,5x (90 px/m)
+q=sprite('mesa_grande',mesa,kG); info['mesa_grande']={'w':q.shape[1],'h':q.shape[0]}
+bq=[p for p in P[2:] if p.shape[0]<300]
+for n,p in zip(['couro','feltro','vermelho','preto','caramelo','madeira'],bq):
+    q=sprite('banquetag_'+n,p,36/p.shape[1]); info['banquetag_'+n]={'w':q.shape[1],'h':q.shape[0]}
+json.dump(info,open(OUT+'moveis.json','w'),indent=1); print({k:v for k,v in info.items() if 'grande' in k or 'banquetag' in k})

@@ -719,7 +719,7 @@ function desenharMesa(c, cx, cy) {
 const MOV = { lista: [], chao: null };
 async function carregarMoveis() {
   try {
-    const nomes = ['mesa_redonda', 'mesa_redonda_gasta', 'mesa_quadrada', 'mesa_bar', 'mesa_balcao', 'banqueta_couro', 'banqueta_feltro', 'banqueta_madeira', 'banqueta_luxo', 'banqueta_bar_ferro', 'banqueta_bar_madeira'];
+    const nomes = ['mesa_redonda', 'mesa_redonda_gasta', 'mesa_quadrada', 'mesa_bar', 'mesa_balcao', 'banqueta_couro', 'banqueta_feltro', 'banqueta_madeira', 'banqueta_luxo', 'banqueta_bar_ferro', 'banqueta_bar_madeira', 'mesa_grande', 'banquetag_couro', 'banquetag_feltro', 'banquetag_vermelho', 'banquetag_preto', 'banquetag_caramelo', 'banquetag_madeira'];
     const [info, chao, ...imgs] = await Promise.all([fetch(comVersao(ASSETS + 'moveis/moveis.json')).then((r) => r.json()), carregarImg(ASSETS + 'moveis/chao_sala.png'), ...nomes.map((n) => carregarImg(ASSETS + 'moveis/' + n + '.png'))]);
     const I = {}; nomes.forEach((n, i) => I[n] = imgs[i]); MOV.I = I; MOV.info = info; MOV.chao = chao;
     /* posição = ponto onde toca o chão; pe = quantas linhas acima da última fica esse ponto; col = elipse (rx, ry) ou caixa (bx, by) no chão */
@@ -730,6 +730,10 @@ async function carregarMoveis() {
     B('banqueta_couro', cx - 84, cy - 2); B('banqueta_feltro', cx + 84, cy - 2); B('banqueta_luxo', cx, cy - 54);
     B('mesa_redonda_gasta', 165, 500, { pe: 8, col: { rx: 58, ry: 24 } }); B('banqueta_madeira', 85, 498); B('banqueta_couro', 245, 498); B('banqueta_feltro', 165, 450);
     B('mesa_quadrada', 740, 505, { pe: 4, col: { rx: 54, ry: 24 } }); B('banqueta_madeira', 660, 500); B('banqueta_luxo', 820, 500);
+    /* mesa grande de 6 lugares embaixo, no meio: 2 banquetas atrás, 2 na frente, 1 em cada ponta (posições tiradas da imagem de referência) */
+    { const gx = cx, gy = 566; B('banquetag_couro', gx - 42, gy - 96); B('banquetag_preto', gx + 42, gy - 96);
+      B('mesa_grande', gx, gy, { pe: 8, col: { rx: 100, ry: 38 } });
+      B('banquetag_vermelho', gx - 128, gy - 12); B('banquetag_caramelo', gx + 128, gy - 12); B('banquetag_feltro', gx - 42, gy + 50); B('banquetag_madeira', gx + 42, gy + 50); }
     B('mesa_bar', 745, 245, { pe: 8, col: { rx: 26, ry: 12 } }); B('banqueta_bar_madeira', 700, 252); B('banqueta_bar_ferro', 792, 252);
   } catch (e) { console.warn('móveis não carregaram', e); MOV.lista = []; MOV.chao = null; }
 }
