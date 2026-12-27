@@ -94,6 +94,8 @@
   <span style="font-size:12px;opacity:.8">Parado:</span>
   <div class="opcoes" id="opParado" style="margin:0"><button class="btn on" data-v="vista">Pose parada</button><button class="btn" data-v="quadro">Quadro do andar</button></div>
   <div class="sep"></div>
+  <span style="font-size:12px;opacity:.8">Cenário:</span><div class="opcoes" id="opCen" style="margin:0"><button class="btn on" data-v="kat4">KAT4 House</button><button class="btn" data-v="antigo">Antigo</button></div>
+  <div class="sep"></div>
   <span style="font-size:12px;opacity:.8">Arte:</span><div class="opcoes" id="opArte" style="margin:0"><button class="btn on" data-v="mestre">Paleta mestra</button><button class="btn" data-v="auto">Automática</button></div>
   <div class="sep"></div>
   <span style="font-size:12px;opacity:.8">Costas:</span><div class="opcoes" id="opCostas" style="margin:0"><button class="btn on" data-v="costas">A</button><button class="btn" data-v="costas_b">B</button></div>
@@ -466,7 +468,7 @@ const PISO_URL = { auto: '../../kat4-3d/assets/arte/piso_arte.png', mestre: ASSE
 const PISOS = {};
 const SALA = { tx: 14, ty: 10, t: 64 }; // sala de 14 × 10 ladrilhos
 const J = {
-  res: [480, 270], zoomNivel: 0, anim: 'novas', costas: 'costas', arte: 'mestre', fisica: true, trans: null, molaA: 0, tc: 0, parado: 'vista', grade: false,
+  res: [480, 270], zoomNivel: 0, cenario: 'kat4', anim: 'novas', costas: 'costas', arte: 'mestre', fisica: true, trans: null, molaA: 0, tc: 0, parado: 'vista', grade: false,
   x: SALA.tx * SALA.t / 2, y: SALA.ty * SALA.t / 2 + 110, dir: 'frente', andando: false, correndo: false, t: 0, quadro: 0,
   cam: [0, 0], dir8: 'frente', alvo: null, teclas: new Set(), pers: null,
 };
@@ -499,6 +501,7 @@ J.joy = [0, 0]; J.correrToque = false;
 addEventListener('orientationchange', () => setTimeout(() => { if (ehCelular) { J.res = innerHeight > innerWidth ? [216, 384] : [384, 216]; marcar('opRes', J.res.join('x')); } ajustarTela(); }, 300));
 document.querySelectorAll('#opAnim .btn').forEach((b) => b.onclick = () => { J.anim = b.dataset.v; marcar('opAnim', J.anim); });
 document.querySelectorAll('#opParado .btn').forEach((b) => b.onclick = () => { J.parado = b.dataset.v; marcar('opParado', J.parado); });
+document.querySelectorAll('#opCen .btn').forEach((b) => b.onclick = () => { J.cenario = b.dataset.v; marcar('opCen', J.cenario); aplicarCenario(); });
 document.querySelectorAll('#opArte .btn').forEach((b) => b.onclick = async () => { J.arte = b.dataset.v; marcar('opArte', J.arte); if ($('selPers').value === 'purim') J.pers = await carregarPurim(); PISO = PISOS[J.arte] || PISO; });
 document.querySelectorAll('#opCostas .btn').forEach((b) => b.onclick = () => { J.costas = b.dataset.v; marcar('opCostas', J.costas); });
 $('ckCauda').onchange = (e) => { J.fisica = e.target.checked; };
@@ -684,7 +687,8 @@ async function carregarObjetos() {
     OBJ.garrafa = { img: g, n: info.garrafa.fatias, w: info.garrafa.w, h: info.garrafa.h };
     OBJ.mesaPilha = { img: m, n: info.mesa.fatias, w: info.mesa.w, h: info.mesa.h };
     OBJ.mesa = { x: SALA.tx * SALA.t / 2, y: SALA.ty * SALA.t / 2, r: info.mesa.raio, alt: info.mesa.altura };
-    OBJ.mesaCv = pilha(OBJ.mesaPilha, 0, 0); OBJ.pronto = true; // a mesa não gira: desenhada uma vez
+    OBJ.mesaFatias = pilha(OBJ.mesaPilha, 0, 0); OBJ.mesaAntiga = { r: info.mesa.raio, alt: info.mesa.altura };
+    await carregarMoveis(); aplicarCenario(); OBJ.pronto = true; /* a mesa não gira: desenhada uma vez */
   } catch (e) { console.warn('objetos não carregaram', e); }
 }
 // desenha a pilha num buffer próprio, faz o contorno uma vez só em volta do objeto inteiro e devolve o canvas (com o ponto do chão em ox, oy)
@@ -700,20 +704,56 @@ function pilha(p, giro, levanta, achata = OBJ.squash) {
 function desenharMesa(c, cx, cy) {
   const m = OBJ.mesa, px = Math.round(m.x) - cx, py = Math.round(m.y) - cy;
   // sombra da mesa no chão (oval em pixel)
-  c.fillStyle = '#0d0709'; const rx = m.r - 6, ry = Math.round((m.r - 6) * OBJ.squash * 0.55);
+  c.fillStyle = '#0d0709'; const rx = m.r - 6, ry = Math.round((m.r - 6) * m.sq * 0.55);
   for (let yy = -ry; yy <= ry; yy++) for (let xx = -rx; xx <= rx; xx++) { const e = (xx / rx) ** 2 + (yy / ry) ** 2; if (e > 1 || (e > 0.6 && ((px + xx + py + yy) & 1))) continue; c.fillRect(px + xx, py + yy, 1, 1); }
   c.drawImage(OBJ.mesaCv, px - OBJ.mesaCv.ox, py - OBJ.mesaCv.oy);
   // coisas em cima da mesa, da mais de trás pra mais da frente (y no plano do tampo)
-  const topo = m.alt - 1, sobre = [{ y: 0, f: () => { const g = pilha(OBJ.garrafa, OBJ.giro, topo); c.drawImage(g, px - g.ox, py - g.oy); } }]; // garrafa deitada no centro
-  const cp = OBJ.copo; sobre.push({ y: cp.y, f: () => { const cv = OBJ.copoCv; c.drawImage(cv, px + Math.round(cp.x + cp.dx) - cv.ox, py + Math.round(cp.y * OBJ.squash) - cv.oy - topo - Math.round(cp.lift)); } });
+  const topo = m.alt - 1, sobre = [{ y: 0, f: () => { const g = pilha(OBJ.garrafa, OBJ.giro, topo, m.sq); c.drawImage(g, px - g.ox, py - g.oy); } }]; // garrafa deitada no centro
+  const cp = OBJ.copo; sobre.push({ y: cp.y, f: () => { const cv = OBJ.copoCv; c.drawImage(cv, px + Math.round(cp.x + cp.dx) - cv.ox, py + Math.round(cp.y * m.sq) - cv.oy - topo - Math.round(cp.lift)); } });
   OBJ.dados.forEach((d) => sobre.push({ y: d.y, f: () => { if (d.oculto) return;
-    { const P = OBJ.dadoParado; /* parado e rolando usam o mesmo cubo desenhado: não há salto entre a animação e o resultado */ c.drawImage(P.img, d.var * P.w, (d.v - 1) * P.h, P.w, P.h, px + Math.round(d.x) - Math.floor(P.w / 2), py + Math.round(d.y * OBJ.squash) - P.h + 4 - topo, P.w, P.h); return; } /* parado: sprite desenhado (pontos de 4 px) */ const ang = Math.round(d.giro / (Math.PI / 32)) & 63, k = d.v * 64 + ang; let cv = OBJ.cacheDado.get(k); if (!cv) { cv = pilha(OBJ.dadoPilha(d.v), ang * Math.PI / 32, 0, 0.9); /* dado um pouco menos achatado: a face de cima fica legível */ OBJ.cacheDado.set(k, cv); }
-    c.drawImage(cv, px + Math.round(d.x) - cv.ox, py + Math.round(d.y * OBJ.squash) - cv.oy - topo - Math.round(d.lift)); } }));
+    { const P = OBJ.dadoParado; /* parado e rolando usam o mesmo cubo desenhado: não há salto entre a animação e o resultado */ c.drawImage(P.img, d.var * P.w, (d.v - 1) * P.h, P.w, P.h, px + Math.round(d.x) - Math.floor(P.w / 2), py + Math.round(d.y * m.sq) - P.h + 4 - topo, P.w, P.h); return; } /* parado: sprite desenhado (pontos de 4 px) */ const ang = Math.round(d.giro / (Math.PI / 32)) & 63, k = d.v * 64 + ang; let cv = OBJ.cacheDado.get(k); if (!cv) { cv = pilha(OBJ.dadoPilha(d.v), ang * Math.PI / 32, 0, 0.9); /* dado um pouco menos achatado: a face de cima fica legível */ OBJ.cacheDado.set(k, cv); }
+    c.drawImage(cv, px + Math.round(d.x) - cv.ox, py + Math.round(d.y * m.sq) - cv.oy - topo - Math.round(d.lift)); } }));
   sobre.sort((a, b) => a.y - b.y).forEach((i) => i.f());
 }
+/* ---------- móveis da KAT4 House: sprites desenhados (folha do ChatGPT) e chão inteiro da sala ---------- */
+const MOV = { lista: [], chao: null };
+async function carregarMoveis() {
+  try {
+    const nomes = ['mesa_redonda', 'mesa_redonda_gasta', 'mesa_quadrada', 'mesa_bar', 'mesa_balcao', 'banqueta_couro', 'banqueta_feltro', 'banqueta_madeira', 'banqueta_luxo', 'banqueta_bar_ferro', 'banqueta_bar_madeira'];
+    const [info, chao, ...imgs] = await Promise.all([fetch(comVersao(ASSETS + 'moveis/moveis.json')).then((r) => r.json()), carregarImg(ASSETS + 'moveis/chao_sala.png'), ...nomes.map((n) => carregarImg(ASSETS + 'moveis/' + n + '.png'))]);
+    const I = {}; nomes.forEach((n, i) => I[n] = imgs[i]); MOV.I = I; MOV.info = info; MOV.chao = chao;
+    /* posição = ponto onde toca o chão; pe = quantas linhas acima da última fica esse ponto; col = elipse (rx, ry) ou caixa (bx, by) no chão */
+    const cx = SALA.tx * SALA.t / 2, cy = SALA.ty * SALA.t / 2, B = (n, x, y, o = {}) => MOV.lista.push(Object.assign({ img: I[n], x, y, pe: 2, col: { rx: 11, ry: 6 } }, o));
+    MOV.lista = [];
+    B('mesa_balcao', cx - 150, 142, { pe: 6, col: { bx: 100, by: 22, dy: -14 } });
+    B('banqueta_bar_ferro', cx - 205, 178); B('banqueta_bar_madeira', cx - 140, 178); B('banqueta_bar_ferro', cx - 75, 178);
+    B('banqueta_couro', cx - 84, cy - 2); B('banqueta_feltro', cx + 84, cy - 2); B('banqueta_luxo', cx, cy - 54);
+    B('mesa_redonda_gasta', 165, 500, { pe: 8, col: { rx: 58, ry: 24 } }); B('banqueta_madeira', 85, 498); B('banqueta_couro', 245, 498); B('banqueta_feltro', 165, 450);
+    B('mesa_quadrada', 740, 505, { pe: 4, col: { rx: 54, ry: 24 } }); B('banqueta_madeira', 660, 500); B('banqueta_luxo', 820, 500);
+    B('mesa_bar', 745, 245, { pe: 8, col: { rx: 26, ry: 12 } }); B('banqueta_bar_madeira', 700, 252); B('banqueta_bar_ferro', 792, 252);
+  } catch (e) { console.warn('móveis não carregaram', e); MOV.lista = []; MOV.chao = null; }
+}
+function aplicarCenario() {
+  const m = OBJ.mesa; if (!m) return;
+  if (J.cenario === 'kat4' && MOV.I) {
+    const im = MOV.I.mesa_redonda, f = MOV.info.mesa_redonda, cv = canvasDe(im.width, im.height); cv.getContext('2d').drawImage(im, 0, 0);
+    cv.ox = Math.floor(im.width / 2); cv.oy = im.height - 8; OBJ.mesaCv = cv;
+    m.alt = cv.oy - f.feltro_cy + 1; m.sq = f.feltro_ry / f.feltro_rx; m.r = Math.floor(im.width / 2) - 2;
+    OBJ.copo.x = 30; OBJ.copo.y = -16;
+  } else { OBJ.mesaCv = OBJ.mesaFatias; m.alt = OBJ.mesaAntiga.alt; m.r = OBJ.mesaAntiga.r; m.sq = OBJ.squash; OBJ.copo.x = 44; OBJ.copo.y = 12; }
+  OBJ.copoCv = pilha(OBJ.copoPilha, OBJ.copo.giro, 0, m.sq);
+}
+function colideMoveis() {
+  if (J.cenario !== 'kat4') return;
+  for (const o of MOV.lista) { if (o.img === MOV.I.mesa_redonda) continue; const c = o.col;
+    if (c.bx) { const oy = o.y + (c.dy || 0), dx = J.x - o.x, dy = J.y - oy; if (Math.abs(dx) < c.bx && Math.abs(dy) < c.by) { if (c.bx - Math.abs(dx) < c.by - Math.abs(dy)) J.x = o.x + Math.sign(dx || 1) * c.bx; else J.y = oy + Math.sign(dy || 1) * c.by; } continue; }
+    const rx = c.rx + Math.round(6 * ESC), ry = c.ry + Math.round(3 * ESC), dx = (J.x - o.x) / rx, dy = (J.y - o.y) / ry, d = Math.hypot(dx, dy);
+    if (d < 1 && d > 0.001) { J.x = o.x + dx / d * rx; J.y = o.y + dy / d * ry; } }
+}
 function colideMesa() {
-  if (!OBJ.pronto) return; const m = OBJ.mesa, dx = J.x - m.x, dy = (J.y - m.y) / OBJ.squash, d = Math.hypot(dx, dy), lim = m.r + Math.round(8 * ESC);
-  if (d < lim && d > 0.01) { J.x = m.x + dx / d * lim; J.y = m.y + dy / d * lim * OBJ.squash; }
+  if (!OBJ.pronto) return; const m = OBJ.mesa, dx = J.x - m.x, dy = (J.y - m.y) / m.sq, d = Math.hypot(dx, dy), lim = m.r + Math.round(8 * ESC);
+  if (d < lim && d > 0.01) { J.x = m.x + dx / d * lim; J.y = m.y + dy / d * lim * m.sq; }
+  colideMoveis();
 }
 function rolarDados() {
   if (OBJ.rolagem || !OBJ.pronto) return;
@@ -847,7 +887,8 @@ function desenhar() {
   J.cam = [Math.round(Math.max(Math.min(0, (mw - W) / 2), Math.min(Math.max(mw - W, (mw - W) / 2), J.x - W / 2))), Math.round(Math.max(Math.min(0, (mh - H) / 2), Math.min(Math.max(mh - H, (mh - H) / 2), J.y - Math.round(48 * ESC) - H / 2)))];
   const [cx, cy] = J.cam;
   c.fillStyle = '#070302'; c.fillRect(0, 0, W, H);
-  if (PISO) for (let ty = 0; ty < SALA.ty; ty++) for (let tx = 0; tx < SALA.tx; tx++) { const x = tx * T - cx, y = ty * T - cy; if (x > -T && y > -T && x < W && y < H) c.drawImage(PISO, x, y, T, T); }
+  if (J.cenario === 'kat4' && MOV.chao) c.drawImage(MOV.chao, -cx, -cy);
+  else if (PISO) for (let ty = 0; ty < SALA.ty; ty++) for (let tx = 0; tx < SALA.tx; tx++) { const x = tx * T - cx, y = ty * T - cy; if (x > -T && y > -T && x < W && y < H) c.drawImage(PISO, x, y, T, T); }
   if (J.grade) { c.fillStyle = 'rgba(255,220,150,.18)'; for (let i = 0; i <= SALA.tx; i++) c.fillRect(i * T - cx, -cy, 1, mh); for (let j = 0; j <= SALA.ty; j++) c.fillRect(-cx, j * T - cy, mw, 1); }
   // rastro do dash: silhueta creme em xadrez, cada vez mais rala
   J.rastro.forEach((r) => {
@@ -872,6 +913,7 @@ function desenhar() {
   };
   // ordem pelo ponto onde cada coisa toca o chão: quem está mais embaixo na tela é desenhado por cima
   const itens = [{ y: J.y, f: desenharPers }]; if (OBJ.pronto) itens.push({ y: OBJ.mesa.y, f: () => desenharMesa(c, cx, cy) });
+  if (J.cenario === 'kat4') MOV.lista.forEach((o) => itens.push({ y: o.y, f: () => c.drawImage(o.img, Math.round(o.x) - cx - Math.floor(o.img.width / 2), Math.round(o.y) - cy - o.img.height + o.pe) }));
   itens.sort((a, b) => a.y - b.y).forEach((i) => i.f());
   const tela = $('tela').getContext('2d'); tela.imageSmoothingEnabled = false; tela.drawImage(BUF, 0, 0, $('tela').width, $('tela').height);
 }
