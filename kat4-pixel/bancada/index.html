@@ -809,7 +809,7 @@ function aplicarCenario() {
   } else { OBJ.mesaCv = OBJ.mesaFatias; m.x = SALA.tx * SALA.t / 2; m.y = SALA.ty * SALA.t / 2; m.alt = OBJ.mesaAntiga.alt; m.r = OBJ.mesaAntiga.r; m.sq = OBJ.squash; OBJ.copo.x = 44; OBJ.copo.y = 12; }
   OBJ.copoCv = pilha(OBJ.copoPilha, OBJ.copo.giro, 0, m.sq);
   /* lugar de começo: no salão, entre o balcão e a mesa grande */
-  if (J.cenario === 'lobby') { J.x = 330; J.y = 640; } else { J.x = Math.min(J.x, SALA.tx * SALA.t - 20); J.y = Math.min(Math.max(J.y, 60), SALA.ty * SALA.t - 10); }
+  if (J.cenario === 'lobby') { J.x = 89; J.y = SALA.topo + 14; J.dir8 = 'frente'; J.dir = 'frente'; } /* começa na frente da porta de entrada, olhando para o salão */ else { J.x = Math.min(J.x, SALA.tx * SALA.t - 20); J.y = Math.min(Math.max(J.y, 60), SALA.ty * SALA.t - 10); }
   if (typeof ajustarTela === 'function' && BUF) ajustarTela();
 }
 /* luz das luminárias: elipses quentes em pontilhado (2 níveis), somadas por cima do chão e da parede */
