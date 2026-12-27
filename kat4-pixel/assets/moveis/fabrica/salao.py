@@ -39,7 +39,7 @@ def estrelas_nos_rotulos(a,cada=2):
         k+=1
     return a
 estante=salva('estante',estrelas_nos_rotulos(reduz(BAR[1],270/BAR[1].shape[1]),2)); prat=salva('prateleira',estrelas_nos_rotulos(reduz(BAR[4],84/BAR[4].shape[1]),2))
-garr=[reduz(BAR[i],32/BAR[i].shape[0]) for i in (3,5,6)]; canecas=[reduz(CASA[4],19/CASA[4].shape[0])]*2  # caneca de chope cheia (folha da casa) # tamanho usado nas mesas e prateleiras
+garr=[reduz(BAR[i],32/BAR[i].shape[0]) for i in (3,5,6)]; canecas=[reduz(CASA[4],23/CASA[4].shape[0])]*2  # caneca de chope cheia (folha da casa), do mesmo tamanho das canecas da bandeja do balcão # tamanho usado nas mesas e prateleiras
 garrB=[reduz(BAR[i],42/BAR[i].shape[0]) for i in (3,5,6)]; canecasB=[reduz(BAR[i],25/BAR[i].shape[0]) for i in (7,8)]  # maiores, para o balcão
 balc=reduz(BAR[2],300/BAR[2].shape[1])
 ESTRELA7=["...X...","..XXX..","XXXXXXX",".XXXXX.",".XX.XX.",".X...X."]
