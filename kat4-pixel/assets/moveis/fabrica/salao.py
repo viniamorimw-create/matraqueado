@@ -58,7 +58,18 @@ salva('garrafa_estrela',estr[1]); salva('caneca',canecas[0]); salva('caneca2',ca
 estrB=[garrafa_estrela(garrB[i],True) for i in (0,1,2)]
 SOB=30; base=Image.fromarray(balc,'RGBA'); B=Image.new('RGBA',(base.width,base.height+SOB)); B.alpha_composite(base,(0,SOB))
 meio=SOB+int(balc.shape[0]*0.17)   # linha do meio do tampo (de frente pra trás)
-casa=[reduz(CASA[i],42/CASA[i].shape[0]) for i in (0,1,2,3)]; bandeja=reduz(CASA[7],60/CASA[7].shape[1]); uisque=reduz(CASA[6],17/CASA[6].shape[0])
+def bandeja_com(caneca):  # bandeja de latão desenhada aqui, com 3 cópias da MESMA caneca usada no jogo todo
+    W_,H_=64,48; b=np.zeros((H_,W_,4),np.uint8); cx_,cy_,rx,ry=W_/2,H_-14,30,11
+    yy,xx=np.mgrid[0:H_,0:W_]; e=((xx-cx_)/rx)**2+((yy-cy_)/ry)**2; e2=((xx-cx_)/rx)**2+((yy-cy_-3)/ry)**2
+    hx_=G['G']['hx']
+    b[(e2<=1)]=[*hx_('#45180f'),255]                          # espessura (lado da bandeja)
+    b[(e<=1)]=[*hx_('#d0a040'),255]; b[(e<=0.78)]=[*hx_('#5e2213'),255]; b[(e<=0.78)&(yy<cy_-2)]=[*hx_('#45180f'),255]
+    op=b[...,3]>0; r=nd.binary_dilation(op)&~op; b[r]=[*hx_(G['G']['RAMPAS']['escuro'][0]),255]
+    im=Image.fromarray(b,'RGBA'); c=Image.fromarray(caneca,'RGBA')
+    for dx,dy in [(-1,-9),(-13,-3),(11,0)]:   # atrás no meio, esquerda, frente à direita
+        im.alpha_composite(c,(int(cx_+dx-c.width//2),int(cy_+dy-c.height+4)))
+    return np.array(im)
+casa=[reduz(CASA[i],42/CASA[i].shape[0]) for i in (0,1,2,3)]; bandeja=bandeja_com(canecas[0]); uisque=reduz(CASA[6],17/CASA[6].shape[0])
 for i,a in enumerate(casa): salva('garrafa_casa_%d'%i,a)
 for x,a in [(84,casa[0]),(108,uisque),(150,bandeja),(194,casa[1]),(216,casa[2])]:   # nada encostado na bandeja
     B.alpha_composite(Image.fromarray(a,'RGBA'),(x-a.shape[1]//2,meio-a.shape[0]))
