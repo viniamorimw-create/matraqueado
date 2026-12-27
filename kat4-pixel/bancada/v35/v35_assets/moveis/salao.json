@@ -1,0 +1,74 @@
+{
+ "placa": {
+  "w": 212,
+  "h": 102
+ },
+ "estante": {
+  "w": 266,
+  "h": 148
+ },
+ "prateleira": {
+  "w": 82,
+  "h": 37
+ },
+ "balcao_salao": {
+  "w": 296,
+  "h": 101
+ },
+ "porta": {
+  "w": 126,
+  "h": 172
+ },
+ "luminaria": {
+  "w": 37,
+  "h": 72
+ },
+ "luminaria_apagada": {
+  "w": 36,
+  "h": 72
+ },
+ "quadro_dados": {
+  "w": 56,
+  "h": 62
+ },
+ "quadro_gato": {
+  "w": 54,
+  "h": 70
+ },
+ "poster": {
+  "w": 68,
+  "h": 62
+ },
+ "arandela": {
+  "w": 38,
+  "h": 35
+ },
+ "relogio": {
+  "w": 44,
+  "h": 45
+ },
+ "pilar": {
+  "w": 68,
+  "h": 276
+ },
+ "janela": {
+  "w": 58,
+  "h": 63
+ },
+ "parapeito": {
+  "w": 120,
+  "h": 70
+ },
+ "poste": {
+  "w": 18,
+  "h": 70
+ },
+ "escada": {
+  "w": 146,
+  "h": 133
+ },
+ "floreira": {
+  "w": 94,
+  "h": 49
+ }
+}

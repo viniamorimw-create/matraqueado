@@ -21,15 +21,41 @@ S={}
 def salva(nome,arr): Image.fromarray(arr,'RGBA').save(OUT+nome+'.png'); S[nome]={'w':arr.shape[1],'h':arr.shape[0]}; return arr
 # ---------- fundo do bar ----------
 placa=salva('placa',reduz(BAR[0],216/BAR[0].shape[1]))
-estante=salva('estante',reduz(BAR[1],270/BAR[1].shape[1]))
-prat=salva('prateleira',reduz(BAR[4],84/BAR[4].shape[1]))
-garr=[reduz(BAR[i],20/BAR[i].shape[0]) for i in (3,5,6)]; canecas=[reduz(BAR[i],13/BAR[i].shape[0]) for i in (7,8)]
+H=G['G']['hx']; VERM=H('#c42a2e'); VERM2=H('#8f1424'); CREME=H('#ead2b2'); OURO=H('#d0a040')
+ESTRELA5=["..X..","XXXXX",".XXX.",".X.X."]   # estrela vermelha da casa (5 x 4)
+def poe_estrela(a,cx,cy,fundo=True):
+    if fundo: a[cy-1:cy+4,cx-3:cx+4,:3]=CREME
+    for j,l in enumerate(ESTRELA5):
+        for i,c in enumerate(l):
+            if c=='X' and 0<=cy+j<a.shape[0] and 0<=cx-2+i<a.shape[1] and a[cy+j,cx-2+i,3]: a[cy+j,cx-2+i,:3]=VERM
+def estrelas_nos_rotulos(a,cada=2):
+    c=a[...,:3].astype(int); cl=(c.sum(2)>420)&(a[...,3]>0)&(c[...,0]>c[...,2]+20)   # rótulos creme/claros
+    lab,n=nd.label(cl); obj=nd.find_objects(lab); k=0
+    for i,sl in enumerate(obj):
+        hh,ww=sl[0].stop-sl[0].start, sl[1].stop-sl[1].start
+        if hh<5 or ww<5 or hh>16 or ww>12: continue   # só o rótulo grande do corpo (não o do gargalo)
+        if k%3!=2: poe_estrela(a,(sl[1].start+sl[1].stop)//2,(sl[0].start+sl[0].stop)//2-1,fundo=True)
+        k+=1
+    return a
+estante=salva('estante',estrelas_nos_rotulos(reduz(BAR[1],270/BAR[1].shape[1]),2)); prat=salva('prateleira',estrelas_nos_rotulos(reduz(BAR[4],84/BAR[4].shape[1]),2))
+garr=[reduz(BAR[i],32/BAR[i].shape[0]) for i in (3,5,6)]; canecas=[reduz(BAR[i],18/BAR[i].shape[0]) for i in (7,8)]  # garrafa ~30 cm e caneca de chope, um pouco exageradas pra ler na tela
 balc=reduz(BAR[2],300/BAR[2].shape[1])
+def garrafa_estrela(base):  # garrafa da casa: rótulo creme com a estrela vermelha
+    g=base.copy(); h,w=g.shape[:2]; cx=w//2; cy=int(h*0.55); g[cy-2:cy+5,max(1,cx-3):cx+4,:3]=CREME
+    g[cy-2,max(1,cx-3):cx+4,:3]=OURO; g[cy+4,max(1,cx-3):cx+4,:3]=OURO; poe_estrela(g,cx,cy-1,False); return g
+estr=[garrafa_estrela(garr[i]) for i in (0,1,2)]
+salva('garrafa_estrela',estr[1]); salva('caneca',canecas[0]); salva('caneca2',canecas[1])
 # garrafas e canecas em cima do balcão (o tampo é a faixa clara de cima)
 B=Image.fromarray(balc,'RGBA'); tampo=int(balc.shape[0]*0.26)
-for x,a in [(40,garr[0]),(58,canecas[0]),(205,garr[2]),(224,garr[1]),(250,canecas[1])]:
-    B.alpha_composite(Image.fromarray(a,'RGBA'),(x,tampo-a.shape[0]+6))
+for x,a in [(22,estr[0]),(42,canecas[0]),(58,canecas[1]),(96,garr[1]),(128,canecas[0]),(150,estr[2]),(176,canecas[1]),(214,garr[2]),(234,estr[1]),(256,canecas[0]),(272,canecas[1])]:
+    B.alpha_composite(Image.fromarray(a,'RGBA'),(x,tampo-a.shape[0]+7))
 salva('balcao_salao',np.array(B))
+# canecas de chope em cima das mesas redondas (cópias das mesas, a original fica igual)
+MI=json.load(open(OUT+'moveis.json'))
+for nome,itens in [('mesa_redonda',[(-22,-6,0),(20,4,1)]),('mesa_redonda_gasta',[(16,-8,1),(-6,6,0),(-28,2,0)])]:
+    m=Image.open(OUT+nome+'.png').convert('RGBA'); f=MI[nome]; cx=m.width//2
+    for dx,dy,i in itens: c=Image.fromarray(canecas[i],'RGBA'); m.alpha_composite(c,(cx+dx-c.width//2,f['feltro_cy']+dy-c.height+3))
+    m.save(OUT+nome+'_chopp.png'); S[nome+'_chopp']={'w':m.width,'h':m.height}
 # ---------- decoração ----------
 porta=salva('porta',reduz(DEC[0],176/DEC[0].shape[0]))
 luz=salva('luminaria',reduz(DEC[1],74/DEC[1].shape[0])); salva('luminaria_apagada',reduz(DEC[2],74/DEC[2].shape[0]))

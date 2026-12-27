@@ -51,6 +51,14 @@ for sx,sy in lug:
 op=img[...,3]>0; from scipy import ndimage as nd
 borda=nd.binary_dilation(op)&~op; img[borda,:3]=ESC; img[borda,3]=255
 ys,xs=np.where(img[...,3]>0); y0,x0=ys.min(),xs.min(); img=img[y0:ys.max()+1,x0:xs.max()+1]
+# canecas de chope em alguns porta-copos (das peças do salão)
+import os
+if os.path.exists(OUT+'caneca.png'):
+    im=Image.fromarray(img); cans=[Image.open(OUT+'caneca.png').convert('RGBA'),Image.open(OUT+'caneca2.png').convert('RGBA')]
+    for k,(sx,sy) in enumerate([(-1,-0.62),(1,0),(-1,0.62),(1,-0.62)]):
+        py=sy*b*0.9; px=sx*(a-16)*(1-(py/b)**2)**0.5; c=cans[k%2]; u=int(cx-x0+px); v=int(cy-y0-H+py*S)
+        im.alpha_composite(c,(u-c.width//2,v-c.height+3))
+    img=np.array(im)
 Image.fromarray(img).save(OUT+'mesa_vertical.png')
 info=json.load(open(OUT+'moveis.json'))
 info['mesa_vertical']={'w':int(img.shape[1]),'h':int(img.shape[0]),'ox':int(cx-x0),'oy':int(cy-y0),'alt':H,'a':a,'b':b,'sq':S,'feltro_rx':fa,'feltro_ry':int(fb*S),

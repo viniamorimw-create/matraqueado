@@ -755,7 +755,7 @@ function desenharMesa(c, cx, cy) {
 const MOV = { lista: [], chao: null };
 async function carregarMoveis() {
   try {
-    const nomes = ['mesa_redonda', 'mesa_redonda_gasta', 'mesa_quadrada', 'mesa_bar', 'mesa_balcao', 'banqueta_couro', 'banqueta_feltro', 'banqueta_madeira', 'banqueta_luxo', 'banqueta_bar_ferro', 'banqueta_bar_madeira', 'mesa_grande', 'mesa_vertical', 'banquetag_couro', 'banquetag_feltro', 'banquetag_vermelho', 'banquetag_preto', 'banquetag_caramelo', 'banquetag_madeira', 'balcao_salao', 'parapeito', 'escada', 'floreira'];
+    const nomes = ['mesa_redonda', 'mesa_redonda_gasta', 'mesa_quadrada', 'mesa_bar', 'mesa_balcao', 'banqueta_couro', 'banqueta_feltro', 'banqueta_madeira', 'banqueta_luxo', 'banqueta_bar_ferro', 'banqueta_bar_madeira', 'mesa_grande', 'mesa_vertical', 'mesa_redonda_chopp', 'mesa_redonda_gasta_chopp', 'banquetag_couro', 'banquetag_feltro', 'banquetag_vermelho', 'banquetag_preto', 'banquetag_caramelo', 'banquetag_madeira', 'balcao_salao', 'parapeito', 'escada', 'floreira'];
     const [info, chao, ...imgs] = await Promise.all([fetch(comVersao(ASSETS + 'moveis/moveis.json')).then((r) => r.json()), carregarImg(ASSETS + 'moveis/chao_sala.png'), ...nomes.map((n) => carregarImg(ASSETS + 'moveis/' + n + '.png'))]);
     const I = {}; nomes.forEach((n, i) => I[n] = imgs[i]); MOV.I = I; MOV.info = info; MOV.chao = chao;
     /* posição = ponto onde toca o chão; pe = quantas linhas acima da última fica esse ponto; col = elipse (rx, ry) ou caixa (bx, by) no chão */
@@ -777,13 +777,13 @@ async function carregarMoveis() {
         B('balcao_salao', 288, 366, { pe: 4, col: { bx: 150, by: 22, dy: -16 } });
         B('banqueta_bar_ferro', 210, 398); B('banqueta_bar_madeira', 262, 398); B('banqueta_bar_ferro', 314, 398); B('banqueta_bar_madeira', 366, 398);
         /* só mesas de feltro verde: a grande na vertical com 8 lugares no centro e redondas com 1, 2 e 4 lugares; banquetas sem recorte para a cauda */
-        B('mesa_redonda_gasta', 96, 540, { pe: 8, col: { rx: 58, ry: 24 } }); B('banqueta_madeira', 64, 588); B('banquetag_vermelho', 128, 588);
-        B('mesa_redonda', 480, 540, { pe: 8, col: { rx: 58, ry: 24 } }); B('banquetag_caramelo', 480, 592);
+        B('mesa_redonda_gasta_chopp', 96, 540, { pe: 8, col: { rx: 58, ry: 24 } }); B('banqueta_madeira', 64, 588); B('banquetag_vermelho', 128, 588);
+        B('mesa_redonda_chopp', 480, 540, { pe: 8, col: { rx: 58, ry: 24 } }); B('banquetag_caramelo', 480, 592);
         { const gx = 288, gy = 800, f = MOV.info.mesa_vertical, P = f.lugares, cores = ['banquetag_couro', 'banquetag_preto', 'banqueta_feltro', 'banquetag_madeira', 'banquetag_vermelho', 'banqueta_couro', 'banquetag_caramelo', 'banquetag_feltro'];
           P.forEach(([x, y], i) => { let yy = Math.round(y * f.sq); if (y < -f.b) yy = -Math.round(f.alt + f.b * f.sq) - 4; /* a de trás um pouco mais longe, pra o assento aparecer atrás do tampo */ B(cores[i], gx + x, gy + yy); });
           B('mesa_vertical', gx, gy, { mesaJogo: true }); }
-        B('mesa_redonda', 80, 960, { pe: 8, col: { rx: 58, ry: 24 } }); B('banqueta_madeira', 48, 1008); B('banquetag_preto', 112, 1008);
-        B('mesa_redonda_gasta', 476, 950, { pe: 8, col: { rx: 58, ry: 24 } }); B('banquetag_couro', 394, 950); B('banqueta_feltro', 558, 950); B('banquetag_madeira', 476, 898); B('banquetag_caramelo', 476, 1004);
+        B('mesa_redonda_chopp', 80, 960, { pe: 8, col: { rx: 58, ry: 24 } }); B('banqueta_madeira', 48, 1008); B('banquetag_preto', 112, 1008);
+        B('mesa_redonda_gasta_chopp', 476, 950, { pe: 8, col: { rx: 58, ry: 24 } }); B('banquetag_couro', 394, 950); B('banqueta_feltro', 558, 950); B('banquetag_madeira', 476, 898); B('banquetag_caramelo', 476, 1004);
         /* frente do salão: parapeito dos dois lados, escada no meio (dá pra descer), floreiras em cima */
         const yp = 1108; [35, 155].forEach((x) => B('parapeito', x, yp, { pe: 3, col: { rx: 0, ry: 0 } })); [421, 541].forEach((x) => B('parapeito', x, yp, { pe: 3, col: { rx: 0, ry: 0 } }));
         MOV.paredes = [{ x: -40, y: yp - 10, w: 255, h: 18 }, { x: 361, y: yp - 10, w: 260, h: 18 }];
