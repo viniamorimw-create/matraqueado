@@ -845,10 +845,10 @@ function colideMoveis() {
 function colideMesa() {
   if (!OBJ.pronto) return; const m = OBJ.mesa;
   if (m.pegada) { /* mesa retangular: a área real do tampo no chão (linha a linha), com folga para os pés do personagem */
-    const P = m.pegada, ry = J.y - m.y, MX = 16, MY = 10, y0 = P[0][0], y1 = P[P.length - 1][0];
-    if (ry > y0 - MY && ry < y1 + MY) {
+    const P = m.pegada, ry = J.y - m.y, MX = 28, MY = 12, MF = 20, y0 = P[0][0], y1 = P[P.length - 1][0]; /* folga do tamanho do corpo: o Purim não encosta o corpo no tampo */
+    if (ry > y0 - MY && ry < y1 + MF) {
       const lin = P[Math.max(0, Math.min(P.length - 1, Math.round((ry - y0) / 2)))], rx = J.x - m.x, xl = lin[1] - MX, xr = lin[2] + MX;
-      if (rx > xl && rx < xr) { const op = [[xl - rx, 0], [xr - rx, 0], [0, y0 - MY - ry], [0, y1 + MY - ry]]; op.sort((a, b) => Math.abs(a[0] + a[1]) - Math.abs(b[0] + b[1])); J.x += op[0][0]; J.y += op[0][1]; }
+      if (rx > xl && rx < xr) { const op = [[xl - rx, 0], [xr - rx, 0], [0, y0 - MY - ry], [0, y1 + MF - ry]]; op.sort((a, b) => Math.abs(a[0] + a[1]) - Math.abs(b[0] + b[1])); J.x += op[0][0]; J.y += op[0][1]; }
     }
   } else { const dx = J.x - m.x, q = m.colSq || m.sq, dy = (J.y - m.y) / q, d = Math.hypot(dx, dy), lim = m.r + Math.round(8 * ESC);
     if (d < lim && d > 0.01) { J.x = m.x + dx / d * lim; J.y = m.y + dy / d * lim * q; } }
