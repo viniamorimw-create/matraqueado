@@ -887,9 +887,16 @@ function passoDados(dt) {
 function girarGarrafa() { if (OBJ.roleta) return; OBJ.roleta = { de: OBJ.giro, total: (3 + Math.random() * 3) * Math.PI * 2 + Math.random() * Math.PI * 2, t: 0, dur: 2.6 + Math.random() * 1.4 }; }
 function passoGarrafa(dt) { const r = OBJ.roleta; if (!r) return; r.t += dt; const k = Math.min(1, r.t / r.dur), e = 1 - Math.pow(1 - k, 3); OBJ.giro = r.de + r.total * e; if (k >= 1) OBJ.roleta = null; }
 function passoDash(dt) {
-  const d = J.dash; d.t += dt; const k = Math.min(1, d.t / DASH.dur), e = 1 - (1 - k) * (1 - k); // sai rápido e freia no fim
+  const d = J.dash; d.t += dt; let k = Math.min(1, d.t / DASH.dur); const e = 1 - (1 - k) * (1 - k); // sai rápido e freia no fim
   const m = 18, x1 = SALA.tx * SALA.t - m, y1 = SALA.fundo || SALA.ty * SALA.t - 6; /* no salão ele para antes do parapeito e da escada */
-  J.x = Math.max(m, Math.min(x1, d.x0 + d.v[0] * DASH.dist * e)); J.y = Math.max(SALA.topo || m + 30, Math.min(y1, d.y0 + d.v[1] * DASH.dist * e * 0.8));
+  /* anda o trecho deste quadro em passinhos de até 3 px, com colisão em cada um: o dash para no primeiro móvel ou parede em vez de atravessar */
+  const dist = (e - (d.e || 0)) * DASH.dist; d.e = e; const n = Math.max(1, Math.ceil(dist / 3)), sx = d.v[0] * dist / n, sy = d.v[1] * dist * 0.8 / n;
+  for (let i = 0; i < n; i++) {
+    const ax = J.x, ay = J.y;
+    J.x = Math.max(m, Math.min(x1, J.x + sx)); J.y = Math.max(SALA.topo || m + 30, Math.min(y1, J.y + sy)); colideMesa();
+    if (Math.hypot(J.x - ax, J.y - ay) < 0.35 * Math.hypot(sx, sy)) { d.t = DASH.dur; break; }   /* bateu: encerra o dash aqui */
+  }
+  k = Math.min(1, d.t / DASH.dur);
   J.rastroT += dt; if (J.rastroT > 0.03 && k < 0.85) { J.rastroT = 0; const a = spriteAtual(); if (a && a.s) J.rastro.push({ x: J.x, y: J.y, s: a.s, t: 0 }); }
   if (k >= 1) { J.dash = null; J.recarga = DASH.recarga; J.molaA = 4.5; poeira(J.x, J.y, 5, 22); if ((J.dir8 === 'direita' || J.dir8 === 'esquerda') && J.pers && J.pers.extras) J.trans = { tipo: 'parar', dir: J.dir8, t: 0.09 }; }
 }
