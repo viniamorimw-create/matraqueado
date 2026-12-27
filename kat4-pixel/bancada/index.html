@@ -886,7 +886,18 @@ function passo(dt) {
   if (J.dash) { passoDash(dt); J.andando = true; J.tp = (J.tp || 0) + dt; return; }
   let dx = 0, dy = 0; J.teclas.forEach((k) => { dx += MAPA[k][0]; dy += MAPA[k][1]; }); if (!dx && !dy && J.joy && (J.joy[0] || J.joy[1])) { dx = J.joy[0]; dy = J.joy[1]; }
   if (!dx && !dy && J.alvo) { const ax = J.alvo[0] - J.x, ay = J.alvo[1] - J.y, d = Math.hypot(ax, ay); if (d > 2) { dx = ax / d; dy = ay / d; } else J.alvo = null; }
-  const n = Math.hypot(dx, dy), andavaAntes = J.andando; J.andando = n > 0;
+  const n = Math.hypot(dx, dy), andavaAntes = J.andando;
+  /* esbarrou numa parede, mesa ou banqueta e não sai do lugar: fica parado (virado para o objeto) em vez de andar no mesmo ponto */
+  let travou = false;
+  if (n > 0) {
+    const x0 = J.x, y0 = J.y, ux = dx / n, uy = dy / n, v = 88 * ESC, m = 18, x1 = SALA.tx * SALA.t - m, y1 = SALA.fundo || SALA.ty * SALA.t - 6;
+    J.x = Math.max(m, Math.min(x1, J.x + ux * v * dt)); J.y = Math.max(SALA.topo || m + 30, Math.min(y1, J.y + uy * v * dt)); colideMesa();
+    travou = Math.hypot(J.x - x0, J.y - y0) < 0.3 * v * dt; J.x = x0; J.y = y0;   /* só testa: o passo de verdade é dado mais abaixo */
+  }
+  J.travadoT = travou ? (J.travadoT || 0) + dt : 0;
+  const travado = J.travadoT > 0.06;
+  if (travado) { J.alvo = null; const oit = ((Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) % 8) + 8) % 8; J.dir8 = ['direita', 'diag_fd', 'frente', 'diag_fe', 'esquerda', 'diag_ce', 'costas', 'diag_cd'][oit]; J.dir = { diag_fd: 'direita', diag_cd: 'direita', diag_fe: 'esquerda', diag_ce: 'esquerda' }[J.dir8] || J.dir8; }
+  J.andando = n > 0 && !travado;
   const lateral = (d) => d === 'direita' || d === 'esquerda';
   const X = J.pers && J.pers.extras && J.anim === 'novas' ? J.pers.extras : null;
   if (X && J.andando && !andavaAntes && !J.correndo) J.pendente = 'comecar'; // decide depois de saber a direção
