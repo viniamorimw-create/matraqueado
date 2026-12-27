@@ -68,7 +68,21 @@
   #hjBaixo svg { width:26px; height:26px; }
   #hjAviso { position:absolute; left:50%; bottom:76px; transform:translateX(-50%); background:#120709ee; border:2px solid #d0a040; border-radius:6px; padding:8px 12px; opacity:0; transition:opacity .3s; white-space:nowrap; }
   body.lobby #zoom { top:auto; bottom:84px; }
-  @media (max-width:760px), (pointer:coarse) { body.lobby #controles { display:none !important; } body.lobby #palco { bottom:0 !important; } }
+  @media (max-width:760px), (pointer:coarse) { #palco { bottom:0 !important; } }
+  /* controle na tela (por cima do jogo): alavanca pequena e transparente à esquerda, 4 botões em losango como no Super Nintendo à direita */
+  #quadro #controles { display:flex !important; position:absolute; left:12px; right:12px; bottom:92px; top:auto; height:auto; padding:0; background:none; border:0; justify-content:space-between; align-items:flex-end; pointer-events:none; line-height:1; z-index:4; }
+  #quadro #joy { width:100px; height:100px; opacity:.42; pointer-events:auto; background:radial-gradient(#2a1a10cc,#160c07aa); }
+  #quadro #joy::after { inset:9px; }
+  #quadro #joyP { width:40px; height:40px; left:28px; top:28px; }
+  #quadro #joy:active, #quadro #joy.corre { opacity:.7; }
+  #quadro #acoes { display:block; position:relative; width:126px; height:126px; pointer-events:none; }
+  #quadro #acoes button { position:absolute; width:44px; height:44px; border-radius:50%; padding:0; border:2px solid #0008; color:#fff; font:800 17px/1 system-ui,sans-serif; opacity:.55; pointer-events:auto; box-shadow:inset 0 -4px 0 #0005, 0 2px 0 #0006; display:flex; flex-direction:column; align-items:center; justify-content:center; text-shadow:0 1px 0 #0008; }
+  #quadro #acoes button small { font-size:7px; font-weight:700; letter-spacing:.3px; opacity:.9; margin-top:1px; text-transform:uppercase; }
+  #quadro #acoes button:active, #quadro #acoes button.on { opacity:.85; transform:translateY(1px); }
+  #quadro #tGarrafa { top:0; left:41px; background:#3f7fb0; }   /* X: azul, em cima */
+  #quadro #tCorrer  { top:41px; left:0; background:#3a8a4a; }   /* Y: verde, à esquerda */
+  #quadro #tDados   { top:41px; right:0; background:#c42a2e; }  /* A: vermelho, à direita */
+  #quadro #tDash    { bottom:0; left:41px; background:#d0a040; color:#24100f; text-shadow:none; } /* B: amarelo, embaixo */
   #palco { right:0; display:flex; align-items:center; justify-content:center; background:#070302; }
   #tela { display:block; touch-action:none; }
   #hud { position:fixed; left:8px; bottom:8px; font:600 12px/1.45 ui-monospace,Consolas,monospace; background:#000c; border:1px solid #c8902e; color:#ffe7b0; padding:5px 9px; border-radius:6px; pointer-events:none; white-space:pre; }
@@ -125,7 +139,7 @@
   <div id="hjBaixo"><button data-a="jogar"><svg viewBox="0 0 9 9" class="px"><path fill="#ead2b2" d="M0 3h5v6h-5zM4 0h5v5h-4v-2h-1z"/><path fill="#24100f" d="M1 4h1v1h-1zM3 7h1v1h-1zM2 6h1v-1h-1zM6 1h1v1h-1zM8 3h-1v1h1z"/></svg>Jogar</button><button data-a="ranking"><svg viewBox="0 0 9 9" class="px"><path fill="#d0a040" d="M2 0h5v1h2v2h-1v1h-1v1h-1v1h-1v1h2v2h-5v-2h2v-1h-1v-1h-1v-1h-1v-1h-1v-2h2zM1 1v1h1v-1zM7 1v1h1v-1z"/></svg>Ranking</button><span></span><button data-a="loja"><svg viewBox="0 0 9 9" class="px"><path fill="#ead2b2" d="M0 0h2v1h7v4h-6v1h5v1h-6v-5h-1v-1h-1zM3 8h1v1h-1zM6 8h1v1h-1z"/></svg>Loja</button><button data-a="menu"><svg viewBox="0 0 9 9" class="px"><path fill="#ead2b2" d="M1 1h7v1h-7zM1 4h7v1h-7zM1 7h7v1h-7z"/></svg>Menu</button></div>
   <div id="hjAviso"></div></div></div></div>
 <div id="hud"></div>
-<div id="controles"><div id="joy"><div id="joyP"></div></div><div id="acoes"><button class="btn grande" id="tDash">Dash</button><button class="btn" id="tCorrer">Correr</button><button class="btn" id="tGarrafa">Garrafa</button><button class="btn" id="tDados">Dados</button></div></div>
+<div id="controles"><div id="joy"><div id="joyP"></div></div><div id="acoes"><button class="btn" id="tGarrafa" title="X: girar garrafa">X<small>garrafa</small></button><button class="btn" id="tCorrer" title="Y: correr">Y<small>correr</small></button><button class="btn" id="tDados" title="A: rolar dados">A<small>dados</small></button><button class="btn" id="tDash" title="B: dash">B<small>dash</small></button></div></div>
 <div id="ajuda">WASD ou setas pra andar · Shift corre · Espaço dá um dash · G gira a garrafa · R rola os dados · no celular, toque e segure onde ele deve ir (dois dedos = dash).</div>
 
 <script>
@@ -491,7 +505,7 @@ const ehCelular = matchMedia('(max-width:760px), (pointer:coarse)').matches;
 J.res = [360, 640]; /* só a vista em pé (celular), também no computador */ /* no celular começa afastado: o salão inteiro cabe na largura */ // em pé: tela vertical, o personagem fica grande
 $('btAjustes').onclick = () => { $('barra').classList.toggle('aberta'); };
 // ---------- controles de toque: alavanca + botões ----------
-J.joy = [0, 0]; J.correrToque = false;
+J.joy = [0, 0]; J.correrToque = false; $('quadro').appendChild($('controles')); /* o controle fica por cima do jogo, no canto de baixo */
 (() => {
   const joy = $('joy'), p = $('joyP'); let id = null;
   const mover = (e) => { const r = joy.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, R = r.width / 2 - 20; let dx = e.clientX - cx, dy = e.clientY - cy; const d = Math.hypot(dx, dy); if (d > R) { dx = dx / d * R; dy = dy / d * R; }
