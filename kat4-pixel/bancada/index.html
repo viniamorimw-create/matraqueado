@@ -809,7 +809,8 @@ function aplicarCenario() {
   if (jogo) {
     const nome = jogo.img === MOV.I.mesa_retangular ? 'mesa_retangular' : jogo.img === MOV.I.mesa_vertical ? 'mesa_vertical' : jogo.img === MOV.I.mesa_grande ? 'mesa_grande' : 'mesa_redonda', im = jogo.img, f = Object.assign({}, { mesa_grande: { feltro_cy: 39, feltro_rx: 84, feltro_ry: 24 }, mesa_redonda: { feltro_cy: 27, feltro_rx: 47, feltro_ry: 19 } }[nome], MOV.info[nome]), cv = canvasDe(im.width, im.height); cv.getContext('2d').drawImage(im, 0, 0);
     cv.ox = Math.floor(im.width / 2); cv.oy = im.height - 8; OBJ.mesaCv = cv; m.x = jogo.x; m.y = jogo.y;
-    m.colSq = 0;
+    m.colSq = 0; m.pegada = null;
+    m.pegada = nome === 'mesa_retangular' ? f.pegada : null;
     if (nome === 'mesa_vertical' || nome === 'mesa_retangular') { cv.ox = f.ox; cv.oy = f.oy; m.alt = f.alt + 1; m.sq = f.sq; m.r = f.a + 2; m.colSq = f.b * f.sq / f.a; OBJ.copo.x = 18; OBJ.copo.y = -70; } else {
     m.alt = cv.oy - f.feltro_cy + 1; m.sq = f.feltro_ry / f.feltro_rx; m.r = nome === 'mesa_grande' ? 102 : Math.floor(im.width / 2) - 2;
     if (nome === 'mesa_grande') { m.sq = 0.36; OBJ.copo.x = 52; OBJ.copo.y = -14; } else { OBJ.copo.x = 30; OBJ.copo.y = -16; } }
@@ -842,8 +843,15 @@ function colideMoveis() {
     if (d < 1 && d > 0.001) { J.x = o.x + dx / d * rx; J.y = o.y + dy / d * ry; } }
 }
 function colideMesa() {
-  if (!OBJ.pronto) return; const m = OBJ.mesa, dx = J.x - m.x, q = m.colSq || m.sq, dy = (J.y - m.y) / q, d = Math.hypot(dx, dy), lim = m.r + Math.round(8 * ESC);
-  if (d < lim && d > 0.01) { J.x = m.x + dx / d * lim; J.y = m.y + dy / d * lim * q; }
+  if (!OBJ.pronto) return; const m = OBJ.mesa;
+  if (m.pegada) { /* mesa retangular: a área real do tampo no chão (linha a linha), com folga para os pés do personagem */
+    const P = m.pegada, ry = J.y - m.y, MX = 16, MY = 10, y0 = P[0][0], y1 = P[P.length - 1][0];
+    if (ry > y0 - MY && ry < y1 + MY) {
+      const lin = P[Math.max(0, Math.min(P.length - 1, Math.round((ry - y0) / 2)))], rx = J.x - m.x, xl = lin[1] - MX, xr = lin[2] + MX;
+      if (rx > xl && rx < xr) { const op = [[xl - rx, 0], [xr - rx, 0], [0, y0 - MY - ry], [0, y1 + MY - ry]]; op.sort((a, b) => Math.abs(a[0] + a[1]) - Math.abs(b[0] + b[1])); J.x += op[0][0]; J.y += op[0][1]; }
+    }
+  } else { const dx = J.x - m.x, q = m.colSq || m.sq, dy = (J.y - m.y) / q, d = Math.hypot(dx, dy), lim = m.r + Math.round(8 * ESC);
+    if (d < lim && d > 0.01) { J.x = m.x + dx / d * lim; J.y = m.y + dy / d * lim * q; } }
   colideMoveis();
 }
 function rolarDados() {
@@ -1016,7 +1024,7 @@ function desenhar() {
   }
   };
   // ordem pelo ponto onde cada coisa toca o chão: quem está mais embaixo na tela é desenhado por cima
-  const itens = [{ y: J.y, f: desenharPers }]; if (OBJ.pronto) itens.push({ y: OBJ.mesa.y, f: () => desenharMesa(c, cx, cy) });
+  const itens = [{ y: J.y, f: desenharPers }]; if (OBJ.pronto) itens.push({ y: OBJ.mesa.y + (OBJ.mesa.pegada ? OBJ.mesa.pegada[0][0] : 0), f: () => desenharMesa(c, cx, cy) }); /* mesa comprida: ordenada pela borda de trás, então quem está ao lado ou na frente aparece por cima */
   if (J.cenario !== 'antigo') MOV.lista.forEach((o) => !o.mesaJogo && itens.push({ y: o.y, f: () => { const im = o.anim ? I_anim(o) : o.img; c.drawImage(im, Math.round(o.x) - cx - Math.floor(im.width / 2), Math.round(o.y) - cy - im.height + o.pe); } }));
   itens.sort((a, b) => a.y - b.y).forEach((i) => i.f());
   const tela = $('tela').getContext('2d'); tela.imageSmoothingEnabled = false; tela.drawImage(BUF, 0, 0, $('tela').width, $('tela').height);

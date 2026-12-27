@@ -16,7 +16,7 @@ def borda(y):  # laterais do tampo nessa linha
 lug=[]
 for lado in (-1,1):
     for f in (0.2,0.5,0.8):
-        y=fy0+f*(fy1-fy0); l,r=borda(y); x=(l-17) if lado<0 else (r+17)
+        y=fy0+f*(fy1-fy0); l,r=borda(y); x=(l-24) if lado<0 else (r+24)   # banqueta inteira fora do tampo (não fica por cima da borda)
         lug.append([int(round(x-cx)),int(round(y+alt-oy))])
 lug.append([0,int(round(fy0-oy+4))])          # ponta de trás: o assento aparece por trás do tampo
 lug.append([0,int(round(h-oy+30))])           # ponta da frente
@@ -29,6 +29,7 @@ im.save(OUT+'mesa_retangular.png')
 sq=0.40
 info=json.load(open(OUT+'moveis.json'))
 info['mesa_retangular']={'w':int(w),'h':int(h),'ox':int(round(cx)),'oy':oy,'alt':alt,'a':int(round(w/2-2)),'b':int(round((h-alt)/2/sq)),'sq':sq,
+  'pegada':[[int(r+alt-oy),int(borda(r)[0]-cx),int(borda(r)[1]-cx)] for r in range(0,int(fy1+12),2)],   # área da mesa no chão: cada linha do tampo descida até o chão
   'feltro_rx':int((fx1-fx0)//2),'feltro_ry':int((fy1-fy0)//2),'lugares':lug}
 json.dump(info,open(OUT+'moveis.json','w'),indent=1); print(info['mesa_retangular'])
 im.resize((w*2,h*2),Image.NEAREST).save('/tmp/mv/ret.png')
