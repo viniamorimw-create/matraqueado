@@ -62,3 +62,7 @@ bq=[p for p in P[2:] if p.shape[0]<300]
 for n,p in zip(['couro','feltro','vermelho','preto','caramelo','madeira'],bq):
     q=sprite('banquetag_'+n,p,36/p.shape[1]); info['banquetag_'+n]={'w':q.shape[1],'h':q.shape[0]}
 json.dump(info,open(OUT+'moveis.json','w'),indent=1); print({k:v for k,v in info.items() if 'grande' in k or 'banquetag' in k})
+for nome in ['mesa_grande','mesa_redonda_gasta']:
+    q=np.array(Image.open(OUT+nome+'.png')); fel=np.isin(q[...,:3].reshape(-1,3).dot([65536,256,1]),[int(c[1:],16) for c in G['RAMPAS']['feltro']]).reshape(q.shape[:2])
+    ys,xs=np.where(fel); info[nome].update({'feltro_cy':int(round(ys.mean())),'feltro_rx':int((xs.max()-xs.min())//2),'feltro_ry':int((ys.max()-ys.min())//2)})
+json.dump(info,open(OUT+'moveis.json','w'),indent=1); print(info['mesa_grande'])

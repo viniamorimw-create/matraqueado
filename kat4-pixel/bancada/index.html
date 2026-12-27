@@ -51,6 +51,24 @@
 
   #zoom { position:absolute; top:8px; right:8px; display:flex; align-items:center; gap:4px; background:rgba(10,6,4,.7); border-radius:8px; padding:3px; z-index:5; }
   #zoom .btn { min-width:34px; padding:4px 8px; font-size:16px; } #zoomV { font-size:12px; min-width:40px; text-align:center; opacity:.85; cursor:pointer; }
+  #quadro { position:relative; line-height:0; }
+  #hj { position:absolute; inset:0; pointer-events:none; font:700 13px/1 system-ui,sans-serif; color:#ffe7b0; display:none; }
+  body.lobby #hj { display:block; } body.lobby #hud { display:none; }
+  #hj button { pointer-events:auto; cursor:pointer; font:inherit; color:inherit; }
+  #hj svg { width:18px; height:18px; display:block; }
+  #hjTopo { position:absolute; top:6px; left:6px; right:6px; display:flex; align-items:center; gap:6px; }
+  #hjAvatar { width:50px; height:50px; border-radius:50%; border:3px solid #d0a040; background:#24100f; overflow:hidden; flex:none; box-shadow:0 0 0 2px #120709; }
+  #hjAvatar canvas { width:46px; height:46px; display:block; }
+  #hjVida { width:64px; height:10px; border:2px solid #8a5a1c; background:#24100f; margin-right:auto; } #hjVida i { display:block; height:100%; width:82%; background:#c42a2e; box-shadow:inset 0 2px 0 #e0583e; }
+  .hjMoeda { display:flex; align-items:center; gap:5px; background:#24100fdd; border:2px solid #8a5a1c; border-radius:6px; padding:3px 3px 3px 5px; }
+  .hjMoeda button, #hjEngr { background:#5e2213; border:2px solid #d0a040; border-radius:4px; width:22px; height:22px; padding:0; display:grid; place-items:center; }
+  #hjEngr { width:32px; height:32px; } #hjEngr svg { width:20px; height:20px; }
+  #hjBaixo { position:absolute; bottom:8px; left:6px; right:6px; display:flex; gap:6px; } #hjBaixo span { flex:0.6; }
+  #hjBaixo button { flex:1; background:linear-gradient(#7a2e17,#45180f); border:2px solid #d0a040; border-radius:8px; box-shadow:0 3px 0 #120709; padding:7px 2px 6px; display:flex; flex-direction:column; align-items:center; gap:4px; text-transform:uppercase; font-size:11px; letter-spacing:.5px; }
+  #hjBaixo svg { width:26px; height:26px; }
+  #hjAviso { position:absolute; left:50%; bottom:76px; transform:translateX(-50%); background:#120709ee; border:2px solid #d0a040; border-radius:6px; padding:8px 12px; opacity:0; transition:opacity .3s; white-space:nowrap; }
+  body.lobby #zoom { top:auto; bottom:84px; }
+  @media (max-width:760px), (pointer:coarse) { body.lobby #controles { display:none !important; } body.lobby #palco { bottom:0 !important; } }
   #palco { right:0; display:flex; align-items:center; justify-content:center; background:#070302; }
   #tela { display:block; touch-action:none; }
   #hud { position:fixed; left:8px; bottom:8px; font:600 12px/1.45 ui-monospace,Consolas,monospace; background:#000c; border:1px solid #c8902e; color:#ffe7b0; padding:5px 9px; border-radius:6px; pointer-events:none; white-space:pre; }
@@ -94,7 +112,7 @@
   <span style="font-size:12px;opacity:.8">Parado:</span>
   <div class="opcoes" id="opParado" style="margin:0"><button class="btn on" data-v="vista">Pose parada</button><button class="btn" data-v="quadro">Quadro do andar</button></div>
   <div class="sep"></div>
-  <span style="font-size:12px;opacity:.8">Cenário:</span><div class="opcoes" id="opCen" style="margin:0"><button class="btn on" data-v="kat4">KAT4 House</button><button class="btn" data-v="antigo">Antigo</button></div>
+  <span style="font-size:12px;opacity:.8">Cenário:</span><div class="opcoes" id="opCen" style="margin:0"><button class="btn on" data-v="lobby">Salão</button><button class="btn" data-v="kat4">Larga</button><button class="btn" data-v="antigo">Antigo</button></div>
   <div class="sep"></div>
   <span style="font-size:12px;opacity:.8">Arte:</span><div class="opcoes" id="opArte" style="margin:0"><button class="btn on" data-v="mestre">Paleta mestra</button><button class="btn" data-v="auto">Automática</button></div>
   <div class="sep"></div>
@@ -110,7 +128,13 @@
   <a class="btn" href="../personagens/">Personagens</a>
   <a class="btn" href="../ambiente/">Ambiente</a>
 </div>
-<div id="palco"><canvas id="tela" class="px"></canvas><div id="zoom"><button class="btn" id="zMenos" title="Afastar (−)">−</button><span id="zoomV">100%</span><button class="btn" id="zMais" title="Aproximar (+)">+</button></div></div>
+<div id="palco"><div id="quadro"><canvas id="tela" class="px"></canvas>
+  <div id="hj"><div id="hjTopo"><div id="hjAvatar"><canvas id="cvAvatar" width="46" height="46" class="px"></canvas></div><div id="hjVida"><i></i></div>
+    <div class="hjMoeda"><svg viewBox="0 0 9 9" class="px"><path fill="#8a5a1c" d="M2 0h5v1h1v1h1v5h-1v1h-1v1h-5v-1h-1v-1h-1v-5h1v-1h1z"/><path fill="#d0a040" d="M2 1h5v1h1v5h-1v1h-5v-1h-1v-5h1z"/><path fill="#fbeedd" d="M3 2h2v1h-2zM2 3h1v2h-1z"/><path fill="#8a5a1c" d="M4 3h1v3h-1z"/></svg><b id="hjOuro">142.500</b><button>+</button></div>
+    <div class="hjMoeda"><svg viewBox="0 0 9 9" class="px"><path fill="#5e0d1d" d="M2 0h5v1h1v1h1v5h-1v1h-1v1h-5v-1h-1v-1h-1v-5h1v-1h1z"/><path fill="#c42a2e" d="M2 1h5v1h1v5h-1v1h-5v-1h-1v-5h1z"/><path fill="#fbeedd" d="M4 1h1v1h-1zM4 7h1v1h-1zM1 4h1v1h-1zM7 4h1v1h-1z"/><path fill="#8f1424" d="M3 3h3v3h-3z"/></svg><b id="hjFichas">250</b><button>+</button></div>
+    <button id="hjEngr" title="Ajustes"><svg viewBox="0 0 9 9" class="px"><path fill="#ffe7b0" d="M4 0h1v1h1v1h1v-1h1v2h-1v1h2v1h-2v1h1v2h-1v-1h-1v1h-1v1h-1v-1h-1v1h-1v-2h1v-1h-2v-1h2v-1h-1v-2h1v1h1v-1h1zM4 3v3h1v-3z"/></svg></button></div>
+  <div id="hjBaixo"><button data-a="jogar"><svg viewBox="0 0 9 9" class="px"><path fill="#ead2b2" d="M0 3h5v6h-5zM4 0h5v5h-4v-2h-1z"/><path fill="#24100f" d="M1 4h1v1h-1zM3 7h1v1h-1zM2 6h1v-1h-1zM6 1h1v1h-1zM8 3h-1v1h1z"/></svg>Jogar</button><button data-a="ranking"><svg viewBox="0 0 9 9" class="px"><path fill="#d0a040" d="M2 0h5v1h2v2h-1v1h-1v1h-1v1h-1v1h2v2h-5v-2h2v-1h-1v-1h-1v-1h-1v-1h-1v-2h2zM1 1v1h1v-1zM7 1v1h1v-1z"/></svg>Ranking</button><span></span><button data-a="loja"><svg viewBox="0 0 9 9" class="px"><path fill="#ead2b2" d="M0 0h2v1h7v4h-6v1h5v1h-6v-5h-1v-1h-1zM3 8h1v1h-1zM6 8h1v1h-1z"/></svg>Loja</button><button data-a="menu"><svg viewBox="0 0 9 9" class="px"><path fill="#ead2b2" d="M1 1h7v1h-7zM1 4h7v1h-7zM1 7h7v1h-7z"/></svg>Menu</button></div>
+  <div id="hjAviso"></div></div></div><div id="zoom"><button class="btn" id="zMenos" title="Afastar (−)">−</button><span id="zoomV">100%</span><button class="btn" id="zMais" title="Aproximar (+)">+</button></div></div>
 <div id="hud"></div>
 <div id="controles"><div id="joy"><div id="joyP"></div></div><div id="acoes"><button class="btn grande" id="tDash">Dash</button><button class="btn" id="tCorrer">Correr</button><button class="btn" id="tGarrafa">Garrafa</button><button class="btn" id="tDados">Dados</button></div></div>
 <div id="ajuda">WASD ou setas pra andar · Shift corre · Espaço dá um dash · G gira a garrafa · R rola os dados · no celular, toque e segure onde ele deve ir (dois dedos = dash).</div>
@@ -462,20 +486,20 @@ function feicoesNaFolha(img, reg, celulas, v, cores, ladoDe) {
   return out;
 }
 
-const RES = [[216, 384], [384, 216], [480, 270], [640, 360]]; // a primeira é pro celular em pé
+const RES = [[360, 640], [384, 216], [480, 270], [640, 360]]; // a primeira é pro celular em pé
 const ASSETS = '../assets/';
 const PISO_URL = { auto: '../../kat4-3d/assets/arte/piso_arte.png', mestre: ASSETS + 'piso_mestre.png' }; // o piso que já tínhamos (ladrilho de 64 px); a versão mestra é mais escura e fria pra o personagem destacar
 const PISOS = {};
 const SALA = { tx: 14, ty: 10, t: 64 }; // sala de 14 × 10 ladrilhos
 const J = {
-  res: [480, 270], zoomNivel: 0, cenario: 'kat4', anim: 'novas', costas: 'costas', arte: 'mestre', fisica: true, trans: null, molaA: 0, tc: 0, parado: 'vista', grade: false,
+  res: [480, 270], zoomNivel: 0, cenario: 'lobby', anim: 'novas', costas: 'costas', arte: 'mestre', fisica: true, trans: null, molaA: 0, tc: 0, parado: 'vista', grade: false,
   x: SALA.tx * SALA.t / 2, y: SALA.ty * SALA.t / 2 + 110, dir: 'frente', andando: false, correndo: false, t: 0, quadro: 0,
   cam: [0, 0], dir8: 'frente', alvo: null, teclas: new Set(), pers: null,
 };
 function marcar(g, v) { document.querySelectorAll('#' + g + ' .btn').forEach((b) => b.classList.toggle('on', b.dataset.v == v)); }
 RES.forEach(([w, h]) => { const b = document.createElement('button'); b.className = 'btn'; b.textContent = w < h ? 'Em pé' : w + '×' + h; b.dataset.v = w + 'x' + h; b.onclick = () => { J.res = [w, h]; marcar('opRes', b.dataset.v); ajustarTela(); }; $('opRes').appendChild(b); });
 const ehCelular = matchMedia('(max-width:760px), (pointer:coarse)').matches;
-if (ehCelular) J.res = innerHeight > innerWidth ? [216, 384] : [384, 216]; // em pé: tela vertical, o personagem fica grande
+if (ehCelular) { J.res = innerHeight > innerWidth ? [360, 640] : [384, 216]; J.zoomNivel = -1; } /* no celular começa afastado: o salão inteiro cabe na largura */ // em pé: tela vertical, o personagem fica grande
 marcar('opRes', J.res.join('x'));
 $('btAjustes').onclick = () => { $('barra').classList.toggle('aberta'); };
 // ---------- controles de toque: alavanca + botões ----------
@@ -498,7 +522,7 @@ J.joy = [0, 0]; J.correrToque = false;
   toque($('tDash'), () => dash()); toque($('tGarrafa'), () => girarGarrafa()); toque($('tDados'), () => rolarDados());
   toque($('tCorrer'), () => { J.correrToque = !J.correrToque; $('tCorrer').classList.toggle('on', J.correrToque); });
 })();
-addEventListener('orientationchange', () => setTimeout(() => { if (ehCelular) { J.res = innerHeight > innerWidth ? [216, 384] : [384, 216]; marcar('opRes', J.res.join('x')); } ajustarTela(); }, 300));
+addEventListener('orientationchange', () => setTimeout(() => { if (ehCelular) { J.res = innerHeight > innerWidth ? [360, 640] : [384, 216]; marcar('opRes', J.res.join('x')); } ajustarTela(); }, 300));
 document.querySelectorAll('#opAnim .btn').forEach((b) => b.onclick = () => { J.anim = b.dataset.v; marcar('opAnim', J.anim); });
 document.querySelectorAll('#opParado .btn').forEach((b) => b.onclick = () => { J.parado = b.dataset.v; marcar('opParado', J.parado); });
 document.querySelectorAll('#opCen .btn').forEach((b) => b.onclick = () => { J.cenario = b.dataset.v; marcar('opCen', J.cenario); aplicarCenario(); });
@@ -629,9 +653,9 @@ $('selPers').onchange = async (e) => { const v = e.target.value; J.variante = v.
 
 // ---------- tela ----------
 function ajustarTela() {
-  const [W0, H0] = J.res;
+  let [W0, H0] = J.res;
   /* ampliação inteira em pixels REAIS da tela (no celular o devicePixelRatio é 2 ou 3, então cabe um zoom bem maior sem borrar) */
-  const dpr = window.devicePixelRatio || 1, tela = $('tela'), p = $('palco'), z0 = Math.max(1, Math.floor(Math.min(p.clientWidth * dpr / W0, p.clientHeight * dpr / H0)));
+  const dpr = window.devicePixelRatio || 1, tela = $('tela'), p = $('palco'), z0 = Math.max(1, Math.floor(Math.min(p.clientWidth * dpr / W0, (p.clientHeight * dpr) / (H0 = (ehCelular && W0 < H0 ? Math.floor(W0 * p.clientHeight / p.clientWidth) : H0))) + 0.02)); /* no celular em pé a altura acompanha a tela; +0,02: 1078,9/360 ainda conta como 3× */
   /* zoom: muda o tamanho de cada pixel (sempre inteiro) e mostra mais ou menos da sala no mesmo espaço da tela */
   const z = Math.max(1, Math.min(z0 * 4, z0 + J.zoomNivel)); J.zoomNivel = z - z0;
   const W = Math.max(64, Math.round(W0 * z0 / z)), H = Math.max(64, Math.round(H0 * z0 / z));
@@ -641,6 +665,18 @@ function ajustarTela() {
   J.zoom = z / dpr; J.zoomReal = z; const x = tela.getContext('2d'); x.imageSmoothingEnabled = false;
 }
 addEventListener('resize', ajustarTela);
+/* ---------- interface do salão (como a simulação): retrato, moedas, fichas e botões ---------- */
+const aviso = (t) => { const a = $('hjAviso'); a.textContent = t; a.style.opacity = 1; clearTimeout(aviso.t); aviso.t = setTimeout(() => a.style.opacity = 0, 1600); };
+$('hjEngr').onclick = () => { const b = $('btAjustes'); if (getComputedStyle(b).display !== 'none') b.click(); else aviso('Os ajustes estão na barra de cima'); };
+document.querySelectorAll('#hjBaixo button').forEach((b) => b.onclick = () => { const a = b.dataset.a;
+  if (a === 'jogar') { rolarDados(); aviso('Rolando os dados na mesa grande'); } else if (a === 'menu') $('hjEngr').onclick(); else aviso((a === 'loja' ? 'Loja' : 'Ranking') + ': em breve'); });
+document.querySelectorAll('.hjMoeda button').forEach((b) => b.onclick = () => aviso('Loja: em breve'));
+function desenharAvatar() { /* rosto do personagem atual, recortado da pose parada de frente */
+  const p = J.pers, s = p && ((p.poses && p.poses.frente) || (p.parado && p.parado.frente)); if (!s) return;
+  const cv = $('cvAvatar'), x = cv.getContext('2d'); x.imageSmoothingEnabled = false; x.clearRect(0, 0, 46, 46);
+  const lado = Math.round(s.w * 0.62); x.drawImage(s.img, s.sx + Math.round((s.w - lado) / 2), s.sy + 2, lado, lado, 0, 0, 46, 46);
+}
+setInterval(() => { if (J.pers !== desenharAvatar.ult) { desenharAvatar.ult = J.pers; desenharAvatar(); } }, 500);
 const mudarZoom = (d) => { J.zoomNivel = d === 0 ? 0 : J.zoomNivel + d; ajustarTela(); };
 $('zMais').onclick = () => mudarZoom(1); $('zMenos').onclick = () => mudarZoom(-1); $('zoomV').onclick = () => mudarZoom(0); /* toque no número volta pro 100% */
 addEventListener('keydown', (e) => { if (e.key === '+' || e.key === '=') mudarZoom(1); else if (e.key === '-' || e.key === '_') mudarZoom(-1); else if (e.key === '0') mudarZoom(0); });
@@ -723,33 +759,55 @@ async function carregarMoveis() {
     const [info, chao, ...imgs] = await Promise.all([fetch(comVersao(ASSETS + 'moveis/moveis.json')).then((r) => r.json()), carregarImg(ASSETS + 'moveis/chao_sala.png'), ...nomes.map((n) => carregarImg(ASSETS + 'moveis/' + n + '.png'))]);
     const I = {}; nomes.forEach((n, i) => I[n] = imgs[i]); MOV.I = I; MOV.info = info; MOV.chao = chao;
     /* posição = ponto onde toca o chão; pe = quantas linhas acima da última fica esse ponto; col = elipse (rx, ry) ou caixa (bx, by) no chão */
-    const cx = SALA.tx * SALA.t / 2, cy = SALA.ty * SALA.t / 2, B = (n, x, y, o = {}) => MOV.lista.push(Object.assign({ img: I[n], x, y, pe: 2, col: { rx: 11, ry: 6 } }, o));
-    MOV.lista = [];
-    B('mesa_balcao', cx - 150, 142, { pe: 6, col: { bx: 100, by: 22, dy: -14 } });
-    B('banqueta_bar_ferro', cx - 205, 178); B('banqueta_bar_madeira', cx - 140, 178); B('banqueta_bar_ferro', cx - 75, 178);
-    B('banqueta_couro', cx - 84, cy - 2); B('banqueta_feltro', cx + 84, cy - 2); B('banqueta_luxo', cx, cy - 54);
-    B('mesa_redonda_gasta', 165, 500, { pe: 8, col: { rx: 58, ry: 24 } }); B('banqueta_madeira', 85, 498); B('banqueta_couro', 245, 498); B('banqueta_feltro', 165, 450);
-    B('mesa_quadrada', 740, 505, { pe: 4, col: { rx: 54, ry: 24 } }); B('banqueta_madeira', 660, 500); B('banqueta_luxo', 820, 500);
-    /* mesa grande de 6 lugares embaixo, no meio: 2 banquetas atrás, 2 na frente, 1 em cada ponta (posições tiradas da imagem de referência) */
-    { const gx = cx, gy = 566; B('banquetag_couro', gx - 42, gy - 96); B('banquetag_preto', gx + 42, gy - 96);
-      B('mesa_grande', gx, gy, { pe: 8, col: { rx: 100, ry: 38 } });
-      B('banquetag_vermelho', gx - 128, gy - 12); B('banquetag_caramelo', gx + 128, gy - 12); B('banquetag_feltro', gx - 42, gy + 50); B('banquetag_madeira', gx + 42, gy + 50); }
-    B('mesa_bar', 745, 245, { pe: 8, col: { rx: 26, ry: 12 } }); B('banqueta_bar_madeira', 700, 252); B('banqueta_bar_ferro', 792, 252);
+    MOV.chaos = { kat4: chao, lobby: await carregarImg(ASSETS + 'moveis/chao_lobby.png') };
+    const L = (lista) => { const out = []; lista((n, x, y, o = {}) => out.push(Object.assign({ img: I[n], x, y, pe: 2, col: { rx: 11, ry: 6 } }, o))); return out; };
+    /* posição = ponto onde toca o chão; pe = quantas linhas acima da última fica esse ponto; col = elipse (rx, ry) ou caixa (bx, by) no chão */
+    MOV.layouts = {
+      kat4: L((B) => { const cx = 448, cy = 320;
+        B('mesa_balcao', cx - 150, 142, { pe: 6, col: { bx: 100, by: 22, dy: -14 } });
+        B('banqueta_bar_ferro', cx - 205, 178); B('banqueta_bar_madeira', cx - 140, 178); B('banqueta_bar_ferro', cx - 75, 178);
+        B('mesa_redonda', cx, cy, { mesaJogo: true }); B('banqueta_couro', cx - 84, cy - 2); B('banqueta_feltro', cx + 84, cy - 2); B('banqueta_luxo', cx, cy - 54);
+        B('mesa_redonda_gasta', 165, 500, { pe: 8, col: { rx: 58, ry: 24 } }); B('banqueta_madeira', 85, 498); B('banqueta_couro', 245, 498); B('banqueta_feltro', 165, 450);
+        B('mesa_quadrada', 740, 505, { pe: 4, col: { rx: 54, ry: 24 } }); B('banqueta_madeira', 660, 500); B('banqueta_luxo', 820, 500);
+        { const gx = cx, gy = 566; B('banquetag_couro', gx - 42, gy - 96); B('banquetag_preto', gx + 42, gy - 96);
+          B('mesa_grande', gx, gy, { pe: 8, col: { rx: 100, ry: 38 } });
+          B('banquetag_vermelho', gx - 128, gy - 12); B('banquetag_caramelo', gx + 128, gy - 12); B('banquetag_feltro', gx - 42, gy + 50); B('banquetag_madeira', gx + 42, gy + 50); }
+        B('mesa_bar', 745, 245, { pe: 8, col: { rx: 26, ry: 12 } }); B('banqueta_bar_madeira', 700, 252); B('banqueta_bar_ferro', 792, 252); }),
+      /* salão em pé (como a simulação): balcão na parede do fundo, mesa alta e quadrada no meio, mesa de 6 no tapete e duas redondas dos lados */
+      lobby: L((B) => {
+        B('mesa_balcao', 288, 336, { pe: 6, col: { bx: 104, by: 26, dy: -16 } });
+        B('banqueta_bar_ferro', 222, 372); B('banqueta_bar_madeira', 266, 372); B('banqueta_bar_ferro', 310, 372); B('banqueta_bar_madeira', 354, 372);
+        B('mesa_bar', 70, 500, { pe: 8, col: { rx: 26, ry: 12 } }); B('banqueta_bar_madeira', 122, 506);
+        B('mesa_quadrada', 488, 520, { pe: 4, col: { rx: 54, ry: 24 } }); B('banqueta_couro', 452, 548); B('banqueta_madeira', 528, 548);
+        { const gx = 288, gy = 832; B('banquetag_couro', gx - 42, gy - 96); B('banquetag_preto', gx + 42, gy - 96);
+          B('mesa_grande', gx, gy, { mesaJogo: true });
+          B('banquetag_vermelho', gx - 124, gy - 12); B('banquetag_caramelo', gx + 124, gy - 12); B('banquetag_feltro', gx - 42, gy + 50); B('banquetag_madeira', gx + 42, gy + 50); }
+        B('mesa_redonda_gasta', 66, 760, { pe: 8, col: { rx: 58, ry: 24 } }); B('banqueta_madeira', 36, 806); B('banqueta_feltro', 100, 806);
+        B('mesa_redonda', 512, 760, { pe: 8, col: { rx: 58, ry: 24 } }); B('banqueta_luxo', 478, 806); B('banqueta_couro', 544, 806); }),
+    };
   } catch (e) { console.warn('móveis não carregaram', e); MOV.lista = []; MOV.chao = null; }
 }
+const SALAS = { antigo: { tx: 14, ty: 10, topo: 0 }, kat4: { tx: 14, ty: 10, topo: 0 }, lobby: { tx: 9, ty: 16, topo: 318 } };
 function aplicarCenario() {
+  const S = SALAS[J.cenario] || SALAS.antigo; SALA.tx = S.tx; SALA.ty = S.ty; SALA.topo = S.topo;
+  document.body.classList.toggle('lobby', J.cenario === 'lobby');
+  MOV.lista = (MOV.layouts && MOV.layouts[J.cenario]) || []; MOV.chao = MOV.chaos && MOV.chaos[J.cenario];
   const m = OBJ.mesa; if (!m) return;
-  if (J.cenario === 'kat4' && MOV.I) {
-    const im = MOV.I.mesa_redonda, f = MOV.info.mesa_redonda, cv = canvasDe(im.width, im.height); cv.getContext('2d').drawImage(im, 0, 0);
-    cv.ox = Math.floor(im.width / 2); cv.oy = im.height - 8; OBJ.mesaCv = cv;
-    m.alt = cv.oy - f.feltro_cy + 1; m.sq = f.feltro_ry / f.feltro_rx; m.r = Math.floor(im.width / 2) - 2;
-    OBJ.copo.x = 30; OBJ.copo.y = -16;
-  } else { OBJ.mesaCv = OBJ.mesaFatias; m.alt = OBJ.mesaAntiga.alt; m.r = OBJ.mesaAntiga.r; m.sq = OBJ.squash; OBJ.copo.x = 44; OBJ.copo.y = 12; }
+  const jogo = MOV.lista.find((o) => o.mesaJogo);
+  if (jogo) {
+    const nome = jogo.img === MOV.I.mesa_grande ? 'mesa_grande' : 'mesa_redonda', im = jogo.img, f = MOV.info[nome], cv = canvasDe(im.width, im.height); cv.getContext('2d').drawImage(im, 0, 0);
+    cv.ox = Math.floor(im.width / 2); cv.oy = im.height - 8; OBJ.mesaCv = cv; m.x = jogo.x; m.y = jogo.y;
+    m.alt = cv.oy - f.feltro_cy + 1; m.sq = f.feltro_ry / f.feltro_rx; m.r = nome === 'mesa_grande' ? 102 : Math.floor(im.width / 2) - 2;
+    if (nome === 'mesa_grande') { m.sq = 0.36; OBJ.copo.x = 62; OBJ.copo.y = -14; } else { OBJ.copo.x = 30; OBJ.copo.y = -16; }
+  } else { OBJ.mesaCv = OBJ.mesaFatias; m.x = SALA.tx * SALA.t / 2; m.y = SALA.ty * SALA.t / 2; m.alt = OBJ.mesaAntiga.alt; m.r = OBJ.mesaAntiga.r; m.sq = OBJ.squash; OBJ.copo.x = 44; OBJ.copo.y = 12; }
   OBJ.copoCv = pilha(OBJ.copoPilha, OBJ.copo.giro, 0, m.sq);
+  /* lugar de começo: no salão, entre o balcão e a mesa grande */
+  if (J.cenario === 'lobby') { J.x = 330; J.y = 640; if (!ehCelular && !aplicarCenario.feito) { J.res = [360, 640]; marcar('opRes', '360x640'); } aplicarCenario.feito = true; } else { J.x = Math.min(J.x, SALA.tx * SALA.t - 20); J.y = Math.min(Math.max(J.y, 60), SALA.ty * SALA.t - 10); }
+  if (typeof ajustarTela === 'function' && BUF) ajustarTela();
 }
 function colideMoveis() {
-  if (J.cenario !== 'kat4') return;
-  for (const o of MOV.lista) { if (o.img === MOV.I.mesa_redonda) continue; const c = o.col;
+  if (J.cenario === 'antigo') return;
+  for (const o of MOV.lista) { if (o.mesaJogo) continue; const c = o.col;
     if (c.bx) { const oy = o.y + (c.dy || 0), dx = J.x - o.x, dy = J.y - oy; if (Math.abs(dx) < c.bx && Math.abs(dy) < c.by) { if (c.bx - Math.abs(dx) < c.by - Math.abs(dy)) J.x = o.x + Math.sign(dx || 1) * c.bx; else J.y = oy + Math.sign(dy || 1) * c.by; } continue; }
     const rx = c.rx + Math.round(6 * ESC), ry = c.ry + Math.round(3 * ESC), dx = (J.x - o.x) / rx, dy = (J.y - o.y) / ry, d = Math.hypot(dx, dy);
     if (d < 1 && d > 0.001) { J.x = o.x + dx / d * rx; J.y = o.y + dy / d * ry; } }
@@ -786,7 +844,7 @@ function passoGarrafa(dt) { const r = OBJ.roleta; if (!r) return; r.t += dt; con
 function passoDash(dt) {
   const d = J.dash; d.t += dt; const k = Math.min(1, d.t / DASH.dur), e = 1 - (1 - k) * (1 - k); // sai rápido e freia no fim
   const m = 18, x1 = SALA.tx * SALA.t - m, y1 = SALA.ty * SALA.t - 6;
-  J.x = Math.max(m, Math.min(x1, d.x0 + d.v[0] * DASH.dist * e)); J.y = Math.max(m + 30, Math.min(y1, d.y0 + d.v[1] * DASH.dist * e * 0.8));
+  J.x = Math.max(m, Math.min(x1, d.x0 + d.v[0] * DASH.dist * e)); J.y = Math.max(SALA.topo || m + 30, Math.min(y1, d.y0 + d.v[1] * DASH.dist * e * 0.8));
   J.rastroT += dt; if (J.rastroT > 0.03 && k < 0.85) { J.rastroT = 0; const a = spriteAtual(); if (a && a.s) J.rastro.push({ x: J.x, y: J.y, s: a.s, t: 0 }); }
   if (k >= 1) { J.dash = null; J.recarga = DASH.recarga; J.molaA = 4.5; poeira(J.x, J.y, 5, 22); if ((J.dir8 === 'direita' || J.dir8 === 'esquerda') && J.pers && J.pers.extras) J.trans = { tipo: 'parar', dir: J.dir8, t: 0.09 }; }
 }
@@ -813,7 +871,7 @@ function passo(dt) {
   if (J.andando) {
     dx /= n; dy /= n; const v = (J.correndo ? 165 : 88) * ESC; /* px por segundo */
     const m = 18, x1 = SALA.tx * SALA.t - m, y1 = SALA.ty * SALA.t - 6;
-    J.x = Math.max(m, Math.min(x1, J.x + dx * v * dt)); J.y = Math.max(m + 30, Math.min(y1, J.y + dy * v * dt)); colideMesa();
+    J.x = Math.max(m, Math.min(x1, J.x + dx * v * dt)); J.y = Math.max(SALA.topo || m + 30, Math.min(y1, J.y + dy * v * dt)); colideMesa();
     // direção: o eixo mais forte; na diagonal fica o lado
     // 8 direções (fatias de 45°); sem sprite diagonal, cai na lateral
     const ang = Math.atan2(dy, dx), oit = ((Math.round(ang / (Math.PI / 4)) % 8) + 8) % 8;
@@ -891,7 +949,7 @@ function desenhar() {
   J.cam = [Math.round(Math.max(Math.min(0, (mw - W) / 2), Math.min(Math.max(mw - W, (mw - W) / 2), J.x - W / 2))), Math.round(Math.max(Math.min(0, (mh - H) / 2), Math.min(Math.max(mh - H, (mh - H) / 2), J.y - Math.round(48 * ESC) - H / 2)))];
   const [cx, cy] = J.cam;
   c.fillStyle = '#070302'; c.fillRect(0, 0, W, H);
-  if (J.cenario === 'kat4' && MOV.chao) c.drawImage(MOV.chao, -cx, -cy);
+  if (J.cenario !== 'antigo' && MOV.chao) c.drawImage(MOV.chao, -cx, -cy);
   else if (PISO) for (let ty = 0; ty < SALA.ty; ty++) for (let tx = 0; tx < SALA.tx; tx++) { const x = tx * T - cx, y = ty * T - cy; if (x > -T && y > -T && x < W && y < H) c.drawImage(PISO, x, y, T, T); }
   if (J.grade) { c.fillStyle = 'rgba(255,220,150,.18)'; for (let i = 0; i <= SALA.tx; i++) c.fillRect(i * T - cx, -cy, 1, mh); for (let j = 0; j <= SALA.ty; j++) c.fillRect(-cx, j * T - cy, mw, 1); }
   // rastro do dash: silhueta creme em xadrez, cada vez mais rala
@@ -917,7 +975,7 @@ function desenhar() {
   };
   // ordem pelo ponto onde cada coisa toca o chão: quem está mais embaixo na tela é desenhado por cima
   const itens = [{ y: J.y, f: desenharPers }]; if (OBJ.pronto) itens.push({ y: OBJ.mesa.y, f: () => desenharMesa(c, cx, cy) });
-  if (J.cenario === 'kat4') MOV.lista.forEach((o) => itens.push({ y: o.y, f: () => c.drawImage(o.img, Math.round(o.x) - cx - Math.floor(o.img.width / 2), Math.round(o.y) - cy - o.img.height + o.pe) }));
+  if (J.cenario !== 'antigo') MOV.lista.forEach((o) => !o.mesaJogo && itens.push({ y: o.y, f: () => c.drawImage(o.img, Math.round(o.x) - cx - Math.floor(o.img.width / 2), Math.round(o.y) - cy - o.img.height + o.pe) }));
   itens.sort((a, b) => a.y - b.y).forEach((i) => i.f());
   const tela = $('tela').getContext('2d'); tela.imageSmoothingEnabled = false; tela.drawImage(BUF, 0, 0, $('tela').width, $('tela').height);
 }

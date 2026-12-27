@@ -8,7 +8,10 @@
  },
  "mesa_redonda_gasta": {
   "w": 118,
-  "h": 110
+  "h": 110,
+  "feltro_cy": 27,
+  "feltro_rx": 45,
+  "feltro_ry": 19
  },
  "mesa_quadrada": {
   "w": 119,
@@ -48,7 +51,10 @@
  },
  "mesa_grande": {
   "w": 214,
-  "h": 127
+  "h": 127,
+  "feltro_cy": 39,
+  "feltro_rx": 84,
+  "feltro_ry": 24
  },
  "banquetag_couro": {
   "w": 34,
