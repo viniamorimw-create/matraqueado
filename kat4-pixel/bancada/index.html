@@ -1034,7 +1034,7 @@ function desenhar() {
   // ordem pelo ponto onde cada coisa toca o chão: quem está mais embaixo na tela é desenhado por cima
   const itens = [{ y: J.y, f: desenharPers }]; if (OBJ.pronto) { const m = OBJ.mesa, P = m.pegada, cvm = OBJ.mesaCv;
     /* mesa comprida e o personagem na faixa dela: corta o sprite na profundidade dos pés dele. O que está atrás vai antes, o que está na frente (inclusive o tampo erguido) vai depois */
-    if (P && Math.abs(J.x - m.x) < cvm.width / 2 + 40 && J.y > m.y + P[0][0] && J.y < m.y + P[P.length - 1][0] + 30) {
+    if (P && Math.abs(J.x - m.x) < cvm.width / 2 + 40 && J.y > m.y + P[0][0] && J.y < m.y + P[P.length - 1][0]) /* na frente da borda da frente (onde ficam os pés da mesa) a mesa inteira fica atrás dele */ {
       const corte = Math.round(J.y - m.y - m.alt + cvm.oy);
       itens.push({ y: J.y - 0.001, f: () => desenharMesa(c, cx, cy, 'tras', corte) }, { y: J.y + 0.001, f: () => desenharMesa(c, cx, cy, 'frente', corte) });
     } else itens.push({ y: m.y + (P ? P[0][0] : 0), f: () => desenharMesa(c, cx, cy) }); } /* mesa comprida: ordenada pela borda de trás, então quem está ao lado ou na frente aparece por cima */
