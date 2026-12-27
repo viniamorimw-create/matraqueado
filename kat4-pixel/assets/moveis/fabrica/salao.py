@@ -60,7 +60,7 @@ SOB=30; base=Image.fromarray(balc,'RGBA'); B=Image.new('RGBA',(base.width,base.h
 meio=SOB+int(balc.shape[0]*0.17)   # linha do meio do tampo (de frente pra trás)
 casa=[reduz(CASA[i],42/CASA[i].shape[0]) for i in (0,1,2,3)]; bandeja=reduz(CASA[7],60/CASA[7].shape[1]); uisque=reduz(CASA[6],17/CASA[6].shape[0])
 for i,a in enumerate(casa): salva('garrafa_casa_%d'%i,a)
-for x,a in [(98,casa[0]),(122,uisque),(150,bandeja),(182,casa[1]),(204,casa[2])]:
+for x,a in [(84,casa[0]),(108,uisque),(150,bandeja),(194,casa[1]),(216,casa[2])]:   # nada encostado na bandeja
     B.alpha_composite(Image.fromarray(a,'RGBA'),(x-a.shape[1]//2,meio-a.shape[0]))
 salva('balcao_salao',np.array(B))
 # canecas de chope em cima das mesas redondas (cópias das mesas, a original fica igual)
@@ -94,13 +94,16 @@ pos(porta,26,PH-porta.shape[0]-2)
 pos(estante,W//2-estante.shape[1]//2,PH-estante.shape[0]-34)
 pos(placa,W//2-placa.shape[1]//2,18)
 pos(prat,30,70); pos(np.array(Image.open(OUT+'prateleira.png')),W-30-prat.shape[1],70)
-neon=salva('neon_estrela',reduz(DET[0],54/DET[0].shape[1])); alvo=salva('alvo_dardos',reduz(DET[1],42/DET[1].shape[1]))
-pos(neon,W-108,92); pos(alvo,W-102,166)
+neon=salva('neon_estrela',reduz(DET[0],54/DET[0].shape[1])); DET2=pecas(U('b8f75f58')); alvo=salva('alvo_dardos',reduz(DET2[1],46/DET2[1].shape[1]))   # alvo de dardos da folha nova
+pos(neon,W-108,92); pos(alvo,W//2+estante.shape[1]//2+10,172)   # alvo de dardos à esquerda, perto da estante
 pos(np.array(Image.open(OUT+'arandela.png')),W//2-estante.shape[1]//2-46,120); pos(np.array(Image.open(OUT+'arandela.png'))[:, ::-1],W//2+estante.shape[1]//2+6,120)
 # janela fica de fora (não coube sem cobrir o quadro e o lambri)
 chao.alpha_composite(P,(0,0))
 tr=Image.fromarray(reduz(DET[5],176/DET[5].shape[1]),'RGBA'); chao.alpha_composite(tr,(476-tr.width//2,946-tr.height//2))
-for i in range(3): salva('jukebox_%d'%i,reduz(OBJ[i],124/OBJ[i].shape[0]))
+def contorna(a):
+    op=a[...,3]>0; p=np.pad(a,((1,1),(1,1),(0,0))); po=np.pad(op,1); r=nd.binary_dilation(po)&~po
+    p[r,:3]=G['G']['hx'](G['G']['RAMPAS']['escuro'][0]); p[r,3]=255; return p
+for i in range(3): salva('jukebox_%d'%i,contorna(reduz(OBJ[i],124/OBJ[i].shape[0])))
 for nome,p,alt in [('planta_grande',OBJ[3],104),('planta_pequena',OBJ[4],52),('barril',OBJ[5],78),('barris',OBJ[6],92),('cabideiro',OBJ[7],150),('caixote',OBJ[8],44),
                    ('engradado',CASA[8],46),('piano',DET[4],118),('cofre',DET[3],58),('cuspideira',DET[6],44),('lousa',DET[2],60),('placa_dados',DET[7],52)]:
     salva(nome,reduz(p,alt/p.shape[0]))

@@ -6,7 +6,7 @@ from cortar_folha import pecas
 L={}; exec(open('/home/claude/kat4px_src/moveis/salao.py').read().split('U=lambda')[0],L)
 reduz,OUT=L['reduz'],L['OUT']
 P=pecas('/mnt/user-data/uploads/58fb9233-image.png',min_area=20000,dil=3); src=P[3]
-E=1.2; k=117*E/src.shape[1]           # 1,3 m de largura na escala do Purim 1,5x, 20% maior pra ser a mesa principal
+E=1.8; k=117*E/src.shape[1]           # 1,3 m de largura na escala do Purim 1,5x, 80% maior (mais 50% sobre a anterior) pra ser a mesa principal
 q=reduz(src,k); Image.fromarray(q,'RGBA').save(OUT+'mesa_retangular.png'); h,w=q.shape[:2]
 # porta-copos (anéis dourados) e feltro, medidos na folha e passados para a escala do jogo
 a=src[...,:3].astype(int); op=src[...,3]>0

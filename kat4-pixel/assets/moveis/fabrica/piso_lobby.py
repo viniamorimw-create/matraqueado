@@ -7,7 +7,7 @@ random.seed(11)
 PAREDE=300  # a parede ocupa o alto da sala (o chão começa aqui)
 def ajusta(x,br,sat,mul=(1,1,1)):
     f=x.astype(float); m=f.mean(2,keepdims=True); f=(m+(f-m)*sat)*br*np.array(mul); return f.clip(0,255).astype(np.uint8)
-CX=SW/2; RUG=(288,790,290,440)  # tapete na vertical, sob a mesa comprida  # centro x, y, largura, altura (px do jogo)
+CX=SW/2; RUG=(288,770,360,540)  # tapete na vertical, sob a mesa comprida  # centro x, y, largura, altura (px do jogo)
 def gasto(x,y): return abs(x-CX)<300 and (PAREDE/K)<y<(RUG[1]-RUG[3]/2)/K and random.random()<0.5
 F=ajusta(chao(SW,SH,gasto),0.92,0.82)
 # parede de tijolos: a lajota da folha esquentada para tijolo, com rodapé de madeira e a tira de latão
@@ -22,6 +22,6 @@ F[P-134:P-106]=np.concatenate([faixa]*(SW//faixa.shape[1]+1),1)[:, :SW]
 tap=T[4]; fr=T[5]; RW,RH=round(RUG[2]/K),round(RUG[3]/K)
 miolo=np.array(Image.fromarray(tap).resize((RW,RH),Image.LANCZOS)); franja=np.array(Image.fromarray(fr[:70]).resize((RW,63),Image.LANCZOS))
 cx,cy=round(RUG[0]/K),round(RUG[1]/K); x0,y0=cx-RW//2,cy-RH//2
-F[y0:y0+RH,x0:x0+RW]=miolo; F[y0-63:y0,x0:x0+RW]=franja; F[y0+RH:y0+RH+63,x0:x0+RW]=franja[::-1]
+pass  # tapete central retirado (pedido do Vinicius): 
 q=quant(np.array(Image.fromarray(F).resize(SALA,Image.BOX))).astype(np.uint8)
 Image.fromarray(q).save(OUT+'chao_lobby_base.png'); json.dump({'w':SALA[0],'h':SALA[1],'parede_ate':PAREDE,'tapete':RUG},open(OUT+'chao_lobby.json','w')); print('ok')
