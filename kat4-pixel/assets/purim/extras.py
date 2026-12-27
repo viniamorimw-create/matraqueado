@@ -54,6 +54,11 @@ for nome,arq,f,larg in [('frente','c441d222',0.62,0.85),('costas','2ea2d8f8',0.9
     qs=[np.array(Image.fromarray(q,'RGBA').resize((max(1,round(q.shape[1]*larg)),q.shape[0]),Image.LANCZOS)) for q in qs]
     k=alt_ref(nome)*0.95/float(np.median([q.shape[0] for q in qs])); L['correr_'+nome]=px(reduz(qs,k))
 L['correr_diag_ce']=esp(L['correr_diag_cd'])
+# sentado (folha sem a banqueta): lado, costas, frente, diag frente, diag costas, lado respirando, costas respirando — cabeça do tamanho da caminhada
+st=pecas(U+'39ceb50a-image.png',8,'grade')[:7]; k=k_cabeca(st[:1]+st[2:4]); st=px(reduz(st,k))
+L['sentado_direita']=[st[0],st[5]]; L['sentado_costas']=[st[1],st[6]]; L['sentado_frente']=[st[2]]; L['sentado_diag_fd']=[st[3]]; L['sentado_diag_cd']=[st[4]]
+L['sentado_esquerda']=esp(L['sentado_direita']); L['sentado_diag_fe']=esp(L['sentado_diag_fd']); L['sentado_diag_ce']=esp(L['sentado_diag_cd'])
+print('sentado escala',round(k,3),[q.shape for q in st])
 # começar / parar / virar (grade 3x3)
 g=pecas(U+'136bfbb3-image.png',9,'grade'); k=k_cabeca(g[:6]); g=px(reduz(g,k))
 L['comecar_direita']=g[0:3]; L['parar_direita']=g[3:6]; L['virar_direita']=g[6:9]

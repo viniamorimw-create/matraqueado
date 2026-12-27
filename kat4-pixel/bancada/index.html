@@ -1057,6 +1057,9 @@ function desenhar() {
   });
   J.poeira.forEach((p) => { const f = p.t / p.vida; c.fillStyle = f < 0.5 ? '#d2b394' : '#a08670'; c.fillRect(Math.round(p.x) - cx, Math.round(p.y) - cy, p.tam, p.tam); });
   const desenharPers = () => {
+  if (J.sentado && J.pers && J.pers.extras && J.pers.extras['sentado_' + J.dir8]) { /* sprite sentado de verdade: botas no chão logo na frente da banqueta, quadril no assento */
+    const l = J.pers.extras['sentado_' + J.dir8], s = (J.respira && l[1]) || l[0], b = J.sentado.b;
+    c.drawImage(s.img, s.sx, s.sy, s.w, s.h, Math.round(b.x) - cx - Math.floor(s.w / 2), Math.round(b.y) - cy + b.pe + 2 - s.h, s.w, s.h); return; }
   if (J.sentado && J.pers) { const p = J.pers, s = (p.poses && p.poses[J.dir8]) || (p.parado && p.parado[J.dir]), b = J.sentado.b;
     if (s) { /* tronco (cabeça até o quadril) em cima do assento; as pernas ficam escondidas pela banqueta e pela mesa */
       const corte = Math.round(s.h * (J.dir8 === 'costas' || J.dir8.startsWith('diag_c') ? 0.62 : 0.58)), assento = Math.round(b.y) - cy + b.pe - b.img.height + Math.round(b.img.height * 0.3);
