@@ -56,8 +56,9 @@ for nome,arq,f,larg in [('frente','c441d222',0.62,0.85),('costas','2ea2d8f8',0.9
 L['correr_diag_ce']=esp(L['correr_diag_cd'])
 # sentado (folha sem a banqueta): lado, costas, frente, diag frente, diag costas, lado respirando, costas respirando — cabeça do tamanho da caminhada
 st=pecas(U+'39ceb50a-image.png',8,'grade')[:7]; k=k_cabeca(st[:1]+st[2:4]); st=px(reduz(st,k))
-L['sentado_direita']=[st[0],st[5]]; L['sentado_costas']=[st[1],st[6]]; L['sentado_frente']=[st[2]]; L['sentado_diag_fd']=[st[3]]; L['sentado_diag_cd']=[st[4]]
-L['sentado_esquerda']=esp(L['sentado_direita']); L['sentado_diag_fe']=esp(L['sentado_diag_fd']); L['sentado_diag_ce']=esp(L['sentado_diag_cd'])
+# nomes claros: perfil (de lado), frente, costas e 3/4 (frente_dir, costas_dir...); o lado esquerdo é o direito espelhado
+L['sentado_perfil_dir']=[st[0],st[5]]; L['sentado_costas']=[st[1],st[6]]; L['sentado_frente']=[st[2]]; L['sentado_frente_dir']=[st[3]]; L['sentado_costas_dir']=[st[4]]
+L['sentado_perfil_esq']=esp(L['sentado_perfil_dir']); L['sentado_frente_esq']=esp(L['sentado_frente_dir']); L['sentado_costas_esq']=esp(L['sentado_costas_dir'])
 print('sentado escala',round(k,3),[q.shape for q in st])
 # começar / parar / virar (grade 3x3)
 g=pecas(U+'136bfbb3-image.png',9,'grade'); k=k_cabeca(g[:6]); g=px(reduz(g,k))
