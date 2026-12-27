@@ -16,12 +16,28 @@
   "h": 30
  },
  "caneca": {
-  "w": 13,
-  "h": 16
+  "w": 14,
+  "h": 19
  },
  "caneca2": {
+  "w": 14,
+  "h": 19
+ },
+ "garrafa_casa_0": {
+  "w": 19,
+  "h": 40
+ },
+ "garrafa_casa_1": {
   "w": 13,
-  "h": 16
+  "h": 40
+ },
+ "garrafa_casa_2": {
+  "w": 18,
+  "h": 40
+ },
+ "garrafa_casa_3": {
+  "w": 14,
+  "h": 42
  },
  "balcao_salao": {
   "w": 296,
@@ -90,5 +106,73 @@
  "floreira": {
   "w": 94,
   "h": 49
+ },
+ "neon_estrela": {
+  "w": 52,
+  "h": 62
+ },
+ "alvo_dardos": {
+  "w": 40,
+  "h": 44
+ },
+ "jukebox_0": {
+  "w": 81,
+  "h": 120
+ },
+ "jukebox_1": {
+  "w": 79,
+  "h": 120
+ },
+ "jukebox_2": {
+  "w": 79,
+  "h": 120
+ },
+ "planta_grande": {
+  "w": 74,
+  "h": 102
+ },
+ "planta_pequena": {
+  "w": 34,
+  "h": 50
+ },
+ "barril": {
+  "w": 51,
+  "h": 76
+ },
+ "barris": {
+  "w": 84,
+  "h": 90
+ },
+ "cabideiro": {
+  "w": 71,
+  "h": 146
+ },
+ "caixote": {
+  "w": 48,
+  "h": 42
+ },
+ "engradado": {
+  "w": 49,
+  "h": 44
+ },
+ "piano": {
+  "w": 143,
+  "h": 114
+ },
+ "cofre": {
+  "w": 51,
+  "h": 56
+ },
+ "cuspideira": {
+  "w": 20,
+  "h": 42
+ },
+ "lousa": {
+  "w": 77,
+  "h": 58
+ },
+ "placa_dados": {
+  "w": 42,
+  "h": 50
  }
 }

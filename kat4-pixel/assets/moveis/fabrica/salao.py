@@ -18,6 +18,7 @@ def reduz(rgba,k,q=True,borda=True):
 U=lambda n:'/mnt/user-data/uploads/'+n+'-image.png'
 PAR=pecas(U('6e7396dc')); BAR=pecas(U('c0201b05')); DEC=pecas(U('2e2d5f6c')); FRE=pecas(U('c4fd82e7')); INT=pecas(U('e8878794'))
 S={}
+OBJ=pecas(U('f6d6849d')); CASA=pecas(U('35dde3c8')); DET=pecas(U('736b7ade'))   # objetos de chão, garrafas e copos da casa, detalhes
 def salva(nome,arr): Image.fromarray(arr,'RGBA').save(OUT+nome+'.png'); S[nome]={'w':arr.shape[1],'h':arr.shape[0]}; return arr
 # ---------- fundo do bar ----------
 placa=salva('placa',reduz(BAR[0],216/BAR[0].shape[1]))
@@ -38,7 +39,7 @@ def estrelas_nos_rotulos(a,cada=2):
         k+=1
     return a
 estante=salva('estante',estrelas_nos_rotulos(reduz(BAR[1],270/BAR[1].shape[1]),2)); prat=salva('prateleira',estrelas_nos_rotulos(reduz(BAR[4],84/BAR[4].shape[1]),2))
-garr=[reduz(BAR[i],32/BAR[i].shape[0]) for i in (3,5,6)]; canecas=[reduz(BAR[i],18/BAR[i].shape[0]) for i in (7,8)]  # tamanho usado nas mesas e prateleiras
+garr=[reduz(BAR[i],32/BAR[i].shape[0]) for i in (3,5,6)]; canecas=[reduz(CASA[4],19/CASA[4].shape[0])]*2  # caneca de chope cheia (folha da casa) # tamanho usado nas mesas e prateleiras
 garrB=[reduz(BAR[i],42/BAR[i].shape[0]) for i in (3,5,6)]; canecasB=[reduz(BAR[i],25/BAR[i].shape[0]) for i in (7,8)]  # maiores, para o balcão
 balc=reduz(BAR[2],300/BAR[2].shape[1])
 ESTRELA7=["...X...","..XXX..","XXXXXXX",".XXXXX.",".XX.XX.",".X...X."]
@@ -57,7 +58,9 @@ salva('garrafa_estrela',estr[1]); salva('caneca',canecas[0]); salva('caneca2',ca
 estrB=[garrafa_estrela(garrB[i],True) for i in (0,1,2)]
 SOB=30; base=Image.fromarray(balc,'RGBA'); B=Image.new('RGBA',(base.width,base.height+SOB)); B.alpha_composite(base,(0,SOB))
 meio=SOB+int(balc.shape[0]*0.17)   # linha do meio do tampo (de frente pra trás)
-for x,a in [(96,estrB[0]),(122,canecasB[0]),(150,estrB[1]),(176,canecasB[1]),(202,estrB[2])]:
+casa=[reduz(CASA[i],42/CASA[i].shape[0]) for i in (0,1,2,3)]; bandeja=reduz(CASA[7],60/CASA[7].shape[1]); uisque=reduz(CASA[6],17/CASA[6].shape[0])
+for i,a in enumerate(casa): salva('garrafa_casa_%d'%i,a)
+for x,a in [(98,casa[0]),(122,uisque),(150,bandeja),(182,casa[1]),(204,casa[2])]:
     B.alpha_composite(Image.fromarray(a,'RGBA'),(x-a.shape[1]//2,meio-a.shape[0]))
 salva('balcao_salao',np.array(B))
 # canecas de chope em cima das mesas redondas (cópias das mesas, a original fica igual)
@@ -91,10 +94,16 @@ pos(porta,26,PH-porta.shape[0]-2)
 pos(estante,W//2-estante.shape[1]//2,PH-estante.shape[0]-34)
 pos(placa,W//2-placa.shape[1]//2,18)
 pos(prat,30,70); pos(np.array(Image.open(OUT+'prateleira.png')),W-30-prat.shape[1],70)
-pos(np.array(Image.open(OUT+'quadro_dados.png')),W-112,128); pos(np.array(Image.open(OUT+'relogio.png')),W-62,118)
+neon=salva('neon_estrela',reduz(DET[0],54/DET[0].shape[1])); alvo=salva('alvo_dardos',reduz(DET[1],42/DET[1].shape[1]))
+pos(neon,W-108,92); pos(alvo,W-102,166)
 pos(np.array(Image.open(OUT+'arandela.png')),W//2-estante.shape[1]//2-46,120); pos(np.array(Image.open(OUT+'arandela.png'))[:, ::-1],W//2+estante.shape[1]//2+6,120)
 # janela fica de fora (não coube sem cobrir o quadro e o lambri)
 chao.alpha_composite(P,(0,0))
+tr=Image.fromarray(reduz(DET[5],176/DET[5].shape[1]),'RGBA'); chao.alpha_composite(tr,(476-tr.width//2,946-tr.height//2))
+for i in range(3): salva('jukebox_%d'%i,reduz(OBJ[i],124/OBJ[i].shape[0]))
+for nome,p,alt in [('planta_grande',OBJ[3],104),('planta_pequena',OBJ[4],52),('barril',OBJ[5],78),('barris',OBJ[6],92),('cabideiro',OBJ[7],150),('caixote',OBJ[8],44),
+                   ('engradado',CASA[8],46),('piano',DET[4],118),('cofre',DET[3],58),('cuspideira',DET[6],44),('lousa',DET[2],60),('placa_dados',DET[7],52)]:
+    salva(nome,reduz(p,alt/p.shape[0]))
 # luminárias penduradas na frente da parede
 for x in (150,W-150-luz.shape[1]): chao.alpha_composite(Image.fromarray(luz,'RGBA'),(x,40))
 chao.save(OUT+'chao_lobby.png')

@@ -753,9 +753,10 @@ function desenharMesa(c, cx, cy) {
 }
 /* ---------- móveis da KAT4 House: sprites desenhados (folha do ChatGPT) e chão inteiro da sala ---------- */
 const MOV = { lista: [], chao: null };
+const I_anim = (o) => o.anim[Math.floor((performance.now() / 1000) * o.fps) % o.anim.length]; /* quadros de animação (luzes da jukebox) */
 async function carregarMoveis() {
   try {
-    const nomes = ['mesa_redonda', 'mesa_redonda_gasta', 'mesa_quadrada', 'mesa_bar', 'mesa_balcao', 'banqueta_couro', 'banqueta_feltro', 'banqueta_madeira', 'banqueta_luxo', 'banqueta_bar_ferro', 'banqueta_bar_madeira', 'mesa_grande', 'mesa_vertical', 'mesa_retangular', 'mesa_redonda_chopp', 'mesa_redonda_gasta_chopp', 'banquetag_couro', 'banquetag_feltro', 'banquetag_vermelho', 'banquetag_preto', 'banquetag_caramelo', 'banquetag_madeira', 'balcao_salao', 'parapeito', 'escada', 'floreira'];
+    const nomes = ['mesa_redonda', 'mesa_redonda_gasta', 'mesa_quadrada', 'mesa_bar', 'mesa_balcao', 'banqueta_couro', 'banqueta_feltro', 'banqueta_madeira', 'banqueta_luxo', 'banqueta_bar_ferro', 'banqueta_bar_madeira', 'mesa_grande', 'mesa_vertical', 'mesa_retangular', 'mesa_redonda_chopp', 'mesa_redonda_gasta_chopp', 'jukebox_0', 'jukebox_1', 'jukebox_2', 'planta_grande', 'planta_pequena', 'barril', 'barris', 'engradado', 'piano', 'cuspideira', 'banquetag_couro', 'banquetag_feltro', 'banquetag_vermelho', 'banquetag_preto', 'banquetag_caramelo', 'banquetag_madeira', 'balcao_salao', 'parapeito', 'escada', 'floreira'];
     const [info, chao, ...imgs] = await Promise.all([fetch(comVersao(ASSETS + 'moveis/moveis.json')).then((r) => r.json()), carregarImg(ASSETS + 'moveis/chao_sala.png'), ...nomes.map((n) => carregarImg(ASSETS + 'moveis/' + n + '.png'))]);
     const I = {}; nomes.forEach((n, i) => I[n] = imgs[i]); MOV.I = I; MOV.info = info; MOV.chao = chao;
     /* posição = ponto onde toca o chão; pe = quantas linhas acima da última fica esse ponto; col = elipse (rx, ry) ou caixa (bx, by) no chão */
@@ -784,6 +785,12 @@ async function carregarMoveis() {
           B('mesa_retangular', gx, gy, { mesaJogo: true }); }
         B('mesa_redonda_chopp', 80, 960, { pe: 8, col: { rx: 58, ry: 24 } }); B('banqueta_madeira', 48, 1008); B('banquetag_preto', 112, 1008);
         B('mesa_redonda_gasta_chopp', 476, 950, { pe: 8, col: { rx: 58, ry: 24 } }); B('banquetag_couro', 394, 950); B('banqueta_feltro', 558, 950); B('banquetag_madeira', 476, 898); B('banquetag_caramelo', 476, 1004);
+        /* objetos de chão: jukebox com as luzes piscando no canto, piano à esquerda, barris e engradado à direita, plantas */
+        B('jukebox_0', 522, 374, { anim: [I.jukebox_0, I.jukebox_1, I.jukebox_2, I.jukebox_1], fps: 3, col: { rx: 36, ry: 12 } });
+        B('piano', 78, 790, { pe: 3, col: { rx: 66, ry: 16 } }); B('cuspideira', 168, 806, { col: { rx: 8, ry: 4 } });
+        B('planta_grande', 26, 660, { col: { rx: 22, ry: 9 } });
+        B('barril', 452, 712, { col: { rx: 24, ry: 10 } }); B('barris', 528, 800, { col: { rx: 40, ry: 14 } }); B('engradado', 448, 808, { col: { rx: 22, ry: 9 } });
+        B('planta_pequena', 556, 648, { col: { rx: 14, ry: 6 } });
         /* frente do salão: parapeito dos dois lados, escada no meio (dá pra descer), floreiras em cima */
         const yp = 1108; [35, 155].forEach((x) => B('parapeito', x, yp, { pe: 3, col: { rx: 0, ry: 0 } })); [421, 541].forEach((x) => B('parapeito', x, yp, { pe: 3, col: { rx: 0, ry: 0 } }));
         MOV.paredes = [{ x: -40, y: yp - 10, w: 255, h: 18 }, { x: 361, y: yp - 10, w: 260, h: 18 }];
@@ -999,7 +1006,7 @@ function desenhar() {
   };
   // ordem pelo ponto onde cada coisa toca o chão: quem está mais embaixo na tela é desenhado por cima
   const itens = [{ y: J.y, f: desenharPers }]; if (OBJ.pronto) itens.push({ y: OBJ.mesa.y, f: () => desenharMesa(c, cx, cy) });
-  if (J.cenario !== 'antigo') MOV.lista.forEach((o) => !o.mesaJogo && itens.push({ y: o.y, f: () => c.drawImage(o.img, Math.round(o.x) - cx - Math.floor(o.img.width / 2), Math.round(o.y) - cy - o.img.height + o.pe) }));
+  if (J.cenario !== 'antigo') MOV.lista.forEach((o) => !o.mesaJogo && itens.push({ y: o.y, f: () => { const im = o.anim ? I_anim(o) : o.img; c.drawImage(im, Math.round(o.x) - cx - Math.floor(im.width / 2), Math.round(o.y) - cy - im.height + o.pe); } }));
   itens.sort((a, b) => a.y - b.y).forEach((i) => i.f());
   const tela = $('tela').getContext('2d'); tela.imageSmoothingEnabled = false; tela.drawImage(BUF, 0, 0, $('tela').width, $('tela').height);
 }
