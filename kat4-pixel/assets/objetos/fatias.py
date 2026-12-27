@@ -105,7 +105,7 @@ Image.fromarray(np.concatenate(folhas,0)).save(D+'dados_fatias.png')  # 6 linhas
 info['dados']={'fatias':N,'w':N,'h':N,'linhas':'face de cima 1 a 6'}
 # ---------------- copo de couro (2,2x): parede de couro com a pata, aros de latão, oco por dentro ----------------
 couro=np.array(Image.open(A+'copo_couro.jpg').convert('RGB')); CH,CW=couro.shape[:2]
-EC=PX*3.0; Hc=int(round(0.1*EC)); Rt=0.042*EC; Rb=0.037*EC; Wc=int(math.ceil(2*Rt))+2; c0=(Wc-1)/2
+EC=PX*2.0;  Hc=int(round(0.1*EC)); Rt=0.042*EC; Rb=0.037*EC; Wc=int(math.ceil(2*Rt))+2; c0=(Wc-1)/2
 fc=[]
 for z in range(Hc):
     sl=np.zeros((Wc,Wc,4),np.uint8); t=z/(Hc-1); Rz=Rb+(Rt-Rb)*t
@@ -128,8 +128,8 @@ info['copo']={'fatias':Hc,'w':Wc,'h':Wc}
 json.dump(info,open(D+'objetos.json','w'),ensure_ascii=False,indent=1); print(info)
 # ---------------- dado parado: sprite desenhado (não pilha), geometria de cubo visto de cima a 3/4 ----------------
 # face de cima 12x10 com pontos de 2x2 (4 px); face da frente 12x7 com pontos de 2x1; contorno de 1 px por fora
-TW,TH,FH=12,11,7   # cima 12x11 com 2 px de margem; frente 12x7 com os pontos começando 2 px abaixo dos pontos de cima
-COLS=[2,5,8]; LIN_T=[2,5,8]; LIN_F=[1,3,5]
+TW,TH,FH=9,9,5   # dado menor: cima 9x9 com pontos de 1 px e 2 px de margem; frente lisa (pequena demais para pontos)
+COLS=[2,4,6]; LIN_T=[2,4,6]; LIN_F=[]; PT=1
 def grade(v): return [(a//2,b//2) for (a,b) in PIPS[v]]  # (1,3,5) -> (0,1,2)
 def gira90(p): return [(2-b,a) for (a,b) in p]
 spr=[]
@@ -149,13 +149,13 @@ for topo in range(1,7):
                 px(x,y,c)
         for (a,b) in pt:
             col=tom('vermelho',1) if topo==1 else tom('escuro',0)
-            for dy in range(2):
-                for dx in range(2): px(COLS[a]+dx,LIN_T[b]+dy,col)
+            for dy in range(PT):
+                for dx in range(PT): px(COLS[a]+dx,LIN_T[b]+dy,col)
         for y in range(FH):
             for x in range(TW):
                 if (x in (0,TW-1)) and y==FH-1: continue                   # cantos da frente arredondados
                 px(x,TH+y,tom('creme',1) if y<FH-1 else tom('creme',0))
-        for (a,b) in grade(frente):
+        for (a,b) in (grade(frente) if LIN_F else []):
             col=tom('vermelho',0) if frente==1 else tom('escuro',1)
             for dx in range(2): px(COLS[a]+dx,TH+LIN_F[b],col)
         # contorno por fora

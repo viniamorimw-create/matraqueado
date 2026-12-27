@@ -1,0 +1,76 @@
+# peças do salão (parede, fundo do bar, decoração, frente) e interface, das folhas do ChatGPT
+import json, numpy as np, runpy
+from PIL import Image
+from cortar_folha import pecas
+src=open('/home/claude/kat4px_src/moveis/recortar.py').read().split('def mascara')[0]; G={}; exec(src,G); quant=G['quant']
+OUT=G['OUT']; UI='/home/claude/matraqueado/kat4-pixel/assets/ui/'; import os; os.makedirs(UI,exist_ok=True)
+from scipy import ndimage as nd
+def reduz(rgba,k,q=True,borda=True):
+    im=Image.fromarray(rgba,'RGBA'); w,h=max(1,round(im.width*k)),max(1,round(im.height*k))
+    a=np.array(im).astype(float); a[...,:3]*=a[...,3:]/255; p=Image.fromarray(a.clip(0,255).astype(np.uint8),'RGBA').resize((w,h),Image.BOX)
+    b=np.array(p).astype(float); al=b[...,3:]; b[...,:3]=np.where(al>0,b[...,:3]*255/np.maximum(al,1),0)
+    o=b.clip(0,255).astype(np.uint8); op=o[...,3]>=110
+    if q: o[...,:3]=quant(o[...,:3])
+    o[...,3]=np.where(op,255,0)
+    if borda:
+        bd=op&~nd.binary_erosion(op); esc=G['G']['hx'](G['G']['RAMPAS']['escuro'][0]); o[bd,:3]=np.where((o[bd,:3].astype(int).sum(1)>200)[:,None],esc,o[bd,:3])
+    ys,xs=np.where(op); return o[ys.min():ys.max()+1,xs.min():xs.max()+1]
+U=lambda n:'/mnt/user-data/uploads/'+n+'-image.png'
+PAR=pecas(U('6e7396dc')); BAR=pecas(U('c0201b05')); DEC=pecas(U('2e2d5f6c')); FRE=pecas(U('c4fd82e7')); INT=pecas(U('e8878794'))
+S={}
+def salva(nome,arr): Image.fromarray(arr,'RGBA').save(OUT+nome+'.png'); S[nome]={'w':arr.shape[1],'h':arr.shape[0]}; return arr
+# ---------- fundo do bar ----------
+placa=salva('placa',reduz(BAR[0],216/BAR[0].shape[1]))
+estante=salva('estante',reduz(BAR[1],270/BAR[1].shape[1]))
+prat=salva('prateleira',reduz(BAR[4],84/BAR[4].shape[1]))
+garr=[reduz(BAR[i],20/BAR[i].shape[0]) for i in (3,5,6)]; canecas=[reduz(BAR[i],13/BAR[i].shape[0]) for i in (7,8)]
+balc=reduz(BAR[2],300/BAR[2].shape[1])
+# garrafas e canecas em cima do balcão (o tampo é a faixa clara de cima)
+B=Image.fromarray(balc,'RGBA'); tampo=int(balc.shape[0]*0.26)
+for x,a in [(40,garr[0]),(58,canecas[0]),(205,garr[2]),(224,garr[1]),(250,canecas[1])]:
+    B.alpha_composite(Image.fromarray(a,'RGBA'),(x,tampo-a.shape[0]+6))
+salva('balcao_salao',np.array(B))
+# ---------- decoração ----------
+porta=salva('porta',reduz(DEC[0],176/DEC[0].shape[0]))
+luz=salva('luminaria',reduz(DEC[1],74/DEC[1].shape[0])); salva('luminaria_apagada',reduz(DEC[2],74/DEC[2].shape[0]))
+salva('quadro_dados',reduz(DEC[3],58/DEC[3].shape[1])); salva('quadro_gato',reduz(DEC[4],56/DEC[4].shape[1]))
+salva('poster',reduz(DEC[5],70/DEC[5].shape[1])); salva('arandela',reduz(DEC[6],40/DEC[6].shape[1])); salva('relogio',reduz(DEC[7],46/DEC[7].shape[1]))
+# ---------- parede ----------
+tij=reduz(PAR[0],0.5,borda=False)[1:-1,1:-1]; lam=reduz(PAR[1],0.5,borda=False)
+lam=lam[int(lam.shape[0]*0.6):-1,1:-1]   # só o lambri (corrimão + tábuas + rodapé)
+viga=reduz(PAR[2],0.5,borda=False); pilar=salva('pilar',reduz(PAR[3],0.62)); janela=salva('janela',reduz(PAR[5],62/PAR[5].shape[1]))
+# ---------- frente ----------
+k=72/FRE[0].shape[0]; salva('parapeito',reduz(FRE[0],k)); salva('poste',reduz(FRE[1],k)); salva('escada',reduz(FRE[2],150/FRE[2].shape[1])); salva('floreira',reduz(FRE[3],96/FRE[3].shape[1]))
+# ---------- monta a parede do fundo (576 x 300) por cima do chão ----------
+W,PH=576,300
+chao=Image.open(OUT+'chao_lobby_base.png').convert('RGBA'); P=Image.new('RGBA',(W,PH))
+for y in range(0,PH,tij.shape[0]):
+    for x in range(0,W,tij.shape[1]): P.alpha_composite(Image.fromarray(tij,'RGBA'),(x,y))
+for x in range(0,W,lam.shape[1]): P.alpha_composite(Image.fromarray(lam,'RGBA'),(x,PH-lam.shape[0]))
+vm=viga[:, viga.shape[1]//4:3*viga.shape[1]//4]
+for x in range(0,W,vm.shape[1]): P.alpha_composite(Image.fromarray(vm,'RGBA'),(x,0))
+def pos(a,x,y): P.alpha_composite(Image.fromarray(a,'RGBA') if isinstance(a,np.ndarray) else a,(int(x),int(y)))
+pos(pilar,-pilar.shape[1]//3,PH-pilar.shape[0]); pos(pilar,W-pilar.shape[1]*2//3,PH-pilar.shape[0])
+pos(porta,26,PH-porta.shape[0]-2)
+pos(estante,W//2-estante.shape[1]//2,PH-estante.shape[0]-34)
+pos(placa,W//2-placa.shape[1]//2,18)
+pos(prat,30,70); pos(np.array(Image.open(OUT+'prateleira.png')),W-30-prat.shape[1],70)
+pos(np.array(Image.open(OUT+'quadro_dados.png')),W-112,128); pos(np.array(Image.open(OUT+'relogio.png')),W-62,118)
+pos(np.array(Image.open(OUT+'arandela.png')),W//2-estante.shape[1]//2-46,120); pos(np.array(Image.open(OUT+'arandela.png'))[:, ::-1],W//2+estante.shape[1]//2+6,120)
+# janela fica de fora (não coube sem cobrir o quadro e o lambri)
+chao.alpha_composite(P,(0,0))
+# luminárias penduradas na frente da parede
+for x in (150,W-150-luz.shape[1]): chao.alpha_composite(Image.fromarray(luz,'RGBA'),(x,40))
+chao.save(OUT+'chao_lobby.png')
+json.dump(S,open(OUT+'salao.json','w'),indent=1)
+# ---------- interface: só reduz (sem paleta), mostrada ampliada com pixel nítido ----------
+nomes=['retrato','caixa_ouro','caixa_ficha','engrenagem','b_jogar','b_ranking','b_loja','b_menu']
+for n,p in zip(nomes,INT[:8]): Image.fromarray(reduz(p,0.2,q=False,borda=False),'RGBA').save(UI+n+'.png')
+resto=INT[8:]
+cor=lambda p: p[...,:3][p[...,3]>0].mean(0)
+press=[p for p in resto if p.shape[0]>200 and p.shape[1]>200 and p.shape[0]<260]; abxy=[p for p in resto if p.shape[0]<170]; joy=[p for p in resto if p.shape[0]>280]
+for n,p in zip(['b_jogar_on','b_ranking_on','b_loja_on','b_menu_on'],press): Image.fromarray(reduz(p,0.2,q=False,borda=False),'RGBA').save(UI+n+'.png')
+for p in abxy:
+    r,g,b=cor(p); n='x' if b>r and b>g else 'y' if g>r and g>b else 'a' if r>g*1.6 else 'b'
+    Image.fromarray(reduz(p,0.25,q=False,borda=False),'RGBA').save(UI+'bt_'+n+'.png')
+print(S); print(os.listdir(UI))

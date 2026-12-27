@@ -54,35 +54,37 @@
   #quadro { position:relative; line-height:0; }
   #hj { position:absolute; inset:0; pointer-events:none; font:700 13px/1 system-ui,sans-serif; color:#ffe7b0; display:none; }
   body.lobby #hj { display:block; } body.lobby #hud { display:none; }
-  #hj button { pointer-events:auto; cursor:pointer; font:inherit; color:inherit; }
-  #hj svg { width:18px; height:18px; display:block; }
-  #hjTopo { position:absolute; top:6px; left:6px; right:6px; display:flex; align-items:center; gap:6px; }
-  #hjAvatar { width:50px; height:50px; border-radius:50%; border:3px solid #d0a040; background:#24100f; overflow:hidden; flex:none; box-shadow:0 0 0 2px #120709; }
-  #hjAvatar canvas { width:46px; height:46px; display:block; }
-  #hjVida { width:64px; height:10px; border:2px solid #8a5a1c; background:#24100f; margin-right:auto; } #hjVida i { display:block; height:100%; width:82%; background:#c42a2e; box-shadow:inset 0 2px 0 #e0583e; }
-  .hjMoeda { display:flex; align-items:center; gap:5px; background:#24100fdd; border:2px solid #8a5a1c; border-radius:6px; padding:3px 3px 3px 5px; }
-  .hjMoeda button, #hjEngr { background:#5e2213; border:2px solid #d0a040; border-radius:4px; width:22px; height:22px; padding:0; display:grid; place-items:center; }
-  #hjEngr { width:32px; height:32px; } #hjEngr svg { width:20px; height:20px; }
-  #hjBaixo { position:absolute; bottom:8px; left:6px; right:6px; display:flex; gap:6px; } #hjBaixo span { flex:0.6; }
-  #hjBaixo button { flex:1; background:linear-gradient(#7a2e17,#45180f); border:2px solid #d0a040; border-radius:8px; box-shadow:0 3px 0 #120709; padding:7px 2px 6px; display:flex; flex-direction:column; align-items:center; gap:4px; text-transform:uppercase; font-size:11px; letter-spacing:.5px; }
-  #hjBaixo svg { width:26px; height:26px; }
+  #hj button { pointer-events:auto; cursor:pointer; font:inherit; color:inherit; background:none; border:0; padding:0; }
+  #hj img { image-rendering:pixelated; display:block; }
+  /* peças da folha de interface, 1 pixel da arte = --u px na tela */
+  #hj { --u:1px; }
+  #hjTopo { position:absolute; top:6px; left:6px; right:6px; display:flex; align-items:flex-start; gap:6px; }
+  #hjRet { position:relative; width:calc(115 * var(--u)); height:calc(55 * var(--u)); margin-right:auto; flex:none; }
+  #hjRet img { width:100%; height:100%; position:relative; }
+  #hjRet canvas { position:absolute; left:calc(8 * var(--u)); top:calc(8 * var(--u)); width:calc(40 * var(--u)); height:calc(39 * var(--u)); border-radius:50%; background:#24100f; }
+  .hjCx { position:relative; width:calc(68 * var(--u) * 1.45); height:calc(26 * var(--u) * 1.45); margin-top:4px; }
+  .hjCx img { width:100%; height:100%; }
+  .hjCx b { position:absolute; left:30%; right:28%; top:0; bottom:0; display:flex; align-items:center; justify-content:center; font-size:11px; letter-spacing:-.2px; text-shadow:0 1px 0 #000; }
+  .hjCx .mais { position:absolute; right:0; top:0; width:30%; height:100%; }
+  #hjEngr { width:calc(29 * var(--u) * 1.25); height:calc(30 * var(--u) * 1.25); margin-top:2px; } #hjEngr img { width:100%; height:100%; }
+  #hjBaixo { position:absolute; bottom:6px; left:6px; right:6px; display:flex; justify-content:space-between; align-items:flex-end; } #hjBaixo span { flex:1; }
+  #hjBaixo button { position:relative; width:calc(51 * var(--u) * 1.4); height:calc(46 * var(--u) * 1.4); margin-right:4px; }
+  #hjBaixo button img { position:absolute; inset:0; width:100%; height:100%; }
+  #hjBaixo button img.on { opacity:0; } #hjBaixo button:active img.on { opacity:1; }
   #hjAviso { position:absolute; left:50%; bottom:76px; transform:translateX(-50%); background:#120709ee; border:2px solid #d0a040; border-radius:6px; padding:8px 12px; opacity:0; transition:opacity .3s; white-space:nowrap; }
-  body.lobby #zoom { top:auto; bottom:84px; }
-  @media (max-width:760px), (pointer:coarse) { #palco { bottom:0 !important; } }
+    @media (max-width:760px), (pointer:coarse) { #palco { bottom:0 !important; } }
   /* controle na tela (por cima do jogo): alavanca pequena e transparente à esquerda, 4 botões em losango como no Super Nintendo à direita */
-  #quadro #controles { display:flex !important; position:absolute; left:12px; right:12px; bottom:92px; top:auto; height:auto; padding:0; background:none; border:0; justify-content:space-between; align-items:flex-end; pointer-events:none; line-height:1; z-index:4; }
+  #quadro #controles { display:flex !important; position:absolute; left:12px; right:12px; bottom:104px; top:auto; height:auto; padding:0; background:none; border:0; justify-content:space-between; align-items:flex-end; pointer-events:none; line-height:1; z-index:4; }
   #quadro #joy { width:100px; height:100px; opacity:.42; pointer-events:auto; background:radial-gradient(#2a1a10cc,#160c07aa); }
   #quadro #joy::after { inset:9px; }
   #quadro #joyP { width:40px; height:40px; left:28px; top:28px; }
   #quadro #joy:active, #quadro #joy.corre { opacity:.7; }
   #quadro #acoes { display:block; position:relative; width:126px; height:126px; pointer-events:none; }
-  #quadro #acoes button { position:absolute; width:44px; height:44px; border-radius:50%; padding:0; border:2px solid #0008; color:#fff; font:800 17px/1 system-ui,sans-serif; opacity:.55; pointer-events:auto; box-shadow:inset 0 -4px 0 #0005, 0 2px 0 #0006; display:flex; flex-direction:column; align-items:center; justify-content:center; text-shadow:0 1px 0 #0008; }
-  #quadro #acoes button small { font-size:7px; font-weight:700; letter-spacing:.3px; opacity:.9; margin-top:1px; text-transform:uppercase; }
-  #quadro #acoes button:active, #quadro #acoes button.on { opacity:.85; transform:translateY(1px); }
-  #quadro #tGarrafa { top:0; left:41px; background:#3f7fb0; }   /* X: azul, em cima */
-  #quadro #tCorrer  { top:41px; left:0; background:#3a8a4a; }   /* Y: verde, à esquerda */
-  #quadro #tDados   { top:41px; right:0; background:#c42a2e; }  /* A: vermelho, à direita */
-  #quadro #tDash    { bottom:0; left:41px; background:#d0a040; color:#24100f; text-shadow:none; } /* B: amarelo, embaixo */
+  #quadro #acoes button { position:absolute; width:44px; height:44px; padding:0; border:0; background:none !important; opacity:.6; pointer-events:auto; box-shadow:none; }
+  #quadro #acoes button img { width:100%; height:100%; image-rendering:pixelated; display:block; }
+  #quadro #acoes button:active, #quadro #acoes button.on { opacity:.9; transform:translateY(2px); }
+  #quadro #tGarrafa { top:0; left:41px; } #quadro #tCorrer { top:41px; left:0; } #quadro #tDados { top:41px; right:0; }
+  #quadro #tDash { bottom:0; left:41px; }
   #palco { right:0; display:flex; align-items:center; justify-content:center; background:#070302; }
   #tela { display:block; touch-action:none; }
   #hud { position:fixed; left:8px; bottom:8px; font:600 12px/1.45 ui-monospace,Consolas,monospace; background:#000c; border:1px solid #c8902e; color:#ffe7b0; padding:5px 9px; border-radius:6px; pointer-events:none; white-space:pre; }
@@ -132,14 +134,14 @@
   <a class="btn" href="../ambiente/">Ambiente</a>
 </div>
 <div id="palco"><div id="quadro"><canvas id="tela" class="px"></canvas>
-  <div id="hj"><div id="hjTopo"><div id="hjAvatar"><canvas id="cvAvatar" width="46" height="46" class="px"></canvas></div><div id="hjVida"><i></i></div>
-    <div class="hjMoeda"><svg viewBox="0 0 9 9" class="px"><path fill="#8a5a1c" d="M2 0h5v1h1v1h1v5h-1v1h-1v1h-5v-1h-1v-1h-1v-5h1v-1h1z"/><path fill="#d0a040" d="M2 1h5v1h1v5h-1v1h-5v-1h-1v-5h1z"/><path fill="#fbeedd" d="M3 2h2v1h-2zM2 3h1v2h-1z"/><path fill="#8a5a1c" d="M4 3h1v3h-1z"/></svg><b id="hjOuro">142.500</b><button>+</button></div>
-    <div class="hjMoeda"><svg viewBox="0 0 9 9" class="px"><path fill="#5e0d1d" d="M2 0h5v1h1v1h1v5h-1v1h-1v1h-5v-1h-1v-1h-1v-5h1v-1h1z"/><path fill="#c42a2e" d="M2 1h5v1h1v5h-1v1h-5v-1h-1v-5h1z"/><path fill="#fbeedd" d="M4 1h1v1h-1zM4 7h1v1h-1zM1 4h1v1h-1zM7 4h1v1h-1z"/><path fill="#8f1424" d="M3 3h3v3h-3z"/></svg><b id="hjFichas">250</b><button>+</button></div>
-    <button id="hjEngr" title="Ajustes"><svg viewBox="0 0 9 9" class="px"><path fill="#ffe7b0" d="M4 0h1v1h1v1h1v-1h1v2h-1v1h2v1h-2v1h1v2h-1v-1h-1v1h-1v1h-1v-1h-1v1h-1v-2h1v-1h-2v-1h2v-1h-1v-2h1v1h1v-1h1zM4 3v3h1v-3z"/></svg></button></div>
-  <div id="hjBaixo"><button data-a="jogar"><svg viewBox="0 0 9 9" class="px"><path fill="#ead2b2" d="M0 3h5v6h-5zM4 0h5v5h-4v-2h-1z"/><path fill="#24100f" d="M1 4h1v1h-1zM3 7h1v1h-1zM2 6h1v-1h-1zM6 1h1v1h-1zM8 3h-1v1h1z"/></svg>Jogar</button><button data-a="ranking"><svg viewBox="0 0 9 9" class="px"><path fill="#d0a040" d="M2 0h5v1h2v2h-1v1h-1v1h-1v1h-1v1h2v2h-5v-2h2v-1h-1v-1h-1v-1h-1v-1h-1v-2h2zM1 1v1h1v-1zM7 1v1h1v-1z"/></svg>Ranking</button><span></span><button data-a="loja"><svg viewBox="0 0 9 9" class="px"><path fill="#ead2b2" d="M0 0h2v1h7v4h-6v1h5v1h-6v-5h-1v-1h-1zM3 8h1v1h-1zM6 8h1v1h-1z"/></svg>Loja</button><button data-a="menu"><svg viewBox="0 0 9 9" class="px"><path fill="#ead2b2" d="M1 1h7v1h-7zM1 4h7v1h-7zM1 7h7v1h-7z"/></svg>Menu</button></div>
+  <div id="hj"><div id="hjTopo"><div id="hjRet"><canvas id="cvAvatar" width="40" height="40" class="px"></canvas><img data-ui="retrato" alt=""></div>
+    <div class="hjCx"><img data-ui="caixa_ouro" alt=""><b id="hjOuro">142.500</b><button class="mais" title="Comprar moedas"></button></div>
+    <div class="hjCx"><img data-ui="caixa_ficha" alt=""><b id="hjFichas">250</b><button class="mais" title="Comprar fichas"></button></div>
+    <button id="hjEngr" title="Ajustes"><img data-ui="engrenagem" alt=""></button></div>
+  <div id="hjBaixo"><button data-a="jogar" title="Jogar"><img data-ui="b_jogar" alt="Jogar"><img data-ui="b_jogar_on" class="on" alt=""></button><button data-a="ranking" title="Ranking"><img data-ui="b_ranking" alt="Ranking"><img data-ui="b_ranking_on" class="on" alt=""></button><span></span><button data-a="loja" title="Loja"><img data-ui="b_loja" alt="Loja"><img data-ui="b_loja_on" class="on" alt=""></button><button data-a="menu" title="Menu"><img data-ui="b_menu" alt="Menu"><img data-ui="b_menu_on" class="on" alt=""></button></div>
   <div id="hjAviso"></div></div></div></div>
 <div id="hud"></div>
-<div id="controles"><div id="joy"><div id="joyP"></div></div><div id="acoes"><button class="btn" id="tGarrafa" title="X: girar garrafa">X<small>garrafa</small></button><button class="btn" id="tCorrer" title="Y: correr">Y<small>correr</small></button><button class="btn" id="tDados" title="A: rolar dados">A<small>dados</small></button><button class="btn" id="tDash" title="B: dash">B<small>dash</small></button></div></div>
+<div id="controles"><div id="joy"><div id="joyP"></div></div><div id="acoes"><button class="btn" id="tGarrafa" title="X: girar garrafa"><img data-ui="bt_x" alt="X"></button><button class="btn" id="tCorrer" title="Y: correr"><img data-ui="bt_y" alt="Y"></button><button class="btn" id="tDados" title="A: rolar dados"><img data-ui="bt_a" alt="A"></button><button class="btn" id="tDash" title="B: dash"><img data-ui="bt_b" alt="B"></button></div></div>
 <div id="ajuda">WASD ou setas pra andar · Shift corre · Espaço dá um dash · G gira a garrafa · R rola os dados · no celular, toque e segure onde ele deve ir (dois dedos = dash).</div>
 
 <script>
@@ -597,6 +599,7 @@ function prepararPassos(p) { p.passo = {}; for (const d of ['frente', 'direita',
 // todo arquivo leva o número da versão da página no endereço: o celular não mistura página nova com imagem/JSON antigos guardados
 const VERSAO = new URLSearchParams(location.search).get('v') || String(Date.now());
 const comVersao = (u) => u.startsWith('data:') || u.startsWith('blob:') ? u : u + (u.includes('?') ? '&' : '?') + 'v=' + VERSAO;
+document.querySelectorAll('img[data-ui]').forEach((i) => i.src = comVersao(ASSETS + 'ui/' + i.dataset.ui + '.png')); /* peças da interface (folha do ChatGPT) */
 const carregarImg = (u) => new Promise((ok, erro) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => erro(u); i.src = comVersao(u); });
 let PISO = null, BUF = null, BX = null;
 // variante do Ateliê: recolore os atlas da paleta mestra por região
@@ -674,8 +677,8 @@ document.querySelectorAll('#hjBaixo button').forEach((b) => b.onclick = () => { 
 document.querySelectorAll('.hjMoeda button').forEach((b) => b.onclick = () => aviso('Loja: em breve'));
 function desenharAvatar() { /* rosto do personagem atual, recortado da pose parada de frente */
   const p = J.pers, s = p && ((p.poses && p.poses.frente) || (p.parado && p.parado.frente)); if (!s) return;
-  const cv = $('cvAvatar'), x = cv.getContext('2d'); x.imageSmoothingEnabled = false; x.clearRect(0, 0, 46, 46);
-  const lado = Math.round(s.w * 0.62); x.drawImage(s.img, s.sx + Math.round((s.w - lado) / 2), s.sy + 2, lado, lado, 0, 0, 46, 46);
+  const cv = $('cvAvatar'), x = cv.getContext('2d'); x.imageSmoothingEnabled = false; x.clearRect(0, 0, 40, 40);
+  const lado = Math.round(s.w * 0.62); x.drawImage(s.img, s.sx + Math.round((s.w - lado) / 2), s.sy + 2, lado, lado, 0, 0, 40, 40);
 }
 setInterval(() => { if (J.pers !== desenharAvatar.ult) { desenharAvatar.ult = J.pers; desenharAvatar(); } }, 500);
 
@@ -715,7 +718,7 @@ async function carregarObjetos() {
     OBJ.dadoParado = { img: dp, w: info.dados_parados.w, h: info.dados_parados.h };
     OBJ.copoPilha = { img: cp, n: info.copo.fatias, w: info.copo.w, h: info.copo.h };
     OBJ.copo = { x: 44, y: 12, giro: 0.4, dx: 0, lift: 0 };
-    OBJ.dados = [-30, -15, 0, 15, 30].map((x, i) => ({ x, y: 38 + (i % 2 ? -2 : 1), giro: 0, var: Math.random() < 0.5 ? 0 : 1, v: 1 + Math.floor(Math.random() * 6), lift: 0 }));
+    OBJ.dados = [-24, -12, 0, 12, 24].map((x, i) => ({ x, y: 38 + (i % 2 ? -2 : 1), giro: 0, var: Math.random() < 0.5 ? 0 : 1, v: 1 + Math.floor(Math.random() * 6), lift: 0 }));
     OBJ.cacheDado = new Map(); OBJ.copoCv = pilha(OBJ.copoPilha, OBJ.copo.giro, 0);
     OBJ.garrafa = { img: g, n: info.garrafa.fatias, w: info.garrafa.w, h: info.garrafa.h };
     OBJ.mesaPilha = { img: m, n: info.mesa.fatias, w: info.mesa.w, h: info.mesa.h };
@@ -752,7 +755,7 @@ function desenharMesa(c, cx, cy) {
 const MOV = { lista: [], chao: null };
 async function carregarMoveis() {
   try {
-    const nomes = ['mesa_redonda', 'mesa_redonda_gasta', 'mesa_quadrada', 'mesa_bar', 'mesa_balcao', 'banqueta_couro', 'banqueta_feltro', 'banqueta_madeira', 'banqueta_luxo', 'banqueta_bar_ferro', 'banqueta_bar_madeira', 'mesa_grande', 'banquetag_couro', 'banquetag_feltro', 'banquetag_vermelho', 'banquetag_preto', 'banquetag_caramelo', 'banquetag_madeira'];
+    const nomes = ['mesa_redonda', 'mesa_redonda_gasta', 'mesa_quadrada', 'mesa_bar', 'mesa_balcao', 'banqueta_couro', 'banqueta_feltro', 'banqueta_madeira', 'banqueta_luxo', 'banqueta_bar_ferro', 'banqueta_bar_madeira', 'mesa_grande', 'banquetag_couro', 'banquetag_feltro', 'banquetag_vermelho', 'banquetag_preto', 'banquetag_caramelo', 'banquetag_madeira', 'balcao_salao', 'parapeito', 'escada', 'floreira'];
     const [info, chao, ...imgs] = await Promise.all([fetch(comVersao(ASSETS + 'moveis/moveis.json')).then((r) => r.json()), carregarImg(ASSETS + 'moveis/chao_sala.png'), ...nomes.map((n) => carregarImg(ASSETS + 'moveis/' + n + '.png'))]);
     const I = {}; nomes.forEach((n, i) => I[n] = imgs[i]); MOV.I = I; MOV.info = info; MOV.chao = chao;
     /* posição = ponto onde toca o chão; pe = quantas linhas acima da última fica esse ponto; col = elipse (rx, ry) ou caixa (bx, by) no chão */
@@ -772,19 +775,24 @@ async function carregarMoveis() {
         B('mesa_bar', 745, 245, { pe: 8, col: { rx: 26, ry: 12 } }); B('banqueta_bar_madeira', 700, 252); B('banqueta_bar_ferro', 792, 252); }),
       /* salão em pé (como a simulação): balcão na parede do fundo, mesa alta e quadrada no meio, mesa de 6 no tapete e duas redondas dos lados */
       lobby: L((B) => {
-        B('mesa_balcao', 288, 336, { pe: 6, col: { bx: 104, by: 26, dy: -16 } });
-        B('banqueta_bar_ferro', 222, 372); B('banqueta_bar_madeira', 266, 372); B('banqueta_bar_ferro', 310, 372); B('banqueta_bar_madeira', 354, 372);
+        B('balcao_salao', 288, 366, { pe: 4, col: { bx: 150, by: 22, dy: -16 } });
+        B('banqueta_bar_ferro', 210, 398); B('banqueta_bar_madeira', 262, 398); B('banqueta_bar_ferro', 314, 398); B('banqueta_bar_madeira', 366, 398);
         B('mesa_bar', 70, 500, { pe: 8, col: { rx: 26, ry: 12 } }); B('banqueta_bar_madeira', 122, 506);
         B('mesa_quadrada', 488, 520, { pe: 4, col: { rx: 54, ry: 24 } }); B('banqueta_couro', 452, 548); B('banqueta_madeira', 528, 548);
         { const gx = 288, gy = 832; B('banquetag_couro', gx - 42, gy - 96); B('banquetag_preto', gx + 42, gy - 96);
           B('mesa_grande', gx, gy, { mesaJogo: true });
           B('banquetag_vermelho', gx - 124, gy - 12); B('banquetag_caramelo', gx + 124, gy - 12); B('banquetag_feltro', gx - 42, gy + 50); B('banquetag_madeira', gx + 42, gy + 50); }
         B('mesa_redonda_gasta', 66, 760, { pe: 8, col: { rx: 58, ry: 24 } }); B('banqueta_madeira', 36, 806); B('banqueta_feltro', 100, 806);
-        B('mesa_redonda', 512, 760, { pe: 8, col: { rx: 58, ry: 24 } }); B('banqueta_luxo', 478, 806); B('banqueta_couro', 544, 806); }),
+        B('mesa_redonda', 512, 760, { pe: 8, col: { rx: 58, ry: 24 } }); B('banqueta_luxo', 478, 806); B('banqueta_couro', 544, 806);
+        /* frente do salão: parapeito dos dois lados, escada no meio (dá pra descer), floreiras em cima */
+        const yp = 1108; [35, 155].forEach((x) => B('parapeito', x, yp, { pe: 3, col: { rx: 0, ry: 0 } })); [421, 541].forEach((x) => B('parapeito', x, yp, { pe: 3, col: { rx: 0, ry: 0 } }));
+        MOV.paredes = [{ x: -40, y: yp - 10, w: 255, h: 18 }, { x: 361, y: yp - 10, w: 260, h: 18 }];
+        B('escada', 288, 1152, { pe: 0, col: { rx: 0, ry: 0 } });
+        B('floreira', 100, yp + 1, { pe: -60, col: { rx: 0, ry: 0 } }); B('floreira', 476, yp + 1, { pe: -60, col: { rx: 0, ry: 0 } }); }),
     };
   } catch (e) { console.warn('móveis não carregaram', e); MOV.lista = []; MOV.chao = null; }
 }
-const SALAS = { antigo: { tx: 14, ty: 10, topo: 0 }, kat4: { tx: 14, ty: 10, topo: 0 }, lobby: { tx: 9, ty: 16, topo: 318 } };
+const SALAS = { antigo: { tx: 14, ty: 10, topo: 0 }, kat4: { tx: 14, ty: 10, topo: 0 }, lobby: { tx: 9, ty: 18, topo: 318 } };
 function aplicarCenario() {
   const S = SALAS[J.cenario] || SALAS.antigo; SALA.tx = S.tx; SALA.ty = S.ty; SALA.topo = S.topo;
   document.body.classList.toggle('lobby', J.cenario === 'lobby');
@@ -795,16 +803,31 @@ function aplicarCenario() {
     const nome = jogo.img === MOV.I.mesa_grande ? 'mesa_grande' : 'mesa_redonda', im = jogo.img, f = MOV.info[nome], cv = canvasDe(im.width, im.height); cv.getContext('2d').drawImage(im, 0, 0);
     cv.ox = Math.floor(im.width / 2); cv.oy = im.height - 8; OBJ.mesaCv = cv; m.x = jogo.x; m.y = jogo.y;
     m.alt = cv.oy - f.feltro_cy + 1; m.sq = f.feltro_ry / f.feltro_rx; m.r = nome === 'mesa_grande' ? 102 : Math.floor(im.width / 2) - 2;
-    if (nome === 'mesa_grande') { m.sq = 0.36; OBJ.copo.x = 62; OBJ.copo.y = -14; } else { OBJ.copo.x = 30; OBJ.copo.y = -16; }
+    if (nome === 'mesa_grande') { m.sq = 0.36; OBJ.copo.x = 52; OBJ.copo.y = -14; } else { OBJ.copo.x = 30; OBJ.copo.y = -16; }
   } else { OBJ.mesaCv = OBJ.mesaFatias; m.x = SALA.tx * SALA.t / 2; m.y = SALA.ty * SALA.t / 2; m.alt = OBJ.mesaAntiga.alt; m.r = OBJ.mesaAntiga.r; m.sq = OBJ.squash; OBJ.copo.x = 44; OBJ.copo.y = 12; }
   OBJ.copoCv = pilha(OBJ.copoPilha, OBJ.copo.giro, 0, m.sq);
   /* lugar de começo: no salão, entre o balcão e a mesa grande */
   if (J.cenario === 'lobby') { J.x = 330; J.y = 640; } else { J.x = Math.min(J.x, SALA.tx * SALA.t - 20); J.y = Math.min(Math.max(J.y, 60), SALA.ty * SALA.t - 10); }
   if (typeof ajustarTela === 'function' && BUF) ajustarTela();
 }
+/* luz das luminárias: elipses quentes em pontilhado (2 níveis), somadas por cima do chão e da parede */
+const LUZES = [{ x: 168, y: 112, rx: 46, ry: 40 }, { x: 407, y: 112, rx: 46, ry: 40 }, { x: 168, y: 372, rx: 92, ry: 34 }, { x: 407, y: 372, rx: 92, ry: 34 }, { x: 288, y: 760, rx: 170, ry: 70, f: 0.7 }];
+function brilho(rx, ry, f = 1) {
+  const cv = canvasDe(rx * 2 + 1, ry * 2 + 1), x = cv.getContext('2d'), d = x.createImageData(cv.width, cv.height), o = d.data;
+  for (let j = 0; j < cv.height; j++) for (let i = 0; i < cv.width; i++) { const e = ((i - rx) / rx) ** 2 + ((j - ry) / ry) ** 2; if (e > 1) continue;
+    const forte = e < 0.4 || (e < 0.7 && (i + j) % 2 === 0), fraco = !forte && (i + j) % 2 === 0; if (!forte && !fraco) continue;
+    const k = (i * 4) + j * cv.width * 4, a = (forte ? 34 : 18) * f; o[k] = a * 1.0; o[k + 1] = a * 0.62; o[k + 2] = a * 0.22; o[k + 3] = 255; }
+  x.putImageData(d, 0, 0); return cv;
+}
+function desenharLuzes(c, cx, cy) {
+  c.save(); c.globalCompositeOperation = 'lighter';
+  for (const L of LUZES) { const b = L.cv || (L.cv = brilho(L.rx, L.ry, L.f)); c.drawImage(b, Math.round(L.x - L.rx - cx), Math.round(L.y - L.ry - cy)); }
+  c.restore();
+}
 function colideMoveis() {
   if (J.cenario === 'antigo') return;
-  for (const o of MOV.lista) { if (o.mesaJogo) continue; const c = o.col;
+  if (J.cenario === 'lobby') for (const r of MOV.paredes || []) { if (J.x > r.x && J.x < r.x + r.w && J.y > r.y && J.y < r.y + r.h) { const cima = J.y - r.y, baixo = r.y + r.h - J.y; J.y = cima < baixo ? r.y : r.y + r.h; } }
+  for (const o of MOV.lista) { if (o.mesaJogo || (!o.col.bx && !o.col.rx)) continue; const c = o.col;
     if (c.bx) { const oy = o.y + (c.dy || 0), dx = J.x - o.x, dy = J.y - oy; if (Math.abs(dx) < c.bx && Math.abs(dy) < c.by) { if (c.bx - Math.abs(dx) < c.by - Math.abs(dy)) J.x = o.x + Math.sign(dx || 1) * c.bx; else J.y = oy + Math.sign(dy || 1) * c.by; } continue; }
     const rx = c.rx + Math.round(6 * ESC), ry = c.ry + Math.round(3 * ESC), dx = (J.x - o.x) / rx, dy = (J.y - o.y) / ry, d = Math.hypot(dx, dy);
     if (d < 1 && d > 0.001) { J.x = o.x + dx / d * rx; J.y = o.y + dy / d * ry; } }
@@ -817,7 +840,7 @@ function colideMesa() {
 function rolarDados() {
   if (OBJ.rolagem || !OBJ.pronto) return;
   OBJ.dados.forEach((d) => { d.parou = false; d.var = Math.random() < 0.5 ? 0 : 1; });
-  OBJ.rolagem = { t: 0, dados: OBJ.dados.map((d, i) => ({ d, x0: OBJ.copo.x - 6, y0: OBJ.copo.y + 3, x1: -30 + i * 15 + (Math.random() - 0.5) * 2, y1: 38 + (Math.random() - 0.5) * 6, g0: 0, voltas: Math.round(1 + Math.random() * 2) * 6.28 + (Math.random() - 0.5) * 0.4, atraso: 0.35 + i * 0.04, final: 1 + Math.floor(Math.random() * 6) })) };
+  OBJ.rolagem = { t: 0, dados: OBJ.dados.map((d, i) => ({ d, x0: OBJ.copo.x - 6, y0: OBJ.copo.y + 3, x1: -24 + i * 12 + (Math.random() - 0.5) * 2, y1: 38 + (Math.random() - 0.5) * 6, g0: 0, voltas: Math.round(1 + Math.random() * 2) * 6.28 + (Math.random() - 0.5) * 0.4, atraso: 0.35 + i * 0.04, final: 1 + Math.floor(Math.random() * 6) })) };
 }
 function passoDados(dt) {
   const R = OBJ.rolagem; if (!R) return; R.t += dt; const t = R.t;
@@ -943,10 +966,12 @@ function fantasma(s, nivel) { // silhueta do sprite em creme, com pixels tirados
 function desenhar() {
   const [W, H] = J.vis || J.res, c = BX, T = SALA.t, mw = SALA.tx * T, mh = SALA.ty * T;
   // câmera segue o personagem, em pixels inteiros, presa na sala
-  J.cam = [Math.round(Math.max(Math.min(0, (mw - W) / 2), Math.min(Math.max(mw - W, (mw - W) / 2), J.x - W / 2))), Math.round(Math.max(Math.min(0, (mh - H) / 2), Math.min(Math.max(mh - H, (mh - H) / 2), J.y - Math.round(48 * ESC) - H / 2)))];
+  J.cam = [Math.round(Math.max(Math.min(0, (mw - W) / 2), Math.min(Math.max(mw - W, (mw - W) / 2), J.x - W / 2))), (() => { const sobe = J.cenario === 'lobby' ? 58 : 0, desce = J.cenario === 'lobby' ? 84 : 0; /* no salão a câmera passa um pouco das bordas: a placa e a escada não ficam embaixo da interface */
+    return Math.round(Math.max(Math.min(-sobe, (mh - H) / 2), Math.min(Math.max(mh + desce - H, (mh - H) / 2), J.y - Math.round(48 * ESC) - H / 2))); })()];
+  if (J.cenario === 'lobby') { c.fillStyle = '#120709'; c.fillRect(0, 0, W, H); }
   const [cx, cy] = J.cam;
   c.fillStyle = '#070302'; c.fillRect(0, 0, W, H);
-  if (J.cenario !== 'antigo' && MOV.chao) c.drawImage(MOV.chao, -cx, -cy);
+  if (J.cenario !== 'antigo' && MOV.chao) { c.drawImage(MOV.chao, -cx, -cy); if (J.cenario === 'lobby') desenharLuzes(c, cx, cy); }
   else if (PISO) for (let ty = 0; ty < SALA.ty; ty++) for (let tx = 0; tx < SALA.tx; tx++) { const x = tx * T - cx, y = ty * T - cy; if (x > -T && y > -T && x < W && y < H) c.drawImage(PISO, x, y, T, T); }
   if (J.grade) { c.fillStyle = 'rgba(255,220,150,.18)'; for (let i = 0; i <= SALA.tx; i++) c.fillRect(i * T - cx, -cy, 1, mh); for (let j = 0; j <= SALA.ty; j++) c.fillRect(-cx, j * T - cy, mw, 1); }
   // rastro do dash: silhueta creme em xadrez, cada vez mais rala

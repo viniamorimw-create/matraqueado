@@ -1,7 +1,7 @@
 # chão + parede do salão (vista em pé, celular): sala 576 x 1024, parede de tijolo em cima, tapete sob a mesa grande
 import numpy as np, json, random
 from PIL import Image
-src=open('/home/claude/kat4px_src/moveis/piso.py').read().split('# caminho gasto')[0].replace("SALA=(14*64,10*64)","SALA=(576,1024)")
+src=open('/home/claude/kat4px_src/moveis/piso.py').read().split('# caminho gasto')[0].replace("SALA=(14*64,10*64)","SALA=(576,1152)")
 G={}; exec(src,G); globals().update({k:G[k] for k in ['chao','T','K','SW','SH','SALA','quant','OUT','lumf']})
 random.seed(11)
 PAREDE=300  # a parede ocupa o alto da sala (o chão começa aqui)
@@ -24,4 +24,4 @@ miolo=np.array(Image.fromarray(tap).resize((RW,RH),Image.LANCZOS)); franja=np.ar
 cx,cy=round(RUG[0]/K),round(RUG[1]/K); x0,y0=cx-RW//2,cy-RH//2
 F[y0:y0+RH,x0:x0+RW]=miolo; F[y0-63:y0,x0:x0+RW]=franja; F[y0+RH:y0+RH+63,x0:x0+RW]=franja[::-1]
 q=quant(np.array(Image.fromarray(F).resize(SALA,Image.BOX))).astype(np.uint8)
-Image.fromarray(q).save(OUT+'chao_lobby.png'); json.dump({'w':SALA[0],'h':SALA[1],'parede_ate':PAREDE,'tapete':RUG},open(OUT+'chao_lobby.json','w')); print('ok')
+Image.fromarray(q).save(OUT+'chao_lobby_base.png'); json.dump({'w':SALA[0],'h':SALA[1],'parede_ate':PAREDE,'tapete':RUG},open(OUT+'chao_lobby.json','w')); print('ok')
