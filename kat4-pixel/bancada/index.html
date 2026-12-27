@@ -76,9 +76,9 @@
   /* controle na tela (por cima do jogo): alavanca pequena e transparente à esquerda, 4 botões em losango como no Super Nintendo à direita */
   #quadro #controles { display:flex !important; position:absolute; left:12px; right:12px; bottom:104px; top:auto; height:auto; padding:0; background:none; border:0; justify-content:space-between; align-items:flex-end; pointer-events:none; line-height:1; z-index:4; }
   #quadro #joy { width:100px; height:100px; opacity:.42; pointer-events:auto; background:radial-gradient(#2a1a10cc,#160c07aa); }
-  #quadro #joy::after { inset:9px; }
+  #quadro #joy::after { display:none; } /* sem o anel da corrida: a alavanca só anda */
   #quadro #joyP { width:40px; height:40px; left:28px; top:28px; }
-  #quadro #joy:active, #quadro #joy.corre { opacity:.7; }
+  #quadro #joy:active { opacity:.7; }
   #quadro #acoes { display:block; position:relative; width:126px; height:126px; pointer-events:none; }
   #quadro #acoes button { position:absolute; width:44px; height:44px; padding:0; border:0; background:none !important; opacity:.6; pointer-events:auto; box-shadow:none; }
   #quadro #acoes button img { width:100%; height:100%; image-rendering:pixelated; display:block; }
@@ -512,10 +512,8 @@ J.joy = [0, 0]; J.correrToque = false; $('quadro').appendChild($('controles')); 
   const joy = $('joy'), p = $('joyP'); let id = null;
   const mover = (e) => { const r = joy.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, R = r.width / 2 - 20; let dx = e.clientX - cx, dy = e.clientY - cy; const d = Math.hypot(dx, dy); if (d > R) { dx = dx / d * R; dy = dy / d * R; }
     let m = Math.min(1, d / R);
-    // trava entre andar e correr: o pino "segura" no limite do andar até você empurrar com vontade; ao entrar na corrida vibra
-    if (!J.joyForte && m >= 0.92) { J.joyForte = true; if (navigator.vibrate) navigator.vibrate(18); joy.classList.add('corre'); }
-    else if (J.joyForte && m < 0.66) { J.joyForte = false; joy.classList.remove('corre'); }
-    let mv = m; if (!J.joyForte && m > 0.72) mv = 0.72 + (m - 0.72) * 0.25; // resistência: o pino quase não anda dentro da trava
+    /* a alavanca só anda (correr fica no botão Y); sem trava nem vibração */
+    const mv = m;
     const k = d > 0 ? mv * R / d : 0; p.style.transform = 'translate(' + dx * k + 'px,' + dy * k + 'px)';
     J.joy = m < 0.22 ? [0, 0] : [dx / R, dy / R]; };
   joy.addEventListener('pointerdown', (e) => { id = e.pointerId; joy.setPointerCapture(id); J.alvo = null; mover(e); e.preventDefault(); });
