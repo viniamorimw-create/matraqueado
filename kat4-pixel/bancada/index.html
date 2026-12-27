@@ -792,15 +792,15 @@ async function carregarMoveis() {
     };
   } catch (e) { console.warn('móveis não carregaram', e); MOV.lista = []; MOV.chao = null; }
 }
-const SALAS = { antigo: { tx: 14, ty: 10, topo: 0 }, kat4: { tx: 14, ty: 10, topo: 0 }, lobby: { tx: 9, ty: 18, topo: 318 } };
+const SALAS = { antigo: { tx: 14, ty: 10, topo: 0 }, kat4: { tx: 14, ty: 10, topo: 0 }, lobby: { tx: 9, ty: 18, topo: 318, fundo: 1050 } };
 function aplicarCenario() {
-  const S = SALAS[J.cenario] || SALAS.antigo; SALA.tx = S.tx; SALA.ty = S.ty; SALA.topo = S.topo;
+  const S = SALAS[J.cenario] || SALAS.antigo; SALA.tx = S.tx; SALA.ty = S.ty; SALA.topo = S.topo; SALA.fundo = S.fundo || 0;
   document.body.classList.toggle('lobby', J.cenario === 'lobby');
   MOV.lista = (MOV.layouts && MOV.layouts[J.cenario]) || []; MOV.chao = MOV.chaos && MOV.chaos[J.cenario];
   const m = OBJ.mesa; if (!m) return;
   const jogo = MOV.lista.find((o) => o.mesaJogo);
   if (jogo) {
-    const nome = jogo.img === MOV.I.mesa_grande ? 'mesa_grande' : 'mesa_redonda', im = jogo.img, f = MOV.info[nome], cv = canvasDe(im.width, im.height); cv.getContext('2d').drawImage(im, 0, 0);
+    const nome = jogo.img === MOV.I.mesa_grande ? 'mesa_grande' : 'mesa_redonda', im = jogo.img, f = Object.assign({ mesa_grande: { feltro_cy: 39, feltro_rx: 84, feltro_ry: 24 }, mesa_redonda: { feltro_cy: 27, feltro_rx: 47, feltro_ry: 19 } }[nome], MOV.info[nome]), cv = canvasDe(im.width, im.height); cv.getContext('2d').drawImage(im, 0, 0);
     cv.ox = Math.floor(im.width / 2); cv.oy = im.height - 8; OBJ.mesaCv = cv; m.x = jogo.x; m.y = jogo.y;
     m.alt = cv.oy - f.feltro_cy + 1; m.sq = f.feltro_ry / f.feltro_rx; m.r = nome === 'mesa_grande' ? 102 : Math.floor(im.width / 2) - 2;
     if (nome === 'mesa_grande') { m.sq = 0.36; OBJ.copo.x = 52; OBJ.copo.y = -14; } else { OBJ.copo.x = 30; OBJ.copo.y = -16; }
@@ -863,7 +863,7 @@ function girarGarrafa() { if (OBJ.roleta) return; OBJ.roleta = { de: OBJ.giro, t
 function passoGarrafa(dt) { const r = OBJ.roleta; if (!r) return; r.t += dt; const k = Math.min(1, r.t / r.dur), e = 1 - Math.pow(1 - k, 3); OBJ.giro = r.de + r.total * e; if (k >= 1) OBJ.roleta = null; }
 function passoDash(dt) {
   const d = J.dash; d.t += dt; const k = Math.min(1, d.t / DASH.dur), e = 1 - (1 - k) * (1 - k); // sai rápido e freia no fim
-  const m = 18, x1 = SALA.tx * SALA.t - m, y1 = SALA.ty * SALA.t - 6;
+  const m = 18, x1 = SALA.tx * SALA.t - m, y1 = SALA.fundo || SALA.ty * SALA.t - 6; /* no salão ele para antes do parapeito e da escada */
   J.x = Math.max(m, Math.min(x1, d.x0 + d.v[0] * DASH.dist * e)); J.y = Math.max(SALA.topo || m + 30, Math.min(y1, d.y0 + d.v[1] * DASH.dist * e * 0.8));
   J.rastroT += dt; if (J.rastroT > 0.03 && k < 0.85) { J.rastroT = 0; const a = spriteAtual(); if (a && a.s) J.rastro.push({ x: J.x, y: J.y, s: a.s, t: 0 }); }
   if (k >= 1) { J.dash = null; J.recarga = DASH.recarga; J.molaA = 4.5; poeira(J.x, J.y, 5, 22); if ((J.dir8 === 'direita' || J.dir8 === 'esquerda') && J.pers && J.pers.extras) J.trans = { tipo: 'parar', dir: J.dir8, t: 0.09 }; }
@@ -890,7 +890,7 @@ function passo(dt) {
   CA.vel += ((CA.alvo - CA.pos) * 22 - CA.vel * 5.5) * dt; CA.pos += CA.vel * dt; CA.fase += CA.vel_onda * dt;
   if (J.andando) {
     dx /= n; dy /= n; const v = (J.correndo ? 165 : 88) * ESC; /* px por segundo */
-    const m = 18, x1 = SALA.tx * SALA.t - m, y1 = SALA.ty * SALA.t - 6;
+    const m = 18, x1 = SALA.tx * SALA.t - m, y1 = SALA.fundo || SALA.ty * SALA.t - 6; /* no salão ele para antes do parapeito e da escada */
     J.x = Math.max(m, Math.min(x1, J.x + dx * v * dt)); J.y = Math.max(SALA.topo || m + 30, Math.min(y1, J.y + dy * v * dt)); colideMesa();
     // direção: o eixo mais forte; na diagonal fica o lado
     // 8 direções (fatias de 45°); sem sprite diagonal, cai na lateral
