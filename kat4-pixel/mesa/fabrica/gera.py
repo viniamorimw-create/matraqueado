@@ -13,6 +13,7 @@ ponte='''<style>
 #mqBarra{position:relative;z-index:5;display:none;margin:2px 8px 4px;padding:3px 6px;border:2px solid #d0a040;background:#1a0508ee;font:700 13px/1.25 system-ui,sans-serif;color:#ffe7b0;text-align:center}
 #mqBarra b{color:#ffd36b} #mqBarra.minha{background:#6a1410f2} #mqBarra .ord{display:inline-flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-left:6px;vertical-align:middle;font-weight:600;font-size:11px}
 #mqBarra .ord span{padding:1px 6px;border:1px solid #6b4a36;background:#2a0d10} #mqBarra .ord span.vez{border-color:#ffd36b;color:#ffd36b} #mqBarra .ord span.eu{text-decoration:underline}
+html.mqMesa,html.mqMesa *{touch-action:manipulation}
 html.mqMesa,html.mqMesa body{height:auto!important;min-height:100%;overflow-y:auto!important;-webkit-overflow-scrolling:touch}
 html.mqMesa .pagina{height:auto!important;min-height:100vh}
 html.mqMesa .app,html.mqMesa .pagina{overflow:visible!important}
@@ -97,5 +98,6 @@ gancho='/*[mesa]*/ window.MQX={estado:function(){return S},rolando:function(){re
 k=s.index('/*[save]*/ window.MQ={arte:')
 s=s[:k]+gancho+s[k:]
 
+s=s.replace('<meta name="viewport" content="width=device-width, initial-scale=1">','<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">')
 i=s.rindex('</body>'); s=s[:i]+ponte+s[i:]
 os.makedirs(R+'kat4-pixel/mesa',exist_ok=True); open(R+'kat4-pixel/mesa/index.html','w',encoding='utf-8').write(s); print(len(s))
