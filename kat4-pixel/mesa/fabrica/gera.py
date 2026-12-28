@@ -10,9 +10,16 @@ var st={getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k
 try{Object.defineProperty(window,"localStorage",{value:st,configurable:true})}catch(e){}})();</script>'''
 s=s.replace('<head>','<head>'+shim,1)
 ponte='''<style>
-#mqBarra{position:relative;z-index:5;display:none;margin:4px 8px 6px;padding:6px 8px;border:2px solid #d0a040;background:#1a0508ee;font:700 13px/1.25 system-ui,sans-serif;color:#ffe7b0;text-align:center}
-#mqBarra b{color:#ffd36b} #mqBarra.minha{background:#6a1410f2} #mqBarra .ord{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-top:4px;font-weight:600;font-size:11px}
+#mqBarra{position:relative;z-index:5;display:none;margin:2px 8px 4px;padding:3px 6px;border:2px solid #d0a040;background:#1a0508ee;font:700 13px/1.25 system-ui,sans-serif;color:#ffe7b0;text-align:center}
+#mqBarra b{color:#ffd36b} #mqBarra.minha{background:#6a1410f2} #mqBarra .ord{display:inline-flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-left:6px;vertical-align:middle;font-weight:600;font-size:11px}
 #mqBarra .ord span{padding:1px 6px;border:1px solid #6b4a36;background:#2a0d10} #mqBarra .ord span.vez{border-color:#ffd36b;color:#ffd36b} #mqBarra .ord span.eu{text-decoration:underline}
+html.mqMesa,html.mqMesa body{height:auto!important;min-height:100%;overflow-y:auto!important;-webkit-overflow-scrolling:touch}
+html.mqMesa .pagina{height:auto!important;min-height:100vh}
+html.mqMesa .app,html.mqMesa .pagina{overflow:visible!important}
+html.mqMesa .cartela{flex:1 0 auto!important;min-height:300px!important}
+html.mqMesa .cartela .bozo{min-height:230px!important}
+html.mqMesa .cartela .casa{min-height:52px!important}
+html.mqMesa .cartela .casa strong{font-size:13px!important} html.mqMesa .cartela .casa b{font-size:20px!important}
 body.mqEspera #btn-rolar,body.mqEspera #btn-copo{filter:grayscale(.7) brightness(.65)} body.mqEspera #dados,body.mqEspera #tabela{pointer-events:none}
 #mqIni{position:fixed;inset:0;z-index:9100;display:none;align-items:center;justify-content:center;background:#0a0304e0;font:700 15px/1.3 system-ui,sans-serif;color:#ffe7b0}
 #mqIni .mqcx{width:min(86%,330px);padding:16px;background:#2a0d10;border:3px solid #d0a040;box-shadow:0 0 0 3px #120709}
@@ -21,7 +28,7 @@ body.mqEspera #btn-rolar,body.mqEspera #btn-copo{filter:grayscale(.7) brightness
 #mqIni .mqdd{display:inline-grid;flex:none;grid-template:repeat(3,1fr)/repeat(3,1fr);width:30px;height:30px;padding:3px;box-sizing:border-box;background:#fff3d6;border:2px solid #7a4a2a;border-radius:5px}
 #mqIni .mqdd .mqp{display:block;width:6px;height:6px;margin:auto;border-radius:50%;background:transparent} #mqIni .mqdd .mqp.on{background:#3a0a10} #mqIni .mqfim{margin-top:10px;text-align:center;color:#ffd36b;font-size:17px;min-height:22px}
 </style><div id="mqBarra"></div><div id="mqIni"><div class="mqcx"><h2>QUEM COMEÇA?</h2><p>Cada um tira um dado. O maior começa.</p><div id="mqIniL"></div><div class="mqfim" id="mqIniF"></div></div></div>
-<script>/* ponte com a Bancada (KAT4 pixel) */(function(){var q=new URLSearchParams(location.search);if(!q.has("mesa"))return;
+<script>/* ponte com a Bancada (KAT4 pixel) */(function(){var q=new URLSearchParams(location.search);if(!q.has("mesa"))return;document.documentElement.classList.add("mqMesa");
 var multi=q.has("multi");
 function env(m){try{m.mq="mesa";parent.postMessage(m,"*")}catch(e){}}
 var EU=0,ORD=[],seq=0,base=null,fila={},avisouFim=false,iniciado=false;
@@ -86,7 +93,7 @@ gancho='/*[mesa]*/ window.MQX={estado:function(){return S},rolando:function(){re
  'rolar:function(d,g){S.guardado=g.slice();window.TESTE_PROX=d.slice();rolar()},guardar:function(g){S.guardado=g.slice();desenhaDados()},anotar:function(id){anotar(id)},'+\
  'pular:function(i){var sc=S.scores[i];CATS.forEach(function(c){if(sc[c.id]==null)sc[c.id]=0});MQX.ajusta();desenha()},'+\
  'ajusta:function(){if(S.fim)return;if(S.scores.every(completo)){S.fim=true;S.vez=0;var mx=Math.max.apply(null,S.scores.map(total));vendo=S.scores.map(total).indexOf(mx);desenha();return}'+\
- 'var k=0;while(completo(S.scores[S.vez])&&k++<S.jogadores){S.vez=(S.vez+1)%S.jogadores;S.guardado=[false,false,false,false,false];S.jogadas=0;S.boca=false;vendo=S.vez}desenha()}};\n'
+ 'var k=0;while(completo(S.scores[S.vez])&&k++<S.jogadores){S.vez=(S.vez+1)%S.jogadores;S.guardado=[false,false,false,false,false];S.jogadas=0;S.boca=false;vendo=S.vez}if(k)desenha()}};\n'
 k=s.index('/*[save]*/ window.MQ={arte:')
 s=s[:k]+gancho+s[k:]
 
