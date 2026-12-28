@@ -630,7 +630,7 @@ function gerarPasso(q, lado) {
 function prepararPassos(p) { p.passo = {}; for (const d of ['frente', 'direita', 'costas', 'esquerda']) p.passo[d] = gerarPasso(p.parado[d], d === 'direita' || d === 'esquerda'); }
 // ---------- recursos ----------
 // todo arquivo leva o número da versão da página no endereço: o celular não mistura página nova com imagem/JSON antigos guardados
-const VERSAO = (new URLSearchParams(location.search).get('v') || 'x') + '-' + '20261227174345'; /* o número da publicação entra no endereço de cada arquivo: um ?v= repetido não reaproveita o cache velho */
+const VERSAO = (new URLSearchParams(location.search).get('v') || 'x') + '-' + '20261228083115'; /* o número da publicação entra no endereço de cada arquivo: um ?v= repetido não reaproveita o cache velho */
 const comVersao = (u) => u.startsWith('data:') || u.startsWith('blob:') ? u : u + (u.includes('?') ? '&' : '?') + 'v=' + VERSAO;
 document.querySelectorAll('img[data-ui]').forEach((i) => i.src = comVersao(ASSETS + 'ui/' + i.dataset.ui + '.png')); /* peças da interface (folha do ChatGPT) */
 const carregarImg = (u) => new Promise((ok, erro) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => erro(u); i.src = comVersao(u); });
@@ -949,7 +949,7 @@ function abrirHub(o) {
 }
 function fecharHub() {
   const e = J.hub; J.hub = null; $('hubMesa').style.display = 'none'; if (!e) return;
-  if (e.online) { if (e.popup) terminarOnline(ON.pts || 0); ON.p = 0; ON.pt = 0; return; } if (e.popup) { $('popJogo').style.display = 'none'; $('popJogo').innerHTML = ''; e.popup = false; e.fase = 'jogo'; }
+  if (e.online) { if (e.popup) terminarOnline(ON.pts || 0, true); ON.p = 0; ON.pt = 0; return; } if (e.popup) { $('popJogo').style.display = 'none'; $('popJogo').innerHTML = ''; e.popup = false; e.fase = 'jogo'; }
   const i = e.jogadores.findIndex((j) => !j.npc); if (i >= 0) { e.jogadores.splice(i, 1); if (e.fase === 'jogo' && e.vez >= e.jogadores.length) e.vez = 0; }
   e.contagem = null; e.assistindo = false;
 }
@@ -958,7 +958,7 @@ function comecarPartida(e) { e.fase = 'jogo'; e.rodada = 1; e.vez = 0; e.espera 
 function abrirJogo(e) {
   e.popup = true; e.jogadores.forEach((j) => { if (j.npc) j.alvo = Math.round(95 + Math.random() * 80); });   /* os da casa terminam com uma cartela entre 95 e 175 */
   const eu = euNaMesa(e), p = $('popJogo');
-  p.innerHTML = '<iframe title="Partida na mesa" src="../mesa/?mesa=1&nome=' + encodeURIComponent(eu ? eu.nome : 'Purim') + '&b=20261227174345"></iframe>';
+  p.innerHTML = '<iframe title="Partida na mesa" src="../mesa/?mesa=1&nome=' + encodeURIComponent(eu ? eu.nome : 'Purim') + '&b=20261228083115"></iframe>';
   p.style.display = 'block'; $('hubMesa').style.display = 'none';
 }
 function fecharJogo(e, pts, desistiu) {
@@ -975,7 +975,7 @@ addEventListener('message', (ev) => { const d = ev.data; if (!d || d.mq !== 'mes
     if (d.tipo === 'pontos') ON.pts = d.pts;
     else if (d.tipo === 'pronto') { const f = $('popJogo').querySelector('iframe'); if (f) f.contentWindow.postMessage({ mq: 'bancada', tipo: 'iniciar', eu: ON.ordem.findIndex((j) => j.id === ON.id), jog: ON.ordem }, '*'); }
     else if (d.tipo === 'acao') ON.rede.acao(d.n, d.a);
-    else if (d.tipo === 'fim' || d.tipo === 'sair') terminarOnline(d.pts);
+    else if (d.tipo === 'fim' || d.tipo === 'sair') terminarOnline(d.pts, d.tipo === 'sair');
     return; }
   if (d.tipo === 'pontos') { const eu = euNaMesa(e); if (eu) eu.pontos = d.pts; }
   else if (d.tipo === 'fim') fecharJogo(e, d.pts, false);
@@ -991,7 +991,7 @@ function passoHub(dt) {
   const e = J.hub; if (!e) return; if (e.online) { passoHubOnline(); return; }
   if (e.fase === 'lobby') {
     e.jogadores.forEach((j) => { if (j.npc && !j.pronto) { j.prontoEm -= dt; if (j.prontoEm <= 0) j.pronto = true; } });
-    const todos = e.jogadores.length >= 2 && e.jogadores.every((j) => j.pronto);
+    const todos = e.jogadores.length >= 1 && e.jogadores.every((j) => j.pronto);
     if (todos) { e.contagem = e.contagem == null ? CONTAGEM : e.contagem - dt; if (e.contagem <= 0) comecarPartida(e); } else e.contagem = null;
   } else if (e.fase === 'jogo') {
     if (e.popup) return;
@@ -1011,7 +1011,7 @@ function desenharHub() {
   const e = J.hub; if (!e) return; const eu = euNaMesa(e), h = (t) => String(t).replace(/[<>&]/g, '');
   let topo = '', acoes = '';
   if (e.fase === 'lobby') {
-    topo = e.jogadores.length < 2 ? 'Esperando mais jogadores…' : e.contagem != null ? 'Todos prontos! Começando em <b>' + Math.ceil(e.contagem) + '</b>' : 'Lobby: marque pronto para começar';
+    topo = e.contagem != null ? 'Todos prontos! Começando em <b>' + Math.ceil(e.contagem) + '</b>' : 'Lobby: marque pronto para começar';
     if (eu) acoes = '<button data-acao="pronto" class="' + (eu.pronto ? 'on' : '') + '">' + (eu.pronto ? 'Pronto ✓' : 'Pronto') + '</button>';
   } else if (e.fase === 'jogo') {
     const j = e.jogadores[e.vez]; topo = 'Rodada ' + e.rodada + ' de ' + RODADAS + ' · vez de <b>' + h(j ? j.nome : '') + '</b>';
@@ -1022,10 +1022,11 @@ function desenharHub() {
   const lista = e.fase === 'fim' ? e.jogadores.slice().sort((a, b) => b.pontos - a.pontos) : e.jogadores;
   const linhas = lista.map((j, i) => '<div class="hubJ' + (e.fase === 'jogo' && i === e.vez ? ' vez' : '') + '"><i style="background:' + j.cor + '"></i><span>' + h(j.nome) + ((j.voce ?? !j.npc) ? ' (você)' : '') + '</span>'
     + (e.fase === 'lobby' ? '<em class="' + (j.pronto ? 'ok' : '') + '">' + (j.pronto ? 'pronto' : 'aguardando') + '</em>' : '<em>' + j.pontos + ' pts</em>') + '</div>').join('');
-  const vagas = Math.max(0, e.lug - e.jogadores.length);
-  $('hubMesa').innerHTML = '<div class="hubT">' + nomeMesa(e.o, e.lug) + '</div><div class="hubTopo">' + topo + '</div>' + linhas
+  const vagas = Math.max(0, e.lug - (e.sentados != null ? e.sentados : e.jogadores.length));
+  const html = '<div class="hubT">' + nomeMesa(e.o, e.lug) + '</div><div class="hubTopo">' + topo + '</div>' + linhas
     + (vagas ? '<div class="hubVaga">' + vagas + (vagas === 1 ? ' lugar vago' : ' lugares vagos') + '</div>' : '')
     + (e.fase !== 'lobby' && e.msg && !e.online ? '<div class="hubMsg">' + h(e.msg) + '</div>' : '') + '<div class="hubA">' + acoes + '<button data-acao="sair">Levantar</button></div>';
+  const hm = $('hubMesa'); if (hm.__html !== html) { hm.innerHTML = html; hm.__html = html; }   /* só troca quando muda: trocar a cada 0,1 s fazia o toque no botão se perder */
 }
 document.addEventListener('click', (ev) => { const b = ev.target.closest && ev.target.closest('#hubMesa button'); if (!b) return; const e = J.hub; if (!e) return; const a = b.dataset.acao;
   if (a === 'sair') levantar(); else if (a === 'pronto' && e.online) { ON.p = ON.p ? 0 : 1; ON.pt = ON.p ? ON.rede.agora() : 0; passoHubOnline(); return; } else if (a === 'pronto') { const eu = euNaMesa(e); if (eu) eu.pronto = !eu.pronto; } else if (a === 'rolar') { const j = e.jogadores[e.vez]; if (j && !j.npc && !e.rolando) jogar(e, j); }
@@ -1306,12 +1307,12 @@ function avisoRede(tipo, id, d) {
   if (tipo === 'saiu') { const o = ON.outros.get(id); ON.outros.delete(id); if (o) aviso(o.nome + ' saiu'); return; }
   if (!d) return; let o = ON.outros.get(id);
   if (!o) { o = { id, nome: d.n || 'Gato', x: d.x, y: d.y, alvoX: d.x, alvoY: d.y, t: 0, quadro: 0, tc: 0, tp: Math.random() * 3, cauda: { pos: 0, vel: 0, alvo: 0, prox: 0, vel_onda: 2.6, fase: 0 }, molaA: 0 }; ON.outros.set(id, o); if (tipo === 'entrou' && ON.pronto) aviso(o.nome + ' entrou'); }
-  o.nome = d.n || o.nome; o.alvoX = d.x; o.alvoY = d.y; o.dir8 = d.d || 'frente'; o.andando = !!d.a; o.correndo = !!d.c; o.dash = !!d.h; o.visto = performance.now(); o.p = d.p || 0; o.pt = d.pt || 0; o.g = d.g || 0; o.pts = d.pts || 0; o.r = d.r || 0; o.rp = d.rp || 0; o.rt = d.rt || 0; o.ac = d.ac || null; o.acg = d.acg || 0;
+  o.nome = d.n || o.nome; o.alvoX = d.x; o.alvoY = d.y; o.dir8 = d.d || 'frente'; o.andando = !!d.a; o.correndo = !!d.c; o.dash = !!d.h; o.visto = performance.now(); o.p = d.p || 0; o.pt = d.pt || 0; o.g = d.g || 0; o.pts = d.pts || 0; o.r = d.r || 0; o.rp = d.rp || 0; o.rt = d.rt || 0; o.ac = d.ac || null; o.sg = d.sg || 0; o.acg = d.acg || 0;
   const b = d.s >= 0 ? MOV.lista[d.s] : null; o.sentado = b && ehBanqueta(b) ? (o.sentado && o.sentado.b === b ? o.sentado : (() => { const m = mesaDa(b); return { b, chave: m ? m[2] : b.y }; })()) : null;
 }
 function meuEstado() {
   const s = J.sentado ? MOV.lista.indexOf(J.sentado.b) : -1;
-  return { n: ON.nome, x: Math.round(J.x), y: Math.round(J.y), d: J.dir8, a: J.andando ? 1 : 0, c: J.andando && J.correndo ? 1 : 0, h: J.dash ? 1 : 0, s, p: ON.p, pt: ON.pt, g: ON.g, pts: ON.pts, r: ON.r, rp: ON.rp, rt: ON.rt };
+  return { n: ON.nome, x: Math.round(J.x), y: Math.round(J.y), d: J.dir8, a: J.andando ? 1 : 0, c: J.andando && J.correndo ? 1 : 0, h: J.dash ? 1 : 0, s, p: ON.p, pt: ON.pt, g: ON.g, pts: ON.pts, r: ON.r, rp: ON.rp, rt: ON.rt, sg: ON.sg || 0 };
 }
 function passoRede(dt) {
   if (!ON.rede) return;
@@ -1375,7 +1376,7 @@ function naMesa(o) {
 }
 function passoHubOnline() {
   const e = J.hub; if (!e || !e.online || !ON.rede) return;
-  const agora = ON.rede.agora(), L = naMesa(e.o), h = (t) => String(t).replace(/[<>&]/g, '');
+  const agora = ON.rede.agora(), L = naMesa(e.o), h = (t) => String(t).replace(/[<>&]/g, ''); e.sentados = L.length;
   const jog = (j, pontos, pronto) => ({ nome: j.nome, cor: j.voce ? '#d0a040' : corDe(j.id), npc: !j.voce, voce: j.voce, pronto: !!pronto, pontos: pontos || 0 });
   const jogando = L.filter((j) => j.g && j.r !== j.g && agora - j.g < 40 * 60000);
   e.topoHtml = null; e.acoesHtml = null; e.vez = -1;
@@ -1413,7 +1414,7 @@ function ordemDaPartida(G, o) {
 function abrirJogoOnline() {
   const e = J.hub; e.popup = true; const p = $('popJogo');
   ON.ordem = ordemDaPartida(ON.g, e.o); ON.abriu = performance.now(); ON.sumiuT = {}; ON.entregue = {}; ON.seq = 0; ON.sumiu = {}; ON.rede.mandar({ ac: null, acg: ON.g });
-  p.innerHTML = '<iframe title="Partida na mesa" src="../mesa/?mesa=1&multi=1&nome=' + encodeURIComponent(ON.nome || 'Purim') + '&b=20261227174345"></iframe>';
+  p.innerHTML = '<iframe title="Partida na mesa" src="../mesa/?mesa=1&multi=1&nome=' + encodeURIComponent(ON.nome || 'Purim') + '&b=20261228083115"></iframe>';
   p.style.display = 'block'; $('hubMesa').style.display = 'none';
 }
 function repassarJogadas() {
@@ -1421,14 +1422,14 @@ function repassarJogadas() {
   ON.ordem.forEach((j, i) => { if (j.id === ON.id) return; const o = ON.outros.get(j.id);
     if (o && o.acg === ON.g && o.ac) { let n = ON.entregue[j.id] || 0; while (o.ac['k' + n]) { f.contentWindow.postMessage({ mq: 'bancada', tipo: 'acao', de: i, a: o.ac['k' + n] }, '*'); n++; } ON.entregue[j.id] = n; }
     /* saiu da sala ou levantou da mesa sem terminar: depois de 6 s a cartela dele fecha com zero e a vez passa */
-    const foi = !o || !o.sentado || mesaDaBanq(o.sentado.b) !== e.o || (o.g !== ON.g && o.r !== ON.g && performance.now() - (ON.abriu || 0) > 8000);
+    const foi = !o || o.sg === ON.g || !o.sentado || mesaDaBanq(o.sentado.b) !== e.o || (o.g !== ON.g && o.r !== ON.g && performance.now() - (ON.abriu || 0) > 8000);
     if (foi && !ON.sumiu[j.id]) { ON.sumiuT = ON.sumiuT || {}; ON.sumiuT[j.id] = ON.sumiuT[j.id] || performance.now(); if (performance.now() - ON.sumiuT[j.id] > 6000) { ON.sumiu[j.id] = true; f.contentWindow.postMessage({ mq: 'bancada', tipo: 'pular', de: i }, '*'); } }
     else if (!foi && ON.sumiuT) delete ON.sumiuT[j.id]; });
 }
 setInterval(repassarJogadas, 120);
-function terminarOnline(pts) {
+function terminarOnline(pts, desistiu) {
   const p = $('popJogo'); p.style.display = 'none'; p.innerHTML = ''; if (J.hub) J.hub.popup = false;
-  if (ON.g) { ON.r = ON.g; ON.rp = pts || 0; ON.rt = ON.rede.agora(); ON.g = 0; ON.pts = 0; }
+  if (ON.g) { ON.sg = desistiu ? ON.g : 0; ON.r = ON.g; ON.rp = pts || 0; ON.rt = ON.rede.agora(); ON.g = 0; ON.pts = 0; }
   if (J.hub) { $('hubMesa').style.display = 'block'; passoHubOnline(); }
 }
 let ult = performance.now(), fpsN = 0, fpsT = 0, fps = 0;
