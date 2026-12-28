@@ -52,44 +52,27 @@ function quemComeca(jog,cb){ /* jog: [{nome, dados:[1º, desempates...]}] já na
     F.textContent=(emp?"Empate! Desempate: ":"")+jog[0].nome+" começa!";setTimeout(function(){el.style.display="none";cb()},emp?3200:2400)}
 }
 function desempate(jog){var a=jog[0].dados,b=jog[1]?jog[1].dados:null,k=0;if(!b)return 0;while(k<a.length&&a[k]===b[k])k++;return k}
-function barra(){var B=document.getElementById("mqBarra");if(!iniciado||!X()){B.style.display="none";return}var S=X().estado();B.style.display="block";
-  var minha=S.vez===EU&&!S.fim;B.className=minha?"minha":"";document.body.classList.toggle("mqEspera",!minha&&!S.fim);
-  var tot=S.scores.map(function(sc){return X().total(sc)});
-  B.innerHTML=(S.fim?"Fim da partida":minha?"<b>Sua vez!</b> "+(S.jogadas?"Anote uma casa":"Toque em JOGAR"):"Vez de <b>"+esc(ORD[S.vez])+"</b>")+'<div class="ord">'+ORD.map(function(n,i){return '<span class="'+(i===S.vez&&!S.fim?"vez ":"")+(i===EU?"eu":"")+'">'+esc(n)+" "+tot[i]+"</span>"}).join("")+"</div>"}
-function foto(S){return {j:S.jogadas,g:S.guardado.join(),f:Object.keys(S.scores[EU]).filter(function(k){return S.scores[EU][k]!=null}),v:S.vez}}
-function tique(){
-  if(!multi||!iniciado||!X())return;var S=X().estado();if(!S)return;
-  if(!base)base=foto(S);
-  /* minhas jogadas viram mensagens para os outros */
-  var f=foto(S),novas=f.f.filter(function(k){return base.f.indexOf(k)<0});
-  if(base.v===EU){
-    if(f.j>base.j)env({tipo:"acao",n:seq++,a:{t:"r",d:S.dados.slice(),g:S.guardado.slice()}});
-    else if(f.g!==base.g&&f.j===base.j&&f.j>0)env({tipo:"acao",n:seq++,a:{t:"g",g:S.guardado.slice()}});
-  }
-  novas.forEach(function(k){env({tipo:"acao",n:seq++,a:{t:"a",id:k}})});
-  base=f;
-  /* jogadas dos outros: só aplica a de quem está na vez, uma por vez, sem cortar animação */
-  if(!X().rolando()&&!S.fim&&S.vez!==EU){var fl=fila[S.vez];if(fl&&fl.length){var a=fl.shift();
-    if(a.t==="r")X().rolar(a.d,a.g);else if(a.t==="g")X().guardar(a.g);else if(a.t==="a")X().anotar(a.id);base=foto(X().estado())}}
-  if(!X().rolando())X().ajusta();
-  barra();
-  env({tipo:"pontos",pts:pts()});
-  if(S.fim&&!avisouFim){avisouFim=true;setTimeout(function(){env({tipo:"fim",pts:pts()})},4500)}
-}
-if(multi)setInterval(tique,100);
+var LOOKS=[0,2,1,4,3];   /* cara de cada jogador na cena do duelo: os rivais do jogo, pela ordem da mesa */
+function D(){return window.X1UI}
+function meusPts(){try{var e=D().estado();return e?e.P[e.eu].tot:0}catch(x){return 0}}
+if(multi)setInterval(function(){if(iniciado)env({tipo:"pontos",pts:meusPts()})},500);
 else{setInterval(function(){if(!X())return;var S=X().estado();if(!S)return;env({tipo:"pontos",pts:pts()});if(S.fim&&!avisouFim){avisouFim=true;setTimeout(function(){env({tipo:"fim",pts:pts()})},2600)}},400)}
 addEventListener("message",function(ev){var d=ev.data;if(!d||d.mq!=="bancada")return;
-  if(d.tipo==="iniciar"&&!iniciado){EU=d.eu;ORD=d.jog.map(function(j){return j.nome});quemComeca(d.jog,function(){X().iniciar(ORD);iniciado=true;base=null;barra()})}
-  else if(d.tipo==="acao"){(fila[d.de]=fila[d.de]||[]).push(d.a)}
-  else if(d.tipo==="pular"&&iniciado){fila[d.de]=[];X().pular(d.de)}});
+  if(d.tipo==="iniciar"&&!iniciado){EU=d.eu;ORD=d.jog.map(function(j){return j.nome});iniciado=true;
+    quemComeca(d.jog,function(){D().abrirOnline({nomes:ORD,looks:ORD.map(function(n,i){return LOOKS[i%LOOKS.length]}),eu:EU,
+      env:function(a){if(a.t==="fim"){if(!avisouFim){avisouFim=true;env({tipo:"pontos",pts:a.pts})}return}env({tipo:"acao",n:seq++,a:a})},
+      aoFim:function(r){env({tipo:"fim",pts:r.pts})},aoSair:function(){env({tipo:"sair",pts:meusPts()})}});
+      var f=fila;fila={};Object.keys(f).forEach(function(k){f[k].forEach(function(a){D().acao(+k,a)})})})}
+  else if(d.tipo==="acao"){if(D()&&D().estado())D().acao(d.de,d.a);else (fila[d.de]=fila[d.de]||[]).push(d.a)}
+  else if(d.tipo==="pular"){if(D()&&D().estado())D().pular(d.de)}});
 /* fora da vez: copo, dados e cartela não respondem; menu do jogo fica fechado na mesa */
 document.addEventListener("click",function(e){var t=e.target.closest&&e.target;if(!t)return;
   if(t.closest("#btn-sair")){e.stopImmediatePropagation();e.preventDefault();env({tipo:"sair",pts:pts()});return}
   if(t.closest("#btn-novo,#btn-bonus,#btn-mald")){e.stopImmediatePropagation();e.preventDefault();return}
-  if(multi&&t.closest("#btn-copo,#btn-rolar,#dados,#tabela")){var S=X()&&X().estado();if(!iniciado||!S||S.vez!==EU||S.fim){e.stopImmediatePropagation();e.preventDefault()}}},true);
+  if(false&&multi&&t.closest("#btn-copo,#btn-rolar,#dados,#tabela")){var S=X()&&X().estado();if(!iniciado||!S||S.vez!==EU||S.fim){e.stopImmediatePropagation();e.preventDefault()}}},true);
 })();</script>'''
 
-gancho='/*[mesa]*/ window.MQX={estado:function(){return S},rolando:function(){return rolando},total:function(sc){return total(sc)},completo:function(sc){return completo(sc)},cats:function(){return CATS.map(function(c){return c.id})},'+\
+gancho='/*[mesa]*/ try{Object.defineProperty(window,"X1UI",{get:function(){return X1UI},configurable:true})}catch(e){} window.MQX={estado:function(){return S},rolando:function(){return rolando},total:function(sc){return total(sc)},completo:function(sc){return completo(sc)},cats:function(){return CATS.map(function(c){return c.id})},'+\
  'iniciar:function(nomes){cancelaCena();R=null;recalcMods();modoItem=-1;S=novoEstado(nomes.length,nomes);vendo=0;fecharInicio();desenha();window.scrollTo(0,0)},'+\
  'rolar:function(d,g){S.guardado=g.slice();window.TESTE_PROX=d.slice();rolar()},guardar:function(g){S.guardado=g.slice();desenhaDados()},anotar:function(id){anotar(id)},'+\
  'pular:function(i){var sc=S.scores[i];CATS.forEach(function(c){if(sc[c.id]==null)sc[c.id]=0});MQX.ajusta();desenha()},'+\
@@ -99,5 +82,20 @@ k=s.index('/*[save]*/ window.MQ={arte:')
 s=s[:k]+gancho+s[k:]
 
 s=s.replace('<meta name="viewport" content="width=device-width, initial-scale=1">','<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">')
+
+# --- duelo online: remendos no motor do X1 ---
+X1P=[('function dif(){return Math.abs(J.eu.tot-J.ele.tot)}','function dif(){if(ONL)return onlDif();return Math.abs(J.eu.tot-J.ele.tot)}'),
+ ('J.boca=todos;J.lances++;ocupado=false;desenha();','J.boca=todos;J.lances++;ocupado=false;desenha();if(ONL)ONL.env({t:"r",d:J.dados.slice(),g:J.guard.slice()});'),
+ ('J.guard[i]=!J.guard[i];somTique();desenhaDados()});','J.guard[i]=!J.guard[i];somTique();desenhaDados();if(ONL)ONL.env({t:"g",g:J.guard.slice()})});'),
+ ('var p=anota("eu",ci),x=','if(ONL)ONL.env({t:"a",c:ci});var p=anota("eu",ci),x='),
+ ('await espera(650);if(f!==ficha)return;','await espera(650);if(f!==ficha)return;if(ONL){onlFimVez();return}'),
+ ('$("placas").addEventListener("click",function(e){var b=e.target.closest("[data-v]");if(!b||J.vez!=="eu")return;','$("placas").addEventListener("click",function(e){var b=e.target.closest("[data-v]");if(!b)return;if(ONL){onlPlaca(b.getAttribute("data-v"));return}if(J.vez!=="eu")return;'),
+ ('$("dica").innerHTML="<span>"+t+"</span>";','$("dica").innerHTML="<span>"+t+"</span>";if(ONL)onlDica();'),
+ ('function desenhaPlacas(){','function desenhaPlacas(){if(ONL){onlPlacas();return}'),
+ ('function desenhaItens(){','function desenhaItens(){if(ONL){$("itens").style.display="none";return}'),
+ ('/*[eventos]*/ return {abrir:abrir,fechar:fechar,pintaVazia:pintaVazia};',open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'x1_online.js'),encoding='utf-8').read())]
+for a,b in X1P:
+    assert s.count(a)==1, a[:60]
+    s=s.replace(a,b)
 i=s.rindex('</body>'); s=s[:i]+ponte+s[i:]
 os.makedirs(R+'kat4-pixel/mesa',exist_ok=True); open(R+'kat4-pixel/mesa/index.html','w',encoding='utf-8').write(s); print(len(s))
