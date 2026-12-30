@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Purim na mesa — sprite stacking</title>
+<style>
+html,body{margin:0;height:100%;background:#1a1216;color:#f0e2c8;font:14px/1.4 system-ui,sans-serif;overflow:hidden}
+#tela{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;touch-action:none;cursor:grab}
+#tela:active{cursor:grabbing}
+canvas{image-rendering:pixelated;image-rendering:crisp-edges}
+#painel{position:absolute;left:12px;right:12px;bottom:12px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:center;background:#24161ccc;border:2px solid #000;padding:10px 14px}
+#painel label{display:flex;align-items:center;gap:8px;white-space:nowrap}
+#painel input[type=range]{width:140px;accent-color:#ffd36b}
+button{font:bold 13px system-ui;padding:6px 12px;border:2px solid #000;background:#b8452f;color:#fff;cursor:pointer}
+h1{position:absolute;top:10px;left:14px;margin:0;font-size:16px;color:#ffd36b;text-shadow:2px 2px 0 #000}
+#info{position:absolute;top:34px;left:14px;font-size:12px;color:#b9a088}
+</style>
+</head>
+<body>
+<h1>Purim na mesa · sprite stacking</h1>
+<div id="info">carregando…</div>
+<div id="tela"><canvas id="c"></canvas></div>
+<div id="painel">
+  <button id="gira">⏸ pausar giro</button>
+  <label>ângulo <input id="ang" type="range" min="0" max="359" value="20"></label>
+  <label>inclinação <input id="inc" type="range" min="35" max="85" value="60"></label>
+  <label>zoom <input id="zoom" type="range" min="1" max="6" value="3"></label>
+  <label><input id="cont" type="checkbox" checked> contorno</label>
+</div>
+<script>
+(async function(){
+  const j = await (await fetch('cena.json?v=1')).json();
+  const img = new Image(); img.src = 'cena_fatias.png?v=1'; await img.decode();
+  const {w, h, fatias: n} = j;
+  // cada fatia num canvas próprio
+  const fat = [];
+  for (let i = 0; i < n; i++) { const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(img, i * w, 0, w, h, 0, 0, w, h); fat.push(c); }
+  document.getElementById('info').textContent = n + ' fatias de ' + w + '×' + h + ' px · 1 fatia = 1 pixel de altura · Purim em pé = 128 px';
+  const D = Math.ceil(Math.hypot(w, h)) + 4;           // largura máxima girando
+  const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+  const baixa = document.createElement('canvas'), bx = baixa.getContext('2d');
+  const $ = (id) => document.getElementById(id);
+  let ang = +$('ang').value, girando = true, ult = performance.now();
+  function tamanho() {
+    const z = +$('zoom').value, inc = +$('inc').value / 100;
+    baixa.width = D + 4; baixa.height = Math.ceil(D * inc) + n + 6;
+    cv.width = baixa.width; cv.height = baixa.height;
+    cv.style.width = cv.width * z + 'px'; cv.style.height = cv.height * z + 'px';
+  }
+  function desenha() {
+    const inc = +$('inc').value / 100;
+    bx.setTransform(1, 0, 0, 1, 0, 0); bx.clearRect(0, 0, baixa.width, baixa.height); bx.imageSmoothingEnabled = false;
+    const cx = Math.round(baixa.width / 2), cy0 = baixa.height - 3 - Math.ceil(D * inc / 2);
+    const a = Math.round(ang) * Math.PI / 180;           // passos inteiros de 1° (sem tremer)
+    for (let i = 0; i < n; i++) {
+      bx.setTransform(1, 0, 0, inc, cx, cy0 - i);          // cada fatia sobe 1 pixel
+      bx.rotate(a);
+      bx.drawImage(fat[i], -w / 2, -h / 2);
+    }
+    bx.setTransform(1, 0, 0, 1, 0, 0);
+    if ($('cont').checked) {                              // contorno de 1 px na resolução baixa
+      const d = bx.getImageData(0, 0, baixa.width, baixa.height), p = d.data, W = baixa.width, H = baixa.height;
+      const al = new Uint8Array(W * H); for (let k = 0; k < W * H; k++) al[k] = p[k * 4 + 3] > 0;
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const k = y * W + x; if (al[k]) continue;
+        if ((x > 0 && al[k - 1]) || (x < W - 1 && al[k + 1]) || (y > 0 && al[k - W]) || (y < H - 1 && al[k + W])) { p[k*4]=18; p[k*4+1]=7; p[k*4+2]=9; p[k*4+3]=255; }
+      }
+      bx.putImageData(d, 0, 0);
+    }
+    ctx.clearRect(0, 0, cv.width, cv.height); ctx.imageSmoothingEnabled = false; ctx.drawImage(baixa, 0, 0);
+  }
+  function loop(t) {
+    const dt = (t - ult) / 1000; ult = t;
+    if (girando && !arrasto) { ang = (ang + 30 * dt) % 360; $('ang').value = Math.round(ang); }
+    desenha(); requestAnimationFrame(loop);
+  }
+  let arrasto = null;
+  const tela = $('tela');
+  tela.addEventListener('pointerdown', (e) => { arrasto = { x: e.clientX, a: ang }; tela.setPointerCapture(e.pointerId); });
+  tela.addEventListener('pointermove', (e) => { if (!arrasto) return; ang = ((arrasto.a + (e.clientX - arrasto.x) * 0.5) % 360 + 360) % 360; $('ang').value = Math.round(ang); });
+  tela.addEventListener('pointerup', () => arrasto = null);
+  $('gira').onclick = () => { girando = !girando; $('gira').textContent = girando ? '⏸ pausar giro' : '▶ girar'; };
+  $('ang').oninput = () => { ang = +$('ang').value; girando = false; $('gira').textContent = '▶ girar'; };
+  $('inc').oninput = tamanho; $('zoom').oninput = tamanho;
+  tamanho(); $('zoom').value = Math.max(1, Math.min(6, Math.floor(Math.min(innerWidth / cv.width, (innerHeight - 130) / cv.height)))); tamanho(); requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
