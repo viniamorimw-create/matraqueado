@@ -5931,8 +5931,7 @@ $("btn-rolar").addEventListener("click",rolar);
     if(a==="usa"){var rl=troca(o,k);try{sessionStorage.setItem(OK,"1");sessionStorage.setItem("mq-titulo-ok","1")}catch(x){}if(rl){try{sessionStorage.setItem("mq-abre-modo","1")}catch(x){}location.reload();return}fecha()}
   }
   function cria(e){e.preventDefault();var n=e.target.querySelector("input").value.trim().slice(0,12);if(!n)return;
-    var k=modo.k;if(window.KAT4AP&&window.MQCriador){$("mqperfis").hidden=true;MQCriador.abrir({nome:n,codigo:null,pronto:function(cod){criaFim(n,k,cod)},volta:function(){$("mqperfis").hidden=false;pinta()}});return}
-    criaFim(n,k,null)}
+    var k=modo.k;try{sessionStorage.setItem("mq-cria-pend","1")}catch(x){}criaFim(n,k,null)}
   function criaFim(n,k,cod){
     var o=ler(),rl=troca(o,k,n);if(cod){try{localStorage.setItem("kat4-aparencia-v1",cod)}catch(x){}}try{sessionStorage.setItem(OK,"1");sessionStorage.setItem("mq-titulo-ok","1")}catch(x){}if(rl){try{sessionStorage.setItem("mq-abre-abertura","1")}catch(x){}location.reload();return}fecha();abertura()}
   window.MQSlots={abrir:function(cb,forca){
@@ -5941,7 +5940,13 @@ $("btn-rolar").addEventListener("click",rolar);
       cbFim=cb||null;modo=null;pinta();$("mqperfis").hidden=false}};
   var d=document.createElement("div");d.id="mqperfis";d.hidden=true;d.className="px";document.body.appendChild(d);
   d.addEventListener("click",acao);d.addEventListener("submit",cria);
-  function abertura(){var dep=function(){if(window.MQ)MQ.abrirTuto()};if(window.MQAbertura)MQAbertura(dep);else dep()}
+  function abertura(){var dep=function(){if(window.MQ)MQ.abrirTuto();depoisTuto()};if(window.MQAbertura)MQAbertura(dep);else dep()}
+  /* save novo: abertura → tutorial → criar personagem → menu SOLO / ONLINE */
+  function depoisTuto(){var pend=null;try{pend=sessionStorage.getItem("mq-cria-pend")}catch(x){}if(!pend)return;
+    var t=$("tuto"),vai=function(){try{sessionStorage.removeItem("mq-cria-pend")}catch(x){}var o=ler(),sl=o.ativo!=null?o.s[o.ativo]:null;
+      if(window.MQCriador)MQCriador.abrir({nome:sl&&sl.nome,codigo:null,pronto:function(c){try{localStorage.setItem("kat4-aparencia-v1",c)}catch(x){}abreModo()},volta:function(){abreModo()}});else abreModo()};
+    if(!t||t.hidden){vai();return}
+    var ob=new MutationObserver(function(){if(t.hidden){ob.disconnect();setTimeout(vai,60)}});ob.observe(t,{attributes:true,attributeFilter:["hidden"]})}
   /* ---- KAT4verso: depois do save, escolhe SOLO (modos de sempre) ou ONLINE (o Salão do KAT4 House) ---- */
   var md=document.createElement("div");md.id="mqmodo";md.hidden=true;md.className="px";document.body.appendChild(md);
   function abreModo(){var o=ler(),sl=o.ativo!=null?o.s[o.ativo]:null;if(!sl){MQSlots.abrir(function(){abreModo()},true);return}
