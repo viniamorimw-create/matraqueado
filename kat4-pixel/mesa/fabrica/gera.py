@@ -1,3 +1,4 @@
+import time
 # gera kat4-pixel/mesa/index.html: o Matraqueado (modo clássico, visual da Noitada) aberto como janela de partida da Bancada
 # copia o jogo da raiz do repositório, acerta os caminhos, isola o localStorage (não mexe nos saves do jogo de verdade) e liga a ponte com a Bancada
 import os, re
@@ -52,7 +53,7 @@ function quemComeca(jog,cb){ /* jog: [{nome, dados:[1º, desempates...]}] já na
     F.textContent=(emp?"Empate! Desempate: ":"")+jog[0].nome+" começa!";setTimeout(function(){el.style.display="none";cb()},emp?3200:2400)}
 }
 function desempate(jog){var a=jog[0].dados,b=jog[1]?jog[1].dados:null,k=0;if(!b)return 0;while(k<a.length&&a[k]===b[k])k++;return k}
-var LOOKS=[0,2,1,4,3];   /* cara de cada jogador na cena do duelo: os rivais do jogo, pela ordem da mesa */
+var LOOKS=[5];   /* cara de cada jogador na cena do duelo: os rivais do jogo, pela ordem da mesa */
 function D(){return window.X1UI}
 function meusPts(){try{var e=D().estado();return e?e.P[e.eu].tot:0}catch(x){return 0}}
 if(multi)setInterval(function(){if(iniciado)env({tipo:"pontos",pts:meusPts()})},500);
@@ -93,7 +94,7 @@ X1P=[('function dif(){return Math.abs(J.eu.tot-J.ele.tot)}','function dif(){if(O
  ('$("dica").innerHTML="<span>"+t+"</span>";','$("dica").innerHTML="<span>"+t+"</span>";if(ONL)onlDica();'),
  ('function desenhaPlacas(){','function desenhaPlacas(){if(ONL){onlPlacas();return}'),
  ('function desenhaItens(){','function desenhaItens(){if(ONL){$("itens").style.display="none";return}'),
- ('/*[eventos]*/ return {abrir:abrir,fechar:fechar,pintaVazia:pintaVazia};',open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'x1_online.js'),encoding='utf-8').read())]
+ ('/*[eventos]*/ return {abrir:abrir,fechar:fechar,pintaVazia:pintaVazia};',open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'x1_online.js'),encoding='utf-8').read().replace('__BUILD__',time.strftime('%Y%m%d%H%M%S')))]
 for a,b in X1P:
     assert s.count(a)==1, a[:60]
     s=s.replace(a,b)

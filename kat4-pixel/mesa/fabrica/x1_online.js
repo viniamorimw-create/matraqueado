@@ -2,6 +2,12 @@
    Cada celular roda o mesmo duelo e recebe as jogadas dos outros na mesma ordem, então todos chegam ao mesmo resultado.
    J.eu é sempre você; J.ele é quem está na câmera: o jogador da vez ou, quando você troca a cartela, quem você está espiando. */
 var ONL=null;
+/* Purim como adversário (cara 5): expressões, chegada andando e queda quando a garrafa estoura */
+sprCarrega(5,"../../assets/rivais/expressoes_purim.png?__BUILD__",56,60);
+chegaCarrega(5,"../../assets/rivais/chegada_purim.png?__BUILD__",{"aw": 67, "ah": 96, "senta": [[0, 96, 56, 86, 69, -34], [56, 96, 56, 86, 69, -34], [112, 96, 56, 86, 69, -28]]});
+QUEDA[5]={w:78,h:82,fr:[1,2,3,4,5,6,7,8].map(function(n){return "../../assets/rivais/queda_purim/0"+n+".png?__BUILD__"})};
+QUEDA[5].img=QUEDA[5].fr.map(function(x){var i=new Image();i.src=x;return i});
+
 function onlEsc(t){return String(t).replace(/[<>&"]/g,"")}
 function onlAtivos(){var r=[];ONL.P.forEach(function(p,i){if(!p.fora)r.push(i)});return r}
 function onlProxOutro(i,soAtivos){var n=ONL.P.length,k,j;for(k=1;k<=n;k++){j=(i+k)%n;if(j!==ONL.eu&&(!soAtivos||!ONL.P[j].fora))return j}return -1}
