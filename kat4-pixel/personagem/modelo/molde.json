@@ -1,0 +1,227 @@
+{
+ "versao": 2,
+ "tipo": "bonecos de papel desenhados à mão sobre um corpo base",
+ "folha_modelo": "purim_folha_modelo.png",
+ "altura_px": 128,
+ "celula": [
+  128,
+  148
+ ],
+ "chao_na_celula": 141,
+ "centro_x": 64,
+ "linhas_guia_desde_o_topo": {
+  "topo_orelha": 0,
+  "olhos": 27,
+  "queixo": 44,
+  "ombro": 58,
+  "cintura": 78,
+  "virilha": 100,
+  "cano_bota": 110,
+  "chao": 127
+ },
+ "direcoes_desenhadas": [
+  "frente",
+  "costas",
+  "perfil_direito",
+  "tres_quartos_frente"
+ ],
+ "direcoes_espelhadas": {
+  "perfil_esquerdo": "perfil_direito",
+  "tres_quartos_frente_esquerda": "tres_quartos_frente"
+ },
+ "tres_quartos_costas": "usa costas",
+ "quadros": [
+  "parado",
+  "andar_1",
+  "andar_2",
+  "andar_3",
+  "andar_4",
+  "sentado"
+ ],
+ "desenhos_por_peca": 24,
+ "camadas": {
+  "frente": [
+   "cauda",
+   "corpo",
+   "calca",
+   "botas",
+   "camisa",
+   "jaqueta",
+   "lenco",
+   "cabeca_acessorio"
+  ],
+  "tres_quartos_frente": [
+   "cauda",
+   "corpo",
+   "calca",
+   "botas",
+   "camisa",
+   "jaqueta",
+   "lenco",
+   "cabeca_acessorio"
+  ],
+  "perfil_direito": [
+   "cauda",
+   "corpo",
+   "calca",
+   "botas",
+   "camisa",
+   "jaqueta",
+   "lenco",
+   "cabeca_acessorio"
+  ],
+  "costas": [
+   "corpo",
+   "calca",
+   "botas",
+   "camisa",
+   "jaqueta",
+   "lenco",
+   "cauda",
+   "cabeca_acessorio"
+  ]
+ },
+ "como_desenhar": [
+  "cada camada é um PNG próprio do tamanho da célula, fundo transparente",
+  "pintar cada parte só com os 4 tons de cinza do molde (0 = sombra forte … 3 = luz); o contorno é sempre o preto",
+  "o jogo troca cada cinza pelo tom da paleta escolhida",
+  "corpo base = gato sem roupa, cabeça incluída; raças trocam a camada corpo inteira ou só cabeça e cauda"
+ ],
+ "cinzas": [
+  "#404040",
+  "#707070",
+  "#a0a0a0",
+  "#d0d0d0"
+ ],
+ "partes": [
+  {
+   "chave": "pelagem",
+   "nome": "Pelagem",
+   "camada": "corpo",
+   "paleta_purim": [
+    "#3e2319",
+    "#4f2e1e",
+    "#6e3e26",
+    "#a57157"
+   ]
+  },
+  {
+   "chave": "focinho",
+   "nome": "Focinho, peito e manchas claras",
+   "camada": "corpo",
+   "paleta_purim": [
+    "#d3a581",
+    "#e1b793",
+    "#f2caa5",
+    "#fbdcbb"
+   ]
+  },
+  {
+   "chave": "olhos",
+   "nome": "Olhos (íris)",
+   "camada": "corpo",
+   "paleta_purim": [
+    "#1d5c7d",
+    "#346d88",
+    "#4f8cb1",
+    "#9ebfc5"
+   ]
+  },
+  {
+   "chave": "nariz",
+   "nome": "Nariz e dentro da orelha",
+   "camada": "corpo",
+   "paleta_purim": [
+    "#4a2220",
+    "#7a3e3a",
+    "#b8787a",
+    "#e6aeb0"
+   ]
+  },
+  {
+   "chave": "jaqueta",
+   "nome": "Jaqueta de couro",
+   "camada": "jaqueta",
+   "paleta_purim": [
+    "#401f14",
+    "#613120",
+    "#7c4028",
+    "#b48a6a"
+   ]
+  },
+  {
+   "chave": "la",
+   "nome": "Lã da gola e dos punhos",
+   "camada": "jaqueta",
+   "paleta_purim": [
+    "#d4a786",
+    "#e5bb97",
+    "#f6d1a8",
+    "#fcdebd"
+   ]
+  },
+  {
+   "chave": "camisa",
+   "nome": "Camisa",
+   "camada": "camisa",
+   "paleta_purim": [
+    "#ddb196",
+    "#f8d9b8",
+    "#fadebf",
+    "#fbe2c5"
+   ]
+  },
+  {
+   "chave": "lenco",
+   "nome": "Lenço",
+   "camada": "lenco",
+   "paleta_purim": [
+    "#9a211d",
+    "#b12a27",
+    "#c6332d",
+    "#d53734"
+   ]
+  },
+  {
+   "chave": "calca",
+   "nome": "Calça",
+   "camada": "calca",
+   "paleta_purim": [
+    "#392018",
+    "#4f2d1e",
+    "#643824",
+    "#7b462b"
+   ]
+  },
+  {
+   "chave": "botas",
+   "nome": "Botas",
+   "camada": "botas",
+   "paleta_purim": [
+    "#431f16",
+    "#5c2c1f",
+    "#80402a",
+    "#955b36"
+   ]
+  },
+  {
+   "chave": "metal",
+   "nome": "Fivela, botões e ilhoses",
+   "camada": "jaqueta",
+   "paleta_purim": [
+    "#a76742",
+    "#b16e46",
+    "#c38342",
+    "#e9a849"
+   ]
+  },
+  {
+   "chave": "contorno",
+   "nome": "Contorno",
+   "camada": "todas",
+   "paleta_purim": [
+    "#120709"
+   ]
+  }
+ ]
+}
