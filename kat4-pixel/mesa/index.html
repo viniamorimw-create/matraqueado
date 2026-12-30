@@ -1185,8 +1185,12 @@ body.surv #slots .slot.b4.hab{border-image-source:url(../../assets/ui/body_surv_
 .tt-bt:active{transform:translateY(2px)}
 .inicio.cfg #ini-sair,.inicio.so-menu #ini-sair{display:none}
 /* slots */
-#mqperfis,#mqsenha{position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;background:rgba(10,3,5,.95);overflow:auto;padding:14px}
-#mqperfis[hidden],#mqsenha[hidden]{display:none}
+#mqperfis,#mqsenha,#mqmodo{position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;background:rgba(10,3,5,.95);overflow:auto;padding:14px}
+#mqperfis[hidden],#mqsenha[hidden],#mqmodo[hidden]{display:none}
+.md-card{min-height:104px;width:100%}.md-card:hover,.md-card:focus-visible{border-color:#e3b341;outline:none}
+.md-ic{flex:none;width:64px;height:64px;border:3px solid #000;box-shadow:inset 0 0 0 2px #6b4220;image-rendering:pixelated;background:#2a1208 center/contain no-repeat}
+.md-solo{background-image:url(../../assets/home/bt_classico_icone.png)}.md-online{background-image:url(../../assets/rivais/expressoes_purim.png);background-size:700% 100%;background-position:0 0}
+.md-bts{display:flex;gap:10px}.md-sec{flex:1;padding:10px;font:inherit;font-size:16px;color:#e8d6b0;background:#1d0b0c;border:3px solid #6b4220;box-shadow:inset 0 0 0 2px #000;cursor:pointer}
 .sl-col{width:min(100%,420px);display:flex;flex-direction:column;gap:12px}
 .sl-tit{margin:0;text-align:center;font-family:var(--f-display);font-weight:400;font-size:34px;line-height:1;color:#fff2c8;text-shadow:3px 3px 0 #000;letter-spacing:1px}
 .sl-sub{margin:-6px 0 4px;text-align:center;font-size:16px;color:#e3b341}
@@ -5830,9 +5834,9 @@ $("btn-rolar").addEventListener("click",rolar);
    J.eu é sempre você; J.ele é quem está na câmera: o jogador da vez ou, quando você troca a cartela, quem você está espiando. */
 var ONL=null;
 /* Purim como adversário (cara 5): expressões, chegada andando e queda quando a garrafa estoura */
-sprCarrega(5,"../../assets/rivais/expressoes_purim.png?20261230105340",56,60);
-chegaCarrega(5,"../../assets/rivais/chegada_purim.png?20261230105340",{"aw": 67, "ah": 96, "senta": [[0, 96, 56, 86, 69, -34], [56, 96, 56, 86, 69, -34], [112, 96, 56, 86, 69, -28]]});
-QUEDA[5]={w:78,h:82,fr:[1,2,3,4,5,6,7,8].map(function(n){return "../../assets/rivais/queda_purim/0"+n+".png?20261230105340"})};
+sprCarrega(5,"../../assets/rivais/expressoes_purim.png?20261230141748",56,60);
+chegaCarrega(5,"../../assets/rivais/chegada_purim.png?20261230141748",{"aw": 67, "ah": 96, "senta": [[0, 96, 56, 86, 69, -34], [56, 96, 56, 86, 69, -34], [112, 96, 56, 86, 69, -28]]});
+QUEDA[5]={w:78,h:82,fr:[1,2,3,4,5,6,7,8].map(function(n){return "../../assets/rivais/queda_purim/0"+n+".png?20261230141748"})};
 QUEDA[5].img=QUEDA[5].fr.map(function(x){var i=new Image();i.src=x;return i});
 
 function onlEsc(t){return String(t).replace(/[<>&"]/g,"")}
@@ -6123,7 +6127,7 @@ function onlEstado(){return ONL?{P:ONL.P,eu:ONL.eu,vez:ONL.vez,rod:J.rod,fim:!!J
     if(a==="novo"){modo={t:"novo",k:k};pinta();return}
     if(a==="apaga"){if(k===o.ativo){carrega({});o.ativo=null}o.s[k]=null;grava(o);modo=null;
       if(!o.s.some(Boolean)){pinta();return}pinta();return}
-    if(a==="usa"){var rl=troca(o,k);try{sessionStorage.setItem(OK,"1");sessionStorage.setItem("mq-titulo-ok","1")}catch(x){}if(rl){location.reload();return}fecha()}
+    if(a==="usa"){var rl=troca(o,k);try{sessionStorage.setItem(OK,"1");sessionStorage.setItem("mq-titulo-ok","1")}catch(x){}if(rl){try{sessionStorage.setItem("mq-abre-modo","1")}catch(x){}location.reload();return}fecha()}
   }
   function cria(e){e.preventDefault();var n=e.target.querySelector("input").value.trim().slice(0,12);if(!n)return;
     var o=ler(),k=modo.k,rl=troca(o,k,n);try{sessionStorage.setItem(OK,"1");sessionStorage.setItem("mq-titulo-ok","1")}catch(x){}if(rl){try{sessionStorage.setItem("mq-abre-abertura","1")}catch(x){}location.reload();return}fecha();abertura()}
@@ -6134,10 +6138,24 @@ function onlEstado(){return ONL?{P:ONL.P,eu:ONL.eu,vez:ONL.vez,rod:J.rod,fim:!!J
   var d=document.createElement("div");d.id="mqperfis";d.hidden=true;d.className="px";document.body.appendChild(d);
   d.addEventListener("click",acao);d.addEventListener("submit",cria);
   function abertura(){var dep=function(){if(window.MQ)MQ.abrirTuto()};if(window.MQAbertura)MQAbertura(dep);else dep()}
+  /* ---- KAT4verso: depois do save, escolhe SOLO (modos de sempre) ou ONLINE (o Salão do KAT4 House) ---- */
+  var md=document.createElement("div");md.id="mqmodo";md.hidden=true;md.className="px";document.body.appendChild(md);
+  function abreModo(){var o=ler(),sl=o.ativo!=null?o.s[o.ativo]:null;if(!sl){MQSlots.abrir(function(){abreModo()},true);return}
+    titulo(false);
+    md.innerHTML='<div class="sl-col"><h2 class="sl-tit">MATRAQUEADO</h2><div class="sl-sub px">'+esc(sl.nome)+', onde vai jogar hoje?</div>'+
+      '<button type="button" class="sl-card md-card" data-m="solo"><span class="md-ic md-solo" aria-hidden="true"></span><span class="sl-info"><div class="sl-nome">SOLO</div><div class="sl-lin">Clássico · Noitada · Noitada sem fim</div></span></button>'+
+      '<button type="button" class="sl-card md-card" data-m="online"><span class="md-ic md-online" aria-hidden="true"></span><span class="sl-info"><div class="sl-nome">ONLINE</div><div class="sl-lin">Salão do KAT4 House · até 20 na sala</div></span></button>'+
+      '<div class="md-bts"><button type="button" class="md-sec" data-m="save">TROCAR SAVE</button><button type="button" class="md-sec" data-m="titulo">VOLTAR</button></div></div>';
+    md.hidden=false}
+  md.addEventListener("click",function(e){var b=e.target.closest("[data-m]");if(!b)return;var m=b.getAttribute("data-m"),o=ler(),sl=o.ativo!=null?o.s[o.ativo]:null;
+    if(m==="solo"){md.hidden=true;titulo(false);return}
+    if(m==="online"){try{localStorage.setItem("kat4-apelido",(sl&&sl.nome||"Purim").slice(0,14))}catch(x){}location.href="kat4-pixel/bancada/?online=1&t="+Date.now();return}
+    if(m==="save"){md.hidden=true;MQSlots.abrir(function(){abreModo()},true);return}
+    if(m==="titulo"){md.hidden=true;titulo(true)}});
   function titulo(on){var i=$("inicio");if(i)i.classList.toggle("titulo",!!on)}
-  var sair=$("ini-sair");if(sair)sair.addEventListener("click",function(){titulo(true)});
+  var sair=$("ini-sair");if(sair)sair.addEventListener("click",function(e){e.stopImmediatePropagation();abreModo()});
   var veio=false;
-  $("tt-novo").addEventListener("click",function(){MQSlots.abrir(function(){titulo(false)},true)});
+  $("tt-novo").addEventListener("click",function(){MQSlots.abrir(function(){abreModo()},true)});
   $("tt-opc").addEventListener("click",function(){veio=true;titulo(false);var c=$("ini-cfg");if(c)c.click()});
   $("ini-voltar").addEventListener("click",function(){if(veio){veio=false;setTimeout(function(){titulo(true)},0)}});
   $("tt-sair").addEventListener("click",function(){var b=this;try{window.close()}catch(e){}setTimeout(function(){b.textContent="FECHE A ABA PARA SAIR"},350)});
@@ -6147,7 +6165,9 @@ function onlEstado(){return ONL?{P:ONL.P,eu:ONL.eu,vez:ONL.vez,rod:J.rod,fim:!!J
   var t2=$("ini-tuto2");if(t2)t2.addEventListener("click",function(){var c=$("ini-voltar");if(c)c.click();setTimeout(function(){var t=$("ini-tuto");if(t)t.click()},50)});
   // ao abrir o app (fora do primeiro acesso): escolhe o slot
   var tuto=null,ok=null;try{tuto=localStorage.getItem("matraqueado-tutorial-v1");ok=sessionStorage.getItem(OK)}catch(e){}
-  var tok=null,pend=null;try{tok=sessionStorage.getItem("mq-titulo-ok");pend=sessionStorage.getItem("mq-abre-abertura");sessionStorage.removeItem("mq-abre-abertura")}catch(e){}var o=ler();if(pend)setTimeout(abertura,0);else if(!tok)titulo(true);else if(o.ativo==null)MQSlots.abrir(null)
+  var tok=null,pend=null;try{tok=sessionStorage.getItem("mq-titulo-ok");pend=sessionStorage.getItem("mq-abre-abertura");sessionStorage.removeItem("mq-abre-abertura")}catch(e){}var o=ler(),querModo=null;try{querModo=sessionStorage.getItem("mq-abre-modo");sessionStorage.removeItem("mq-abre-modo")}catch(e){}
+  if(/[?&]menu\b/.test(location.search)&&o.ativo!=null){querModo=1;try{sessionStorage.setItem(OK,"1");sessionStorage.setItem("mq-titulo-ok","1")}catch(e){}try{history.replaceState(null,"",location.pathname)}catch(e){}}
+  if(pend)setTimeout(abertura,0);else if(querModo&&o.ativo!=null)abreModo();else if(!tok)titulo(true);else if(o.ativo==null)MQSlots.abrir(null)
 })();
 
 /* ===== password estilo SNES: 16 caracteres ===== */
