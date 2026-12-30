@@ -1,0 +1,52 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "kat4": {
+      "salas": {
+        "$sala": {
+          ".validate": "$sala.matches(/^[a-z0-9-]{1,20}$/)",
+          "j": {
+            ".read": "auth != null",
+            "$id": {
+              ".write": "auth != null && ($id === auth.uid || (!newData.exists() && data.child('t').val() < now - 60000))",
+              ".validate": "newData.hasChildren(['n', 'x', 'y', 't'])",
+              "n":   { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 14" },
+              "x":   { ".validate": "newData.isNumber() && newData.val() >= -100 && newData.val() <= 2000" },
+              "y":   { ".validate": "newData.isNumber() && newData.val() >= -100 && newData.val() <= 2000" },
+              "d":   { ".validate": "newData.isString() && newData.val().length <= 8" },
+              "a":   { ".validate": "newData.isNumber()" },
+              "c":   { ".validate": "newData.isNumber()" },
+              "h":   { ".validate": "newData.isNumber()" },
+              "s":   { ".validate": "newData.isNumber() && newData.val() >= -1 && newData.val() <= 500" },
+              "p":   { ".validate": "newData.isNumber()" },
+              "pt":  { ".validate": "newData.isNumber()" },
+              "g":   { ".validate": "newData.isNumber()" },
+              "pts": { ".validate": "newData.isNumber() && newData.val() >= -1000 && newData.val() <= 5000" },
+              "r":   { ".validate": "newData.isNumber()" },
+              "rp":  { ".validate": "newData.isNumber() && newData.val() >= -1000 && newData.val() <= 5000" },
+              "rt":  { ".validate": "newData.isNumber()" },
+              "sg":  { ".validate": "newData.isNumber()" },
+              "t":   { ".validate": "newData.isNumber() && newData.val() <= now + 120000" },
+              "acg": { ".validate": "newData.isNumber()" },
+              "ac": {
+                "$k": {
+                  ".validate": "$k.matches(/^k[0-9]{1,3}$/) && newData.hasChild('t')",
+                  "t":   { ".validate": "newData.isString() && newData.val().length <= 4" },
+                  "c":   { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 30" },
+                  "id":  { ".validate": "newData.isString() && newData.val().length <= 8" },
+                  "pts": { ".validate": "newData.isNumber()" },
+                  "d":   { "$i": { ".validate": "$i.matches(/^[0-4]$/) && newData.isNumber() && newData.val() >= 1 && newData.val() <= 6" } },
+                  "g":   { "$i": { ".validate": "$i.matches(/^[0-4]$/) && newData.isBoolean()" } },
+                  "$outro": { ".validate": false }
+                }
+              },
+              "$outro": { ".validate": false }
+            }
+          },
+          "$outro": { ".validate": false }
+        }
+      }
+    }
+  }
+}
