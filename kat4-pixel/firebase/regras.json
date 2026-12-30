@@ -36,6 +36,7 @@
                   "c":   { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 30" },
                   "id":  { ".validate": "newData.isString() && newData.val().length <= 8" },
                   "pts": { ".validate": "newData.isNumber()" },
+                  "q":   { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 20" },
                   "d":   { "$i": { ".validate": "$i.matches(/^[0-4]$/) && newData.isNumber() && newData.val() >= 1 && newData.val() <= 6" } },
                   "g":   { "$i": { ".validate": "$i.matches(/^[0-4]$/) && newData.isBoolean()" } },
                   "$outro": { ".validate": false }

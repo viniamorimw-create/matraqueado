@@ -630,7 +630,7 @@ function gerarPasso(q, lado) {
 function prepararPassos(p) { p.passo = {}; for (const d of ['frente', 'direita', 'costas', 'esquerda']) p.passo[d] = gerarPasso(p.parado[d], d === 'direita' || d === 'esquerda'); }
 // ---------- recursos ----------
 // todo arquivo leva o número da versão da página no endereço: o celular não mistura página nova com imagem/JSON antigos guardados
-const VERSAO = (new URLSearchParams(location.search).get('v') || 'x') + '-' + '20261230094457'; /* o número da publicação entra no endereço de cada arquivo: um ?v= repetido não reaproveita o cache velho */
+const VERSAO = (new URLSearchParams(location.search).get('v') || 'x') + '-' + '20261230105340'; /* o número da publicação entra no endereço de cada arquivo: um ?v= repetido não reaproveita o cache velho */
 const comVersao = (u) => u.startsWith('data:') || u.startsWith('blob:') ? u : u + (u.includes('?') ? '&' : '?') + 'v=' + VERSAO;
 document.querySelectorAll('img[data-ui]').forEach((i) => i.src = comVersao(ASSETS + 'ui/' + i.dataset.ui + '.png')); /* peças da interface (folha do ChatGPT) */
 const carregarImg = (u) => new Promise((ok, erro) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => erro(u); i.src = comVersao(u); });
@@ -958,7 +958,7 @@ function comecarPartida(e) { e.fase = 'jogo'; e.rodada = 1; e.vez = 0; e.espera 
 function abrirJogo(e) {
   e.popup = true; e.jogadores.forEach((j) => { if (j.npc) j.alvo = Math.round(95 + Math.random() * 80); });   /* os da casa terminam com uma cartela entre 95 e 175 */
   const eu = euNaMesa(e), p = $('popJogo');
-  p.innerHTML = '<iframe title="Partida na mesa" src="../mesa/?mesa=1&nome=' + encodeURIComponent(eu ? eu.nome : 'Purim') + '&b=20261230094457"></iframe>';
+  p.innerHTML = '<iframe title="Partida na mesa" src="../mesa/?mesa=1&nome=' + encodeURIComponent(eu ? eu.nome : 'Purim') + '&b=20261230105340"></iframe>';
   p.style.display = 'block'; $('hubMesa').style.display = 'none';
 }
 function fecharJogo(e, pts, desistiu) {
@@ -1311,6 +1311,7 @@ async function redeFirebase(sala, aviso) {
       raiz.on('child_removed', (c) => c.key !== id && aviso('saiu', c.key)); },
     mandar(d) { if (eu) eu.update(d); },
     tchau() { if (eu) eu.remove(); },
+    voltar(d) { if (eu) { eu.onDisconnect().remove(); eu.update(d); } },
     acao(n, a) { if (eu) eu.child('ac/k' + n).set(a); },
     sair() { if (eu) eu.remove(); },
   };
@@ -1388,6 +1389,7 @@ async function entrarOnline() {
   if (await ON.rede.contar() >= MAX_SALA) { ON.rede = null; aviso('Sala cheia (20): jogando sozinho'); return; }
   ON.rede.entrar(ON.id, Object.assign(meuEstado(), { t: ON.rede.agora() }));
   addEventListener('pagehide', () => { try { ON.rede && ON.rede.tchau && ON.rede.tchau(); } catch (e) {} });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ON.rede && ON.rede.voltar) { ON.rede.voltar(Object.assign(meuEstado(), { t: ON.rede.agora(), acg: ON.g || 0 })); ON.ultT = 0; } });
   setTimeout(() => { ON.pronto = true; }, 1500);
   aviso('Online na sala ' + ON.sala);
 }
@@ -1442,17 +1444,24 @@ function ordemDaPartida(G, o) {
 function abrirJogoOnline() {
   const e = J.hub; e.popup = true; const p = $('popJogo');
   ON.ordem = ordemDaPartida(ON.g, e.o); ON.abriu = performance.now(); ON.sumiuT = {}; ON.entregue = {}; ON.seq = 0; ON.sumiu = {}; ON.rede.mandar({ ac: null, acg: ON.g });
-  p.innerHTML = '<iframe title="Partida na mesa" src="../mesa/?mesa=1&multi=1&nome=' + encodeURIComponent(ON.nome || 'Purim') + '&b=20261230094457"></iframe>';
+  p.innerHTML = '<iframe title="Partida na mesa" src="../mesa/?mesa=1&multi=1&nome=' + encodeURIComponent(ON.nome || 'Purim') + '&b=20261230105340"></iframe>';
   p.style.display = 'block'; $('hubMesa').style.display = 'none';
 }
 function repassarJogadas() {
   const e = J.hub; if (!e || !e.online || !e.popup || !ON.ordem) return; const f = $('popJogo').querySelector('iframe'); if (!f) return;
-  ON.ordem.forEach((j, i) => { if (j.id === ON.id) return; const o = ON.outros.get(j.id);
-    if (o && o.acg === ON.g && o.ac) { let n = ON.entregue[j.id] || 0; while (o.ac['k' + n]) { f.contentWindow.postMessage({ mq: 'bancada', tipo: 'acao', de: i, a: o.ac['k' + n] }, '*'); n++; } ON.entregue[j.id] = n; }
-    /* saiu da sala ou levantou da mesa sem terminar: depois de 6 s a cartela dele fecha com zero e a vez passa */
-    const foi = !o || o.sg === ON.g || !o.sentado || mesaDaBanq(o.sentado.b) !== e.o || (o.g !== ON.g && o.r !== ON.g && performance.now() - (ON.abriu || 0) > 8000);
-    if (foi && !ON.sumiu[j.id]) { ON.sumiuT = ON.sumiuT || {}; ON.sumiuT[j.id] = ON.sumiuT[j.id] || performance.now(); if (performance.now() - ON.sumiuT[j.id] > 6000) { ON.sumiu[j.id] = true; f.contentWindow.postMessage({ mq: 'bancada', tipo: 'pular', de: i }, '*'); } }
-    else if (!foi && ON.sumiuT) delete ON.sumiuT[j.id]; });
+  const agora = performance.now(), fora = {}; let host = -1;
+  ON.ordem.forEach((j, i) => {
+    if (j.id === ON.id) { if (document.visibilityState !== 'hidden' && host < 0) host = i; return; }
+    const o = ON.outros.get(j.id);
+    if (o && o.acg === ON.g && o.ac) { let n = ON.entregue[j.id] || 0; while (o.ac['k' + n]) { const a = o.ac['k' + n], bot = a.q != null && a.q !== i;
+        f.contentWindow.postMessage({ mq: 'bancada', tipo: 'acao', de: bot ? a.q : i, a, bot }, '*'); n++; } ON.entregue[j.id] = n; }
+    /* saiu da sala, levantou, fechou a partida ou parou de dar sinal: conta como ausente (depois de 30 s o bot assume a cartela) */
+    const foi = !o || o.sg === ON.g || !o.sentado || mesaDaBanq(o.sentado.b) !== e.o || agora - (o.visto || 0) > 7000 || (o.g !== ON.g && o.r !== ON.g && agora - (ON.abriu || 0) > 8000);
+    if (foi) { ON.sumiuT[j.id] = ON.sumiuT[j.id] || agora; fora[i] = Math.round(agora - ON.sumiuT[j.id]); }
+    else { delete ON.sumiuT[j.id]; if (host < 0) host = i; }
+  });
+  const eu = ON.ordem.findIndex((j) => j.id === ON.id);
+  if (agora - (ON.presT || 0) > 400) { ON.presT = agora; f.contentWindow.postMessage({ mq: 'bancada', tipo: 'presenca', fora, host: document.visibilityState !== 'hidden' }, '*'); }
 }
 setInterval(repassarJogadas, 120);
 function terminarOnline(pts, desistiu) {

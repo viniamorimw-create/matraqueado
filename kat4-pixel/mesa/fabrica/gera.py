@@ -63,8 +63,9 @@ addEventListener("message",function(ev){var d=ev.data;if(!d||d.mq!=="bancada")re
     quemComeca(d.jog,function(){D().abrirOnline({nomes:ORD,looks:ORD.map(function(n,i){return LOOKS[i%LOOKS.length]}),eu:EU,
       env:function(a){if(a.t==="fim"){if(!avisouFim){avisouFim=true;env({tipo:"pontos",pts:a.pts})}return}env({tipo:"acao",n:seq++,a:a})},
       aoFim:function(r){env({tipo:"fim",pts:r.pts})},aoSair:function(){env({tipo:"sair",pts:meusPts()})}});
-      var f=fila;fila={};Object.keys(f).forEach(function(k){f[k].forEach(function(a){D().acao(+k,a)})})})}
-  else if(d.tipo==="acao"){if(D()&&D().estado())D().acao(d.de,d.a);else (fila[d.de]=fila[d.de]||[]).push(d.a)}
+      var f=fila;fila={};Object.keys(f).forEach(function(k){var b=k[0]==="b",i=+(b?k.slice(1):k);f[k].forEach(function(a){D().acao(i,a,b)})})})}
+  else if(d.tipo==="acao"){if(D()&&D().estado())D().acao(d.de,d.a,!!d.bot);else (fila[(d.bot?"b":"")+d.de]=fila[(d.bot?"b":"")+d.de]||[]).push(d.a)}
+  else if(d.tipo==="presenca"){if(D()&&D().estado())D().presenca(d.fora,d.host)}
   else if(d.tipo==="pular"){if(D()&&D().estado())D().pular(d.de)}});
 /* fora da vez: copo, dados e cartela não respondem; menu do jogo fica fechado na mesa */
 document.addEventListener("click",function(e){var t=e.target.closest&&e.target;if(!t)return;

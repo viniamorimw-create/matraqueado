@@ -28,7 +28,7 @@ function abrirOnline(cfg){
   CFG={look:0,nome:"Rival",curto:"",pensa:1,forca:0,erro:0,podTxt:"",pontosEu:null,aoFim:cfg.aoFim||null,aoSair:cfg.aoSair||null,ext:null};
   RODADAS=10;LIMITES=[60,56,52,48,44,40,36,32,28,25];
   try{$("tag-fase").textContent="MESA"}catch(e){}
-  ONL={P:cfg.nomes.map(function(n,i){return {nome:onlEsc(n),look:cfg.looks[i],sc:{},tot:0,fora:false}}),eu:cfg.eu,vez:-1,foco:-1,fila:{},env:cfg.env||function(){},ocup:false,
+  ONL={P:cfg.nomes.map(function(n,i){return {nome:onlEsc(n),look:cfg.looks[i],sc:{},tot:0,fora:false}}),eu:cfg.eu,vez:-1,foco:-1,fila:{},filaB:{},ctl:{},fora:{},host:false,botT:0,env:cfg.env||function(){},ocup:false,
        vazio:{nome:"—",look:cfg.looks[(cfg.eu+1)%cfg.looks.length]||0,sc:{},tot:0,fora:true}};
   host.hidden=false;try{X1.prepara()}catch(e){}tema();
   ficha++;
@@ -45,31 +45,35 @@ function abrirOnline(cfg){
 function onlVez(i){
   if(!ONL||J.fim)return;
   ONL.vez=i;J.lances=0;J.dados=[0,0,0,0,0];J.guard=[false,false,false,false,false];J.boca=false;J.nova=null;J.modo=-1;J.extra=0;
-  if(i===ONL.eu){J.vez="eu";vendo="eu";ocupado=false;if(J.ele===ONL.vazio||J.ele.fora)onlFoco(onlProxOutro(ONL.eu,true));aviso("SUA VEZ","p")}
-  else{J.vez="ele";onlFoco(i);vendo="ele";ocupado=true;aviso("VEZ DE "+ONL.P[i].nome.toUpperCase(),"p")}
-  giraBomba();desenha();onlProcessa();
+  onlMarcas(i);
+  if(i===ONL.eu&&ONL.ctl[i]!=="b"){J.vez="eu";vendo="eu";ocupado=false;if(J.ele===ONL.vazio||J.ele.fora)onlFoco(onlProxOutro(ONL.eu,true));aviso("SUA VEZ","p")}
+  else if(i===ONL.eu){J.vez="ele";vendo="eu";ocupado=true;if(J.ele===ONL.vazio||J.ele.fora)onlFoco(onlProxOutro(ONL.eu,true));aviso("O BOT JOGA POR VOCÊ","p")}
+  else{J.vez="ele";onlFoco(i);vendo="ele";ocupado=true;aviso("VEZ DE "+ONL.P[i].nome.toUpperCase()+(ONL.ctl[i]==="b"?" (BOT)":""),"p")}
+  giraBomba();desenha();onlProcessa();onlBotPasso();
 }
 async function onlProcessa(){
   if(!ONL||ONL.ocup||J.fim)return;
   if(ONL.vez!==ONL.eu&&ONL.P[ONL.vez]&&ONL.P[ONL.vez].fora){onlFimVez();return}   // quem estava na vez saiu
-  var q=ONL.fila[ONL.vez];if(ONL.vez===ONL.eu||!q||!q.length)return;
-  ONL.ocup=true;var a=q.shift(),f=ficha,i,k;
+  if(ONL.vez===ONL.eu&&ONL.ctl[ONL.eu]!=="b"){onlMarcas(ONL.eu);if(ONL.ctl[ONL.eu]!=="b")return;J.vez="ele";ocupado=true;desenha()}
+  var a=onlProx(ONL.vez);if(!a)return;(ONL.log=ONL.log||[]).length>300&&ONL.log.splice(0,100);ONL.log.push('ap '+ONL.vez+' '+a.t+(a.c!=null?a.c:'')+' r'+J.rod+' l'+J.lances+(a.q!=null?' bot':''));
+  var pressa=(ONL.fila[ONL.vez]||[]).length+(ONL.filaB[ONL.vez]||[]).length>2;   // voltando de uma saída: alcança os outros sem animação longa
+  ONL.ocup=true;var f=ficha,i,k;
   try{
     if(a.t==="r"){
       if(a.g)J.guard=a.g.slice();
       var todos=J.lances===0||J.guard.every(function(g){return !g});somRola();
-      for(k=0;k<5;k++){for(i=0;i<5;i++)if(!J.guard[i])J.dados[i]=sorteia();desenha(true);await espera(rapido()?60:90);if(f!==ficha)return}
-      J.dados=a.d.slice();J.boca=todos;J.lances++;desenha();falaJogada(J.dados,J.boca);
-      await espera(250);if(f!==ficha)return;
+      if(!pressa)for(k=0;k<5;k++){for(i=0;i<5;i++)if(!J.guard[i])J.dados[i]=sorteia();desenha(true);await espera(rapido()?60:90);if(f!==ficha)return}
+      J.dados=a.d.slice();J.boca=todos;J.lances++;desenha();if(!pressa)falaJogada(J.dados,J.boca);
+      await espera(pressa?30:250);if(f!==ficha)return;
     }else if(a.t==="g"){J.guard=a.g.slice();somTique();desenha()}
     else if(a.t==="a"&&CATS[a.c]){
       var cam=J.ele;J.ele=ONL.P[ONL.vez];var p=anota("ele",a.c);J.ele=cam;   // anota na cartela de quem está na vez, mesmo se você estiver espiando outro
       aviso(ONL.P[ONL.vez].nome+": "+(p?"+"+p+" ":"riscou ")+CATS[a.c].nome,"p");desenha();
-      await espera(rapido()?700:1000);if(f!==ficha)return;
+      await espera(pressa?60:rapido()?700:1000);if(f!==ficha)return;
       ONL.ocup=false;onlFimVez();return;
     }
   }finally{if(f===ficha&&ONL)ONL.ocup=false}
-  onlProcessa();
+  onlProcessa();onlBotPasso();
 }
 function onlFimVez(){
   if(!ONL||J.fim)return;
@@ -137,9 +141,9 @@ function onlPlaca(v){   // tocar na placa do adversário passa a câmera e a car
 function onlPlacas(){
   var d=dif(),L=limite(),joga=!J.fim,ele=J.ele,vezEle=joga&&ONL.vez===ONL.foco&&J.vez==="ele",nome=CFG.curto||"—",mais=ONL.P.length>2?' ▸':'';
   $("placas").innerHTML=
-    '<button type="button" class="placa px'+(joga&&J.vez==="eu"?' vez':'')+(vendo==="eu"?' vendo':'')+'" data-v="eu"><span>Você'+(ONL.P[ONL.eu].fora?' ✖':'')+'</span><b>'+J.eu.tot+'</b></button>'+
+    '<button type="button" class="placa px'+(joga&&J.vez==="eu"?' vez':'')+(vendo==="eu"?' vendo':'')+'" data-v="eu"><span>Você'+(ONL.P[ONL.eu].fora?' ✖':'')+(ONL.ctl[ONL.eu]==='b'?' (bot)':'')+'</span><b>'+J.eu.tot+'</b></button>'+
     '<div class="placa px bomba'+(d>=.8*L?' perigo':'')+'"><span>Pressão</span><b>'+d+'/'+L+'</b><i class="barra"><i style="width:'+Math.min(100,100*d/L)+'%"></i></i></div>'+
-    '<button type="button" class="placa px'+(vezEle?' vez':'')+(vendo==="ele"?' vendo':'')+'" data-v="ele"><span'+((nome+mais).length>8?' class="longo"':'')+'>'+nome+(ele.fora&&ele!==ONL.vazio?' ✖':'')+mais+'</span><b>'+ele.tot+'</b></button>'+
+    '<button type="button" class="placa px'+(vezEle?' vez':'')+(vendo==="ele"?' vendo':'')+'" data-v="ele"><span'+((nome+mais).length>8?' class="longo"':'')+'>'+nome+(ele.fora&&ele!==ONL.vazio?' ✖':'')+(ONL.ctl[ONL.foco]==='b'&&!ele.fora?' (bot)':'')+mais+'</span><b>'+ele.tot+'</b></button>'+
     '<div class="placa rodada px"><span>Rodada</span><b>'+Math.min(J.rod+1,RODADAS)+'/'+RODADAS+'</b></div>';
 }
 function onlDica(){
@@ -147,10 +151,55 @@ function onlDica(){
   var t,v=ONL.P[ONL.vez];
   if(ONL.vez<0)t="Todos sentando à mesa...";
   else if(ONL.P[ONL.eu].fora&&J.vez!=="eu")t="A garrafa estourou em você. Assistindo: vez de "+(v?v.nome:"")+".";
-  else if(J.vez!=="eu")t="Vez de <b>"+(v?v.nome:"")+"</b>."+(vendo==="ele"&&ONL.foco!==ONL.vez?" Você está espiando "+CFG.nome+".":"");
-  else return;
+  else if(ONL.vez===ONL.eu&&ONL.ctl[ONL.eu]==="b")t="O bot está jogando por você. Você volta a jogar na sua próxima vez.";
+  else if(J.vez!=="eu")t="Vez de <b>"+(v?v.nome:"")+"</b>"+(ONL.ctl[ONL.vez]==="b"?" (bot)":"")+"."+(vendo==="ele"&&ONL.foco!==ONL.vez?" Você está espiando "+CFG.nome+".":"");
+  else t=null;
+  var saiu=Object.keys(ONL.fora).map(Number).filter(function(i){return !ONL.P[i].fora&&ONL.ctl[i]!=="b"&&!onlTemMarca(i,"bot")}).map(function(i){var r=Math.max(0,Math.ceil((30000-ONL.fora[i])/1000));return ONL.P[i].nome+" saiu: o bot assume em "+r+" s"});
+  if(saiu.length)t=(t?t+" · ":"")+saiu.join(" · ");
+  if(t==null)return;
   $("dica").innerHTML="<span>"+t+"</span>";
 }
-function onlAcao(de,a){if(!ONL)return;(ONL.fila[de]=ONL.fila[de]||[]).push(a);onlProcessa()}
-function onlEstado(){return ONL?{P:ONL.P,eu:ONL.eu,vez:ONL.vez,rod:J.rod,fim:!!J.fim,jv:J.vez,oc:ocupado,lan:J.lances,ocp:ONL.ocup}:null}
-/*[eventos]*/ return {abrir:abrir,fechar:fechar,pintaVazia:pintaVazia,abrirOnline:abrirOnline,acao:onlAcao,pular:onlPula,estado:onlEstado};
+function onlAcao(de,a,bot){if(!ONL)return;if(bot)(ONL.filaB[de]=ONL.filaB[de]||[]).push(a);else (ONL.fila[de]=ONL.fila[de]||[]).push(a);onlProcessa()}
+/* ---------- quem saiu: contagem de 30 s, depois um bot assume a cartela; quem volta retoma na próxima vez ----------
+   Só um aparelho (o primeiro da ordem que está presente) decide as jogadas do bot e manda para todos, como se fossem jogadas normais. */
+function onlTemMarca(i,t){var b=ONL.filaB[i]||[];for(var k=0;k<b.length;k++)if(b[k].t===t)return true;return false}
+function onlMarcas(i){   // consome as marcas de troca de controle que estão na frente da fila
+  var h=ONL.fila[i]||[],b=ONL.filaB[i]||[];
+  for(;;){
+    if(ONL.ctl[i]!=="b"){if(!h.length&&b.length&&b[0].t==="bot"){b.shift();ONL.ctl[i]="b";continue}if(b.length&&b[0].t==="hum"){b.shift();continue}return}
+    if(b.length&&b[0].t==="hum"){b.shift();ONL.ctl[i]="h";continue}if(b.length&&b[0].t==="bot"){b.shift();continue}return}
+}
+function onlProx(i){
+  onlMarcas(i);var h=ONL.fila[i]||[],b=ONL.filaB[i]||[];
+  if(ONL.ctl[i]==="b"){var a=b.length?b.shift():null;return a&&(a.t==="bot"||a.t==="hum")?onlProx(i):a}
+  return h.length?h.shift():null;
+}
+function onlCtlFinal(i){var c=ONL.ctl[i]==="b"?"b":"h";(ONL.filaB[i]||[]).forEach(function(a){if(a.t==="bot")c="b";else if(a.t==="hum")c="h"});return c}
+function onlEmite(i,a){a.q=i;(ONL.log=ONL.log||[]).length>300&&ONL.log.splice(0,100);ONL.log.push('em '+i+' '+a.t+(a.c!=null?a.c:'')+' r'+J.rod+' l'+J.lances+' v'+ONL.vez);try{ONL.env(a)}catch(e){}onlAcao(i,a,true)}
+function onlPresenca(fora,host){
+  if(!ONL||J.fim)return;ONL.fora=fora||{};
+  /* quem comanda o bot: o primeiro da ordem que está presente e jogando ele mesmo (todos os aparelhos chegam ao mesmo) */
+  var h=-1;for(var k=0;k<ONL.P.length&&h<0;k++){if(ONL.P[k].fora)continue;var pres=k===ONL.eu?!!host:ONL.fora[k]==null;if(pres&&onlCtlFinal(k)==="h")h=k}
+  ONL.host=h===ONL.eu;
+  if(ONL.host)ONL.P.forEach(function(p,i){
+    if(i===ONL.eu||p.fora)return;var c=onlCtlFinal(i),saiu=ONL.fora[i]!=null;
+    if(saiu&&ONL.fora[i]>=30000&&c==="h")onlEmite(i,{t:"bot"});
+    else if(!saiu&&c==="b")onlEmite(i,{t:"hum"});
+  });
+  onlBotPasso();if(J.vez!=="eu")onlDica();
+}
+function onlBotPasso(){   // o bot (nível intermediário) decide a próxima jogada de quem está com ele
+  if(!ONL||!ONL.host||J.fim||ONL.ocup)return;var i=ONL.vez;if(i<0||i===ONL.eu||ONL.P[i].fora)return;
+  onlMarcas(i);if(ONL.ctl[i]!=="b"||(ONL.filaB[i]||[]).length||(ONL.fila[i]||[]).length)return;
+  if(Date.now()<ONL.botT)return;ONL.botT=Date.now()+650;
+  var P=ONL.P[i],alpha=0.6*(RODADAS-1-J.rod)/9,d,g;
+  if(J.lances===0){d=[0,0,0,0,0].map(function(){return sorteia()});onlEmite(i,{t:"r",d:d,g:[false,false,false,false,false]});return}
+  var r=J.lances<3?X1.decide(mask(P),J.dados,J.boca,3-J.lances,alpha):null;
+  if(r&&r.fica&&Math.random()<0.15)r={fica:guardaIngenuo(J.dados)};   // intermediário: às vezes guarda do jeito simples
+  if(r&&r.fica&&!r.fica.every(function(x){return x})){g=r.fica.slice();d=J.dados.map(function(v,k){return g[k]?v:sorteia()});onlEmite(i,{t:"r",d:d,g:g});return}
+  var c=X1.decide(mask(P),J.dados,J.boca,0,alpha).casa;if(!(c>=0))for(c=0;c<10&&P.sc[CATS[c].id]!=null;c++);
+  onlEmite(i,{t:"a",c:c});
+}
+setInterval(function(){try{onlBotPasso()}catch(e){}},300);
+function onlEstado(){return ONL?{P:ONL.P,eu:ONL.eu,vez:ONL.vez,rod:J.rod,fim:!!J.fim,jv:J.vez,oc:ocupado,lan:J.lances,ocp:ONL.ocup,ctl:ONL.ctl,host:ONL.host,log:ONL.log,fb:Object.keys(ONL.filaB).map(function(k){return k+':'+ONL.filaB[k].map(function(a){return a.t}).join('')}),fh:Object.keys(ONL.fila).map(function(k){return k+':'+ONL.fila[k].map(function(a){return a.t}).join('')})}:null}
+/*[eventos]*/ return {abrir:abrir,fechar:fechar,pintaVazia:pintaVazia,abrirOnline:abrirOnline,acao:onlAcao,pular:onlPula,presenca:onlPresenca,estado:onlEstado};
