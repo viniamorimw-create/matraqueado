@@ -1,0 +1,29 @@
+{
+  "versao": 1,
+  "descricao": "Molde indexado do KAT4verso. Cada pixel do personagem guarda a PARTE (canal R do mapa) e o TOM dentro da parte (canal G: 0 = sombra forte, 1 = sombra, 2 = base, 3 = luz). A cor final vem só das paletas de cada opção. As folhas codificadas usam exatamente as cores-chave abaixo; o fundo é magenta #FF00FF.",
+  "fundo": "#FF00FF",
+  "partes": [
+    { "id": 1,  "chave": "pelagem",  "nome": "Pelagem",          "grupo": "corpo",     "tons": ["#0A3D0A", "#1A7A1A", "#2FBF2F", "#8EF08E"] },
+    { "id": 2,  "chave": "claro",    "nome": "Focinho e peito",  "grupo": "corpo",     "tons": ["#6B5A00", "#B39B00", "#F0D000", "#FFF58A"] },
+    { "id": 3,  "chave": "olhos",    "nome": "Olhos (íris)",     "grupo": "corpo",     "tons": ["#004A5A", "#00A0C0", "#40D0E8", "#7FF0FF"] },
+    { "id": 4,  "chave": "nariz",    "nome": "Nariz e orelha",   "grupo": "corpo",     "tons": ["#7A2050", "#A83C74", "#D0609A", "#F0A0C8"] },
+    { "id": 5,  "chave": "marcas",   "nome": "Marcas",           "grupo": "marcas",    "tons": ["#3A5A00", "#6AA000", "#A0E000", "#D8FF7A"] },
+    { "id": 6,  "chave": "jaqueta",  "nome": "Jaqueta",          "grupo": "roupa",     "tons": ["#0A1660", "#1A34B0", "#3A64F0", "#9AB4FF"] },
+    { "id": 7,  "chave": "gola",     "nome": "Gola e punhos",    "grupo": "roupa",     "tons": ["#6A6A6A", "#A8A8A8", "#DCDCDC", "#FFFFFF"] },
+    { "id": 8,  "chave": "lenco",    "nome": "Lenço",            "grupo": "roupa",     "tons": ["#600000", "#B00000", "#F02020", "#FF9A9A"] },
+    { "id": 9,  "chave": "calca",    "nome": "Calça",            "grupo": "roupa",     "tons": ["#2E0A50", "#5A1AA0", "#8A3AE0", "#C49AFF"] },
+    { "id": 10, "chave": "botas",    "nome": "Botas",            "grupo": "roupa",     "tons": ["#5A2A00", "#A04A00", "#E07A10", "#FFB870"] },
+    { "id": 11, "chave": "acessorio","nome": "Acessório",        "grupo": "acessorio", "tons": ["#004040", "#008080", "#00C0B0", "#80FFE8"] },
+    { "id": 12, "chave": "metal",    "nome": "Fivelas e metais", "grupo": "roupa",     "tons": ["#404040", "#707070", "#909090", "#B0B0B0"], "obs": "cinza médio com contorno: não confundir com a gola (que é mais clara)" },
+    { "id": 13, "chave": "contorno", "nome": "Contorno",         "grupo": "fixo",      "tons": ["#000000"] },
+    { "id": 14, "chave": "pupila",   "nome": "Pupila e brilho",  "grupo": "fixo",      "tons": ["#000000", "#FFFFFF"], "obs": "pupila preta (igual ao contorno) e um pixel de brilho branco dentro do olho" }
+  ],
+  "acessorios": "Chapéu, óculos e brinco são camadas próprias, desenhadas em folhas separadas na cor-chave do acessório, alinhadas pelo mesmo quadro do corpo.",
+  "regras_da_folha": [
+    "fundo magenta puro #FF00FF, sem sombra no chão",
+    "só as cores-chave da tabela: nada de cor intermediária, degradê ou antisserrilhado",
+    "contorno preto de 1 px em volta de cada parte (separa jaqueta de pelagem, calça de cauda etc.)",
+    "a mesma parte usa a mesma família de cor em todos os quadros",
+    "personagem inteiro em cada quadro, quadros bem separados por fundo"
+  ]
+}
