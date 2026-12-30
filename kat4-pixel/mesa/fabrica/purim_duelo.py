@@ -2,7 +2,7 @@
 import sys, os, numpy as np
 from PIL import Image
 from scipy import ndimage as nd
-UP='/mnt/user-data/uploads/'; OUT=sys.argv[1] if len(sys.argv)>1 else '/home/claude/matraqueado/assets/rivais'
+UP='/mnt/user-data/uploads/'; CONTORNO_FINO=True; OUT=sys.argv[1] if len(sys.argv)>1 else '/home/claude/matraqueado/assets/rivais'
 def mascara(a):
     r,g,b=[a[...,i].astype(int) for i in range(3)]
     fundo=(r>150)&(b>150)&(g<110)&(abs(r-b)<90)
@@ -43,7 +43,10 @@ def quantiza(x,pal,esc):
     out=np.zeros(x.shape[:2]+(4,),np.uint8); m=x[...,3]>=128
     d=((x[...,:3][m][:,None,:]-pal[None])**2).sum(-1); out[m,:3]=pal[d.argmin(1)].astype(np.uint8); out[m,3]=255
     # contorno de 1 px escuro em volta do desenho
-    borda=nd.binary_dilation(m)&~m; out[borda,:3]=esc; out[borda,3]=255
+    # sem contorno extra: o contorno do desenho original já vem na redução; só fecha falhas de 1 px na borda
+    borda=m&~nd.binary_erosion(m); clara=borda&(out[...,:3].astype(int).sum(-1)>3*110)
+    vizinho_vazio=nd.binary_dilation(~m)&m
+    if CONTORNO_FINO: out[clara&vizinho_vazio,:3]=esc
     return out
 def colunas_n(m,n):   # quadros com espaço igual: corta nas colunas mais vazias perto das divisões esperadas
     occ=m.sum(0); xs=np.where(occ>0)[0]; x0,x1=xs[0],xs[-1]+1; L=(x1-x0)/n; cortes=[x0]
