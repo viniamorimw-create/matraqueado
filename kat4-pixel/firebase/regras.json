@@ -28,6 +28,7 @@
               "rt":  { ".validate": "newData.isNumber()" },
               "sg":  { ".validate": "newData.isNumber()" },
               "t":   { ".validate": "newData.isNumber() && newData.val() <= now + 120000" },
+              "ap":  { ".validate": "newData.isString() && newData.val().length <= 24" },
               "acg": { ".validate": "newData.isNumber()" },
               "ac": {
                 "$k": {
