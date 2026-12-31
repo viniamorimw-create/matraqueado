@@ -1,0 +1,47 @@
+{
+ "nome": "Mão Leve",
+ "celula": [
+  115,
+  146
+ ],
+ "linhas": [
+  "andar_frente",
+  "andar_costas",
+  "andar_direita",
+  "andar_esquerda",
+  "parado",
+  "sentado"
+ ],
+ "parado_ordem": [
+  "frente",
+  "costas",
+  "direita",
+  "esquerda"
+ ],
+ "sentado": {
+  "sentado_frente": [
+   16,
+   755,
+   82,
+   119
+  ],
+  "sentado_costas": [
+   141,
+   756,
+   60,
+   118
+  ],
+  "sentado_perfil_dir": [
+   254,
+   753,
+   68,
+   121
+  ],
+  "sentado_perfil_esq": [
+   367,
+   753,
+   68,
+   121
+  ]
+ }
+}
