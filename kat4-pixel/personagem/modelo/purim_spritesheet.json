@@ -1,8 +1,9 @@
 {
  "celula": [
   115,
-  146
+  156
  ],
+ "pe_y": 154,
  "linhas": [
   {
    "nome": "andar_frente",
@@ -45,5 +46,5 @@
    ]
   }
  ],
- "nota": "Purim, traço novo. Pés no centro de baixo da célula. Andar: 8 quadros em ciclo. No jogo as diagonais usam o perfil."
+ "nota": "Purim, traço novo: modelo fixo. Pés no centro de baixo da célula. Andar: ciclo de 8 quadros. Diagonais e sentado na diagonal usam o perfil."
 }
