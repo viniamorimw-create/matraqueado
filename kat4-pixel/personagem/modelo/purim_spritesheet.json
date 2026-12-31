@@ -36,16 +36,12 @@
   },
   {
    "nome": "sentado",
-   "quadros": 8,
+   "quadros": 4,
    "ordem": [
-    "sentado_frente",
-    "sentado_frente_dir",
-    "sentado_perfil_dir",
-    "sentado_costas_dir",
-    "sentado_costas",
-    "sentado_costas_esq",
-    "sentado_perfil_esq",
-    "sentado_frente_esq"
+    "frente",
+    "costas",
+    "direita",
+    "esquerda"
    ]
   }
  ],
