@@ -180,7 +180,7 @@
 <div id="controles"><div id="joy"><div id="joyP"></div></div><div id="acoes"><button class="btn" id="tGarrafa" title="X: girar garrafa"><img data-ui="bt_x" alt="X"></button><button class="btn" id="tCorrer" title="Y: correr"><img data-ui="bt_y" alt="Y"></button><button class="btn" id="tDados" title="A: interagir"><img data-ui="bt_a" alt="A"></button><button class="btn" id="tDash" title="B: dash"><img data-ui="bt_b" alt="B"></button></div></div>
 <div id="ajuda">WASD ou setas pra andar · Shift corre · Espaço dá um dash · G gira a garrafa · R rola os dados · no celular, toque e segure onde ele deve ir (dois dedos = dash).</div>
 
-<script src="../personagem/aparencia.js?b=20261231163308"></script>
+<script src="../personagem/aparencia.js?b=20261231164706"></script>
 <script>
 // ===== comum aos estúdios KAT4 (personagens e ambiente) =====
 const $ = (id) => document.getElementById(id);
@@ -632,7 +632,7 @@ function gerarPasso(q, lado) {
 function prepararPassos(p) { p.passo = {}; for (const d of ['frente', 'direita', 'costas', 'esquerda']) p.passo[d] = gerarPasso(p.parado[d], d === 'direita' || d === 'esquerda'); }
 // ---------- recursos ----------
 // todo arquivo leva o número da versão da página no endereço: o celular não mistura página nova com imagem/JSON antigos guardados
-const VERSAO = (new URLSearchParams(location.search).get('v') || 'x') + '-' + '20261231163308'; /* o número da publicação entra no endereço de cada arquivo: um ?v= repetido não reaproveita o cache velho */
+const VERSAO = (new URLSearchParams(location.search).get('v') || 'x') + '-' + '20261231164706'; /* o número da publicação entra no endereço de cada arquivo: um ?v= repetido não reaproveita o cache velho */
 const comVersao = (u) => u.startsWith('data:') || u.startsWith('blob:') ? u : u + (u.includes('?') ? '&' : '?') + 'v=' + VERSAO;
 document.querySelectorAll('img[data-ui]').forEach((i) => i.src = comVersao(ASSETS + 'ui/' + i.dataset.ui + '.png')); /* peças da interface (folha do ChatGPT) */
 const carregarImg = (u) => new Promise((ok, erro) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => erro(u); i.src = comVersao(u); });
@@ -966,7 +966,7 @@ function comecarPartida(e) { e.fase = 'jogo'; e.rodada = 1; e.vez = 0; e.espera 
 function abrirJogo(e) {
   e.popup = true; e.jogadores.forEach((j) => { if (j.npc) j.alvo = Math.round(95 + Math.random() * 80); });   /* os da casa terminam com uma cartela entre 95 e 175 */
   const eu = euNaMesa(e), p = $('popJogo');
-  p.innerHTML = '<iframe title="Partida na mesa" src="../mesa/?mesa=1&nome=' + encodeURIComponent(eu ? eu.nome : 'Purim') + '&b=20261231163308"></iframe>';
+  p.innerHTML = '<iframe title="Partida na mesa" src="../mesa/?mesa=1&nome=' + encodeURIComponent(eu ? eu.nome : 'Purim') + '&b=20261231164706"></iframe>';
   p.style.display = 'block'; $('hubMesa').style.display = 'none';
 }
 function fecharJogo(e, pts, desistiu) {
@@ -1182,11 +1182,11 @@ function spriteAtual0() {
     if (J.dash) { const ld = J.dir8 === 'frente' || J.dir8 === 'costas' ? null : X['correr_' + J.dir]; if (ld) return { s: ld[4], bob: 0 }; }
     if (J.trans && J.trans.dir === 'costas') { const l = X[J.trans.tipo + '_' + J.trans.dir]; return { s: l[Math.min(2, Math.floor(J.trans.t / 0.09))], bob: 0 }; }
     if (J.andando && J.correndo) { /* corrida própria de frente, de costas e nas diagonais de costas; nas diagonais de frente usa a de lado */
-      const NOVO = { frente: 1, direita: 1, esquerda: 1, diag_fd: 1, diag_fe: 1 }; /* traço novo: corre com a caminhada, mais rápida */
+      const NOVO = { frente: 1, costas: 1, direita: 1, esquerda: 1, diag_fd: 1, diag_fe: 1 }; /* traço novo: corre com a caminhada, mais rápida */
       const lc = NOVO[J.dir8] ? null : X['correr_' + J.dir8];  if (lc) return { s: lc[Math.floor(J.tc) % lc.length], bob: 0 }; }
     if (!J.andando && J.parado === 'vista') {
       if (J.dir8 === 'diag_cd' || J.dir8 === 'diag_ce') return { s: X['pose_' + J.dir8][0], bob: 0, respira: J.respira };
-      const ic = { costas: [1, 1] }[J.dir8]; // frente e lados: poses novas da folha mestre // [corpo sem cauda, cauda]
+      const ic = null; // todas as direções usam as poses novas da folha mestre // frente e lados: poses novas da folha mestre // [corpo sem cauda, cauda]
       if (J.fisica && ic) return { s: X.sem_cauda[ic[0]], bob: 0, respira: J.respira, cauda: { s: X.caudas[ic[1]], quad: X.quadril[ic[0]], base: X.base[ic[1]], frente: J.dir8 === 'costas', horiz: ic[1] !== 1 } };
     }
   }
@@ -1457,7 +1457,7 @@ function ordemDaPartida(G, o) {
 function abrirJogoOnline() {
   const e = J.hub; e.popup = true; const p = $('popJogo');
   ON.ordem = ordemDaPartida(ON.g, e.o); ON.abriu = performance.now(); ON.sumiuT = {}; ON.entregue = {}; ON.seq = 0; ON.sumiu = {}; ON.rede.mandar({ ac: null, acg: ON.g });
-  p.innerHTML = '<iframe title="Partida na mesa" src="../mesa/?mesa=1&multi=1&nome=' + encodeURIComponent(ON.nome || 'Purim') + '&b=20261231163308"></iframe>';
+  p.innerHTML = '<iframe title="Partida na mesa" src="../mesa/?mesa=1&multi=1&nome=' + encodeURIComponent(ON.nome || 'Purim') + '&b=20261231164706"></iframe>';
   p.style.display = 'block'; $('hubMesa').style.display = 'none';
 }
 function repassarJogadas() {
