@@ -70,6 +70,7 @@ FONTES
 <html lang="pt-BR">
 <head>
 <script src="trava.js?1"></script>
+<script>window.MQ_CRIADOR=false;</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Matraqueado</title>
@@ -5945,7 +5946,7 @@ $("btn-rolar").addEventListener("click",rolar);
   /* save novo: abertura → tutorial → criar personagem → menu SOLO / ONLINE */
   function depoisTuto(){var pend=null;try{pend=sessionStorage.getItem("mq-cria-pend")}catch(x){}if(!pend)return;
     var t=$("tuto"),vai=function(){try{sessionStorage.removeItem("mq-cria-pend")}catch(x){}var o=ler(),sl=o.ativo!=null?o.s[o.ativo]:null;
-      if(window.MQCriador)MQCriador.abrir({nome:sl&&sl.nome,codigo:null,pronto:function(c){try{localStorage.setItem("kat4-aparencia-v1",c)}catch(x){}abreModo()},volta:function(){abreModo()}});else abreModo()};
+      if(window.MQ_CRIADOR&&window.MQCriador)MQCriador.abrir({nome:sl&&sl.nome,codigo:null,pronto:function(c){try{localStorage.setItem("kat4-aparencia-v1",c)}catch(x){}abreModo()},volta:function(){abreModo()}});else abreModo()};
     if(!t||t.hidden){vai();return}
     var ob=new MutationObserver(function(){if(t.hidden){ob.disconnect();setTimeout(vai,60)}});ob.observe(t,{attributes:true,attributeFilter:["hidden"]})}
   /* ---- KAT4verso: depois do save, escolhe SOLO (modos de sempre) ou ONLINE (o Salão do KAT4 House) ---- */
@@ -5955,13 +5956,13 @@ $("btn-rolar").addEventListener("click",rolar);
     md.innerHTML='<div class="sl-col"><h2 class="sl-tit">MATRAQUEADO</h2><div class="sl-sub px">'+esc(sl.nome)+', onde vai jogar hoje?</div>'+
       '<button type="button" class="sl-card md-card" data-m="solo"><span class="md-ic md-solo" aria-hidden="true"></span><span class="sl-info"><div class="sl-nome">SOLO</div><div class="sl-lin">Clássico · Noitada · Noitada sem fim</div></span></button>'+
       '<button type="button" class="sl-card md-card" data-m="online"><span class="md-ic md-online" aria-hidden="true"></span><span class="sl-info"><div class="sl-nome">ONLINE</div><div class="sl-lin">Salão do KAT4 House · até 20 na sala</div></span></button>'+
-      '<div class="md-bts"><button type="button" class="md-sec" data-m="perso">PERSONAGEM</button><button type="button" class="md-sec" data-m="save">TROCAR SAVE</button><button type="button" class="md-sec" data-m="titulo">VOLTAR</button></div></div>';
+      '<div class="md-bts">'+(window.MQ_CRIADOR?'<button type="button" class="md-sec" data-m="perso">PERSONAGEM</button>':'')+'<button type="button" class="md-sec" data-m="save">TROCAR SAVE</button><button type="button" class="md-sec" data-m="titulo">VOLTAR</button></div></div>';
     md.hidden=false}
   md.addEventListener("click",function(e){var b=e.target.closest("[data-m]");if(!b)return;var m=b.getAttribute("data-m"),o=ler(),sl=o.ativo!=null?o.s[o.ativo]:null;
     if(m==="solo"){md.hidden=true;titulo(false);return}
     if(m==="online"){try{localStorage.setItem("kat4-apelido",(sl&&sl.nome||"Purim").slice(0,14))}catch(x){}location.href="kat4-pixel/bancada/?online=1&t="+Date.now();return}
     if(m==="save"){md.hidden=true;MQSlots.abrir(function(){abreModo()},true);return}
-    if(m==="perso"&&window.MQCriador){var cod=null;try{cod=localStorage.getItem("kat4-aparencia-v1")}catch(x){}md.hidden=true;
+    if(m==="perso"&&window.MQ_CRIADOR&&window.MQCriador){var cod=null;try{cod=localStorage.getItem("kat4-aparencia-v1")}catch(x){}md.hidden=true;
       MQCriador.abrir({nome:sl&&sl.nome,codigo:cod,editar:true,pronto:function(c){try{localStorage.setItem("kat4-aparencia-v1",c)}catch(x){}abreModo()},volta:function(){abreModo()}});return}
     if(m==="titulo"){md.hidden=true;titulo(true)}});
   function titulo(on){var i=$("inicio");if(i)i.classList.toggle("titulo",!!on)}
