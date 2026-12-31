@@ -1,0 +1,53 @@
+{
+ "celula": [
+  115,
+  146
+ ],
+ "linhas": [
+  {
+   "nome": "andar_frente",
+   "quadros": 8,
+   "ordem": null
+  },
+  {
+   "nome": "andar_costas",
+   "quadros": 8,
+   "ordem": null
+  },
+  {
+   "nome": "andar_direita",
+   "quadros": 8,
+   "ordem": null
+  },
+  {
+   "nome": "andar_esquerda",
+   "quadros": 8,
+   "ordem": null
+  },
+  {
+   "nome": "parado",
+   "quadros": 4,
+   "ordem": [
+    "frente",
+    "costas",
+    "direita",
+    "esquerda"
+   ]
+  },
+  {
+   "nome": "sentado",
+   "quadros": 8,
+   "ordem": [
+    "sentado_frente",
+    "sentado_frente_dir",
+    "sentado_perfil_dir",
+    "sentado_costas_dir",
+    "sentado_costas",
+    "sentado_costas_esq",
+    "sentado_perfil_esq",
+    "sentado_frente_esq"
+   ]
+  }
+ ],
+ "nota": "Purim, traço novo (folha de modelo). Pés no centro de baixo da célula. Andar: 8 quadros em ciclo. Diagonais no jogo usam o perfil."
+}
