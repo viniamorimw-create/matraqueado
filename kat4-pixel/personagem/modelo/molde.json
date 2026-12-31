@@ -232,10 +232,10 @@
  ],
  "poses": {
   "parado": "em pé, peso nos dois pés",
-  "andar_1": "contato: pé direito na frente tocando o calcanhar",
-  "andar_2": "passagem: apoio na direita, joelho esquerdo sobe e passa",
-  "andar_3": "contato: pé esquerdo na frente",
-  "andar_4": "passagem: apoio na esquerda, joelho direito sobe",
+  "andar_1": "contato: pé direito na frente tocando o calcanhar; cauda balança para um lado",
+  "andar_2": "passagem: apoio na direita, joelho esquerdo sobe e passa; cauda volta ao meio e desce um pouco",
+  "andar_3": "contato: pé esquerdo na frente; cauda balança para o outro lado",
+  "andar_4": "passagem: apoio na esquerda, joelho direito sobe; cauda no meio",
   "sentado": "sentado na banqueta: coxas para a frente, canelas para baixo, antebraços na mesa"
  },
  "guia_poses": "guia_poses.png"
