@@ -13,10 +13,16 @@
   "topo_orelha": 0,
   "olhos": 27,
   "queixo": 44,
+  "pescoco": 48,
   "ombro": 58,
+  "cotovelo": 72,
   "cintura": 78,
+  "pulso": 86,
+  "quadril": 88,
   "virilha": 100,
+  "joelho": 106,
   "cano_bota": 110,
+  "tornozelo": 121,
   "chao": 127
  },
  "direcoes_desenhadas": [
@@ -223,5 +229,14 @@
     "#120709"
    ]
   }
- ]
+ ],
+ "poses": {
+  "parado": "em pé, peso nos dois pés",
+  "andar_1": "contato: pé direito na frente tocando o calcanhar",
+  "andar_2": "passagem: apoio na direita, joelho esquerdo sobe e passa",
+  "andar_3": "contato: pé esquerdo na frente",
+  "andar_4": "passagem: apoio na esquerda, joelho direito sobe",
+  "sentado": "sentado na banqueta: coxas para a frente, canelas para baixo, antebraços na mesa"
+ },
+ "guia_poses": "guia_poses.png"
 }
