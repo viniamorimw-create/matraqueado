@@ -180,7 +180,7 @@
 <div id="controles"><div id="joy"><div id="joyP"></div></div><div id="acoes"><button class="btn" id="tGarrafa" title="X: girar garrafa"><img data-ui="bt_x" alt="X"></button><button class="btn" id="tCorrer" title="Y: correr"><img data-ui="bt_y" alt="Y"></button><button class="btn" id="tDados" title="A: interagir"><img data-ui="bt_a" alt="A"></button><button class="btn" id="tDash" title="B: dash"><img data-ui="bt_b" alt="B"></button></div></div>
 <div id="ajuda">WASD ou setas pra andar · Shift corre · Espaço dá um dash · G gira a garrafa · R rola os dados · no celular, toque e segure onde ele deve ir (dois dedos = dash).</div>
 
-<script src="../personagem/aparencia.js?b=20270101164007"></script>
+<script src="../personagem/aparencia.js?b=20270101174110"></script>
 <script>
 // ===== comum aos estúdios KAT4 (personagens e ambiente) =====
 const $ = (id) => document.getElementById(id);
@@ -632,7 +632,7 @@ function gerarPasso(q, lado) {
 function prepararPassos(p) { p.passo = {}; for (const d of ['frente', 'direita', 'costas', 'esquerda']) p.passo[d] = gerarPasso(p.parado[d], d === 'direita' || d === 'esquerda'); }
 // ---------- recursos ----------
 // todo arquivo leva o número da versão da página no endereço: o celular não mistura página nova com imagem/JSON antigos guardados
-const VERSAO = (new URLSearchParams(location.search).get('v') || 'x') + '-' + '20270101164007'; /* o número da publicação entra no endereço de cada arquivo: um ?v= repetido não reaproveita o cache velho */
+const VERSAO = (new URLSearchParams(location.search).get('v') || 'x') + '-' + '20270101174110'; /* o número da publicação entra no endereço de cada arquivo: um ?v= repetido não reaproveita o cache velho */
 const comVersao = (u) => u.startsWith('data:') || u.startsWith('blob:') ? u : u + (u.includes('?') ? '&' : '?') + 'v=' + VERSAO;
 document.querySelectorAll('img[data-ui]').forEach((i) => i.src = comVersao(ASSETS + 'ui/' + i.dataset.ui + '.png')); /* peças da interface (folha do ChatGPT) */
 const carregarImg = (u) => new Promise((ok, erro) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => erro(u); i.src = comVersao(u); });
@@ -947,8 +947,16 @@ function pontuar(v) { /* prévia simples: soma dos dados + bônus das combinaç�
   if (m === 5) return s + 50; if (m === 4) return s + 25; if (c.includes(3) && c.includes(2)) return s + 20; if (ord === '12345' || ord === '23456') return s + 20; return s;
 }
 const euNaMesa = (e) => e.jogadores.find((j) => !j.npc);
+const agataNPC = () => NPC.lista.find((n) => n.id === 'npc-agata');
+function agataNaMesa(o) { const a = agataNPC(); return a && a.sentado && (mesaDa(a.sentado.b) || [])[3] === o ? a : null; }
+const FALAS_AGATA = { vence: ['Pode me trazê um café, que eu ganhei sentada.', 'Ai, que dó... dó nenhuma, na verdade.'], perde: ['Hum. Cê tá bonito hoje, sabia? Distraiu eu.', 'Dói, mas é gostoso, sô. Senta de novo.'] };
 function abrirHub(o) {
   if (!o || o.nome.startsWith('balcao')) { fecharHub(); return; }
+  const ag = agataNaMesa(o);
+  if (ag) { /* a Agata está sentada aqui: é duelo contra ela */
+    ag.prende = ag.sentado.b; ag.prende.d = ag.dir8;
+    const e = { o, lug: 2, agata: true, rival: 'agata', jogadores: [{ nome: 'Agata', cor: '#e0903c', npc: true, pronto: true, pontos: 0, jogadas: [] }, { nome: J.pers ? J.pers.nome : 'Purim', cor: '#d0a040', npc: false, pronto: true, pontos: 0, jogadas: [] }], fase: 'jogo', rodada: 1, vez: 0, espera: 0, contagem: null, fim: 0, assistindo: false, msg: 'Senta aí, fio. Mas quem vai buscá os dado é ocê.' };
+    J.hub = e; abrirJogo(e); return; }
   if (ON.rede) { J.hub = { online: true, o, lug: Math.max(1, lugaresDa(o)), jogadores: [], fase: 'lobby' }; ON.p = 0; ON.pt = 0; $('hubMesa').style.display = 'block'; passoHubOnline(); return; }
   const e = estadoMesa(o); J.hub = e;
   if (e.fase === 'lobby') { if (!euNaMesa(e) && e.jogadores.length < e.lug) e.jogadores.push({ nome: J.pers ? J.pers.nome : 'Purim', cor: '#d0a040', npc: false, pronto: false, pontos: 0, jogadas: [] }); e.assistindo = false; }
@@ -957,6 +965,7 @@ function abrirHub(o) {
 }
 function fecharHub() {
   const e = J.hub; J.hub = null; $('hubMesa').style.display = 'none'; if (!e) return;
+  if (e.agata) { const a = agataNPC(); if (a) a.prende = null; }
   if (e.online) { if (e.popup) terminarOnline(ON.pts || 0, true); ON.p = 0; ON.pt = 0; return; } if (e.popup) { $('popJogo').style.display = 'none'; $('popJogo').innerHTML = ''; e.popup = false; e.fase = 'jogo'; }
   const i = e.jogadores.findIndex((j) => !j.npc); if (i >= 0) { e.jogadores.splice(i, 1); if (e.fase === 'jogo' && e.vez >= e.jogadores.length) e.vez = 0; }
   e.contagem = null; e.assistindo = false;
@@ -966,13 +975,16 @@ function comecarPartida(e) { e.fase = 'jogo'; e.rodada = 1; e.vez = 0; e.espera 
 function abrirJogo(e) {
   e.popup = true; e.jogadores.forEach((j) => { if (j.npc) j.alvo = Math.round(95 + Math.random() * 80); });   /* os da casa terminam com uma cartela entre 95 e 175 */
   const eu = euNaMesa(e), p = $('popJogo');
-  p.innerHTML = '<iframe title="Partida na mesa" src="../mesa/?mesa=1&nome=' + encodeURIComponent(eu ? eu.nome : 'Purim') + '&b=20270101164007"></iframe>';
+  p.innerHTML = '<iframe title="Partida na mesa" src="../mesa/?mesa=1&nome=' + encodeURIComponent(eu ? eu.nome : 'Purim') + (e.rival ? '&rival=' + e.rival : '') + '&b=20270101174110"></iframe>';
   p.style.display = 'block'; $('hubMesa').style.display = 'none';
 }
 function fecharJogo(e, pts, desistiu) {
   const p = $('popJogo'); p.style.display = 'none'; p.innerHTML = ''; e.popup = false;
   const eu = euNaMesa(e); if (eu) eu.pontos = pts || 0;
   e.jogadores.forEach((j) => { if (j.npc) j.pontos = j.alvo || 0; });
+  if (e.agata) { const a = e.jogadores.find((j) => j.npc), ven = !desistiu && eu && a && eu.pontos > a.pontos, f = FALAS_AGATA[ven ? 'perde' : 'vence'];
+    e.fase = 'fim'; e.fim = 8; e.rodada = RODADAS; e.msg = (desistiu ? 'Você levantou da mesa. ' : ven ? 'Você venceu a Agata! ' : 'A Agata venceu. ') + 'Agata: "' + f[Math.floor(Math.random() * f.length)] + '"';
+    if (J.hub === e) { $('hubMesa').style.display = 'block'; desenharHub(); } return; }
   const ord = e.jogadores.slice().sort((a, b) => b.pontos - a.pontos), v = ord[0];
   e.fase = 'fim'; e.fim = 8; e.rodada = RODADAS;
   e.msg = desistiu ? 'Você saiu da partida. ' + (v ? v.nome + ' venceu com ' + v.pontos + '.' : '') : (v && !v.npc ? 'Você venceu com ' + v.pontos + ' pontos!' : (v ? v.nome + ' venceu com ' + v.pontos + ' pontos.' : ''));
@@ -986,7 +998,7 @@ addEventListener('message', (ev) => { const d = ev.data; if (!d || d.mq !== 'mes
     else if (d.tipo === 'fim' || d.tipo === 'sair') terminarOnline(d.pts, d.tipo === 'sair');
     return; }
   if (d.tipo === 'pontos') { const eu = euNaMesa(e); if (eu) eu.pontos = d.pts; }
-  else if (d.tipo === 'fim') fecharJogo(e, d.pts, false);
+  else if (d.tipo === 'fim') { if (e.agata) { const a = e.jogadores.find((j) => j.npc); if (a) a.alvo = d.ele || 0; } fecharJogo(e, d.pts, false); }
   else if (d.tipo === 'sair') fecharJogo(e, d.pts, true); });
 function jogar(e, j) { /* uma jogada: na mesa grande os dados rolam de verdade no feltro */
   const fecha = (v) => { j.jogadas.push(v); j.pontos += pontuar(v); e.msg = j.nome + ' tirou ' + v.join(' ') + ' (' + pontuar(v) + ')'; e.vez++; e.espera = 1.4; e.rolando = false;
@@ -1006,6 +1018,7 @@ function passoHub(dt) {
     const j = e.jogadores[e.vez]; if (!j || e.rolando) return; e.espera -= dt;
     if (j.npc && e.espera <= 0) jogar(e, j);
   } else if (e.fase === 'fim') {
+    if (e.agata) { desenharHub(); return; } /* contra a Agata: para jogar de novo, levanta e senta outra vez */
     e.fim -= dt;
     if (e.fim <= 0) { /* volta para o lobby: quem assistia entra para a próxima */
       e.fase = 'lobby'; e.rodada = 0; e.msg = 'Nova partida: todos marcam pronto';
@@ -1404,7 +1417,13 @@ function montarRoteiro(R, v) {
 const DIR8_DE = (dx, dy) => { const a = Math.atan2(dy, dx), o = ((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8; return DIR8[o]; };
 /* roteiro do Jason (barman): atrás do balcão, de um lado para o outro, parando de frente para o salão */
 const ROTEIRO_JASON = [[190, 326], [236, 326], { p: 9, d: 'frente' }, [350, 326], { p: 8, d: 'frente' }, [388, 326], { p: 5, d: 'direita' }, [236, 326], { p: 7, d: 'frente' }, [190, 326], { p: 5, d: 'esquerda' }];
+/* roteiro da Agata: fica bastante sentada na mesa redonda de 2 lugares de cima (banqueta da parede) e às vezes dá uma volta pelo salão, devagar */
+const ROTEIRO_AGATA = [[60, 500], { b: 6, s: 95, d: 'direita' }, [60, 500], [60, 452], [288, 452], [288, 640], { p: 5, d: 'frente' }, [288, 452], [470, 452], [470, 420], { p: 6, d: 'costas' }, [470, 452], [60, 452], [60, 500], { b: 6, s: 70, d: 'direita' }, [60, 500], [60, 452], [150, 452], { p: 4, d: 'costas' }, [60, 452], [60, 500]];
 async function criarNPCs() {
+  try {
+    const pa = await carregarNPC('agata');
+    NPC.lista.push({ id: 'npc-agata', nome: 'Agata', pers: pa, rot: montarRoteiro(ROTEIRO_AGATA, 88 * ESC * 0.5), x: 60, y: 500, dir8: 'direita', dir: 'direita', andando: false, quadro: 0, tc: 0, tp: 0, cauda: { pos: 0, vel: 0, alvo: 0, prox: 0, vel_onda: 2.6, fase: 0 }, molaA: 0, sentado: null, npc: true });
+  } catch (e) { console.warn('Agata não carregou', e); }
   try {
     const pj = await carregarNPC('jason');
     NPC.lista.push({ id: 'npc-jason', nome: 'Jason', pers: pj, rot: montarRoteiro(ROTEIRO_JASON, 88 * ESC * 0.6), x: 190, y: 326, dir8: 'frente', dir: 'frente', andando: false, quadro: 0, tc: 0, tp: 0, cauda: { pos: 0, vel: 0, alvo: 0, prox: 0, vel_onda: 2.6, fase: 0 }, molaA: 0, sentado: null, npc: true });
@@ -1418,6 +1437,7 @@ function passoNPC(dt) {
   if (J.cenario === 'antigo') return;
   const agora = Date.now() / 1000;
   for (const o of NPC.lista) {
+    if (o.prende) { o.andando = false; o.x = o.prende.x; o.y = o.prende.y + 0.5; o.dir8 = o.prende.d; o.dir = o.prende.d; o.sentado = { b: o.prende, chave: (mesaDa(o.prende) || [])[2] || o.prende.y }; o.quadro = 0; continue; }
     const R = o.rot, t = agora % R.T; let sg = R.seg[R.seg.length - 1];
     for (const g of R.seg) if (t >= g.t0 && t < g.t0 + g.dur) { sg = g; break; }
     const k = sg.dur > 0 ? (t - sg.t0) / sg.dur : 1;
@@ -1516,7 +1536,7 @@ function ordemDaPartida(G, o) {
 function abrirJogoOnline() {
   const e = J.hub; e.popup = true; const p = $('popJogo');
   ON.ordem = ordemDaPartida(ON.g, e.o); ON.abriu = performance.now(); ON.sumiuT = {}; ON.entregue = {}; ON.seq = 0; ON.sumiu = {}; ON.rede.mandar({ ac: null, acg: ON.g });
-  p.innerHTML = '<iframe title="Partida na mesa" src="../mesa/?mesa=1&multi=1&nome=' + encodeURIComponent(ON.nome || 'Purim') + '&b=20270101164007"></iframe>';
+  p.innerHTML = '<iframe title="Partida na mesa" src="../mesa/?mesa=1&multi=1&nome=' + encodeURIComponent(ON.nome || 'Purim') + '&b=20270101174110"></iframe>';
   p.style.display = 'block'; $('hubMesa').style.display = 'none';
 }
 function repassarJogadas() {

@@ -1,0 +1,47 @@
+{
+ "nome": "Agata",
+ "celula": [
+  115,
+  146
+ ],
+ "linhas": [
+  "andar_frente",
+  "andar_costas",
+  "andar_direita",
+  "andar_esquerda",
+  "parado",
+  "sentado"
+ ],
+ "parado_ordem": [
+  "frente",
+  "costas",
+  "direita",
+  "esquerda"
+ ],
+ "sentado": {
+  "sentado_frente": [
+   16,
+   753,
+   83,
+   121
+  ],
+  "sentado_costas": [
+   133,
+   754,
+   79,
+   120
+  ],
+  "sentado_perfil_dir": [
+   250,
+   753,
+   75,
+   121
+  ],
+  "sentado_perfil_esq": [
+   368,
+   753,
+   69,
+   121
+  ]
+ }
+}
