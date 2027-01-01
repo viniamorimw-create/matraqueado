@@ -1,0 +1,47 @@
+{
+ "nome": "Jason",
+ "celula": [
+  115,
+  146
+ ],
+ "linhas": [
+  "andar_frente",
+  "andar_costas",
+  "andar_direita",
+  "andar_esquerda",
+  "parado",
+  "sentado"
+ ],
+ "parado_ordem": [
+  "frente",
+  "costas",
+  "direita",
+  "esquerda"
+ ],
+ "sentado": {
+  "sentado_frente": [
+   8,
+   752,
+   99,
+   122
+  ],
+  "sentado_costas": [
+   126,
+   754,
+   93,
+   120
+  ],
+  "sentado_perfil_dir": [
+   240,
+   750,
+   95,
+   124
+  ],
+  "sentado_perfil_esq": [
+   355,
+   750,
+   95,
+   124
+  ]
+ }
+}
