@@ -34,6 +34,9 @@ aside section+section{margin-top:18px}
 .pc canvas{width:100%;height:96px;object-fit:contain;image-rendering:pixelated;background:var(--palco)}
 .pc.on canvas{background:#6d858e}
 .x{position:absolute;right:6px;top:6px;padding:0 7px;background:var(--vinho);box-shadow:none;z-index:1;border-width:2px}
+.pc.arte:after{content:'';position:absolute;left:6px;top:6px;border:7px solid var(--ouro);border-right-color:transparent;border-bottom-color:transparent}
+.papel{display:flex;gap:8px;align-items:center;margin-bottom:6px}.papel i{width:38px;height:26px;border:2px solid var(--linha);flex:none}.papel select{flex:1;min-width:0;padding:3px 6px}
+.barra{height:10px;background:var(--linha);margin:4px 0 10px}.barra i{display:block;height:100%;background:var(--ouro)}
 .lin{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .lin+.lin,.nota+.lin{margin-top:8px}
 .nota{color:var(--fraco);font-size:16px;margin:6px 0}
@@ -86,11 +89,25 @@ dialog::backdrop{background:#0d090fcc}
       <div id="abas"></div>
       <div id="pecas"></div>
     </section>
-    <section>
-      <div class="lin"><button id="bImportar">Importar PNG</button><button id="bCopiar">Duplicar peça</button></div>
-      <p class="nota">Folha inteira (920×876) vira peça nova na aba aberta. Um quadro só (115×146) entra no quadro aberto em Desenhar.</p>
-      <input type="file" id="fPng" accept="image/png" hidden>
+    <section id="sArte">
+      <h2 id="tArte">Arte</h2>
+      <p class="nota" id="eArte"></p>
+      <div class="lin"><button id="bMolde">Baixar molde</button><button id="bTrocar">Colocar minha arte</button></div>
+      <div class="lin"><button id="bProvisoria">Voltar à provisória</button><button id="bFinal">Usar no lugar da provisória</button></div>
+      <label class="nota" id="lOlhos"><input type="checkbox" id="cOlhos"> A cabeça já vem com olhos</label>
+      <div id="papeis"></div>
     </section>
+    <section>
+      <h2>Suas artes</h2>
+      <p class="nota" id="tProg"></p><div class="barra"><i id="iProg"></i></div>
+      <div class="lin"><button id="bArtes">Baixar artes prontas</button></div>
+      <p class="nota">Mande esse arquivo ao Claude para a arte entrar no Criador de todo mundo.</p>
+    </section>
+    <section>
+      <h2>Peça a mais</h2>
+      <div class="lin"><button id="bImportar">Nova peça por PNG</button><button id="bCopiar">Duplicar peça</button></div>
+    </section>
+    <input type="file" id="fPng" accept="image/png,image/webp,image/jpeg" hidden><input type="file" id="fArte" accept="image/png,image/webp,image/jpeg" hidden>
     
   </aside>
   <div id="centro">
@@ -136,7 +153,7 @@ dialog::backdrop{background:#0d090fcc}
 <dialog id="dMeus"><h2>Meus personagens</h2><div id="lista"></div><div class="lin"><button id="bBackup">Baixar cópia (.json)</button><button id="bRestaurar">Abrir cópia</button><button id="bFechar">Fechar</button></div><input type="file" id="fJson" accept=".json,application/json" hidden></dialog>
 <script>
 "use strict";
-const W=115,H=146,CW=W*8,CH=H*6,V='?v=3';
+const W=115,H=146,CW=W*8,CH=H*6,V='?v=4';
 const $=s=>document.getElementById(s);
 const GRUPOS=[['Personagem',[['cabeca','Cabeça'],['olhos','Olhos'],['corpo','Corpo'],['cauda','Cauda']]],['Roupas',[['cima','Parte de cima'],['baixo','Parte de baixo'],['conjunto','Conjunto'],['pes','Calçado']]],['Acessórios',[['chapeu','Chapéu'],['rosto','Rosto'],['pescoco','Pescoço'],['costas','Costas']]]];
 const SLOTS=GRUPOS.flatMap(g=>g[1]),NOME=Object.fromEntries(SLOTS);
@@ -177,20 +194,21 @@ function fecha_(f,base){f.cs.sort((a,b)=>a.L-b.L);let q=0,sc=0;f.cs.forEach(c=>{
 function criaRampas(rs){for(const[n,l]of Object.entries(rs)){const f={id:n,cs:l.map(h=>infoCor(parseInt(h.slice(1),16)))};f.cs.forEach(c=>CHAVE.set(c.k,n));RAMPA[n]=fecha_(f,l[Math.floor(l.length/2)])}}
 // famílias de cor de uma peça: as rampas do criador e, em peças suas, as cores avulsas que você desenhou
 function familias(p){
-  if(!p.propria)return p.rampas.map(n=>RAMPA[n]);
+  if(!p.propria&&!p.arte)return p.rampas.map(n=>RAMPA[n]);
   if(p.fam)return p.fam;
-  const n=new Map(),us=new Set(),px=p.px;for(let i=0;i<px.length;i+=4)if(px[i+3]){const k=(px[i]<<16)|(px[i+1]<<8)|px[i+2],r=CHAVE.get(k);if(r)us.add(r);else n.set(k,(n.get(k)||0)+1)}
+  const n=new Map(),us=new Set(),px=pix(p);for(let i=0;i<px.length;i+=4)if(px[i+3]){const k=(px[i]<<16)|(px[i+1]<<8)|px[i+2],r=CHAVE.get(k);if(r)us.add(r);else n.set(k,(n.get(k)||0)+1)}
   const tipo=c=>c.L<.24?'fora':c.L>.76&&c.C<.085?'claro':c.C<.022?'cinza':'cor',fs=[];
   for(const[k,q]of[...n].sort((a,b)=>b[1]-a[1])){const c=infoCor(k);c.q=q;const t=tipo(c);if(t==='fora')continue;
     let f=fs.find(f=>f.t===t&&(t!=='cor'||(hdif(f.H,c.H)<20&&Math.abs(f.C-c.C)<.085)));if(!f){f={t,H:c.H,C:c.C,cs:[],q:0,id:c.h};fs.push(f)}f.cs.push(c);f.q+=q}
-  return p.fam=[...Object.keys(RAMPA).filter(r=>us.has(r)).map(r=>RAMPA[r]),...fs.filter(f=>f.q>=40).sort((a,b)=>b.q-a.q).slice(0,8).map(f=>fecha_(f,f.id))]}
+  return p.fam=[...Object.keys(RAMPA).filter(r=>us.has(r)).map(r=>RAMPA[r]),...fs.filter(f=>f.q>=40).sort((a,b)=>b.q-a.q).slice(0,8).map(f=>{f=fecha_(f,f.id);f.papel=(p.papeis||{})[f.id]||null;return f}).map((f,i,l)=>{const m=f.papel&&l.find(g=>g.papel===f.papel);if(m&&m!==f){f.ref=m.base;f.Cr=m.Cm}return f})]}
 // cor escolhida para uma família: pelagem vale para o personagem todo; o resto é da peça
-function alvo(p,cores,f,pel){return EH_PELO[f.id]?(pel||P.pelagem)[f.id]:cores[f.id]||(p.cor&&p.cor[f.id])||null}
+const papel=f=>f.papel||f.id;
+function alvo(p,cores,f,pel){const k=papel(f);if(k==='fixa')return null;if(EH_PELO[k])return(pel||P.pelagem)[k];return cores[k]||(f.papel?null:p.cor&&p.cor[k])||null}
 function trocar(f,alvo){const[Lt,a,b]=lab(...deHex(alvo)),Ct=Math.hypot(a,b);const m={};
-  const ref=lab(...deHex(f.base))[0];
-  for(const c of f.cs){const L=Math.min(.97,Math.max(.14,Lt+(c.L-ref)*.95)),k=f.Cm<.022?1:Math.min(1.12,Math.max(.6,c.C/f.Cm));m[c.k]=rgb(L,a*k,b*k)}
+  const ref=lab(...deHex(f.ref||f.base))[0],Cm=f.Cr||f.Cm;
+  for(const c of f.cs){const L=Math.min(.97,Math.max(.14,Lt+(c.L-ref)*.95)),k=Cm<.022?1:Math.min(1.12,Math.max(.6,c.C/Cm));m[c.k]=rgb(L,a*k,b*k)}
   return m}
-function mapaCores(p,cores,pel){const m=new Map();for(const f of familias(p)){const a=alvo(p,cores,f,pel);if(a&&a!==f.base){const t=trocar(f,a);for(const k in t)m.set(+k,t[k])}}return m}
+function mapaCores(p,cores,pel){const m=new Map();for(const f of familias(p)){const a=alvo(p,cores,f,pel);if(a&&a!==(f.ref||f.base)){const t=trocar(f,a);for(const k in t)m.set(+k,t[k])}}return m}
 function pinta(px,m){if(m.size)for(let i=0;i<px.length;i+=4)if(px[i+3]){const t=m.get((px[i]<<16)|(px[i+1]<<8)|px[i+2]);if(t){px[i]=t[0];px[i+1]=t[1];px[i+2]=t[2]}}return px}
 const cacheF=new Map();
 function folha(s){const e=P.pecas[s];if(!e||!LIB[e.id])return null;const p=LIB[e.id],m=mapaCores(p,e.cores),ch=e.id+p.rev+[...m].join('|');const c0=cacheF.get(s);if(c0&&c0.ch===ch)return c0.c;
@@ -204,7 +222,7 @@ function desloc(s,r,c){ // tudo é feito sobre o mesmo boneco, então já nasce 
   const v=vista(r,c),o=(P.pecas[s].off||{})[v]||[0,0],h=NA_CABECA[s]?(P.pecas.cabeca.off||{})[v]||[0,0]:[0,0];return[o[0]+h[0],o[1]+h[1]]}
 function montar(x,r,c,ox=0,oy=0,so){
   x.save();x.beginPath();x.rect(ox,oy,W,H);x.clip();
-  for(const s of ordem(vista(r,c))){if(!P.pecas[s]||(so&&!so(s)))continue;const f=folha(s);if(!f)continue;const[dx,dy]=desloc(s,r,c);x.drawImage(f,c*W,r*H,W,H,ox+dx,oy+dy,W,H)}
+  for(const s of ordem(vista(r,c))){if(!P.pecas[s]||(so&&!so(s))||(s==='olhos'&&LIB[P.pecas.cabeca.id].comOlhos))continue;const f=folha(s);if(!f)continue;const[dx,dy]=desloc(s,r,c);x.drawImage(f,c*W,r*H,W,H,ox+dx,oy+dy,W,H)}
   x.restore()}
 
 /* ---------- tela ---------- */
@@ -228,7 +246,7 @@ function mini(p){const e=P.pecas[p.slot]&&P.pecas[p.slot].id===p.id?P.pecas[p.sl
 function listaPecas(){const el=$('pecas'),y=el.parentElement.parentElement.scrollTop;el.replaceChildren();
   if(!OBRIG[slot]){const b=document.createElement('button');b.className='pc'+(P.pecas[slot]?'':' on');b.append(tela(4,4),'Nenhum');b.onclick=()=>{tirar(slot);tudo()};el.append(b)}
   for(const p of Object.values(LIB).filter(p=>p.slot===slot)){const d=document.createElement('div');d.style.position='relative';d.style.display='grid';
-    const b=document.createElement('button');b.className='pc'+(P.pecas[slot]&&P.pecas[slot].id===p.id?' on':'');b.append(mini(p),p.nome);b.onclick=()=>{usar(slot,p.id);if(modo==='desenhar'&&!abreDesenho())modo='montar';tudo()};d.append(b);
+    const b=document.createElement('button');b.className='pc'+(P.pecas[slot]&&P.pecas[slot].id===p.id?' on':'')+(p.arte?' arte':'');b.append(mini(p),p.nome);b.onclick=()=>{usar(slot,p.id);if(modo==='desenhar'&&!abreDesenho())modo='montar';tudo()};d.append(b);
     if(p.propria){const z=document.createElement('button');z.className='x';z.textContent='×';z.setAttribute('aria-label','Apagar '+p.nome);z.onclick=()=>apagarPeca(p);d.append(z)}el.append(d)}el.parentElement.parentElement.scrollTop=y}
 /* regra de ocupação: cada peça diz quais lugares do corpo ocupa. Duas peças nunca dividem o mesmo lugar. */
 const ocupa=p=>p.ocupa||(p.slot==='conjunto'?['cima','baixo']:[p.slot]);
@@ -245,12 +263,12 @@ async function apagarPeca(p){const uso=(await todos()).filter(q=>Object.values(q
   if(Object.values(P.pecas).some(e=>e.id===p.id)||uso.length){avisa('Não apaguei: '+p.nome+' está em uso'+(uso.length?' em '+uso.join(', '):' neste personagem')+'.');return}
   for(const t of Object.keys(P.guarda||{}))if(P.guarda[t].id===p.id)delete P.guarda[t];delete LIB[p.id];await bd('del','pecas',p.id);tudo()}
 function linhaCor(nome,f,atual,muda,volta){const d=document.createElement('div');d.className='cor';const n=document.createElement('span');n.textContent=nome;const am=document.createElement('div');am.className='am';const cs=f.cs.length>12?f.cs.filter((c,i)=>i%Math.ceil(f.cs.length/10)===0):f.cs;
-  const mostra=a=>{const t=a&&a!==f.base?trocar(f,a):null;am.replaceChildren(...cs.map(c=>{const i=document.createElement('i');i.style.background=t?hex(...t[c.k]):c.h;return i}))};mostra(atual);
+  const mostra=a=>{const t=a&&a!==(f.ref||f.base)?trocar(f,a):null;am.replaceChildren(...cs.map(c=>{const i=document.createElement('i');i.style.background=t?hex(...t[c.k]):c.h;return i}))};mostra(atual);
   const i=document.createElement('input');i.type='color';i.value=atual||f.base;i.setAttribute('aria-label','Cor: '+nome);i.oninput=()=>{muda(i.value);mostra(i.value);pintar()};i.onchange=()=>tudo();
   d.append(n,am,i);if(volta){const b=document.createElement('button');b.textContent='↺';b.setAttribute('aria-label','Voltar à cor original');b.onclick=()=>{volta();tudo()};d.append(b)}return d}
 function listaCores(){$('pelagem').replaceChildren(...PELAGEM.map(([k,n])=>linhaCor(n,RAMPA[k],P.pelagem[k],v=>{P.pelagem[k]=v;P.fixa=true})));
-  const e=P.pecas[slot],p=e&&LIB[e.id],fs=p?familias(p).filter(f=>!EH_PELO[f.id]):[];$('sCores').style.display=fs.length&&modo==='montar'?'':'none';if(!fs.length)return;$('tCores').textContent='Cores: '+p.nome.toLowerCase();let av=0;
-  $('cores').replaceChildren(...fs.map(f=>linhaCor(TOM[f.id]||'Cor '+(++av),f,alvo(p,e.cores,f),v=>e.cores[f.id]=v,()=>delete e.cores[f.id])))}
+  const e=P.pecas[slot],p=e&&LIB[e.id],fs=p?familias(p).filter(f=>!EH_PELO[papel(f)]&&papel(f)!=='fixa'&&!f.ref):[];$('sCores').style.display=fs.length&&modo==='montar'?'':'none';if(!fs.length)return;$('tCores').textContent='Cores: '+p.nome.toLowerCase();let av=0;
+  $('cores').replaceChildren(...fs.map(f=>linhaCor(TOM[papel(f)]||'Cor '+(++av),f,alvo(p,e.cores,f),v=>e.cores[papel(f)]=v,()=>delete e.cores[papel(f)])))}
 function listaAbas(){$('abas').replaceChildren(...GRUPOS.map(([g,l])=>{const d=document.createElement('div');d.className='grupo';const t=document.createElement('b');t.textContent=g;d.append(t,...l.map(([s,n])=>{const b=document.createElement('button');b.textContent=n;b.classList.toggle('on',s===slot);b.classList.toggle('tem',!!P.pecas[s]&&!OBRIG[s]);const cj=P.pecas.conjunto&&ocupa(LIB[P.pecas.conjunto.id]).includes(s);b.classList.toggle('fora',!!cj&&s!==slot);if(cj)b.title='Ocupado pelo conjunto';b.onclick=()=>{slot=s;if(modo==='desenhar'&&!abreDesenho())modo='montar';tudo()};return b}));return d}))}
 function tudo(){
   document.body.classList.toggle('desenhar',modo==='desenhar');$('mMontar').classList.toggle('on',modo==='montar');$('mDesenhar').classList.toggle('on',modo==='desenhar');
@@ -265,16 +283,16 @@ function tudo(){
   const o=P.pecas[slot]&&(P.pecas[slot].off||{})[dir]||[0,0];$('tOff').textContent=o[0]+', '+o[1];
   $('bCopiar').disabled=!P.pecas[slot];$('bEsp').disabled=dir!=='d'&&dir!=='e';$('bAnt').disabled=pose!=='andar'||quadro===0;
   $('bDes').disabled=!hist.length;$('bRef').disabled=!refz.length;
-  listaPecas();listaCores();if(modo==='desenhar')listaPal();pintar()}
+  listaPecas();listaCores();painelArte();if(modo==='desenhar')listaPal();pintar()}
 let tAv;function avisa(t){const a=$('aviso');a.textContent=t;a.classList.add('v');clearTimeout(tAv);tAv=setTimeout(()=>a.classList.remove('v'),3800)}
 
 /* ---------- desenhar ---------- */
 const FERR=[['lapis','Lápis'],['borracha','Borracha'],['balde','Balde'],['gotas','Conta-gotas'],['mover','Passar para outra peça']];
 let ferr='lapis',tam=1,cor='#6b3a28',hist=[],refz=[],lote=null;
 // desenhar sempre numa cópia sua: a original nunca muda
-function propria(s){const e=P.pecas[s];if(!e)return null;const p=LIB[e.id];return p.propria?p:copia(s)}
+function propria(s){const e=P.pecas[s];if(!e)return null;const p=LIB[e.id];return p.px?p:copia(s)}
 function copia(s){const e=P.pecas[s],p=LIB[e.id];let n=1;const base=p.nome.replace(/ \(cópia.*\)$/,''),nm=()=>base+' (cópia'+(n>1?' '+n:'')+')';while(Object.values(LIB).some(q=>q.slot===s&&q.nome===nm()))n++;
-  const q=nova({id:'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),slot:s,nome:nm(),px:new Uint8ClampedArray(pix(p)),propria:true,cor:p.cor,ocupa:p.ocupa,sobre:p.sobre,rev:1});P.pecas[s]={id:q.id,cores:{...e.cores},off:e.off||{}};guardaPeca(q);return q}
+  const q=nova({id:'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),slot:s,nome:nm(),px:new Uint8ClampedArray(pix(p)),propria:true,cor:p.cor,ocupa:p.ocupa,sobre:p.sobre,papeis:p.papeis,comOlhos:p.comOlhos,pelagem:p.pelagem,cauda:p.cauda,corpo:p.corpo,de:p.propria?p.de:p.id,rev:1});P.pecas[s]={id:q.id,cores:{...e.cores},off:e.off||{}};guardaPeca(q);return q}
 function abreDesenho(){if(!P.pecas[slot]){avisa('Escolha uma peça de '+NOME[slot].toLowerCase()+' antes de desenhar.');return false}const a=P.pecas[slot].id,p=propria(slot);hist=[];refz=[];if(a!==p.id)avisa('Criei "'+p.nome+'" para você desenhar sem mexer na original.');return true}
 function marca(p){p.rev=(p.rev||0)+1;p.fam=null}
 function grava(p,x,y,cor4){if(x<0||y<0||x>=CW||y>=CH)return;const i=(y*CW+x)*4,a=p.px;const ant=[a[i],a[i+1],a[i+2],a[i+3]];if(ant.every((v,j)=>v===cor4[j]))return;lote.push([p.id,i,ant,cor4]);a[i]=cor4[0];a[i+1]=cor4[1];a[i+2]=cor4[2];a[i+3]=cor4[3]}
@@ -315,8 +333,8 @@ $('bEsp').onclick=()=>{const p=LIB[P.pecas[slot].id],o=dir==='d'?'e':'d';lote=[]
 let banco=null;const abreBd=()=>new Promise((ok,er)=>{const r=indexedDB.open('kat4-criador2',1);r.onupgradeneeded=()=>{r.result.createObjectStore('pecas',{keyPath:'id'});r.result.createObjectStore('gente',{keyPath:'nome'})};r.onsuccess=()=>ok(r.result);r.onerror=()=>er(r.error)});
 async function bd(op,loja,v){if(!banco)return op==='all'?[]:undefined;return new Promise((ok,er)=>{const t=banco.transaction(loja,op==='all'?'readonly':'readwrite'),s=t.objectStore(loja),r=op==='all'?s.getAll():op==='put'?s.put(v):s.delete(v);t.oncomplete=()=>ok(r.result);t.onerror=()=>er(t.error);t.onabort=()=>er(t.error)})}
 const todos=()=>bd('all','gente');
-const dados=p=>({id:p.id,slot:p.slot,nome:p.nome,cor:p.cor,ocupa:p.ocupa,sobre:p.sobre});
-function guardaPeca(p){return bd('put','pecas',{...dados(p),px:new Uint8ClampedArray(p.px)}).catch(()=>avisa('O navegador não conseguiu guardar a peça. Baixe uma cópia em Meus personagens.'))}
+const dados=p=>({id:p.id,slot:p.slot,nome:p.nome,cor:p.cor,ocupa:p.ocupa,sobre:p.sobre,papeis:p.papeis,comOlhos:p.comOlhos,pelagem:p.pelagem,cauda:p.cauda,corpo:p.corpo,de:p.de,troca:p.troca,arte:p.arte});
+function guardaPeca(p){if(!banco)return Promise.resolve();return bd('put','pecas',{...dados(p),px:new Uint8ClampedArray(p.px)}).catch(()=>avisa('O navegador não conseguiu guardar a peça. Baixe uma cópia em Meus personagens.'))}
 const copiaP=()=>JSON.parse(JSON.stringify(P));
 $('nome').oninput=e=>{P.nome=e.target.value};
 $('bSalvar').onclick=async()=>{P.nome=(P.nome||'').trim()||'Sem nome';if(!banco){avisa('Este navegador não deixa guardar aqui. Baixe uma cópia em Meus personagens.');tudo();return}
@@ -330,19 +348,94 @@ $('bMeus').onclick=()=>{listaGente();$('dMeus').showModal()};$('bFechar').onclic
 function baixar(nome,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nome;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
 const arq=n=>(n||'personagem').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'')||'personagem';
 function emPng(px){const c=tela(CW,CH);ctx2(c).putImageData(new ImageData(new Uint8ClampedArray(px),CW,CH),0,0);return c}
-$('bBackup').onclick=async()=>{const g=(await todos()).filter(q=>q.nome!==P.nome);g.push({...copiaP(),nome:P.nome||'Sem nome'});const pecas=Object.values(LIB).filter(p=>p.propria).map(p=>({...dados(p),png:emPng(p.px).toDataURL()}));baixar('personagens_kat4.json',new Blob([JSON.stringify({formato:'kat4-criador2',versao:2,personagens:g,pecas})],{type:'application/json'}))};
+$('bBackup').onclick=async()=>{const g=(await todos()).filter(q=>q.nome!==P.nome);g.push({...copiaP(),nome:P.nome||'Sem nome'});const pecas=Object.values(LIB).filter(p=>p.propria||p.troca).map(p=>({...dados(p),png:emPng(p.px).toDataURL()}));baixar('personagens_kat4.json',new Blob([JSON.stringify({formato:'kat4-criador2',versao:2,personagens:g,pecas})],{type:'application/json'}))};
 $('bRestaurar').onclick=()=>$('fJson').click();
 $('fJson').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const d=JSON.parse(await f.text());if(d.formato!=='kat4-criador2')throw 0;
-  for(const p of d.pecas){if(!NOME[p.slot]||!/^data:image\/png;base64,/.test(p.png))throw 0;const im=await lerImg(p.png);if(im.w!==CW||im.h!==CH)throw 0;const q=nova({...dados(p),id:String(p.id),nome:String(p.nome),px:limpa(im.px),propria:true,rev:Date.now()});await guardaPeca(q)}
+  for(const p of d.pecas){if(!NOME[p.slot]||!/^data:image\/png;base64,/.test(p.png))throw 0;const im=await lerImg(p.png);if(im.w!==CW||im.h!==CH)throw 0;const q=p.troca&&FAB[p.id]?nova({...FAB[p.id],...dados(p),px:limpa(im.px),mini:null,fam:null,rev:Date.now()}):nova({...dados(p),troca:false,arte:null,id:String(p.id),nome:String(p.nome),px:limpa(im.px),propria:true,rev:Date.now()});await guardaPeca(q)}
   const tem=new Set((await todos()).map(q=>q.nome));let n=0;for(const q of d.personagens.filter(valido)){if(tem.has(q.nome)&&!confirm('Já existe "'+q.nome+'". Substituir pelo da cópia?'))continue;q.salvo=q.nome;await bd('put','gente',q);n++}
   cacheF.clear();listaGente();tudo();avisa(n+(n===1?' personagem aberto':' personagens abertos')+' da cópia.')}catch(x){avisa('Esse arquivo não é uma cópia do Criador de Personagens.')}};
 
+/* ---------- sua arte no lugar da provisória ---------- */
+const FAB={};let ANC={};                       // peças de fábrica; âncora do queixo em cada quadro
+const RIGIDA={cabeca:1,olhos:1,chapeu:1,rosto:1,pescoco:1};   // não mudam de forma: bastam 3 desenhos
+const QX=57,QY=67,TRES=[[4,0],[4,1],[4,2]];
+const GUIA={corpo:'#8fd8d0',corpoL:'#4fa89f',peca:'#f0a8d8',pecaL:'#c060a0',linha:'#b8b8d8'};
+const LETRA={A:'757557',B:0,C:'74447',D:'65556',E:'74647',F:'74644',G:'74557',H:'55755',I:'72227',L:'44447',N:'75555',O:'75557',P:'75744',R:'75765',S:'74717',T:'72222',U:'55557',V:'55552',1:'26227',2:'71747',3:'71717',4:'55711',5:'74717',6:'74757',7:'71111',8:'75757'};LETRA.A='75755';LETRA.E='74747';
+function texto(x,t,X,Y){x.fillStyle=GUIA.linha;for(const ch of t){const l=LETRA[ch];if(l)for(let j=0;j<5;j++)for(let i=0;i<3;i++)if(+l[j]&(4>>i))x.fillRect(X+i,Y+j,1,1);X+=4}}
+function silhueta(x,src,r,c,X,Y,cheio,traco){const t=tela(W,H),z=ctx2(t);z.drawImage(src,-c*W,-r*H);const d=z.getImageData(0,0,W,H),p=d.data,a=new Uint8Array(W*H);for(let i=0;i<a.length;i++)a[i]=p[i*4+3]>0;
+  const f=deHex(cheio),l=deHex(traco);for(let i=0;i<a.length;i++)if(a[i]){const u=i%W,b=!a[i-1]||!a[i+1]||!a[i-W]||!a[i+W]||u===0||u===W-1,k=b||lab(p[i*4],p[i*4+1],p[i*4+2])[0]<.2?l:f;p[i*4]=k[0];p[i*4+1]=k[1];p[i*4+2]=k[2]}z.putImageData(d,0,0);x.drawImage(t,X,Y)}
+function molde(p){const rig=RIGIDA[p.slot],n=rig?TRES.map(([r,c],i)=>[r,c,i*W,0]):[];if(!rig)for(let r=0;r<6;r++)for(let c=0;c<(r<4?8:4);c++)n.push([r,c,c*W,r*H]);
+  const t=rig?tela(W*3,H):tela(CW,CH),x=ctx2(t),corpo=FAB.cor_liso.img,src=(FAB[p.id]||FAB[p.de]||{}).img||emPng(pix(p));
+  for(const[r,c,X,Y]of n){const v=vista(r,c),nv={f:'FRENTE',c:'COSTAS',d:'PERFIL',e:'ESPELHO'}[v];x.fillStyle=GUIA.linha;x.fillRect(X,Y,W,1);x.fillRect(X,Y,1,H);texto(x,nv,X+3,Y+3);if(r<4)texto(x,String(c+1),X+W-6,Y+3);if(r===5)texto(x,'SENTADO',X+3,Y+10);
+    if(v==='e')continue;
+    if(p.slot!=='corpo'){if(p.slot==='cauda'&&v!=='c'){silhueta(x,src,r,c,X,Y,GUIA.peca,GUIA.pecaL);silhueta(x,corpo,r,c,X,Y,GUIA.corpo,GUIA.corpoL);continue}silhueta(x,corpo,r,c,X,Y,GUIA.corpo,GUIA.corpoL)}
+    if((p.slot==='olhos'||p.slot==='rosto'||p.slot==='chapeu')){silhueta(x,FAB.cab_gato_liso.img,r,c,X,Y,GUIA.corpo,GUIA.corpoL)}
+    silhueta(x,src,r,c,X,Y,GUIA.peca,GUIA.pecaL)}
+  return t}
+const amplia=(c,k)=>{const t=tela(c.width*k,c.height*k),x=ctx2(t);x.imageSmoothingEnabled=false;x.drawImage(c,0,0,t.width,t.height);return t};
+// fundo liso vira transparente (a partir das bordas)
+function tiraFundo(d,w,h,tol){let tr=0;for(let i=3;i<d.length;i+=4)tr+=d[i]<128;if(tr>w*h*.02)return false;
+  const b=[d[0],d[1],d[2]],bom=i=>Math.hypot(d[i*4]-b[0],d[i*4+1]-b[1],d[i*4+2]-b[2])<=tol,v=new Uint8Array(w*h),f=[];const poe=i=>{if(!v[i]&&bom(i)){v[i]=1;f.push(i)}};
+  for(let x=0;x<w;x++){poe(x);poe((h-1)*w+x)}for(let y=0;y<h;y++){poe(y*w);poe(y*w+w-1)}
+  while(f.length){const i=f.pop(),x=i%w;d[i*4+3]=0;if(x)poe(i-1);if(x<w-1)poe(i+1);if(i>=w)poe(i-w);if(i<w*(h-1))poe(i+w)}return true}
+function reduz(px,w,h,k){const a=w/k,b=h/k,o=new Uint8ClampedArray(a*b*4),m=k>>1;for(let y=0;y<b;y++)for(let x=0;x<a;x++){const i=((y*k+m)*w+x*k+m)*4,j=(y*a+x)*4;o[j]=px[i];o[j+1]=px[i+1];o[j+2]=px[i+2];o[j+3]=px[i+3]}return o}
+function caixa(px,w,x0,y0,x1,y1){let a=1e9,b=1e9,c=-1,d=-1;for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++)if(px[(y*w+x)*4+3]>127){if(x<a)a=x;if(x>c)c=x;if(y<b)b=y;if(y>d)d=y}return c<0?null:[a,b,c,d]}
+// junta cores quase iguais, para a arte gerada em alta não virar ruído
+function poucasCores(px,max){const n=new Map();for(let i=0;i<px.length;i+=4)if(px[i+3]){const k=(px[i]<<16)|(px[i+1]<<8)|px[i+2];n.set(k,(n.get(k)||0)+1)}if(n.size<=max)return;
+  const cs=[...n].sort((a,b)=>b[1]-a[1]).map(([k,q])=>({k,q,l:lab(k>>16,k>>8&255,k&255)})),d=(a,b)=>Math.hypot(a.l[0]-b.l[0],(a.l[1]-b.l[1])*1.6,(a.l[2]-b.l[2])*1.6);let t=.03,c=[];do{c=[];for(const x of cs)if(!c.some(y=>d(x,y)<t))c.push(x);t*=1.2}while(c.length>max);
+  const m=new Map(cs.map(x=>[x.k,c.reduce((a,b)=>d(x,b)<d(x,a)?b:a).k]));for(let i=0;i<px.length;i+=4)if(px[i+3]){const k=m.get((px[i]<<16)|(px[i+1]<<8)|px[i+2]);px[i]=k>>16;px[i+1]=k>>8&255;px[i+2]=k&255}}
+// imagem grande com 3 desenhos soltos: separa, reduz e coloca cada um no lugar da peça provisória
+function tresSoltos(im,ref){im.fundo=tiraFundo(im.px,im.w,im.h,42);const{px,w,h}=im,col=new Uint32Array(w);for(let y=0;y<h;y++)for(let x=0;x<w;x++)col[x]+=px[(y*w+x)*4+3]>127;
+  let g=[],a=-1;const vao=Math.max(2,w*.012);let z=0;for(let x=0;x<=w;x++){if(x<w&&col[x]>h*.004){if(a<0)a=x;z=0}else if(a>=0&&(++z>vao||x===w)){g.push([a,x-z+1]);a=-1}}
+  g=g.map(([p,q])=>caixa(px,w,p,0,q,h)).filter(Boolean);const ar=b=>(b[2]-b[0])*(b[3]-b[1]),mx=Math.max(0,...g.map(ar));g=g.filter(b=>ar(b)>mx*.12);
+  if(g.length!==3)throw'Achei '+g.length+(g.length===1?' desenho':' desenhos')+' na imagem. Preciso de 3 separados, lado a lado: frente, costas e perfil virado para a direita.';
+  const o=new Uint8ClampedArray(W*3*H*4);g.forEach((b,i)=>{const[r,c]=TRES[i],t=caixa(ref,CW,c*W,r*H,c*W+W,r*H+H)||caixa(ref,CW,4*0,4*H,W,5*H),tx=(t[0]+t[2]+1)/2-c*W*(t[0]>=c*W?1:0),by=t[3]-r*H,hh=t[3]-t[1]+1,k=(b[3]-b[1]+1)/hh,ww=Math.round((b[2]-b[0]+1)/k),x0=Math.round(tx-ww/2);
+    for(let y=0;y<hh;y++)for(let x=0;x<ww;x++){const m=new Map();let on=0,to=0;const u0=b[0]+x*k,v0=b[1]+y*k,st=Math.max(1,k/6);for(let v=v0;v<v0+k-.01;v+=st)for(let u=u0;u<u0+k-.01;u+=st){const q=(Math.min(h-1,v|0)*w+Math.min(w-1,u|0))*4;to++;if(px[q+3]>127){on++;const key=(px[q]>>4<<8)|(px[q+1]>>4<<4)|(px[q+2]>>4),e=m.get(key)||[0,0,0,0];e[0]++;e[1]+=px[q];e[2]+=px[q+1];e[3]+=px[q+2];m.set(key,e)}}
+      if(on<to/2)continue;const e=[...m.values()].reduce((p,q)=>q[0]>p[0]?q:p),X=x0+x,Y=by-hh+1+y;if(X<0||X>=W||Y<0||Y>=H)continue;const j=(Y*W*3+i*W+X)*4;o[j]=e[1]/e[0];o[j+1]=e[2]/e[0];o[j+2]=e[3]/e[0];o[j+3]=255}});
+  if(im.fundo)for(let n=0;n<2;n++){const f=[],w3=W*3,L=i=>o[i*4+3]?lab(o[i*4],o[i*4+1],o[i*4+2])[0]:-1;for(let i=w3;i<w3*(H-1);i++){const l=L(i);if(l<.42)continue;const v=[i-1,i+1,i-w3,i+w3].map(L);if(v.some(z=>z<0)&&[...v,L(i-w3-1),L(i-w3+1),L(i+w3-1),L(i+w3+1)].some(z=>z>=0&&z<.34))f.push(i)}f.forEach(i=>o[i*4+3]=0)}
+  {const w3=W*3,v=new Uint8Array(w3*H);for(let s0=0;s0<v.length;s0++)if(o[s0*4+3]&&!v[s0]){const g=[s0];v[s0]=1;for(let q=0;q<g.length;q++)for(const d of[-1,1,-w3,w3,-w3-1,-w3+1,w3-1,w3+1]){const i=g[q]+d;if(i>=0&&i<v.length&&!v[i]&&o[i*4+3]){v[i]=1;g.push(i)}}if(g.length<5)g.forEach(i=>o[i*4+3]=0)}} // sujeirinhas soltas
+  poucasCores(o,28);return o}
+function celVazia(px,r,c){return!caixa(px,CW,c*W,r*H,c*W+W,r*H+H)}
+function copiaQ(de,lw,x0,y0,para,r,c,dx,dy,esp){for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=((y0+y)*lw+x0+(esp?W-1-x:x))*4;if(!de[i+3])continue;const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=W||Y>=H)continue;const j=((r*H+Y)*CW+c*W+X)*4;para[j]=de[i];para[j+1]=de[i+1];para[j+2]=de[i+2];para[j+3]=255}}
+// lê a imagem da pessoa e devolve a folha completa; quadro vazio continua com o desenho provisório
+function montaArte(im,slot,ref){const multiplo=(a,b)=>im.w%a===0&&im.w/a===im.h/b,rig=RIGIDA[slot];let tres=null,folha_=null;
+  const pre=(w,h)=>{const o=reduz(im.px,im.w,im.h,im.w/w);tiraFundo(o,w,h,6);const g=new Set(Object.values(GUIA).map(c=>parseInt(c.slice(1),16)));for(let i=0;i<o.length;i+=4){const k=(o[i]<<16)|(o[i+1]<<8)|o[i+2];o[i+3]=o[i+3]>127&&!g.has(k)?255:0}return o};
+  if(rig&&multiplo(W*3,H))tres=pre(W*3,H);else if(multiplo(CW,CH))folha_=pre(CW,CH);else if(rig)tres=tresSoltos(im,ref);
+  else throw'A imagem tem '+im.w+'×'+im.h+'. Esta peça acompanha o movimento, então use o molde dela (920×876 ou ampliado).';
+  const o=new Uint8ClampedArray(CW*CH*4),f=[];
+  if(tres){for(let r=0;r<6;r++)for(let c=0;c<(r<4?8:4);c++){const v=vista(r,c),i={f:0,c:1,d:2,e:2}[v],a=ANC[r+','+c],e=v==='e';copiaQ(tres,W*3,i*W,0,o,r,c,a[0]-(e?W-1-QX:QX),a[1]-QY,e)}}
+  else{o.set(folha_);const vz=(r,c)=>celVazia(folha_,r,c);
+    for(let r=0;r<2;r++)for(let c=4;c<8;c++)if(vz(r,c)&&!vz(r,c-4)&&slot!=='cauda')copiaQ(folha_,CW,(c-4)*W,r*H,o,r,c,0,0,true);
+    for(let c=0;c<8;c++)if(vz(3,c)&&!vz(2,c))copiaQ(folha_,CW,c*W,2*H,o,3,c,0,0,true);for(const r of[4,5])if(vz(r,3)&&!vz(r,2))copiaQ(folha_,CW,2*W,r*H,o,r,3,0,0,true)}
+  let tot=0,meus=0;for(let r=0;r<6;r++)for(let c=0;c<(r<4?8:4);c++){const ha=!celVazia(ref,r,c);if(ha)tot++;if(!celVazia(o,r,c)){if(ha)meus++;f.push(1)}else if(ha&&!tres)copiaQ(ref,CW,c*W,r*H,o,r,c,0,0,false)}
+  if(!f.length)throw'Não achei nenhum desenho na imagem. Ela pode ter só as cores de guia do molde.';
+  return{px:o,meus:tres?tot:meus,total:tot}}
+// palpite de qual cor é pelo, tecido etc.; a pessoa corrige no painel
+function palpite(p){const fs=familias({...p,papeis:null,fam:null}).filter(f=>f.t),u={},o={},bicho=['cabeca','corpo','cauda','olhos'].includes(p.slot),livre=k=>!u[k]&&(u[k]=1,k);
+  let cl=null;for(const f of fs){const B=infoCor(parseInt(f.base.slice(1),16)),rosa=(B.H<32||B.H>340)&&B.C>.05&&B.L>.55;let k='fixa';
+    if(bicho){if(p.slot==='olhos')k=f.t==='claro'?'fixa':livre('olho');else if(f.t==='claro'&&u.pelo){k=livre('claro');cl=cl||B}else if(cl&&B.L>.62&&hdif(B.H,cl.H)<30)k='claro';else if(rosa&&u.pelo)k=livre('rosa');else if(p.slot==='cabeca'&&u.pelo&&B.C>.06&&B.H>95&&B.H<300)k=livre('olho');else k=livre('pelo')||livre('mancha')}
+    else k=livre('tecido')||livre('tecido2')||livre('couro');o[f.id]=k||'fixa'}return o}
+function natural(p){if(p.slot!=='cabeca')return;const b={...(FAB[p.id]||FAB[p.de]||{pelagem:P.pelagem}).pelagem};const ja={};for(const f of familias(p))if(f.papel&&EH_PELO[f.papel]&&!ja[f.papel]){ja[f.papel]=1;b[f.papel]=f.base}p.pelagem=b;if(P.pecas.cabeca&&P.pecas.cabeca.id===p.id&&!P.fixa)P.pelagem={...b}}
+function poeArte(id,a,mais={}){const q=nova({...FAB[id],...mais,img:FAB[id].img,px:a.px,troca:true,arte:{meus:a.meus,total:a.total},fam:null,mini:null,rev:Date.now()});if(!q.papeis)q.papeis=palpite(q);q.fam=null;natural(q);guardaPeca(q);hist=[];refz=[];cacheF.clear();return q}
+function painelArte(){const e=P.pecas[slot],p=e&&LIB[e.id];$('sArte').style.display=p?'':'none';const fab=Object.keys(FAB),n=fab.filter(i=>LIB[i].arte).length;$('tProg').textContent=n+' de '+fab.length+' peças já são suas.';$('iProg').style.width=n/fab.length*100+'%';$('bArtes').disabled=!fab.some(i=>LIB[i].troca);if(!p)return;
+  $('tArte').textContent='Arte: '+p.nome.toLowerCase();$('eArte').textContent=p.propria?'Peça sua, fora da biblioteca.':p.arte?(p.arte.meus<p.arte.total?'Sua arte em '+p.arte.meus+' de '+p.arte.total+' quadros. O resto ainda é provisório.':'Sua arte.'):'Provisória. '+(RIGIDA[p.slot]?'Precisa de 3 desenhos: frente, costas e perfil.':'Acompanha o movimento: um desenho por quadro do molde. O perfil esquerdo sai espelhado.');
+  $('bTrocar').style.display=p.propria?'none':'';$('bProvisoria').style.display=p.troca?'':'none';$('bFinal').style.display=p.propria&&p.de&&FAB[p.de]?'':'none';$('lOlhos').style.display=p.slot==='cabeca'&&p.px?'block':'none';$('cOlhos').checked=!!p.comOlhos;
+  const fs=p.px?familias(p).filter(f=>f.t):[];$('papeis').replaceChildren(...(fs.length?[Object.assign(document.createElement('p'),{className:'nota',textContent:'O que é cada cor da sua arte:'})]:[]),...fs.map(f=>{const d=document.createElement('div');d.className='papel';const i=document.createElement('i');i.style.background=f.base;const sl=document.createElement('select');sl.setAttribute('aria-label','Papel da cor '+f.base);for(const[k,t]of[...PELAGEM,...Object.entries(TOM),['fixa','Não muda de cor']])sl.append(new Option(t,k));sl.value=f.papel||'fixa';sl.onchange=()=>{p.papeis={...p.papeis,[f.id]:sl.value};p.fam=null;p.rev++;natural(p);guardaPeca(p);tudo()};d.append(i,sl);return d}))}
+$('bMolde').onclick=()=>{const p=LIB[P.pecas[slot].id],m=molde(p),n='molde_'+arq(NOME[slot]+' '+p.nome);m.toBlob(b=>{baixar(n+'.png',b);setTimeout(()=>amplia(m,RIGIDA[p.slot]?8:4).toBlob(g=>baixar(n+'_grande.png',g)),500)});avisa('Molde baixado em dois tamanhos: o real, para desenhar pixel a pixel, e um ampliado.')};
+$('bTrocar').onclick=()=>$('fArte').click();
+async function abreArquivo(f){const u=URL.createObjectURL(f);try{return await lerImg(u)}catch(x){throw'Não consegui abrir essa imagem.'}finally{URL.revokeObjectURL(u)}}
+$('fArte').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const id=P.pecas[slot].id,a=montaArte(await abreArquivo(f),slot,pix({...FAB[id],tmp:null,px:null})),q=poeArte(id,a);tudo();avisa(a.meus<a.total?'Sua arte entrou em '+a.meus+' de '+a.total+' quadros. Os outros continuam provisórios.':'"'+q.nome+'" agora é a sua arte.')}catch(x){if(typeof x!=='string')console.error(x);avisa(typeof x==='string'?x:'Não consegui usar essa imagem.')}};
+$('bProvisoria').onclick=async()=>{const p=LIB[P.pecas[slot].id];if(!confirm('Tirar a sua arte de "'+p.nome+'" e voltar à provisória? A arte sai deste navegador.'))return;LIB[p.id]=FAB[p.id];p.rev++;await bd('del','pecas',p.id);hist=[];refz=[];if(slot==='cabeca'&&!P.fixa)P.pelagem={...FAB[p.id].pelagem};modo='montar';tudo()};
+$('bFinal').onclick=()=>{const p=LIB[P.pecas[slot].id],o=FAB[p.de];if(LIB[p.de].troca&&!confirm('"'+o.nome+'" já tem uma arte sua. Substituir?'))return;const ref=pix({...o,tmp:null,px:null});let t=0,m=0;for(let r=0;r<6;r++)for(let c=0;c<(r<4?8:4);c++)if(!celVazia(ref,r,c)){t++;let d=false;for(let y=r*H;y<r*H+H&&!d;y++)for(let x=c*W;x<c*W+W;x++){const i=(y*CW+x)*4;if(ref[i+3]!==p.px[i+3]||(ref[i+3]&&(ref[i]!==p.px[i]||ref[i+1]!==p.px[i+1]||ref[i+2]!==p.px[i+2]))){d=true;break}}if(d)m++}
+  const q=poeArte(p.de,{px:new Uint8ClampedArray(p.px),meus:m,total:t},{papeis:p.papeis,comOlhos:p.comOlhos});P.pecas[slot].id=q.id;tudo();avisa('"'+q.nome+'" agora usa o seu desenho.')};
+$('cOlhos').onchange=e=>{const p=LIB[P.pecas[slot].id];p.comOlhos=e.target.checked;guardaPeca(p);tudo()};
+$('bArtes').onclick=()=>{const l=Object.keys(FAB).map(i=>LIB[i]).filter(p=>p.troca).map(p=>({...dados(p),png:emPng(p.px).toDataURL()}));baixar('artes_kat4.json',new Blob([JSON.stringify({formato:'kat4-artes',versao:1,pecas:l})],{type:'application/json'}));avisa(l.length+(l.length===1?' arte baixada.':' artes baixadas.'))};
+
 /* ---------- importar e exportar ---------- */
 $('bImportar').onclick=()=>$('fPng').click();
-$('fPng').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const u=URL.createObjectURL(f);let im;try{im=await lerImg(u)}catch(x){avisa('Não consegui abrir essa imagem.');return}finally{URL.revokeObjectURL(u)}limpa(im.px);
-  if(im.w===CW&&im.h===CH){const q=nova({id:'m'+Date.now().toString(36),slot,nome:f.name.replace(/\.png$/i,'').slice(0,24),px:im.px,propria:true,rev:1});guardaPeca(q);usar(slot,q.id);hist=[];refz=[];tudo();avisa('"'+q.nome+'" entrou em '+NOME[slot]+'.')}
-  else if(im.w===W&&im.h===H){if(modo!=='desenhar'){avisa('Para importar um quadro só, abra Desenhar e escolha o quadro antes.');return}const p=LIB[P.pecas[slot].id],[r,c]=celula(pose,dir,quadro);lote=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=(y*W+x)*4;grava(p,c*W+x,r*H+y,im.px[i+3]?[im.px[i],im.px[i+1],im.px[i+2],255]:[0,0,0,0])}marca(p);solta();avisa('Quadro importado.')}
-  else avisa('A imagem tem '+im.w+'×'+im.h+'. Preciso de 920×876 (folha) ou 115×146 (um quadro).')};
+$('fPng').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const im=await abreArquivo(f);
+  if(im.w===W&&im.h===H&&modo==='desenhar'){limpa(im.px);const p=LIB[P.pecas[slot].id],[r,c]=celula(pose,dir,quadro);lote=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=(y*W+x)*4;grava(p,c*W+x,r*H+y,im.px[i+3]?[im.px[i],im.px[i+1],im.px[i+2],255]:[0,0,0,0])}marca(p);solta();avisa('Quadro importado.');return}
+  const ref=pix(Object.values(FAB).find(p=>p.slot===slot)),a=montaArte(im,slot,ref);const q=nova({id:'m'+Date.now().toString(36),slot,nome:f.name.replace(/\.[a-z]+$/i,'').slice(0,24),px:a.px,propria:true,rev:1});q.papeis=palpite(q);q.fam=null;natural(q);guardaPeca(q);usar(slot,q.id);hist=[];refz=[];tudo();avisa('"'+q.nome+'" entrou em '+NOME[slot]+'.')}catch(x){if(typeof x!=='string')console.error(x);avisa(typeof x==='string'?x:'Não consegui usar essa imagem.')}};
 $('bCopiar').onclick=()=>{copia(slot);hist=[];refz=[];tudo();avisa('Peça duplicada: '+LIB[P.pecas[slot].id].nome+'.')};
 function folhaFinal(){const c=tela(CW,CH),x=ctx2(c);for(let r=0;r<6;r++)for(let k=0;k<(r<4?8:4);k++)montar(x,r,k,k*W,r*H);return c}
 $('bExportar').onclick=()=>{const n=arq(P.nome);folhaFinal().toBlob(b=>{baixar(n+'_spritesheet.png',b);
@@ -365,8 +458,8 @@ DIRS.forEach(([d,n])=>{const b=document.createElement('button');b.dataset.d=d;b.
 
 (async()=>{try{
   const cat=await(await fetch('catalogo.json'+V)).json();criaRampas(cat.rampas);
-  const im=await Promise.all(cat.pecas.map(p=>abreImg('pecas/'+p.id+'.png'+V)));cat.pecas.forEach((p,i)=>nova({...p,img:im[i]}));
-  try{banco=await abreBd();for(const p of await bd('all','pecas'))if(NOME[p.slot])nova({...p,propria:true,rev:1})}catch(e){banco=null}
+  const im=await Promise.all(cat.pecas.map(p=>abreImg('pecas/'+p.id+'.png'+V)));cat.pecas.forEach((p,i)=>{FAB[p.id]=nova({...p,img:im[i]})});ANC=cat.ancoras;
+  try{banco=await abreBd();for(const p of await bd('all','pecas'))if(p.troca){if(FAB[p.id])nova({...FAB[p.id],...p,mini:null,fam:null,rev:1})}else if(NOME[p.slot])nova({...p,propria:true,rev:1})}catch(e){banco=null}
   $('especie').append(new Option('Cabeça própria',''),...cat.pecas.filter(p=>p.pelagem).map(p=>new Option(p.nome,p.id)));
   P={nome:'Novo',pecas:{},pelagem:{},guarda:{}};especie('cab_gato_bicolor');for(const i of['rou_camisa','rou_calca','rou_botas','ace_lenco'])usar(LIB[i].slot,i);tudo()
 }catch(e){console.error(e);$('palcoBox').textContent='Não consegui carregar as peças. Verifique a internet e recarregue a página.'}})();

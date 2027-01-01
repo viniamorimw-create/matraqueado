@@ -18,6 +18,7 @@ COR={ # cor de fábrica: tecido, tecido2, couro
 AC={'palha':'#a8323a #e6c070','cartola':'#2c2a34 #a8323a','boina':'#6a5a4a','bone':'#3a5f9a #e8e0d0','gorro':'#b04a30 #ece2d0','coroa':'#b8283a','laco':'#d8567a','flor':'#e8708a','chifres':'#a82a2a','oculos':'','escuros':'','tapa':'','lenco':'#c42a2e','cachecol':'#3f6b52 #e8dcc0','borboleta':'#a8202c','gravata':'#2f4a7a','colar':'','coleira':'#c42a2e','capa':'#7b2530'}
 CHV={hx_:(n,i) for n,l in R.items() for i,hx_ in enumerate(l)}
 cat=[]
+ARTE=json.load(open(DST+'arte.json')) if os.path.exists(DST+'arte.json') else {}   # peças que já têm arte final
 def salva(pid,slot,nome,f,cor=None,**k):
     s=np.zeros((H*6,W*8,4),np.uint8)
     for r,c in CELS: s[r*H:r*H+H,c*W:c*W+W]=f(r,c)
@@ -28,11 +29,12 @@ def salva(pid,slot,nome,f,cor=None,**k):
     im=Image.fromarray(s);P_=[tuple(int(z) for z in t) for t in u];assert len(P_)<255,(pid,len(P_))
     ix=np.zeros(s.shape[:2],np.uint8)
     for i,t in enumerate(P_): ix[(s[...,:3]==t).all(-1)&(s[...,3]>0)]=i+1
-    q=Image.fromarray(ix,'P');q.putpalette([0,0,0]+[z for t in P_ for z in t]);q.save(f'{DST}pecas/{pid}.png',transparency=0,optimize=True)
+    q=Image.fromarray(ix,'P');q.putpalette([0,0,0]+[z for t in P_ for z in t]);
+    if pid not in ARTE: q.save(f'{DST}pecas/{pid}.png',transparency=0,optimize=True)
     d=dict(id=pid,slot=slot,nome=nome,rampas=[n for n in R if n in ra and n!='mancha_']);
     if cor:
         ks=['tecido','tecido2','couro'] if ('tecido' in ra or 'tecido2' in ra) else ['couro'];d['cor']=dict(zip(ks,cor.split()))
-    d.update(k);cat.append(d)
+    d.update(k);d.update(ARTE.get(pid,{}));cat.append(d)
 def fixo(fn):
     m={v:fn(v) for v in 'fcd'};return lambda r,c:posta(m[U(viste(r,c))],r,c)
 if __name__=='__main__':
