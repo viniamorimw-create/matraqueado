@@ -13,7 +13,48 @@ def view(r,c):
     if r==2:return 'd'
     if r==3:return 'e'
     return 'fcde'[c]
-def segment(cell,v,sit,ch,r,k):
+
+# ---------- ajustes à mão: (linhas, quadros, peça, x0,y0,x1,y1, filtro) em coordenadas da célula ----------
+A8=range(8)
+FIX={
+'guaxinim':[
+ ((0,),(0,),TAIL,31,98,37,108,'marrom'),((0,),(1,),TAIL,34,98,39,108,'marrom'),((0,),(2,),TAIL,34,97,39,107,'marrom'),((0,),(3,),LEGS,46,106,52,111,''),
+ ((1,),(3,5,6),TAIL,44,91,58,98,'marrom'),((1,),(7,),TORSO,31,91,37,95,'claro'),((1,),A8,TORSO,75,93,88,104,'claro'),((4,),(2,),TAIL,43,96,50,112,''),((5,),(2,),TORSO,60,90,72,99,'claro'),
+ ((2,),(2,),TAIL,54,92,58,101,'marrom'),((2,),(4,),TAIL,53,92,57,104,'marrom'),
+ ((2,),A8,TORSO,66,95,92,110,'dedo'),((4,),(0,),TORSO,30,96,42,109,'dedo'),((4,),(0,),TORSO,74,96,86,109,'dedo'),
+ ((4,),(1,),TORSO,26,96,37,106,'claro'),((5,),(0,),TAIL,38,94,43,104,''),((5,),(0,),TORSO,48,100,66,107,'dedo'),((5,),(0,),TORSO,78,100,94,107,'dedo'),
+ ((5,),(1,),TORSO,32,89,41,96,'')],
+'purim':[
+ ((0,),(0,1,2,4,5,6),HEAD,45,56,70,64,'creme'),((0,),(3,7),HEAD,49,56,63,64,'creme'),((0,),A8,HEAD,50,56,64,67,'creme'),((4,),(0,),HEAD,50,56,64,67,'creme'),((5,),(0,),HEAD,56,54,75,62,'creme'),
+ ((1,),(0,2,3,4,5,6,7),TORSO,44,67,70,70,'creme'),((1,),(0,2,3,4,5,6,7),HEAD,44,56,70,62,''),((1,),(1,),TORSO,42,71,72,73,'creme'),((1,),(1,),HEAD,44,56,70,66,''),
+ ((2,),A8,HEAD,48,56,80,64,'creme'),((4,),(2,),HEAD,48,56,82,64,''),
+ ((1,),(1,),TORSO,52,91,62,94,''),((1,),(3,),TORSO,45,88,49,89,''),((1,),(6,),TORSO,44,89,50,92,''),
+ ((1,4),(0,1),LEGS,50,120,55,122,'so0'),((1,),(4,),LEGS,47,119,53,123,''),((1,),(5,),LEGS,43,122,46,126,''),
+ ((2,),(5,),TAIL,45,101,53,113,''),((2,),(5,),TORSO,49,91,51,98,''),((2,),(5,),TORSO,55,104,66,109,'creme'),
+ ((5,),(0,),LEGS,47,114,55,121,''),((5,),(0,),LEGS,61,99,71,104,''),((5,),(1,),TORSO,35,90,43,101,'creme')],
+'jason':[
+ ((0,),(2,),TAIL,32,98,37,111,'cinza'),((1,),(3,),LEGS,58,92,62,101,'marrom'),((1,),(6,),LEGS,56,98,60,106,'marrom'),
+ ((1,),(4,5,6),TORSO,31,88,42,95,'creme'),((1,),(4,5,6),TORSO,41,88,50,93,'marrom'),
+ ((2,),A8,TAIL,44,90,48,104,'cinza'),((5,),(2,),TAIL,43,100,49,110,'cinza'),
+ ((4,),(0,),TORSO,45,61,52,66,'creme'),((5,),(0,),TORSO,40,106,56,116,'cinza'),((5,),(0,),TORSO,76,106,92,116,'cinza'),((4,),(1,),TORSO,24,92,36,104,'cinza')],
+'agata':[
+ ((0,),A8,TAIL,28,95,35,101,'naoverm'),((0,),(4,),TAIL,28,95,35,107,'naoverm'),
+ ((1,),(0,),TAIL,55,103,61,107,'naoverm'),((1,),(2,),TAIL,55,102,61,107,'naoverm'),((1,),(3,),TAIL,54,102,61,106,'naoverm'),((4,),(1,),TAIL,54,106,61,111,'naoverm'),
+ ((2,),(0,),TORSO,81,91,86,100,'naoverm'),((2,),(1,),TORSO,78,91,84,101,'naoverm'),((2,),(2,),TORSO,77,88,82,100,'naoverm'),((2,),(3,),TORSO,77,90,82,99,'naoverm'),((2,),(5,6),TORSO,78,91,85,103,'naoverm'),((2,),(7,),TORSO,77,90,86,102,'naoverm'),
+ ((2,),(1,2,3),TORSO,68,84,77,90,'naoverm'),((5,),A8,TORSO,52,96,90,106,'branco'),((5,),(1,),TORSO,78,90,85,98,'naoverm'),
+ ((3,),(0,),TORSO,37,88,46,95,'naoverm'),((3,),(2,),TORSO,41,90,50,97,'naoverm'),((3,),(4,),TORSO,38,90,47,97,'naoverm'),((3,),(6,),TORSO,40,91,49,98,'naoverm'),
+ ((3,),(5,),TORSO,58,88,64,100,'naoverm'),((3,),(5,7),TORSO,42,89,53,95,'naoverm')]}
+def ajustes(seed,ch,r,c,rgb,L,esp):
+    R,G,Bl=rgb[...,0],rgb[...,1],rgb[...,2];sat=rgb.max(-1)-rgb.min(-1)
+    for rs,cs,p,x0,y0,x1,y1,f in FIX[ch]:
+        if r not in rs or c not in cs: continue
+        if f=='so0' and (r,c) not in((1,0),(4,1)): continue
+        if esp: x0,x1=W-1-x1,W-1-x0
+        b=np.zeros((H,W),bool);b[y0:y1+1,x0:x1+1]=True
+        cond={'':True,'so0':True,'marrom':(R>G*1.2)&(sat>14),'claro':L>95,'dedo':(L>95)&(R>G*1.12),'creme':(L>115)&(R<G*1.5),'cinza':(sat<24)&(L>34),'naoverm':~((R>G*2.6)&(R>120)),'branco':(L>185)&(sat<75)}[f]
+        seed[b&cond]=p
+    return seed
+def segment(cell,v,sit,ch,r,k,esp=False):
     op=cell[...,3]>0;rgb=cell[...,:3].astype(float);L=lum(rgb);dk=(L<32)&op
     if ch=='guaxinim': dk=(rgb.max(-1)<30)&op
     ys=np.where(op.any(1))[0];top=ys.min()
@@ -46,7 +87,7 @@ def segment(cell,v,sit,ch,r,k):
     if sit and v=='c' and ch in('purim','guaxinim'): seed[(yy>106)&(dx<-12)]=TAIL
     def rng(y0,y1,x0,x1): return (yy>=y0)&(yy<y1)&(dx>=x0)&(dx<x1)
     if ch=='guaxinim':
-        green=(G>R*1.02)&(G>Bl*1.25)&(L>35); seed[green&(yy>88)]=LEGS
+        green=(G>R*.82)&(G>Bl*1.35)&(L>27); seed[green&(yy>88)]=LEGS
         if v=='d': seed[rng(top+50,top+66,-16,8)&(sat>25)]=TORSO
         else: seed[rng(top+50,top+62,-17,18)&(sat>25)]=TORSO; seed[rng(top+56,top+64,-21,-16)&(sat>25)]=TORSO; seed[rng(top+60,top+72,19,25)&(sat>25)]=TORSO
         if v=='f' : seed[(dx<-27)&(yy>=84)&(sat>20)]=TAIL
@@ -92,6 +133,23 @@ def segment(cell,v,sit,ch,r,k):
     if ch=='purim':
         cream=(L>170)&(yy>top+62)&(yy<108); seed[cream]=TORSO
         if sit and v=='c': seed[rng(98,126,-24,-12)]=TAIL;seed[rng(104,112,-12,-4)]=TAIL
+    if ch=='guaxinim' and r==4 and v=='c':
+        lx_=np.interp(np.arange(H),[94,105,115,124,128,133,138],[61,61,58,52,47,40,36])
+        seed[(xx<lx_[:,None])&(yy>=101)&(yy<139)&(R>G*1.15)&(dx>-30)]=TAIL
+    seed=ajustes(seed,ch,r,k,rgb,L,esp)
+    if ch=='guaxinim' and r==1:
+        re_=np.interp(np.arange(H),[88,97,100,110,120,125,130,136],[61,60,58,53,48,44,39,33])[:,None]
+        tp=np.interp(np.arange(W),[22,28,35,45,57],[111,104,97,91,87])[None,:]
+        seed[(xx<re_-2)&(yy>tp+2)&(yy<134)]=TAIL
+        green=green&~((xx<re_)&(yy>tp-1))&(yy>91)
+        seed[(xx>=re_+2)&(xx<56)&(yy>=101)&(yy<132)]=LEGS
+        green=green&(xx>44)
+    if ch=='guaxinim' and v=='d' and r==2: green=green&(yy>95)
+    if ch=='guaxinim': seed[green&(yy>88)&((seed!=TAIL)|((r==5)&(v=='c')&(xx<40)&(yy<112)))]=LEGS
+    if ch=='purim':
+        seed[(R>G*2.3)&(R>85)&(yy>(67 if (v=='d' and not sit) else 62))&(yy<92)]=TORSO
+        if r==5 and v=='c': seed[(xx<np.interp(np.arange(H),[105,120,127,135,142],[63,61,55,47,41])[:,None])&(yy>=106)&(xx>=32)]=TAIL
+    if ch=='guaxinim': seed[(L>95)&(R>G*1.12)&(Bl>G*.72)&(seed==LEGS)&(yy<112)]=TORSO
     seed[~op]=0; seed[dk]=0
     if ch=='guaxinim':
         bl=(rgb.max(-1)<48)&(sat<16)&op
@@ -137,8 +195,11 @@ def segall(ch):
     for r,c in cells():
         v=view(r,c);cell=a[r*H:r*H+H,c*W:c*W+W]
         if v=='e': cell=cell[:,::-1]
-        l,dk=segment(cell,'d' if v=='e' else v,r==5,ch,r,c);l=clean(l);l=outline(l,dk,'d' if v=='e' else v);l=clean(l)
+        l,dk=segment(cell,'d' if v=='e' else v,r==5,ch,r,c,v=='e');l=clean(l);l=outline(l,dk,'d' if v=='e' else v);l=clean(l)
         if v=='e': l=l[:,::-1]
+        if v=='e':
+            o=(2,c) if r==3 else (r,2);q=(slice(o[0]*H,o[0]*H+H),slice(o[1]*W,o[1]*W+W))
+            if (a[q][:,::-1]==a[r*H:r*H+H,c*W:c*W+W]).all(): l=M[q][:,::-1]
         M[r*H:r*H+H,c*W:c*W+W]=l
     return a,M
 if __name__=='__main__':

@@ -37,8 +37,12 @@ def run(ch):
             for x in range(W):
                 if 0<=2*cx-x<W: mir[:,x]=L[:,2*cx-x]
             hid=(m==TAIL)&(L[...,3]==0);L=np.where((hid&(mir[...,3]>0))[...,None],mir,L)
+        if (ch,r,c) in (('purim',5,1),('guaxinim',4,1),('guaxinim',5,1)): # costas: a cauda tapa a perna esquerda, então ela é a direita espelhada
+            b_=np.where((m==LEGS)[130:].any(0))[0];ex=b_.min()+b_.max();L=pc[LEGS].copy();L[:,:ex//2+1]=0
+            for x in range(ex//2+1):
+                if 0<=ex-x<W: L[:,x]=pc[LEGS][:,ex-x]
         ql=L[...,3]>0
-        L=near_fill(L,(m!=LEGS)&op&(entre(ql)|entre(ql.T).T)&(yy>=wy-1)&(m!=HEAD),14)
+        L=near_fill(L,(m!=LEGS)&op&(entre(ql)|entre(ql.T).T)&(yy>=wy-1)&((v!='c')|(yy<wy+(26 if ch=='agata' else 12)))&((v not in 'de')|(r==5)|((xx-cx)*(1 if v=='d' else -1)>-15))&(m!=HEAD),14)
         L=near_fill(L,(m==TORSO)&acima(LEGS,7)&(yy<wy+6)&(np.abs(xx-cx)<19),7)
         if v in 'de' and r!=5:
             sd=(xx-cx)*(1 if v=='d' else -1)
@@ -50,25 +54,33 @@ def run(ch):
             T=near_fill(T,(m==TAIL)&entre(qt)&(yy<=wy+1),30)
         pc[TORSO]=T
         if v!='c':
-            A=pc[TAIL];qa=A[...,3]>0;o=np.zeros_like(qa)
-            for k in range(1,15):
+            A=pc[TAIL];qa=A[...,3]>0;o=np.zeros_like(qa);q_=qa[:,::-1] if v=='e' else qa
+            dr=np.array([np.where(l)[0].max() if l.any() else -99 for l in q_]);raiz=(dr>=dr.max()-5)[:,None]
+            for k in range(1,11):
                 if v=='e': o[:,:-k]|=qa[:,k:]
                 else: o[:,k:]|=qa[:,:-k]
-            pc[TAIL]=near_fill(A,((m==TORSO)|(m==LEGS))&o&(yy<wy+(14 if r<5 else 12))&(yy>wy-10),14)
+            pc[TAIL]=near_fill(A,((m==TORSO)|(m==LEGS))&o&raiz,10)
         # traço novo na borda que ficava escondida
         for p in NM:
             q=pc[p][...,3]>0;cl=q&(lum(pc[p][...,:3].astype(float))>=32)
             od=ORD['c' if v=='c' else 'f'];cima=np.isin(m,od[od.index(p)+1:])
             e=ndi.binary_dilation(cl)&~q&op&cima
             pc[p]=np.where(e[...,None],np.array([18,7,9,255],np.uint8),pc[p])
+        for p in (LEGS,TAIL): # tira fiapos de contorno soltos
+            q=pc[p][...,3]>0;cl=q&(lum(pc[p][...,:3].astype(float))>=32)
+            fora=q&~ndi.binary_dilation(cl,np.ones((5,5)))&(yy<126)
+            l_,n_=ndi.label(q&~fora,np.ones((3,3)))
+            for i_ in range(1,n_+1):
+                if (cl&(l_==i_)).sum()<12: fora|=l_==i_
+            pc[p]=np.where((fora&(m!=p))[...,None],0,pc[p]).astype(np.uint8)
         WY[r,c]=wy
         for p in NM:P[p][r,c]=pc[p]
-    if ch in('guaxinim','jason'):   # 2ª metade do passo de frente: corpo espelhado da 1ª, cauda sempre do mesmo lado
+    if ch in('purim','guaxinim','jason'):   # 2ª metade do passo de frente: corpo espelhado da 1ª, cauda sempre do mesmo lado
         for c in range(4,8):
             s=c-4;h0=hc(P[HEAD][0,s]);h1=hc(P[HEAD][0,c])
             for p in (TORSO,LEGS): P[p][0,c]=shift(P[p][0,s][:,::-1],int(round(h1-(W-1-h0))),0)
             P[TAIL][0,c]=shift(P[TAIL][0,s],int(round(h1-h0)),0)
-    if ch=='agata': P[TAIL][1,1]=shift(P[TAIL][1,0],int(round(hc(P[HEAD][1,1])-hc(P[HEAD][1,0]))),0)
+    if ch=='agata': P[TORSO][1,1]=shift(P[TORSO][1,0],int(round(hc(P[HEAD][1,1])-hc(P[HEAD][1,0]))),0);P[TAIL][1,1]=shift(P[TAIL][1,0],int(round(hc(P[HEAD][1,1])-hc(P[HEAD][1,0]))),0)
     for r,c in cells():
         h=P[HEAD][r,c];x=int(round(hc(h)));hb=np.where((h[...,3]>0)[:,x-8:x+9].any(1))[0].max()
         anc[r,c]=[x,int(hb),x,WY[r,c]]
