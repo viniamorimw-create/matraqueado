@@ -1,0 +1,50 @@
+{
+ "celula": [
+  115,
+  146
+ ],
+ "pe_y": 144,
+ "linhas": [
+  {
+   "nome": "andar_frente",
+   "quadros": 8,
+   "ordem": null
+  },
+  {
+   "nome": "andar_costas",
+   "quadros": 8,
+   "ordem": null
+  },
+  {
+   "nome": "andar_direita",
+   "quadros": 8,
+   "ordem": null
+  },
+  {
+   "nome": "andar_esquerda",
+   "quadros": 8,
+   "ordem": null
+  },
+  {
+   "nome": "parado",
+   "quadros": 4,
+   "ordem": [
+    "frente",
+    "costas",
+    "direita",
+    "esquerda"
+   ]
+  },
+  {
+   "nome": "sentado",
+   "quadros": 4,
+   "ordem": [
+    "frente",
+    "costas",
+    "direita",
+    "esquerda"
+   ]
+  }
+ ],
+ "nota": "Jason (barman), mesmo formato da folha do Purim. Pés no centro de baixo da célula."
+}
