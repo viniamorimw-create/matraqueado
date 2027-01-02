@@ -29,7 +29,28 @@ def tira_(img,m,v):
             q=p[s][k];e=q.sum(1)<78
             if e.mean()>.42: o[y,x]=(*OUT,255);continue
             q=q[~e] if (~e).any() else q;md=np.median(q,0);o[y,x,:3]=q[np.abs(q-md).sum(1).argmin()];o[y,x,3]=255
+    return limpa_mag(o)
+def limpa_mag(o):
+    "resto do fundo magenta que sobrou num canto: pega a cor do vizinho"
+    q=o[...,:3].astype(int);z=(o[...,3]>0)&(q[...,2]>q[...,1]*1.35+8)&(q[...,0]>q[...,1]*1.35+8)
+    if z.any(): ix=ndi.distance_transform_edt(z|(o[...,3]==0),return_distances=False,return_indices=True);o[z]=o[ix[0],ix[1]][z]
     return o
+def curva(o,y0,frente,costas):
+    "tronco de perfil deixa de ser placa: peito e escápula avançam, a cintura fica"
+    n=o.copy()
+    for y in range(H):
+        x=np.where(o[y,:,3]>0)[0]
+        if len(x)<8: continue
+        a,b=x.min(),x.max();g=lambda c,l:np.exp(-((y-c)/l)**2);da,db=costas*g(y0+14,8),frente*g(y0+17,9);c=(a+b)/2;X=np.arange(W);s=np.where(X<c,c-(c-X)*(c-a+.5)/(c-a+.5+da),c+(X-c)*(b-c+.5)/(b-c+.5+db));n[y]=o[y,np.clip(np.rint(s).astype(int),0,W-1)]
+    return n
+def sola(o,n=2):
+    "borracha: faixa mais escura que o couro, com a emenda clara em cima"
+    o=o.copy();m=o[...,3]>0;yb=np.where(m.any(1))[0].max();L=o[...,:3].astype(int).sum(-1)
+    for y in range(yb-n-1,yb):
+        k=m[y]&((L[y]>78)|(y>yb-n-1));bd=k&np.r_[False,m[y][:-1]]&np.r_[m[y][1:],False]
+        o[y,bd,:3]=(150,96,58) if y==yb-n-1 else (52,40,38)
+    return o
+def valor(o,k): o=o.copy();c=(o[...,3]>0)&(o[...,:3].astype(int).sum(-1)>=78);o[c,:3]=np.clip(o[c,:3]*np.array(k),0,255).astype(np.uint8);return o
 @lru_cache(None)
 def purim():
     D={};E=lambda pts,c:[(2*c-x,y) for x,y in pts]
@@ -61,6 +82,11 @@ def purim():
     bot=mas(v,[(1414,542),(1532,542),(1542,594),(1604,618),(1608,674),(1592,687),(1402,684),(1402,640),(1416,590)])
     T=lambda l:[tela(v,*q) for q in l]
     D['d']=dict(b=tira_(R_,bra,v),tr=tira_(im,tor,v),p=tira_(im,per,v),f=tira_(im,bot,v),ossos=dict(b=T([(1450,112),(1455,198),(1464,290)]),p=T([(1486,338),(1478,440),(1474,534)]),tr=T([(1490,38),(1484,326)]),f=tela(v,1490,632)))
+    for v in 'fcd':
+        for k in D[v]:
+            if k[0]=='f': D[v][k]=sola(valor(D[v][k],(1.12,1.0,.95)))
+            elif k[0]=='p': D[v][k]=valor(D[v][k],(.70,.76,.90))   # calça mais escura e fria: separa da jaqueta, da bota e da cauda em cinza
+    D['d']['tr']=curva(D['d']['tr'],60,2.4,2.2)
     return D
 def xx_(m): return np.broadcast_to(np.arange(m.shape[1])[None],m.shape)
 if __name__=='__main__':
