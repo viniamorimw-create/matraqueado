@@ -4,7 +4,7 @@ from olhos6 import *
 from caudas6 import *
 from corpos6 import *
 from roupas6 import V6
-from gera_arte import acab
+from gera_arte import acab,grupos
 from pincel import junta
 from acess import poli,el
 import os,shutil,sys
@@ -15,7 +15,7 @@ NAT={ # pelagem natural: pelo, claro, mancha, rosa, olho
 'gato':'#8a6a4e #efe2cc #4a382c #cf8a84 #5f9a4a','gato_bicolor':'#6b3a29 #f2e3c9 #33211d #cf8a84 #3f7fb1','gato_tricolor':'#c9732f #f4ead8 #3a2a26 #d98c84 #c98f2c','gato_tigrado':'#c47a34 #f3dcb4 #7a3d18 #d08478 #6fa04a','gato_siames':'#d9c3a0 #efe2cc #3b2a26 #a87a74 #4f9fd6','gato_liso':'#3a3640 #6a6472 #1d1a22 #8a5f68 #d6a92e',
 'cachorro':'#b98a55 #f0dfc0 #5c3a24 #b96c66 #5a3a22','salsicha':'#6b3a24 #c98a4e #2a1915 #b96c66 #5a3a22','viralata':'#c98a48 #f0d6a8 #3a2620 #b96c66 #6a4422','lobo':'#6c717c #dcdde0 #24262c #a87a78 #d6a92e','guara':'#b8582a #efdcc0 #241a1a #b98a80 #b5791f','raposa':'#cf6a28 #f5ead8 #33211d #b98a80 #5f8a3a','guaxinim':'#8c7a6c #e6dccb #2a2528 #a8807a #8a6a30',
 'onca':'#d79a3e #f3e0b8 #3a2418 #cf8a84 #7f9a3a','leao':'#cf9a4a #f0dcb0 #7a3f1c #c98078 #a8701f','urso':'#7a4a2c #c9a074 #2e1e18 #b07a70 #4a2e1c','panda':'#ece8e0 #f7f3ec #25222a #c98a88 #4a3426','coelho':'#b8aa9c #f2ece2 #5a4c44 #dc9a98 #8a4a4a','rato':'#85808a #d8d2d2 #37333c #e0a0a0 #4a3030','capivara':'#946238 #c79a66 #5a3a24 #8a5a48 #3a2418','coruja':'#86603e #ecd9b6 #4a3224 #b98a60 #d99a22'}
-CAUDA={'gato':'media','gato_bicolor':'felpuda','gato_tricolor':'media','gato_tigrado':'tigrada','gato_siames':'siames','gato_liso':'fina','cachorro':'media','salsicha':'salsicha','viralata':'media','lobo':'lobo','guara':'raposa','raposa':'raposa','guaxinim':'anelada','onca':'pinta','leao':'leao','urso':'curta','panda':'curta','coelho':'pompom','rato':'fina','capivara':'toco','coruja':'pena'}
+CAUDA={'gato':'media','gato_bicolor':'mechas','gato_tricolor':'media','gato_tigrado':'tigrada','gato_siames':'siames','gato_liso':'fina','cachorro':'media','salsicha':'salsicha','viralata':'media','lobo':'lobo','guara':'raposa','raposa':'raposa','guaxinim':'anelada','onca':'pinta','leao':'leao','urso':'curta','panda':'curta','coelho':'pompom','rato':'fina','capivara':'toco','coruja':'pena'}
 CORPO_N={'gato_tigrado':'tigre','gato_siames':'luvas','gato_liso':'liso','onca':'pinta','panda':'panda','guara':'luvas','raposa':'luvas','leao':'liso','rato':'claro'}
 COR={ # cor de fábrica: tecido, tecido2, couro
 'camiseta':'#d8d2c4','camiseta_listra':'#2f4a7a #ece4d2','regata':'#e4ddd0','camisa':'#e6e0d2','camisa_xadrez':'#a83a30 #2b2430','sueter':'#3f6b52','moletom':'#4a5a86 #e0dace','jaqueta_couro':'#9a3a34 #2a2730 #3a2a28','jaqueta_aviador':'#c9bda4 #e8d6b4 #7a4a30','paleto':'#3a3f52 #e8e2d4','colete':'#7b2530 #ece2cc',
@@ -28,7 +28,7 @@ cat=[]
 ARTE=json.load(open(DST+'arte.json')) if os.path.exists(DST+'arte.json') else {}   # peças que já têm arte final
 def salva(pid,slot,nome,f,cor=None,**k):
     s=np.zeros((H*LIN,W*8,4),np.uint8)
-    for r,c in CELS: s[r*H:r*H+H,c*W:c*W+W]=junta(acab(f(r,c),slot),1,120) if slot in('corpo','cima','baixo','conjunto','pes') else f(r,c)
+    for r,c in CELS: s[r*H:r*H+H,c*W:c*W+W]=grupos(acab(f(r,c),slot,r,c)) if slot!='olhos' else f(r,c)
     u=np.unique(s[s[...,3]>0][:,:3],axis=0);ra=[]
     for t in u:
         n=CHV.get(tuple(int(z) for z in t))

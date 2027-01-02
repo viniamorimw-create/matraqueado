@@ -15,6 +15,7 @@ RR={'pelo':h_('#2e1512 #40201a #552c21 #6b3a29 #844b31 #9d613f #b77b52'),
 CHAVE_={t for l in R.values() for t in l}
 def indice(ra,t,x0=0,y0=0,faixa=.13):
     "luz 0-1 -> degrau da rampa; só a beirada entre dois degraus é pontilhada"
+    faixa=0   # aula avançada: nada de pontilhado no lugar de sombra
     n=len(RR[ra]);v=np.clip(np.asarray(t,float),0,.9999)*n;k=np.floor(v);f=v-k;h,w=v.shape
     ad=((np.add.outer(np.arange(h)+y0,np.arange(w)+x0))%2==0)
     k=np.where((f<faixa)&ad,k-1,np.where((f>1-faixa)&ad,k+1,k));return np.clip(k,0,n-1).astype(int)

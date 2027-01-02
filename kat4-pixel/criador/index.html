@@ -153,7 +153,7 @@ dialog::backdrop{background:#0d090fcc}
 <dialog id="dMeus"><h2>Meus personagens</h2><div id="lista"></div><div class="lin"><button id="bBackup">Baixar cópia (.json)</button><button id="bRestaurar">Abrir cópia</button><button id="bFechar">Fechar</button></div><input type="file" id="fJson" accept=".json,application/json" hidden></dialog>
 <script>
 "use strict";
-const W=115,H=146,LIN=10,CW=W*8,CH=H*LIN,V='?v=7';   // linhas: 0-3 andar, 4 parado, 5 sentado, 6-9 correr
+const W=115,H=146,LIN=10,CW=W*8,CH=H*LIN,V='?v=8';   // linhas: 0-3 andar, 4 parado, 5 sentado, 6-9 correr
 const qn=r=>r===4||r===5?4:8;   // quadros da linha
 const $=s=>document.getElementById(s);
 const GRUPOS=[['Personagem',[['cabeca','Cabeça'],['olhos','Olhos'],['corpo','Corpo'],['cauda','Cauda']]],['Roupas',[['cima','Parte de cima'],['baixo','Parte de baixo'],['conjunto','Conjunto'],['pes','Calçado']]],['Acessórios',[['chapeu','Chapéu'],['rosto','Rosto'],['pescoco','Pescoço'],['costas','Costas']]]];
@@ -449,7 +449,7 @@ $('bExportar').onclick=()=>{const n=arq(P.nome);folhaFinal().toBlob(b=>{baixar(n
   // mesmo .json dos personagens do Salão (assets/npc): andar, parado e sentado; piscando e correr vêm a mais, embaixo
   const o=['frente','costas','direita','esquerda'],cv=folhaFinal(),px=ctx2(cv).getImageData(0,0,CW,CH+H).data,sent={};
   ['sentado_frente','sentado_costas','sentado_perfil_dir','sentado_perfil_esq'].forEach((k,i)=>{const b=caixa(px,CW,i*W,5*H,i*W+W,5*H+H),m=Math.ceil(Math.max(i*W+57.5-b[0],b[2]+1-i*W-57.5));sent[k]=[Math.round(i*W+57.5-m),b[1],m*2-(W%2?0:0),5*H+144-b[1]]});
-  const j={nome:P.nome||'Personagem',celula:[W,H],linhas:[...o.map(d=>'andar_'+d),'parado','sentado','piscando',...o.map(d=>'correr_'+d)],parado_ordem:o,sentado:sent,ritmo_ms:{andar:110,correr:74},pe_y:144,nota:'Feito no Criador de Personagens v7.'};
+  const j={nome:P.nome||'Personagem',celula:[W,H],linhas:[...o.map(d=>'andar_'+d),'parado','sentado','piscando',...o.map(d=>'correr_'+d)],parado_ordem:o,sentado:sent,ritmo_ms:{andar:110,correr:74},pe_y:144,nota:'Feito no Criador de Personagens v8.'};
   setTimeout(()=>baixar(n+'_spritesheet.json',new Blob([JSON.stringify(j,null,1)],{type:'application/json'})),400);avisa('Spritesheet e .json baixados, no formato do jogo.')})};
 
 /* ---------- comandos ---------- */

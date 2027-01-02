@@ -10,15 +10,17 @@ TOTAL=len(CELS);REG=json.load(open(B2+'arte.json')) if os.path.exists(B2+'arte.j
 def sid(t): return re.sub('[^a-z0-9]+','_',unicodedata.normalize('NFD',t).encode('ascii','ignore').decode().lower()).strip('_')
 from fantoche import arremate
 from pincel import junta
-def acab(q,slot): return arremate(q,slot in('corpo','cima','baixo','conjunto','pes')) if slot not in('cabeca','pescoco','olhos') else q
+from acabamento import acaba,grupos,iguala
+def acab(q,slot,r,c): return acaba(arremate(q,slot in('corpo','cima','baixo','conjunto','pes')) if slot not in('cabeca','pescoco','olhos') else q,r,c,slot)
 def salva(pid,slot,nome,f,cores=22,**k):
-    s=np.zeros((H*LIN,W*8,4),np.uint8)
-    for r,c in CELS: s[r*H:r*H+H,c*W:c*W+W]=acab(f(r,c),slot)
+    if os.environ.get('SO') and pid not in os.environ['SO'].split(','): return
+    s=np.zeros((H*LIN,W*8,4),np.uint8);tem=slot in('cima','baixo','conjunto','pes');eq={v:iguala(f(4,0),f(4,2 if v!='c' else 1)) if tem and v!='f' else (lambda q:q) for v in 'fcde'}
+    for r,c in CELS: s[r*H:r*H+H,c*W:c*W+W]=acab(eq[viste(r,c)](f(r,c)),slot,r,c)
     m=s[...,3]>0
     if cores:
         s[m&(lum(s[...,:3].astype(float))<24),:3]=OUT   # traço todo na mesma cor
         px=Image.fromarray(s[m][:,:3][None]);q=px.quantize(cores,method=Image.Quantize.MAXCOVERAGE,dither=Image.Dither.NONE,kmeans=3).convert('RGB');s[m,:3]=np.array(q)[0]
-        for r,c in CELS: s[r*H:r*H+H,c*W:c*W+W]=junta(s[r*H:r*H+H,c*W:c*W+W])
+        for r,c in CELS: s[r*H:r*H+H,c*W:c*W+W]=grupos(s[r*H:r*H+H,c*W:c*W+W])
         for t in np.unique(s[m][:,:3],axis=0):
             if tuple(int(z) for z in t) in CHAVES: s[(s[...,:3]==t).all(-1)&m,2]=min(255,int(t[2])+1) if tuple(t[:2])+(t[2]+1,) not in CHAVES else max(0,int(t[2])-1)
     u=np.unique(s[m][:,:3],axis=0);ix=np.zeros(m.shape,np.uint8)
@@ -30,9 +32,9 @@ def lenco(v):
     import acess
     if v=='c': return acess.lenco('c')
     a=amostra(v);R_,G,B=a[...,0],a[...,1],a[...,2];m=(R_>95)&(G<82)&(B<84)&(R_>G*1.9)&(YF>-4)&(YF<18)&((np.abs(XF)<13) if v=='f' else (XF>0)&(XF<22));m=ndi.binary_closing(m,np.ones((9,9)));m=ndi.binary_opening(m,np.ones((5,5)))
-    if v=='f': m|=(YF>-3)&(YF<2.5)&(np.abs(XF)<11.5-np.abs(YF)*.3)
-    else: m|=(YF>-3.5)&(YF<2.2)&(XF>-10)&(XF<9)
-    Lz=ndi.gaussian_filter(R_*.5+G*.5,1.5);t=np.where((R_>95)&(G<82),(Lz-62)/78,.5);bl=lambda z:z.reshape(H,K_,W,K_).mean((1,3));mm=bl(m.astype(float))>.5;tt=bl(t*m)/np.maximum(bl(m.astype(float)),.01)
+    fx=(YF>-3.2)&(YF<1.6-np.abs(XF)*.10)&(np.abs(XF)<11.4) if v=='f' else (YF>-3.5-(XF+9)*.0)&(YF<-.9+np.clip(XF+9,0,20)*.17)&(XF>-9.5)&(XF<9.5)
+    m|=fx
+    Lz=ndi.gaussian_filter(R_*.5+G*.5,1.5);bom=(R_>95)&(G<82)&~(fx&(YF<-1));t=np.where(bom,(Lz-62)/78,.36+.16*((XF*.22+YF)>-1.3));bl=lambda z:z.reshape(H,K_,W,K_).mean((1,3));mm=bl(m.astype(float))>.5;tt=bl(t*m)/np.maximum(bl(m.astype(float)),.01)
     g=np.zeros((H,W,4),np.uint8);e=ndi.binary_dilation(mm)&~mm;g[e]=OUT+(255,);pinta(g,mm,'tecido',np.clip(tt,.12,.95));return g
 if __name__=='__main__':
     for t,i,n in(('atletico','cor_claro','Atlético'),('esguio','cor_esguio','Esguio'),('cheinho','cor_cheinho','Cheinho')): salva(i,'corpo',n,lambda r,c:quadro_corpo(t,r,c),0)

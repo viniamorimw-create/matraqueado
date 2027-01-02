@@ -2,7 +2,7 @@
 from cabecas6 import *
 from rig import viste,bal,anda,corre,par,passo
 CAU6={ # nome, raios ao longo, comprimento, mechas (0 = pelo curto)
-'fina':('Cauda fina',[2.3,2.4,2.5,2.0],1.12,0),'media':('Cauda média',[2.8,4.3,4.8,2.6],.86,1),'tigrada':('Cauda tigrada',[2.8,4.3,4.8,2.6],.86,1),'siames':('Cauda de ponta escura',[2.5,3.0,3.1,2.2],1.0,0),
+'mechas':('Cauda de mechas',[3.6,6.8,7.8,3.2],1.0,2),'fina':('Cauda fina',[2.3,2.4,2.5,2.0],1.12,0),'media':('Cauda média',[2.8,4.3,4.8,2.6],.86,1),'tigrada':('Cauda tigrada',[2.8,4.3,4.8,2.6],.86,1),'siames':('Cauda de ponta escura',[2.5,3.0,3.1,2.2],1.0,0),
 'raposa':('Cauda de raposa',[3.2,7.2,8.8,4.4],1.0,2),'lobo':('Cauda de lobo',[3.4,6.6,7.6,3.6],.96,2),'anelada':('Cauda anelada',[3.4,7.0,8.4,5.2],.96,2),'leao':('Cauda de leão',[2.1,2.1,2.0,1.9],1.02,0),
 'pinta':('Cauda pintada',[2.6,3.2,3.2,2.6],1.08,0),'salsicha':('Cauda de salsicha',[3.0,2.6,1.3],.72,0),'curta':('Cauda curta',[3.6,5.2,3.6],.34,1),'toco':('Toquinho',[3.2,3.0],.17,0),'pompom':('Pompom',[5.0,5.6],.13,3),'pena':('Cauda de penas',[3.5,5.0,6.6],.50,4)}
 def fio(tipo,r,c,v):

@@ -55,17 +55,46 @@ def audita(a,cel=None,grade=None,quadros=None,fundo=None,chao=None,tol_altura=3)
         if len(alt)>1 and max(alt)-min(alt)>tol_altura: add('AVISO','altura',f'altura varia de {min(alt)} a {max(alt)} px',l)
         if chao is not None and pes and max(pes)!=chao: add('AVISO','chão',f'sola mais baixa em y={max(pes)}, esperava {chao}',l)
     return R
+def vistas(a,cw,ch,l,n):
+    "compara as vistas de uma linha (parado): lado da luz, cor média e densidade de detalhe"
+    R=[];D=[]
+    for c in range(n):
+        q=a[l*ch:l*ch+ch,c*cw:c*cw+cw];m=(q[...,3]>127)&(q[...,:3].astype(int).sum(-1)>78)
+        if m.sum()<50: continue
+        p=q[...,:3].astype(float);L=p@np.array([.3,.59,.11]);ys,xs=np.where(m)
+        # inclinação da luz dentro de cada faixa horizontal de 12 px, sem confundir com troca de material
+        s=[]
+        for y in range(ys.min(),ys.max(),12):
+            k=m[y:y+12];X=np.where(k)[1].astype(float);v=L[y:y+12][k]
+            if len(X)>30 and X.std()>3: s.append(np.polyfit((X-X.mean())/X.std(),v,1)[0])
+        g=np.abs(np.diff(L,axis=1))[m[:,1:]&m[:,:-1]];D.append((c,float(np.mean(s)) if s else 0,p[m].mean(0),float((g>9).mean())))
+    if len(D)<2: return R
+    dm=np.mean([d[3] for d in D])
+    for c,lz,cor,de in D:
+        if lz>6: R.append(('AVISO','luz',l,c,f'mais claro do lado direito da tela ({lz:+.0f}); a luz do padrão vem de cima e da esquerda'))
+        if abs(de-dm)>.14: R.append(('AVISO','densidade',l,c,f'{de*100:.0f}% de detalhe, média das vistas {dm*100:.0f}%'))
+    return R
+def escalas(a,cw,ch,l,n):
+    "100%, 50%, 25% e silhueta de uma linha, lado a lado, pra conferir a leitura no tamanho do jogo"
+    f=Image.fromarray(a[l*ch:l*ch+ch,:n*cw]);o=Image.new('RGB',(n*cw*2,ch*2),(75,98,104));s=np.array(f);s[...,:3]=0;y=0;o.paste(f,(0,0),f);z=Image.fromarray(s);o.paste(z,(n*cw,0),z)
+    for k,x,y in((2,0,ch),(4,n*cw//2+10,ch)): q=f.resize((f.width//k,f.height//k),Image.BOX);o.paste(q,(x,y),q)
+    return o.resize((o.width*2,o.height*2),0)
 def previa(a,R,cw,ch,z=2):
     h,w=a.shape[:2];o=Image.new('RGB',(w*z,h*z),(75,98,104));i=Image.fromarray(a).resize((w*z,h*z),0);o.paste(i,(0,0),i);d=ImageDraw.Draw(o)
     for n,r,l,c,t in R:
         if l is not None and c is not None: x,y=c*cw*z,l*ch*z;d.rectangle((x,y,x+cw*z-1,y+ch*z-1),outline=(230,60,50) if n=='ERRO' else (240,180,60));d.text((x+3,y+2),r,fill='white')
     return o
 if __name__=='__main__':
-    p=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter);p.add_argument('folha');p.add_argument('--celula');p.add_argument('--grade',help='LINHASxCOLUNAS');p.add_argument('--quadros',help='quadros por linha, ex. 8,8,4');p.add_argument('--fundo');p.add_argument('--chao',type=int);p.add_argument('--previa')
+    p=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter);p.add_argument('folha');p.add_argument('--celula');p.add_argument('--grade',help='LINHASxCOLUNAS');p.add_argument('--quadros',help='quadros por linha, ex. 8,8,4');p.add_argument('--fundo');p.add_argument('--chao',type=int);p.add_argument('--previa');p.add_argument('--vistas',type=int,help='linha (1 = primeira) com as vistas paradas: compara luz e densidade');p.add_argument('--escalas',help='salva 100/50/25%% e silhueta dessa linha (usar com --vistas)')
     g=p.parse_args()
     if not(g.celula or g.grade): p.error('informe --celula ou --grade')
     a=np.array(Image.open(g.folha).convert('RGBA'));par=lambda s:tuple(map(int,s.lower().split('x')))
     R=audita(a,par(g.celula) if g.celula else None,par(g.grade) if g.grade else None,[int(x) for x in g.quadros.split(',')] if g.quadros else None,g.fundo,g.chao)
+    if g.vistas:
+        h,w=a.shape[:2];cw,ch=par(g.celula) if g.celula else (w//par(g.grade)[1],h//par(g.grade)[0]);n=int(g.quadros.split(',')[g.vistas-1]) if g.quadros else w//cw;b=a.copy()
+        if g.fundo: b[np.abs(a[...,:3].astype(int)-hexa(g.fundo)).sum(-1)==0,3]=0
+        R+=[(x[0],x[1],x[2],x[3],x[4]) for x in vistas(b,cw,ch,g.vistas-1,n)]
+        if g.escalas: escalas(b,cw,ch,g.vistas-1,n).save(g.escalas)
     for n,r,l,c,t in R: print(f"{n:5} {r:9} {'' if l is None else f'linha {l+1}'}{'' if c is None else f' quadro {c+1}'}: {t}")
     e=sum(r[0]=='ERRO' for r in R);print(f'{e} erro(s), {len(R)-e} aviso(s)')
     if g.previa:
