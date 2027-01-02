@@ -153,7 +153,7 @@ dialog::backdrop{background:#0d090fcc}
 <dialog id="dMeus"><h2>Meus personagens</h2><div id="lista"></div><div class="lin"><button id="bBackup">Baixar cópia (.json)</button><button id="bRestaurar">Abrir cópia</button><button id="bFechar">Fechar</button></div><input type="file" id="fJson" accept=".json,application/json" hidden></dialog>
 <script>
 "use strict";
-const W=115,H=146,LIN=10,CW=W*8,CH=H*LIN,V='?v=8';   // linhas: 0-3 andar, 4 parado, 5 sentado, 6-9 correr
+const W=115,H=146,LIN=10,CW=W*8,CH=H*LIN,V='?v=9';   // linhas: 0-3 andar, 4 parado, 5 sentado, 6-9 correr
 const qn=r=>r===4||r===5?4:8;   // quadros da linha
 const $=s=>document.getElementById(s);
 const GRUPOS=[['Personagem',[['cabeca','Cabeça'],['olhos','Olhos'],['corpo','Corpo'],['cauda','Cauda']]],['Roupas',[['cima','Parte de cima'],['baixo','Parte de baixo'],['conjunto','Conjunto'],['pes','Calçado']]],['Acessórios',[['chapeu','Chapéu'],['rosto','Rosto'],['pescoco','Pescoço'],['costas','Costas']]]];
@@ -208,7 +208,7 @@ const papel=f=>f.papel||f.id;
 function alvo(p,cores,f,pel){const k=papel(f);if(k==='fixa')return null;if(EH_PELO[k])return(pel||P.pelagem)[k];return cores[k]||(f.papel?null:p.cor&&p.cor[k])||null}
 function trocar(f,alvo){const[Lt,a,b]=lab(...deHex(alvo)),Ct=Math.hypot(a,b);const m={};
   const ref=lab(...deHex(f.ref||f.base))[0],Cm=f.Cr||f.Cm;
-  for(const c of f.cs){const L=Math.min(.97,Math.max(.14,Lt+(c.L-ref)*.95)),k=Cm<.022?1:Math.min(1.12,Math.max(.6,c.C/Cm));m[c.k]=rgb(L,a*k,b*k)}
+  for(const c of f.cs){const L=Math.min(.97,Math.max(.14,Lt+(c.L-ref)*.95)),k=Cm<.022?1:Math.min(1.12,Math.max(.6,c.C/Cm));const d=L-Lt,g=Math.min(1,.25+Ct/.07);m[c.k]=rgb(L,a*k-Math.min(0,d)*.055*g,b*k+(d<0?d*.085:d*.10)*g)}   // matiz anda com a luz: sombra puxa pro vinho, luz pro âmbar
   return m}
 function mapaCores(p,cores,pel){const m=new Map();for(const f of familias(p)){const a=alvo(p,cores,f,pel);if(a&&a!==(f.ref||f.base)){const t=trocar(f,a);for(const k in t)m.set(+k,t[k])}}return m}
 function pinta(px,m){if(m.size)for(let i=0;i<px.length;i+=4)if(px[i+3]){const t=m.get((px[i]<<16)|(px[i+1]<<8)|px[i+2]);if(t){px[i]=t[0];px[i+1]=t[1];px[i+2]=t[2]}}return px}
@@ -222,7 +222,9 @@ function visto(s,a){const e=P.pecas[s],t=mapaCores(LIB[e.id],e.cores).get((a[0]<
 /* ---------- encaixe ---------- */
 function desloc(s,r,c){ // tudo é feito sobre o mesmo boneco, então já nasce encaixado; só soma o ajuste manual
   const v=vista(r,c),o=(P.pecas[s].off||{})[v]||[0,0],h=NA_CABECA[s]?(P.pecas.cabeca.off||{})[v]||[0,0]:[0,0];return[o[0]+h[0],o[1]+h[1]]}
+let respira=false,_tr=null;   // respiração (parado): da cintura pra cima desce 1 px; pernas e pés não saem do lugar
 function montar(x,r,c,ox=0,oy=0,so){
+  if(respira&&r===4&&!so){respira=false;_tr=_tr||tela(W,H);const t=ctx2(_tr);t.clearRect(0,0,W,H);montar(t,r,c);respira=true;x.drawImage(_tr,0,105,W,H-105,ox,oy+105,W,H-105);x.drawImage(_tr,0,0,W,104,ox,oy+1,W,104);return}
   x.save();x.beginPath();x.rect(ox,oy,W,H);x.clip();
   for(const s of ordem(vista(r,c))){if(!P.pecas[s]||(so&&!so(s))||(s==='olhos'&&LIB[P.pecas.cabeca.id].comOlhos))continue;const f=s==='olhos'&&piscar&&!/feliz|fechado/.test(P.pecas.olhos.id)&&FAB.olh_fechado?FAB.olh_fechado.img:folha(s);if(!f)continue;const[dx,dy]=desloc(s,r,c);x.drawImage(f,c*W,r*H,W,H,ox+dx,oy+dy,W,H)}
   x.restore()}
@@ -241,7 +243,7 @@ function pintar(){if(!P)return;pintaPalco();pintaDirs()}
 let rel=0,piscar=false;
 setInterval(()=>{if(modo!=='montar'||!P||document.hidden)return;rel++;
   if(mexe()){if(rel%(pose==='correr'?2:3)===0){tick++;pintar()}}            // correr: 74 ms por quadro; andar: 111 ms
-  else{const p=rel%95<4;if(p!==piscar){piscar=p;pintar();piscar=p}}},37);
+  else{const p=rel%95<4,s=pose==='parado'&&rel%46>=23;if(p!==piscar||s!==respira){piscar=p;respira=s;pintar()}}},37);
 addEventListener('resize',pintar);
 function botoes(el,ops,atual,f){el.replaceChildren(...ops.map(([v,t])=>{const b=document.createElement('button');b.textContent=t;b.classList.toggle('on',v===atual());b.setAttribute('aria-pressed',v===atual());b.onclick=()=>{f(v);tudo()};return b}))}
 function mini(p){const e=P.pecas[p.slot]&&P.pecas[p.slot].id===p.id?P.pecas[p.slot]:null,m=mapaCores(p,e?e.cores:{},p.pelagem&&!P.fixa?p.pelagem:null),ch=p.rev+[...m].join('|');if(p.mini&&p.miniCh===ch)return p.mini;
@@ -276,7 +278,7 @@ function listaCores(){$('pelagem').replaceChildren(...PELAGEM.map(([k,n])=>linha
   $('cores').replaceChildren(...fs.map(f=>linhaCor(TOM[papel(f)]||'Cor '+(++av),f,alvo(p,e.cores,f),v=>e.cores[papel(f)]=v,()=>delete e.cores[papel(f)])))}
 function listaAbas(){$('abas').replaceChildren(...GRUPOS.map(([g,l])=>{const d=document.createElement('div');d.className='grupo';const t=document.createElement('b');t.textContent=g;d.append(t,...l.map(([s,n])=>{const b=document.createElement('button');b.textContent=n;b.classList.toggle('on',s===slot);b.classList.toggle('tem',!!P.pecas[s]&&!OBRIG[s]);const cj=P.pecas.conjunto&&ocupa(LIB[P.pecas.conjunto.id]).includes(s);b.classList.toggle('fora',!!cj&&s!==slot);if(cj)b.title='Ocupado pelo conjunto';b.onclick=()=>{slot=s;if(modo==='desenhar'&&!abreDesenho())modo='montar';tudo()};return b}));return d}))}
 function tudo(){
-  piscar=false;
+  piscar=respira=false;
   document.body.classList.toggle('desenhar',modo==='desenhar');$('mMontar').classList.toggle('on',modo==='montar');$('mDesenhar').classList.toggle('on',modo==='desenhar');
   if(document.activeElement!==$('nome'))$('nome').value=P.nome;
   solta_();listaAbas();if(P.pecas.cabeca)$('especie').value=LIB[P.pecas.cabeca.id].pelagem?P.pecas.cabeca.id:'';
@@ -444,12 +446,12 @@ $('fPng').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)r
   if(im.w===W&&im.h===H&&modo==='desenhar'){limpa(im.px);const p=LIB[P.pecas[slot].id],[r,c]=celula(pose,dir,quadro);lote=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=(y*W+x)*4;grava(p,c*W+x,r*H+y,im.px[i+3]?[im.px[i],im.px[i+1],im.px[i+2],255]:[0,0,0,0])}marca(p);solta();avisa('Quadro importado.');return}
   const ref=pix(Object.values(FAB).find(p=>p.slot===slot)),a=montaArte(im,slot,ref);const q=nova({id:'m'+Date.now().toString(36),slot,nome:f.name.replace(/\.[a-z]+$/i,'').slice(0,24),px:a.px,propria:true,rev:1});q.papeis=palpite(q);q.fam=null;natural(q);guardaPeca(q);usar(slot,q.id);hist=[];refz=[];tudo();avisa('"'+q.nome+'" entrou em '+NOME[slot]+'.')}catch(x){if(typeof x!=='string')console.error(x);avisa(typeof x==='string'?x:'Não consegui usar essa imagem.')}};
 $('bCopiar').onclick=()=>{copia(slot);hist=[];refz=[];tudo();avisa('Peça duplicada: '+LIB[P.pecas[slot].id].nome+'.')};
-function folhaFinal(){const c=tela(CW,CH+H),x=ctx2(c);for(let r=0;r<LIN;r++)for(let k=0;k<qn(r);k++)montar(x,r,k,k*W,(r<6?r:r+1)*H);piscar=true;for(let k=0;k<4;k++)montar(x,4,k,k*W,6*H);piscar=false;return c}
+function folhaFinal(){const c=tela(CW,CH+H*2),x=ctx2(c);piscar=respira=false;for(let r=0;r<LIN;r++)for(let k=0;k<qn(r);k++)montar(x,r,k,k*W,(r<6?r:r+1)*H);piscar=true;for(let k=0;k<4;k++)montar(x,4,k,k*W,6*H);piscar=false;respira=true;for(let k=0;k<4;k++)montar(x,4,k,k*W,11*H);respira=false;return c}
 $('bExportar').onclick=()=>{const n=arq(P.nome);folhaFinal().toBlob(b=>{baixar(n+'_spritesheet.png',b);
   // mesmo .json dos personagens do Salão (assets/npc): andar, parado e sentado; piscando e correr vêm a mais, embaixo
   const o=['frente','costas','direita','esquerda'],cv=folhaFinal(),px=ctx2(cv).getImageData(0,0,CW,CH+H).data,sent={};
   ['sentado_frente','sentado_costas','sentado_perfil_dir','sentado_perfil_esq'].forEach((k,i)=>{const b=caixa(px,CW,i*W,5*H,i*W+W,5*H+H),m=Math.ceil(Math.max(i*W+57.5-b[0],b[2]+1-i*W-57.5));sent[k]=[Math.round(i*W+57.5-m),b[1],m*2-(W%2?0:0),5*H+144-b[1]]});
-  const j={nome:P.nome||'Personagem',celula:[W,H],linhas:[...o.map(d=>'andar_'+d),'parado','sentado','piscando',...o.map(d=>'correr_'+d)],parado_ordem:o,sentado:sent,ritmo_ms:{andar:110,correr:74},pe_y:144,nota:'Feito no Criador de Personagens v8.'};
+  const j={nome:P.nome||'Personagem',celula:[W,H],linhas:[...o.map(d=>'andar_'+d),'parado','sentado','piscando',...o.map(d=>'correr_'+d),'respirando'],parado_ordem:o,sentado:sent,ritmo_ms:{andar:110,correr:74,respirar:850,piscar:150},pe_y:144,nota:'Feito no Criador de Personagens v9.'};
   setTimeout(()=>baixar(n+'_spritesheet.json',new Blob([JSON.stringify(j,null,1)],{type:'application/json'})),400);avisa('Spritesheet e .json baixados, no formato do jogo.')})};
 
 /* ---------- comandos ---------- */

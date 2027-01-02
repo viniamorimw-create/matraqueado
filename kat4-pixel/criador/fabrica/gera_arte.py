@@ -31,6 +31,9 @@ def lenco(v):
     "o lenço da folha de modelo, nas cores-chave do tecido; de costas é o nó"
     import acess
     if v=='c': return acess.lenco('c')
+    if v=='d':   # de lado: faixa no pescoço e o triângulo caindo sobre o peito, com duas dobras
+        from acess import nova,poe,poli,X0,Y0,xx,yy
+        g=nova();m=poli([(X0-10,Y0-3),(X0+9,Y0-4),(X0+13,Y0+2),(X0+16.5,Y0+9),(X0+16,Y0+17),(X0+10,Y0+10),(X0+3,Y0+4.5),(X0-10,Y0+2)]);d=(xx-X0)*.55+(yy-Y0);poe(g,m,'tecido',.60+(xx-X0)*.014-(yy-Y0)*.008-((d>4)&(d<5.4))*.22-((d>11.5)&(d<12.9))*.2);return g
     a=amostra(v);R_,G,B=a[...,0],a[...,1],a[...,2];m=(R_>95)&(G<82)&(B<84)&(R_>G*1.9)&(YF>-4)&(YF<18)&((np.abs(XF)<13) if v=='f' else (XF>0)&(XF<22));m=ndi.binary_closing(m,np.ones((9,9)));m=ndi.binary_opening(m,np.ones((5,5)))
     fx=(YF>-3.2)&(YF<1.6-np.abs(XF)*.10)&(np.abs(XF)<11.4) if v=='f' else (YF>-3.5-(XF+9)*.0)&(YF<-.9+np.clip(XF+9,0,20)*.17)&(XF>-9.5)&(XF<9.5)
     m|=fx
@@ -46,6 +49,8 @@ if __name__=='__main__':
     for k,n in zip(range(15,20),LONGOS): salva('rou_'+sid(n),'conjunto',n,lambda r,c:quadro(casaco(k),'conjunto',r,c),ocupa=['cima','baixo'])
     for i,h in enumerate(HT):
         d=chapeu(i);salva('ace_'+(h[1] or sid(h[0])),'chapeu',h[0],lambda r,c:posta_(d,r,c),22)
+    import modelo_roupa as MR
+    for i,n,sl,co in(('rou_jaqueta_purim','Jaqueta do Purim','cima',30),('rou_calca_purim','Calça de barra dobrada','baixo',18),('rou_botas_cadarco','Botas de cadarço','pes',22)): salva(i,sl,n,lambda r,c:quadro(MR.purim(),sl,r,c),co)
     # folha de modelo: cabeça do gato bicolor e lenço
     m={v:cabeca6(v,**ESP6['gato_bicolor'][1]) for v in 'fcd'};salva('cab_gato_bicolor','cabeca','Gato bicolor',lambda r,c:posta(m['d' if viste(r,c)=='e' else viste(r,c)],r,c),0)
     l={v:lenco(v) for v in 'fcd'};salva('ace_lenco','pescoco','Lenço vermelho',lambda r,c:posta(l['d' if viste(r,c)=='e' else viste(r,c)],r,c),0)

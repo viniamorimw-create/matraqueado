@@ -568,5 +568,35 @@
   },
   "cor": null,
   "rampas": []
+ },
+ "rou_jaqueta_purim": {
+  "slot": "cima",
+  "nome": "Jaqueta do Purim",
+  "arte": {
+   "meus": 72,
+   "total": 72
+  },
+  "cor": null,
+  "rampas": []
+ },
+ "rou_calca_purim": {
+  "slot": "baixo",
+  "nome": "Calça de barra dobrada",
+  "arte": {
+   "meus": 72,
+   "total": 72
+  },
+  "cor": null,
+  "rampas": []
+ },
+ "rou_botas_cadarco": {
+  "slot": "pes",
+  "nome": "Botas de cadarço",
+  "arte": {
+   "meus": 72,
+   "total": 72
+  },
+  "cor": null,
+  "rampas": []
  }
 }
