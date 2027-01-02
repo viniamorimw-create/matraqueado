@@ -51,6 +51,7 @@ if __name__=='__main__':
     for sl,T in (('chapeu',CAB),('rosto',ROS),('pescoco',PES)):
         for k,(n,f) in T.items(): salva('ace_'+k,sl,n,fixo(f),AC[k])
     salva('ace_capa','costas','Capa',capa,AC['capa'])
+    ids={p['id'] for p in cat};cat+=[dict(id=k,**v) for k,v in ARTE.items() if k not in ids]   # peças novas, que só existem como arte
     hexa=lambda t:'#%02x%02x%02x'%t
-    json.dump(dict(rampas={n:[hexa(t) for t in l] for n,l in R.items() if n!='mancha_'},ancoras={f'{r},{c}':ancora(r,c) for r,c in CELS},pecas=cat),open(DST+'catalogo.json','w'),ensure_ascii=False,separators=(',',':'))
+    json.dump(dict(rampas={n:[hexa(t) for t in l] for n,l in R.items() if n!='mancha_'},extras=json.load(open(DST+'extras.json')) if os.path.exists(DST+'extras.json') else {},ancoras={f'{r},{c}':ancora(r,c) for r,c in CELS},pecas=cat),open(DST+'catalogo.json','w'),ensure_ascii=False,separators=(',',':'))
     print(len(cat),sum(os.path.getsize(f'{DST}pecas/{p["id"]}.png') for p in cat)//1024,'KB')
