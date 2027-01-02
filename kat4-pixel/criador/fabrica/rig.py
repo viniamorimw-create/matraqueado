@@ -33,6 +33,7 @@ def perna_perfil(a,cor_):
     "ângulos da coxa e do joelho. a: fase da perna"
     if cor_: return radians(7)+radians(42)*sin(a),radians(16+84*max(0,cos(a))**1.1+34*max(0,-sin(a))**2)
     return radians(2)+radians(32)*sin(a),radians(7+48*max(0,cos(a))**1.5)
+AJ={(False, 0): 1, (False, 1): -1, (False, 2): -3, (False, 3): 0, (True, 0): 0, (True, 1): -5, (True, 2): 0, (True, 3): 0}   # acerto medido na arte: sola em y=143 no perfil
 def bal(r,c):
     "altura do corpo no quadro (+ = mais baixo): o pé de apoio fica sempre no chão; na corrida há um instante no ar"
     if not anda(r): return 0
@@ -41,7 +42,7 @@ def bal(r,c):
     m=0
     for s in(0,pi):
         th,fl=perna_perfil(ph+s,corre(r));m=max(m,14.6*cos(th)+13*cos(th-fl))
-    b=26.2-m;return round(min(b,3)) if not corre(r) else round(min(b,4)-4.6*sin(ph)**2)
+    b=26.2-m;return (round(min(b,3)) if not corre(r) else round(min(b,4)-4.6*sin(ph)**2))+AJ.get((corre(r),c%4),0)
 INC=9.  # inclinação do tronco na corrida, em graus
 def esqueleto(r,c,f=0.,fs=None):
     """devolve partes de trás pra frente. f = folga da roupa (px) por grupo"""
@@ -75,11 +76,11 @@ def esqueleto(r,c,f=0.,fs=None):
                 pernas.append((1,L,[(hx_+L*2,hy),(kx,ky),(kx,119),(fx,fy-5)],[r0,8.6+g('perna'),6.8+g('perna'),5.8+g('canela')],(fx+L*.8,fy+2.5,8.2,5.5),0))
             elif cor_:
                 sobe_=max(0,-e) if True else 0;lev=max(0,vel)
-                fy=138+e*2.6-lev*3.5-10.5*sobe_;kx=CX+L*6.2;ky=119+e*1.0-lev*2.4-1.5*sobe_;fx=CX+L*5.0;esc=.2*max(0,-e)
+                fy=138-2*max(0,e)-lev*3.5-12*sobe_;kx=CX+L*6.2;ky=119+e*1.0-lev*2.4-1.5*sobe_;fx=CX+L*5.0;esc=.2*max(0,-e)
                 pernas.append((e,L,[(hx_,hy),(kx,ky),(fx,max(fy-6,ky+3))],[r0,7.1+.6*e+g('perna'),5.8+.3*e+g('canela')],(fx+L*.9,fy,8.1+.9*e,5.4+.8*e),esc))
             elif andar:
                 lev=max(0,vel)*5 if True else 0
-                fy=137.5+e*3.2-lev*.6-(4.5*max(0,-e));kx=CX+L*6.4;ky=120+e*1.3-lev*.8;fx=CX+L*6.0
+                fy=138-lev*.7-6.5*max(0,-e);kx=CX+L*6.4;ky=120+e*1.3-lev*.8;fx=CX+L*6.0
                 esc=.16*max(0,-e)
                 pernas.append((e,L,[(hx_,hy),(kx,ky),(fx,fy-6)],[r0,6.9+.5*e+g('perna'),5.8+.3*e+g('canela')],(fx+L*.9,fy,8.1+.8*e,5.4+.7*e),esc))
             else:
@@ -112,12 +113,12 @@ def esqueleto(r,c,f=0.,fs=None):
             elif andar:
                 th,fl=perna_perfil(a,cor_);l1,l2=14.6,13
                 kn=(hx_+l1*sin(th),hy+l1*cos(th));an=(kn[0]+l2*sin(th-fl),kn[1]+l2*cos(th-fl));pt=[(hx_,hy),kn,an];rs=[r0,6.7+g('perna'),5.6+g('canela')]
-                pit=th-fl*.9+radians(12)*max(0,sin(a));fo=(an[0]+4*cos(pit)+3*sin(pit),an[1]+5*cos(pit)-3.4*sin(pit),10,5.7,pit)
+                pit=(th-fl*.9)*(.85 if cor_ else .58-.12*max(0,cos(a)))+radians(3)*max(0,sin(a));fo=(an[0]+4*cos(pit)+3*sin(pit),an[1]+5*cos(pit)-3.4*sin(pit),10,5.7,pit)
             else: kn=(hx_+.8+L,119);an=(hx_-.5+L*.5,131);pt=[(hx_,hy),kn,an];rs=[r0,6.7+g('perna'),5.6+g('canela')];fo=(an[0]+4,138,10,5.7)
             q=-sin(a) if andar else 0;sx,sy=cx+.3+L*-.3+(qua-top-10.5)*sin(inc),top+10.5
             if sent: el,ha=(sx+2.5,sy+12),(sx+12,sy+20)
             elif cor_:
-                t1=radians(-2)+radians(44)*q;t2=t1+radians(60+6*q);el=(sx+10*sin(t1),sy+10*cos(t1));ha=(el[0]+9.5*sin(t2),el[1]+9.5*cos(t2))
+                t1=radians(-9)+radians(38)*q;t2=t1+radians(64+4*q);el=(sx+10*sin(t1),sy+10*cos(t1));ha=(el[0]+9.5*sin(t2),el[1]+9.5*cos(t2))
             elif andar:
                 t1=radians(30)*q;t2=t1+radians(16+14*max(0,q));el=(sx+11*sin(t1),sy+11*cos(t1));ha=(el[0]+10.5*sin(t2),el[1]+10.5*cos(t2))
             else: el,ha=(sx-.3,sy+11),(sx+1,sy+21.5)
@@ -180,7 +181,7 @@ def cena(r,c,fs,cor):
         junta=(p.nome=='braco')&(p.u<.17)|(p.nome=='perna')&(p.u<.3)|(p.nome=='perna')&(p.u>.96)|(p.nome=='braco')&(p.u>.97)
         if p.nome=='tronco': junta=(p.u>.9) if nu else np.zeros((H,W),bool)
         img[e&~(junta&(img[...,3]>0))]=OUT+(255,)
-        bo=np.exp(np.clip(p.d,-20,0)/2.0);luz=(p.t-.20)/.92+bo*(-p.nx*.5-p.ny*.55)*.16-bo*.05
+        bo=np.exp(np.clip(p.d,-20,0)/2.0);luz=(p.t-(.20 if p.nome!='pe' else .02))/.92+bo*(-p.nx*.5-p.ny*.55)*.16-bo*.05
         for m,ra,dt in ms: pinta(img,m&p.m,ra,np.clip(luz+dt,0,.999),.09)
     return img
 TD=np.ones((H,W),bool)

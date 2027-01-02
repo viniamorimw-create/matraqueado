@@ -36,6 +36,30 @@ def principal(o):
 def bordas(o):
     "garante traço fechado"
     m=o[...,3]>0;L=lum(o[...,:3].astype(float));e=m&ndi.binary_dilation(~m);b=e&(L>45);o=o.copy();o[b,:3]=(o[b,:3]*.25+np.array(OUT)*.75).astype(np.uint8);return o
+_N={}
+def nitido(src):
+    "amplia 4x redondando só os degraus (scale2x duas vezes): girar a partir daqui não serrilha nem inventa cor"
+    k=src.tobytes()
+    if k not in _N:
+        if len(_N)>400: _N.clear()
+        a=src.astype(np.uint32);p=np.where(a[...,3]>0,(a[...,0]<<16)|(a[...,1]<<8)|a[...,2]|(1<<24),0).astype(np.int64)
+        for _ in range(2):
+            z=np.pad(p,1);A,B,C,D=z[:-2,1:-1],z[1:-1,2:],z[1:-1,:-2],z[2:,1:-1];o=np.repeat(np.repeat(p,2,0),2,1)
+            o[::2,::2]=np.where((C==A)&(C!=D)&(A!=B),A,p);o[::2,1::2]=np.where((A==B)&(A!=C)&(B!=D),B,p);o[1::2,::2]=np.where((D==C)&(D!=B)&(C!=A),C,p);o[1::2,1::2]=np.where((B==D)&(B!=A)&(D!=C),D,p);p=o
+        _N[k]=np.dstack([p>>16&255,p>>8&255,p&255,np.where(p>0,255,0)]).astype(np.uint8)
+    return _N[k]
+def colhe(src,SX,SY):
+    g=nitido(src);ix=np.floor((SX+.5)*4).astype(int);iy=np.floor((SY+.5)*4).astype(int);ok=(ix>=0)&(ix<W*4)&(iy>=0)&(iy<H*4);o=np.zeros((H,W,4),np.uint8);o[ok]=g[iy[ok],ix[ok]];return o
+def arremate(q,contorno=True):
+    "acabamento do checklist: sem pedacinho solto, sem buraquinho, borda sempre escura"
+    m=q[...,3]>0
+    if not m.any(): return q
+    q=q.copy();l,k=ndi.label(m,np.ones((3,3)));t=ndi.sum(m,l,range(1,k+1))
+    if k>1 and t.max()>30: q[np.isin(l,[i+1 for i in range(k) if t[i]<14])]=0
+    q=tapa_furo(q,5)
+    if contorno:
+        m=q[...,3]>0;z=np.pad(m,1,constant_values=True);e=m&z[:-2,1:-1]&z[2:,1:-1]&z[1:-1,:-2]&z[1:-1,2:];b=m&~e&ndi.binary_dilation(e)&(q[...,:3].astype(int).sum(-1)>190);q[b,:3]=OUT
+    return q
 def move(src,so,to,larg=1.,esc=0.,raiz=None):
     """leva src (ossos so) para os ossos to; raiz = quantos px a peça pode passar antes do primeiro osso"""
     if len(to)==4 and len(so)==3: to=[to[0],to[2],to[3]]   # sentado de frente: coxa encurtada
@@ -50,7 +74,7 @@ def move(src,so,to,larg=1.,esc=0.,raiz=None):
         canto=np.where(m,((i<n-1)&(t>lt+5.5))|((i>0)&(t<-5.5)),canto)
         if i==0 and raiz is not None: fora=m&(t<-raiz)
         elif raiz is not None: fora&=~m
-    ix,iy=np.rint(SX).astype(int),np.rint(SY).astype(int);ok=(ix>=0)&(ix<W)&(iy>=0)&(iy<H);o=np.zeros((H,W,4),np.uint8);o[ok]=src[iy[ok],ix[ok]]
+    o=colhe(src,SX,SY)
     o[canto]=0
     if raiz is not None:o[fora]=0
     o=espinho(o)
@@ -65,7 +89,7 @@ def alisa(o):
     m=o[...,3]>0;k=ndi.binary_dilation(ndi.binary_opening(m,np.ones((3,3))),np.ones((2,2)))&m;o=o.copy();o[~k]=0;return o
 def gira(src,c,to,ang,esc=0.):
     """pé e calçado: peça rígida em volta do centro"""
-    X,Y=xx-to[0],yy-to[1];ca,sa=cos(ang),sin(ang);ix=np.rint(c[0]+X*ca+Y*sa).astype(int);iy=np.rint(c[1]-X*sa+Y*ca).astype(int);ok=(ix>=0)&(ix<W)&(iy>=0)&(iy<H);o=np.zeros((H,W,4),np.uint8);o[ok]=src[iy[ok],ix[ok]]
+    X,Y=xx-to[0],yy-to[1];ca,sa=cos(ang),sin(ang);o=colhe(src,c[0]+X*ca+Y*sa,c[1]-X*sa+Y*ca)
     if esc: escurece(o,esc)
     return o
 def sobre(b,t):

@@ -256,7 +256,7 @@ def cabeca6(v,orel='gato',mk='focinho',foc='gato',tufo=1.,juba_=False,larg=1.,na
 def pixela(c):
     """5x -> tamanho do jogo: cada pixel fica com a região mais comum e a luz média dela"""
     R4=c.r.reshape(H,K,W,K).transpose(0,2,1,3).reshape(H,W,K*K);T4=c.t.reshape(H,K,W,K).transpose(0,2,1,3).reshape(H,W,K*K)
-    n=np.stack([(R4==i).sum(-1) for i in range(7)],-1).astype(float);vaz=n[...,0]>K*K*.5;n2=n.copy();n2[...,0]=-1;n2[...,LINHA]=np.where(n[...,LINHA]>=K*K*.46,99,-1);r=n2.argmax(-1);r[vaz]=0
+    n=np.stack([(R4==i).sum(-1) for i in range(7)],-1).astype(float);vaz=n[...,0]>K*K*.5;n2=n.copy();n2[...,0]=-1;n2[...,LINHA]=np.where(n[...,LINHA]>=K*K*.39,99,-1);r=n2.argmax(-1);r[vaz]=0
     ms=(R4==r[...,None]);t=(T4*ms).sum(-1)/np.maximum(ms.sum(-1),1);m=r>0
     lb,k=ndi.label(m,np.ones((3,3)));
     if k>1: s=ndi.sum(m,lb,range(1,k+1));m=lb==(1+np.argmax(s));r[~m]=0

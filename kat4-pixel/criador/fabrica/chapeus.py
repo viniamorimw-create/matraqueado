@@ -2,9 +2,9 @@ from arte import *
 # linha, nome, id provisório que substitui, espelhar perfil?, base (px acima do queixo), escala
 HT=[('Fedora',None,1,-29,.335),('Boné de patinha','bone',0,-27,.335),('Boné com estrela',None,1,-27,.335),
 ('Gorro preto',None,1,-27,.335),('Boina inglesa','boina',1,-29,.335),('Chapéu bucket',None,0,-27,.335),
-('Gorro com pompom','gorro',1,-25,.31),('Gorro ushanka',None,1,-12,.335),('Chapéu de cowboy',None,1,-28,.345),
+('Gorro com pompom','gorro',1,-24.5,.285),('Gorro ushanka',None,1,-12,.335),('Chapéu de cowboy',None,1,-28,.325),
 ('Boné com óculos',None,1,-27,.335),('Chapéu de palha','palha',0,-30,.35),('Chapéu de bruxa',None,1,-26,.285),
-('Boina branca',None,1,-30,.335),('Quepe de marinheiro',None,0,-27,.335),('Bandana',None,1,-26,.345),
+('Boina branca',None,1,-30,.335),('Quepe de marinheiro',None,0,-27,.335),('Bandana',None,1,-26,.325),
 ('Cartola','cartola',1,-28,.315),('Chapéu de detetive',None,1,-27,.335),('Touca de aviador',None,1,-11,.335)]
 def todos():
     r=C(10)[2];r=sorted(r,key=lambda q:q[3]);o=[]

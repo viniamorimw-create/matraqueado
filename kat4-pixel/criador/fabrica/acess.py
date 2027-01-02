@@ -76,6 +76,8 @@ def tapa(v):
     g=nova()
     if v=='f':
         m=np.abs((yy-Y0+22)+(xx-X0)*.28)<1;m&=(np.abs(xx-X0)<20);poe(g,m,'couro',.5,False);m=poli([(X0-14.5,Y0-20),(X0-3,Y0-21),(X0-3.6,Y0-13),(X0-8,Y0-9.5),(X0-13.5,Y0-12.5)]);poe(g,m,'couro',.8-(yy-Y0+20)*.03)
+    elif v=='d': # o olho tapado é o direito do personagem: aparece quando ele olha pra direita
+        m=np.abs((yy-Y0+23)-(xx-X0)*.16)<1;m&=(xx-X0>-19)&(xx-X0<16);poe(g,m,'couro',.5,False);m=poli([(X0+9,Y0-21),(X0+18,Y0-20),(X0+18.5,Y0-13),(X0+14.5,Y0-9.5),(X0+10,Y0-12.5)]);poe(g,m,'couro',.8-(yy-Y0+20)*.03)
     else:
         m=np.abs((yy-Y0+25)-(xx-X0)*(.16 if v=='c' else .1))<1;m&=(np.abs(xx-X0)<(21 if v=='c' else 18));poe(g,m,'couro',.5,False)
     return g

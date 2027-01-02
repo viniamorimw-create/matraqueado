@@ -23,6 +23,8 @@ def corpo6(tipo,r,c):
     for i,p in enumerate(sk):
         d=np.maximum(p.d,0);m=(d<2.6)&(d<=dono+.01);m|=p.d<=0;dono[m]=d[m];nm[m]=i
     for i,p in enumerate(sk):
+        if p.nome=='mao' and p.lado!='T': m=(p.d<4)&~np.logical_or.reduce([z.d<0 for z in sk if z.nome=='braco' and z.lado==p.lado]);nm[m]=i
+    for i,p in enumerate(sk):
         m=nm==i;man[m]=padrao(tipo,p,v)[m]
     tp=np.clip((L-34)/112,0,.99);tc=np.clip((L-80)/118,0,.99);t=np.where(cl,tc,tp)
     if tipo in('liso','luvas'): pinta(q,cl,'pelo',np.clip(tc*.34+.42,0,.95),.0)

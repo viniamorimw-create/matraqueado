@@ -8,13 +8,17 @@ import json,os,re,unicodedata
 CHAVES={t for l in [*R.values(),*RR.values()] for t in l}|set(X_PELO)|set(X_CLARO)
 TOTAL=len(CELS);REG=json.load(open(B2+'arte.json')) if os.path.exists(B2+'arte.json') else {}
 def sid(t): return re.sub('[^a-z0-9]+','_',unicodedata.normalize('NFD',t).encode('ascii','ignore').decode().lower()).strip('_')
-def salva(pid,slot,nome,f,cores=40,**k):
+from fantoche import arremate
+from pincel import junta
+def acab(q,slot): return arremate(q,slot in('corpo','cima','baixo','conjunto','pes')) if slot not in('cabeca','pescoco','olhos') else q
+def salva(pid,slot,nome,f,cores=22,**k):
     s=np.zeros((H*LIN,W*8,4),np.uint8)
-    for r,c in CELS: s[r*H:r*H+H,c*W:c*W+W]=f(r,c)
+    for r,c in CELS: s[r*H:r*H+H,c*W:c*W+W]=acab(f(r,c),slot)
     m=s[...,3]>0
     if cores:
         s[m&(lum(s[...,:3].astype(float))<24),:3]=OUT   # traço todo na mesma cor
         px=Image.fromarray(s[m][:,:3][None]);q=px.quantize(cores,method=Image.Quantize.MAXCOVERAGE,dither=Image.Dither.NONE,kmeans=3).convert('RGB');s[m,:3]=np.array(q)[0]
+        for r,c in CELS: s[r*H:r*H+H,c*W:c*W+W]=junta(s[r*H:r*H+H,c*W:c*W+W])
         for t in np.unique(s[m][:,:3],axis=0):
             if tuple(int(z) for z in t) in CHAVES: s[(s[...,:3]==t).all(-1)&m,2]=min(255,int(t[2])+1) if tuple(t[:2])+(t[2]+1,) not in CHAVES else max(0,int(t[2])-1)
     u=np.unique(s[m][:,:3],axis=0);ix=np.zeros(m.shape,np.uint8)
@@ -39,7 +43,7 @@ if __name__=='__main__':
     for k,i,n in((0,'rou_botas','Botas marrons'),(3,'rou_tenis','Tênis vermelho'),(2,'rou_botas_pretas','Botas pretas'),(1,'rou_tenis_branco','Tênis branco'),(4,'rou_tenis_preto','Tênis preto')): salva(i,'pes',n,lambda r,c:quadro(roupa(k),'pes',r,c))
     for k,n in zip(range(15,20),LONGOS): salva('rou_'+sid(n),'conjunto',n,lambda r,c:quadro(casaco(k),'conjunto',r,c),ocupa=['cima','baixo'])
     for i,h in enumerate(HT):
-        d=chapeu(i);salva('ace_'+(h[1] or sid(h[0])),'chapeu',h[0],lambda r,c:posta_(d,r,c),32)
+        d=chapeu(i);salva('ace_'+(h[1] or sid(h[0])),'chapeu',h[0],lambda r,c:posta_(d,r,c),22)
     # folha de modelo: cabeça do gato bicolor e lenço
     m={v:cabeca6(v,**ESP6['gato_bicolor'][1]) for v in 'fcd'};salva('cab_gato_bicolor','cabeca','Gato bicolor',lambda r,c:posta(m['d' if viste(r,c)=='e' else viste(r,c)],r,c),0)
     l={v:lenco(v) for v in 'fcd'};salva('ace_lenco','pescoco','Lenço vermelho',lambda r,c:posta(l['d' if viste(r,c)=='e' else viste(r,c)],r,c),0)

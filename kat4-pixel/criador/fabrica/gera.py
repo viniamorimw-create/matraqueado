@@ -4,6 +4,8 @@ from olhos6 import *
 from caudas6 import *
 from corpos6 import *
 from roupas6 import V6
+from gera_arte import acab
+from pincel import junta
 from acess import poli,el
 import os,shutil,sys
 DST=sys.argv[1] if len(sys.argv)>1 else B2
@@ -19,14 +21,14 @@ COR={ # cor de fábrica: tecido, tecido2, couro
 'camiseta':'#d8d2c4','camiseta_listra':'#2f4a7a #ece4d2','regata':'#e4ddd0','camisa':'#e6e0d2','camisa_xadrez':'#a83a30 #2b2430','sueter':'#3f6b52','moletom':'#4a5a86 #e0dace','jaqueta_couro':'#9a3a34 #2a2730 #3a2a28','jaqueta_aviador':'#c9bda4 #e8d6b4 #7a4a30','paleto':'#3a3f52 #e8e2d4','colete':'#7b2530 #ece2cc',
 'calca':'#4a5568','calca_cargo':'#6a6b42','calca_barra':'#35507a','calca_risca':'#3a3640 #8a8694','shorts':'#b08a4a','bermuda_xadrez':'#4a7a6a #e8dfc8','saia_curta':'#3a3248','saia_prega':'#7b2530 #d8c49a',
 'vestido':'#4f7fa8 #f0e8d8','vestido_flor':'#c0303a #f0b04a','vestido_bola':'#2f5a4a #f0e8d8','vestido_longo':'#6a3a78 #e0c070','macacao':'#3f5f8f #e8dcc4','terno':'#2e3344 #ece6d8','pijama':'#7a9ac0 #eef0f0','tunica':'#4a6a42 #d8b860',
-'botas':'#7a4a30','botas_altas':'#3a2a28','tenis':'#c0453a #efe8dc','sapato':'#2e2224'}
+'botas':'#7a4a30','botas_altas':'#553a30','tenis':'#c0453a #efe8dc','sapato':'#43302f'}
 AC={'palha':'#a8323a #e6c070','cartola':'#2c2a34 #a8323a','boina':'#6a5a4a','bone':'#3a5f9a #e8e0d0','gorro':'#b04a30 #ece2d0','coroa':'#b8283a','laco':'#d8567a','flor':'#e8708a','chifres':'#a82a2a','oculos':'','escuros':'','tapa':'','lenco':'#c42a2e','cachecol':'#3f6b52 #e8dcc0','borboleta':'#a8202c','gravata':'#2f4a7a','colar':'','coleira':'#c42a2e','capa':'#7b2530'}
 CHV={t:(n,i) for n,l in RR.items() for i,t in enumerate(l)};CHV.update({t:(n,i) for n,l in R.items() for i,t in enumerate(l)});CHV.update({t:('pelo',0) for t in X_PELO});CHV.update({t:('claro',0) for t in X_CLARO})
 cat=[]
 ARTE=json.load(open(DST+'arte.json')) if os.path.exists(DST+'arte.json') else {}   # peças que já têm arte final
 def salva(pid,slot,nome,f,cor=None,**k):
     s=np.zeros((H*LIN,W*8,4),np.uint8)
-    for r,c in CELS: s[r*H:r*H+H,c*W:c*W+W]=f(r,c)
+    for r,c in CELS: s[r*H:r*H+H,c*W:c*W+W]=junta(acab(f(r,c),slot),1,120) if slot in('corpo','cima','baixo','conjunto','pes') else f(r,c)
     u=np.unique(s[s[...,3]>0][:,:3],axis=0);ra=[]
     for t in u:
         n=CHV.get(tuple(int(z) for z in t))
@@ -41,10 +43,15 @@ def salva(pid,slot,nome,f,cor=None,**k):
         ks=['tecido','tecido2','couro'] if ('tecido' in ra or 'tecido2' in ra) else ['couro'];d['cor']=dict(zip(ks,cor.split()))
     d.update(k);d.update(ARTE.get(pid,{}));cat.append(d)
 def fixo(fn):
-    m={v:fn(v) for v in 'fcd'};return lambda r,c:posta(m[U(viste(r,c))],r,c)
+    m={v:fn(v) for v in 'fcd'};a=ASSIM.get(fn.__name__ if fn.__name__!='<lambda>' else None)
+    if a: m['e']=a()
+    return lambda r,c:posta(m[viste(r,c) if viste(r,c) in m else 'd'],r,c)
+# peça com um lado diferente do outro: o que aparece virado pra esquerda é o OUTRO lado do corpo, não o espelho
+ASSIM={'tricolor':lambda:cabeca6('d',bruto=True,mk='nada'),'tapa':lambda:tapa('e')}
+def tricolor(v): return cabeca6(v,**ESP6['gato_tricolor'][1])
 if __name__=='__main__':
     for k,(n,d) in ESP6.items():
-        pl=dict(zip(['pelo','claro','mancha','rosa','olho'],NAT[k].split()));salva('cab_'+k,'cabeca',n,fixo(lambda v:cabeca6(v,**d)),pelagem=pl,cauda='cau_'+CAUDA[k],corpo='cor_'+CORPO_N.get(k,'claro'))
+        pl=dict(zip(['pelo','claro','mancha','rosa','olho'],NAT[k].split()));salva('cab_'+k,'cabeca',n,fixo(tricolor if k=='gato_tricolor' else lambda v:cabeca6(v,**d)),pelagem=pl,cauda='cau_'+CAUDA[k],corpo='cor_'+CORPO_N.get(k,'claro'))
     for k,n in NO6.items(): salva('olh_'+k,'olhos',n,fixo(lambda v:olhos6(k,v)))
     salva('cor_claro','corpo','Peito claro',lambda r,c:np.zeros((H,W,4),np.uint8))
     for k,n in CORPO6.items(): salva('cor_'+k,'corpo',n,lambda r,c:corpo6(k,r,c))

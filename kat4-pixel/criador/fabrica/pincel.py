@@ -29,3 +29,13 @@ def limpa(img):
         vs=[tuple(v[y,x,:3]) for v in viz if v[y,x,3]>0];c=max(set(vs),key=vs.count)
         if np.abs(np.array(c)-a[y,x,:3]).sum()<95: out[y,x,:3]=c
     return out
+def junta(img,vezes=2,lim=170):
+    "agrupa: pixel sem nenhum vizinho da mesma cor vira a cor do vizinho mais parecido"
+    a=img.copy()
+    for _ in range(vezes):
+        c=a[...,:3].astype(int);m=a[...,3]>0;z=np.pad(c,((1,1),(1,1),(0,0)));zm=np.pad(m,1);D=[];V=[]
+        for dy in(-1,0,1):
+            for dx in(-1,0,1):
+                if dy or dx: v=z[1+dy:z.shape[0]-1+dy,1+dx:z.shape[1]-1+dx];D.append(np.where(zm[1+dy:zm.shape[0]-1+dy,1+dx:zm.shape[1]-1+dx],np.abs(v-c).sum(-1),9999));V.append(v)
+        D=np.array(D);so=m&(D.min(0)>0)&(D.min(0)<lim);k=D.argmin(0);V=np.array(V);n=np.take_along_axis(V,k[None,...,None],0)[0];a[so,:3]=n[so]
+    return a

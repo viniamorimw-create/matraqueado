@@ -36,6 +36,8 @@ def veste(r,c,k,lugar='cima',corta=None,cor2=None,extra=None,est=None,ganho=(.24
     v=viste(r,c);q,op,t,dk,sat,sk,nm=fonte(k,lugar,r,c);t=t.copy();op=op.copy();dk=dk.copy()
     R_,G,B=[q[...,i].astype(int) for i in range(3)]
     if k==12: bad=op&(lum(q[...,:3].astype(float))>74);t=tira(t,bad&rotulos(sk,nm,lambda p:p.nome=='tronco'))
+    if k==12: # resto do contorno da caveira: risquinho solto no meio do peito
+        l,n=ndi.label(dk&ndi.binary_erosion(op,iterations=2),np.ones((3,3)));s_=ndi.sum(dk,l,range(1,n+1));z=np.isin(l,[i+1 for i in range(n) if s_[i]<9])&rotulos(sk,nm,lambda p:p.nome=='tronco');t=tira(t,z);dk&=~z
     if k==14 and lugar=='cima':
         bad=op&(lum(q[...,:3].astype(float))<128)&ndi.binary_erosion(op,iterations=2)&rotulos(sk,nm,lambda p:((xy(p)[0]>(8 if v=='f' else 5))|(xy(p)[0]>1)&(np.abs(xx-57)>6.5)&(v!='d')) if p.nome=='tronco' else False);t=tira(t,bad);dk&=~ndi.binary_dilation(bad)|~ndi.binary_erosion(op)
     if corta:
