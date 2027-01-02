@@ -105,10 +105,13 @@ def cintura(P,prof):
                 if not m[y,x]: o[y,x]=o[y,xs[np.abs(xs-x).argmin()]]
     return bordas(o)
 MG={'conjunto':('tr','bE','bD','b','pE','pD','p'),'cima':('tr','bE','bD','b'),'baixo':('pE','pD','p'),'pes':('fE','fD','f')}
+def fora_(p,prof):
+    "a barra esticada da calça só vale até 4 px depois do tornozelo (sem fiapo solto)"
+    (x0,y0),(x1,y1)=p.pts[-2],p.pts[-1];l=np.hypot(x1-x0,y1-y0);dx,dy=(x1-x0)/l,(y1-y0)/l;u=(xx-x1)*dx+(yy-y1)*dy;w=np.abs(-(xx-x1)*dy+(yy-y1)*dx);return (u>(4 if prof else 7))|(w>8.5)
 def quadro(D,lugar,r,c,corpo='atletico'):
     v=viste(r,c);u='d' if v=='e' else v;P=D[u];C_=corpo_arte(corpo)[u];q={k:P[k] for k in MG[lugar] if k in P};q['ossos']=P['ossos']
     if lugar=='baixo': q['tr']=cintura(P,u=='d')
-    o=np.zeros((H,W,4),np.uint8);sk=esqueleto(2 if (v=='e' and r<4) else r,c if r<4 else (2 if v=='e' else c));prof=u=='d';O=P['ossos'];OC=C_['ossos']
+    o=np.zeros((H,W,4),np.uint8);sk=esqueleto(*(par(r,c) if v=='e' else (r,c)));prof=u=='d';O=P['ossos'];OC=C_['ossos']
     final=None
     for p in sk:
         l=p.lado;e=p.esc if prof else p.esc*.6;im=None
@@ -116,7 +119,7 @@ def quadro(D,lugar,r,c,corpo='atletico'):
             if 'tr' in q:
                 ex=p.eixo
                 if len(O['tr'])==3:
-                    ph=passo(c) if r<4 else 0;h=ex[1];bal=sin(2*ph)*1.2 if r<4 else 0
+                    ph=passo(c) if anda(r) else 0;h=ex[1];bal=sin(2*ph)*1.2 if anda(r) else 0
                     ex=(ex[0],h,(h[0]+bal,h[1]+(21 if r!=5 else 19)) if not (prof and r==5) else (h[0]-3,h[1]+19))
                 im=move(q['tr'],O['tr'],ex)
                 if P.get('capa'): final=im;im=None
@@ -131,9 +134,9 @@ def quadro(D,lugar,r,c,corpo='atletico'):
         elif p.nome=='perna':
             k='p' if prof else 'p'+l
             if k in q:
-                im=move(q[k],O[k],p.pts,1,e,4 if prof and r==5 else None)
+                im=move(q[k],O[k],p.pts,1,e,folga(r,prof))
                 if prof and r==5: im=alisa(im)
-                kf='f'+k[1:];pp=[z for z in sk if z.nome=='pe' and z.lado==l][0];ex=move(desce(q[k],9),O[k],p.pts,1,e);sh=gira(D[u][kf],O[kf],pp.pos,pp.ang)[...,3]>0;ex[sh|(yy<p.pts[-1][1]-6)]=0;o=sobre(o,ex)
+                kf='f'+k[1:];pp=[z for z in sk if z.nome=='pe' and z.lado==l][0];ex=move(desce(q[k],9),O[k],p.pts,1,e);sh=gira(D[u][kf],O[kf],pp.pos,pp.ang)[...,3]>0;ex[sh|(yy<p.pts[-1][1]-6)|fora_(p,prof)]=0;o=sobre(o,ex)
             elif lugar=='pes': cb=move(D[u][k],O[k],p.pts);o[cb[...,3]>0]=0
         elif p.nome=='pe':
             k='f' if prof else 'f'+l
@@ -141,6 +144,24 @@ def quadro(D,lugar,r,c,corpo='atletico'):
             elif lugar=='baixo': cb=gira(C_[k],OC[k],p.pos,p.ang);o[cb[...,3]>0]=0
         if im is not None:o=sobre(o,im)
     if final is not None:o=sobre(o,final)
-    return o[:,::-1] if v=='e' else o
+    o=tapa_furo(o);return o[:,::-1] if v=='e' else o
 def quadro_corpo(t,r,c):
-    v=viste(r,c);P=corpo_arte(t)['d' if v=='e' else v];return boneco(r,c,P,None)
+    v=viste(r,c);P=codigo(t)['d' if v=='e' else v];COD[0]=True
+    try: o=boneco(r,c,P,None)
+    finally: COD[0]=False
+    return decodifica(o)
+def chave_(q,S): a=q[...,:3].astype(int);k=(a[...,0]<<16)|(a[...,1]<<8)|a[...,2];return np.isin(k,[(r<<16)|(g<<8)|b for r,g,b in S])&(q[...,3]>0)
+@lru_cache(None)
+def codigo(t):
+    D={}
+    for v,P in corpo_arte(t).items():
+        if v not in('f','c','d'): continue
+        D[v]={k:(x if not (isinstance(x,np.ndarray) and x.ndim==3) else cod_(x)) for k,x in P.items()}
+    return D
+def cod_(q):
+    o=q.copy();L=lum(q[...,:3].astype(float));cl=chave_(q,X_CLARO);pe=chave_(q,X_PELO);o[...,0]=np.where(cl,2,np.where(pe,1,0));o[...,1]=np.clip(L,0,255);o[...,2]=0;return o
+def decodifica(o):
+    q=o.copy();L=o[...,1].astype(float)
+    for k,X in((1,X_PELO),(2,X_CLARO)):
+        m=(o[...,0]==k)&(o[...,3]>0);i=np.abs(L[...,None]-np.array([lum(np.array(t,float)) for t in X])).argmin(-1);q[m,:3]=np.array(X)[i[m]]
+    q[(o[...,0]==0)&(o[...,3]>0),:3]=OUT;return q

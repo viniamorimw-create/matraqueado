@@ -1,5 +1,10 @@
 """Gera o banco de peças genéricas (pecas/*.png + catalogo.json)."""
 from acess import *
+from olhos6 import *
+from caudas6 import *
+from corpos6 import *
+from roupas6 import V6
+from acess import poli,el
 import os,shutil,sys
 DST=sys.argv[1] if len(sys.argv)>1 else B2
 os.makedirs(DST+'pecas',exist_ok=True)
@@ -16,11 +21,11 @@ COR={ # cor de fábrica: tecido, tecido2, couro
 'vestido':'#4f7fa8 #f0e8d8','vestido_flor':'#c0303a #f0b04a','vestido_bola':'#2f5a4a #f0e8d8','vestido_longo':'#6a3a78 #e0c070','macacao':'#3f5f8f #e8dcc4','terno':'#2e3344 #ece6d8','pijama':'#7a9ac0 #eef0f0','tunica':'#4a6a42 #d8b860',
 'botas':'#7a4a30','botas_altas':'#3a2a28','tenis':'#c0453a #efe8dc','sapato':'#2e2224'}
 AC={'palha':'#a8323a #e6c070','cartola':'#2c2a34 #a8323a','boina':'#6a5a4a','bone':'#3a5f9a #e8e0d0','gorro':'#b04a30 #ece2d0','coroa':'#b8283a','laco':'#d8567a','flor':'#e8708a','chifres':'#a82a2a','oculos':'','escuros':'','tapa':'','lenco':'#c42a2e','cachecol':'#3f6b52 #e8dcc0','borboleta':'#a8202c','gravata':'#2f4a7a','colar':'','coleira':'#c42a2e','capa':'#7b2530'}
-CHV={hx_:(n,i) for n,l in R.items() for i,hx_ in enumerate(l)}
+CHV={t:(n,i) for n,l in RR.items() for i,t in enumerate(l)};CHV.update({t:(n,i) for n,l in R.items() for i,t in enumerate(l)});CHV.update({t:('pelo',0) for t in X_PELO});CHV.update({t:('claro',0) for t in X_CLARO})
 cat=[]
 ARTE=json.load(open(DST+'arte.json')) if os.path.exists(DST+'arte.json') else {}   # peças que já têm arte final
 def salva(pid,slot,nome,f,cor=None,**k):
-    s=np.zeros((H*6,W*8,4),np.uint8)
+    s=np.zeros((H*LIN,W*8,4),np.uint8)
     for r,c in CELS: s[r*H:r*H+H,c*W:c*W+W]=f(r,c)
     u=np.unique(s[s[...,3]>0][:,:3],axis=0);ra=[]
     for t in u:
@@ -38,20 +43,23 @@ def salva(pid,slot,nome,f,cor=None,**k):
 def fixo(fn):
     m={v:fn(v) for v in 'fcd'};return lambda r,c:posta(m[U(viste(r,c))],r,c)
 if __name__=='__main__':
-    for k,(n,d) in ESP.items():
-        pl=dict(zip(['pelo','claro','mancha','rosa','olho'],NAT[k].split()));salva('cab_'+k,'cabeca',n,fixo(lambda v:cabeca(v,**d)),pelagem=pl,cauda='cau_'+CAUDA[k],corpo='cor_'+CORPO_N.get(k,'claro'))
-    for k,n in NO.items(): salva('olh_'+k,'olhos',n,fixo(lambda v:olhos(k,v)))
-    for k,n in CORPOS.items(): f=faz_corpo(k);salva('cor_'+k,'corpo',n,lambda r,c:cena(r,c,{},f))
-    for k,n in CAU.items(): salva('cau_'+k,'cauda',n,lambda r,c:cauda(k,r,c))
+    for k,(n,d) in ESP6.items():
+        pl=dict(zip(['pelo','claro','mancha','rosa','olho'],NAT[k].split()));salva('cab_'+k,'cabeca',n,fixo(lambda v:cabeca6(v,**d)),pelagem=pl,cauda='cau_'+CAUDA[k],corpo='cor_'+CORPO_N.get(k,'claro'))
+    for k,n in NO6.items(): salva('olh_'+k,'olhos',n,fixo(lambda v:olhos6(k,v)))
+    salva('cor_claro','corpo','Peito claro',lambda r,c:np.zeros((H,W,4),np.uint8))
+    for k,n in CORPO6.items(): salva('cor_'+k,'corpo',n,lambda r,c:corpo6(k,r,c))
+    salva('cau_felpuda','cauda','Cauda felpuda',lambda r,c:np.zeros((H,W,4),np.uint8))
+    for k,(n,*_) in CAU6.items(): salva('cau_'+k,'cauda',n,lambda r,c:cauda6(k,r,c))
+    NV=V6()
     for k,(n,fs,f,sl) in ROUPA.items():
         ex={}
         if sl=='conjunto': ex['ocupa']=['cima','baixo']
         if k=='botas_altas': ex['sobre']=True
-        salva('rou_'+k,sl,n,lambda r,c:cena(r,c,fs,f),COR[k],**ex)
+        salva('rou_'+k,sl,n,NV.get(k) or (lambda r,c:cena(r,c,fs,f)),COR[k],**ex)
     for sl,T in (('chapeu',CAB),('rosto',ROS),('pescoco',PES)):
         for k,(n,f) in T.items(): salva('ace_'+k,sl,n,fixo(f),AC[k])
     salva('ace_capa','costas','Capa',capa,AC['capa'])
     ids={p['id'] for p in cat};cat+=[dict(id=k,**v) for k,v in ARTE.items() if k not in ids]   # peças novas, que só existem como arte
     hexa=lambda t:'#%02x%02x%02x'%t
-    json.dump(dict(rampas={n:[hexa(t) for t in l] for n,l in R.items() if n!='mancha_'},extras=json.load(open(DST+'extras.json')) if os.path.exists(DST+'extras.json') else {},ancoras={f'{r},{c}':ancora(r,c) for r,c in CELS},pecas=cat),open(DST+'catalogo.json','w'),ensure_ascii=False,separators=(',',':'))
+    json.dump(dict(rampas={n:[hexa(t) for t in l] for n,l in R.items() if n!='mancha_'},extras={n:[hexa(t) for t in dict.fromkeys([*RR[n],*(X_PELO if n=='pelo' else X_CLARO if n=='claro' else [])]) if t not in R[n]] for n in R if n!='mancha_'},linhas=LIN,ancoras={f'{r},{c}':ancora(r,c) for r,c in CELS},pecas=cat),open(DST+'catalogo.json','w'),ensure_ascii=False,separators=(',',':'))
     print(len(cat),sum(os.path.getsize(f'{DST}pecas/{p["id"]}.png') for p in cat)//1024,'KB')

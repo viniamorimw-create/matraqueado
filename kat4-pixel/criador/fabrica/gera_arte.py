@@ -1,15 +1,19 @@
 """Transforma as folhas de arte (arte_origem/) em peças do Criador. Depois rode gera.py para refazer o catálogo."""
 from chapeus import *
+from pincel import RR,pinta
+from cabecas6 import cabeca6,ESP6,amostra,fundo as fundo_,K as K_,XF,YF,lum
+from acess import posta
 from base import B2
 import json,os,re,unicodedata
-CHAVES={t for l in R.values() for t in l}|set(X_PELO)|set(X_CLARO)
-TOTAL=40;REG=json.load(open(B2+'arte.json')) if os.path.exists(B2+'arte.json') else {}
+CHAVES={t for l in [*R.values(),*RR.values()] for t in l}|set(X_PELO)|set(X_CLARO)
+TOTAL=len(CELS);REG=json.load(open(B2+'arte.json')) if os.path.exists(B2+'arte.json') else {}
 def sid(t): return re.sub('[^a-z0-9]+','_',unicodedata.normalize('NFD',t).encode('ascii','ignore').decode().lower()).strip('_')
 def salva(pid,slot,nome,f,cores=40,**k):
-    s=np.zeros((H*6,W*8,4),np.uint8)
+    s=np.zeros((H*LIN,W*8,4),np.uint8)
     for r,c in CELS: s[r*H:r*H+H,c*W:c*W+W]=f(r,c)
     m=s[...,3]>0
     if cores:
+        s[m&(lum(s[...,:3].astype(float))<24),:3]=OUT   # traço todo na mesma cor
         px=Image.fromarray(s[m][:,:3][None]);q=px.quantize(cores,method=Image.Quantize.MAXCOVERAGE,dither=Image.Dither.NONE,kmeans=3).convert('RGB');s[m,:3]=np.array(q)[0]
         for t in np.unique(s[m][:,:3],axis=0):
             if tuple(int(z) for z in t) in CHAVES: s[(s[...,:3]==t).all(-1)&m,2]=min(255,int(t[2])+1) if tuple(t[:2])+(t[2]+1,) not in CHAVES else max(0,int(t[2])-1)
@@ -17,6 +21,15 @@ def salva(pid,slot,nome,f,cores=40,**k):
     for i,t in enumerate(u): ix[(s[...,:3]==t).all(-1)&m]=i+1
     assert len(u)<255;im=Image.fromarray(ix,'P');im.putpalette([0,0,0]+[int(z) for t in u for z in t]);im.save(f'{B2}pecas/{pid}.png',transparency=0,optimize=True)
     REG[pid]=dict(slot=slot,nome=nome,arte=dict(meus=TOTAL,total=TOTAL),cor=None,rampas=[],**k);print(pid,len(u),flush=True)
+def lenco(v):
+    "o lenço da folha de modelo, nas cores-chave do tecido; de costas é o nó"
+    import acess
+    if v=='c': return acess.lenco('c')
+    a=amostra(v);R_,G,B=a[...,0],a[...,1],a[...,2];m=(R_>95)&(G<82)&(B<84)&(R_>G*1.9)&(YF>-4)&(YF<18)&((np.abs(XF)<13) if v=='f' else (XF>0)&(XF<22));m=ndi.binary_closing(m,np.ones((9,9)));m=ndi.binary_opening(m,np.ones((5,5)))
+    if v=='f': m|=(YF>-3)&(YF<2.5)&(np.abs(XF)<11.5-np.abs(YF)*.3)
+    else: m|=(YF>-3.5)&(YF<2.2)&(XF>-10)&(XF<9)
+    Lz=ndi.gaussian_filter(R_*.5+G*.5,1.5);t=np.where((R_>95)&(G<82),(Lz-62)/78,.5);bl=lambda z:z.reshape(H,K_,W,K_).mean((1,3));mm=bl(m.astype(float))>.5;tt=bl(t*m)/np.maximum(bl(m.astype(float)),.01)
+    g=np.zeros((H,W,4),np.uint8);e=ndi.binary_dilation(mm)&~mm;g[e]=OUT+(255,);pinta(g,mm,'tecido',np.clip(tt,.12,.95));return g
 if __name__=='__main__':
     for t,i,n in(('atletico','cor_claro','Atlético'),('esguio','cor_esguio','Esguio'),('cheinho','cor_cheinho','Cheinho')): salva(i,'corpo',n,lambda r,c:quadro_corpo(t,r,c),0)
     salva('cau_felpuda','cauda','Cauda felpuda',cauda_arte,0)
@@ -27,6 +40,8 @@ if __name__=='__main__':
     for k,n in zip(range(15,20),LONGOS): salva('rou_'+sid(n),'conjunto',n,lambda r,c:quadro(casaco(k),'conjunto',r,c),ocupa=['cima','baixo'])
     for i,h in enumerate(HT):
         d=chapeu(i);salva('ace_'+(h[1] or sid(h[0])),'chapeu',h[0],lambda r,c:posta_(d,r,c),32)
+    # folha de modelo: cabeça do gato bicolor e lenço
+    m={v:cabeca6(v,**ESP6['gato_bicolor'][1]) for v in 'fcd'};salva('cab_gato_bicolor','cabeca','Gato bicolor',lambda r,c:posta(m['d' if viste(r,c)=='e' else viste(r,c)],r,c),0)
+    l={v:lenco(v) for v in 'fcd'};salva('ace_lenco','pescoco','Lenço vermelho',lambda r,c:posta(l['d' if viste(r,c)=='e' else viste(r,c)],r,c),0)
     json.dump(REG,open(B2+'arte.json','w'),ensure_ascii=False,indent=1)
-    hx2=lambda l:['#%02x%02x%02x'%t for t in l];json.dump(dict(pelo=hx2(X_PELO),claro=hx2(X_CLARO)),open(B2+'extras.json','w'))
     print(len(REG),'peças de arte')

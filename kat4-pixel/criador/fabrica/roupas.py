@@ -1,7 +1,6 @@
 from rig import *
 def over_(b,t):
     o=b.copy();m=t[...,3]>0;o[m]=t[m];return o
-dob=np.clip(DOBRA,-1.5,1.5)*.03
 Lt=41.;Lb=29.;Lp=34.
 def estampa(p,tipo):
     """máscara da segunda cor, em coordenadas da própria parte (acompanha o movimento)"""
@@ -15,8 +14,8 @@ def estampa(p,tipo):
     if tipo=='risca': return ((np.abs(x)+.5)%4.5<.9)
     return np.zeros((H,W),bool)
 def pano(p,m=TD,ra='tecido',est=None,ra2='tecido2',dt=0.):
-    x=[(m,ra,dob+dt)]
-    if est: x.append((m&estampa(p,est),ra2,dob+dt))
+    x=[(m,ra,dobra(p)+dt)]
+    if est: x.append((m&estampa(p,est),ra2,dobra(p)+dt))
     return x
 def frente(v): return v=='f'
 def centro(p,v,l): # faixa central do peito em px
@@ -35,7 +34,7 @@ def cima(manga=.5,est=None,gola=None,abre=None,dentro='tecido2',punho=None,barra
             if cava: m&=~((np.abs(p.v)>.72)&(p.u<.28)) if v in'fc' else TD
             x=pano(p,m,ra,est)
             if abre:
-                ab=centro(p,v,abre)&(p.u<fim);x+=[(ab,dentro,dob)]
+                ab=centro(p,v,abre)&(p.u<fim);x+=[(ab,dentro,dobra(p))]
                 bd=(centro(p,v,abre+1.6)&~centro(p,v,abre))&(p.u<fim);x+=[(bd,ra,.2)]
             if gola=='camisa':
                 g=(p.u<.13)&((np.abs(p.v)<.62) if v=='f' else TD);x.append((g,ra,.22))
@@ -97,7 +96,7 @@ def saia(est=None,ra='tecido',prega=False,barra=None,cinto=False):
             if barra: x.append((p.u>.88,barra,on*.08+.05));x.append((np.abs(p.u-.87)<.02,ra,-.5))
             if cinto: x.append((p.u<.13,'couro',.05))
             return x
-        if p.nome=='tronco': return [(p.u>.8,ra,dob)]
+        if p.nome=='tronco': return [(p.u>.8,ra,dobra(p))]
     return f
 def junta(*fs):
     def f(p,v,k):
@@ -161,7 +160,7 @@ def colete(p,v,k):
     x=cima(.97,gola='camisa',ra='tecido2',punho='tecido2')(p,v,k)
     if p.nome=='tronco':
         g=TD&~((p.u<.42)&(np.abs(p.v)*14<7*(1-p.u/.42)+.5)) if v=='f' else (p.u>.05)&((p.v<.72)|(p.u>.35) if v in'de' else TD)
-        x.append((g,'tecido',dob))
+        x.append((g,'tecido',dobra(p)))
         if v=='f': x.append(((np.abs(p.v*14)<.6)&(p.u>.42),'tecido',-.45));x.append(((np.abs(p.v*14-2)<1.1)&((p.u*Lt-18.5)%7<2)&(p.u>.44)&(p.u<.95),'metal',.2))
         if v=='c': x.append(((p.u>.7)&(p.u<.76),'tecido',-.3))
     return x
@@ -173,7 +172,7 @@ def macacao(p,v,k):
         x=pano(p,~decote(p,v),'tecido2');bd=np.abs(p.v)*14
         g=(p.u>.62)|((bd<8.5)&(p.u>.34) if v=='f' else (p.v>.45)&(p.u>.36) if v in'de' else (bd<7)&(p.u>.5))
         al=((np.abs(bd-7)<1.5)&(p.u<.4) if v=='f' else (np.abs(bd-(2+p.u*10))<1.5)&(p.u<.55) if v=='c' else (np.abs(p.v-.25)<.16)&(p.u<.63))
-        x+=[(g,'tecido',dob),(ndi.binary_dilation(g&p.m)&~g,'tecido',-.6),(al,'tecido',.12)]
+        x+=[(g,'tecido',dobra(p)),(ndi.binary_dilation(g&p.m)&~g,'tecido',-.6),(al,'tecido',.12)]
         if v=='f':
             x.append(((np.hypot(bd-7,(p.u-.37)*Lt)<1.5),'metal',.3));b=(bd<4.5)&(p.u>.45)&(p.u<.6);x.append((ndi.binary_dilation(b)&~b,'tecido',-.45))
         return x

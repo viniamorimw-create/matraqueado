@@ -4,9 +4,14 @@ from PIL import Image
 from scipy import ndimage as ndi
 W,H=115,146
 B2=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','')
+LIN=10   # linhas da folha: 0-3 andar, 4 parado, 5 sentado, 6-9 correr (frente, costas, direita, esquerda)
+def anda(r): return r<4 or r>5
+def corre(r): return r>5
 def cells():
-    for r in range(6):
-        for c in range(8 if r<4 else 4): yield r,c
+    for r in range(LIN):
+        for c in range(8 if anda(r) else 4): yield r,c
+def viste(r,c): return 'fcde'[r%6] if anda(r) else 'fcde'[c]
+def par(r,c): return (r-1,c) if anda(r) else (r,2)   # quadro da direita que, espelhado, vira o da esquerda
 OUT=(18,7,9)
 hx=lambda h:tuple(int(h[i:i+2],16) for i in(1,3,5))
 R={k:[hx(c) for c in v.split()] for k,v in {

@@ -1,5 +1,6 @@
 """Boneco articulado: um esqueleto só gera todos os quadros. Cada parte devolve forma, sombra, posição ao longo (u) e através (v)."""
 from base import *
+from pincel import pinta,RR
 from math import sin,cos,pi,radians
 yy,xx=np.mgrid[:H,:W].astype(float)
 LUZ=np.array([-.42,-.62,.66]);LUZ/=np.linalg.norm(LUZ)
@@ -24,23 +25,37 @@ def elipse(x,y,rx,ry,nome,lado='',escuro=0.):
     nx,ny=(xx-x)/rx,(yy-y)/ry;d=(np.hypot(nx,ny)-1)*min(rx,ry);return fecha(d,(nx+1)/2,ny,nx,ny,nome,lado,escuro)
 def fecha(d,U,V,NX,NY,nome,lado,escuro):
     p=Parte();p.m=d<=0;p.u=U;p.v=V;z=np.sqrt(np.clip(1-NX**2-NY**2,0.02,1));n=np.dstack([NX,NY,z]);n/=np.linalg.norm(n,axis=-1,keepdims=True)
-    p.t=np.clip(n@LUZ,0,1)-escuro;p.nome=nome;p.lado=lado;p.d=d;return p
+    p.t=np.clip(n@LUZ,0,1)-escuro;p.nome=nome;p.lado=lado;p.d=d;p.nx=NX;p.ny=NY;return p
 # ---------- poses ----------
 CX=57
 def passo(k): return 2*pi*k/8
+def perna_perfil(a,cor_):
+    "ângulos da coxa e do joelho. a: fase da perna"
+    if cor_: return radians(7)+radians(42)*sin(a),radians(16+84*max(0,cos(a))**1.1+34*max(0,-sin(a))**2)
+    return radians(2)+radians(32)*sin(a),radians(7+48*max(0,cos(a))**1.5)
+def bal(r,c):
+    "altura do corpo no quadro (+ = mais baixo): o pé de apoio fica sempre no chão; na corrida há um instante no ar"
+    if not anda(r): return 0
+    ph=passo(c)
+    if viste(r,c) in 'fc': return round(-cos(2*ph)) if not corre(r) else round(1-3.4*sin(ph)**2)
+    m=0
+    for s in(0,pi):
+        th,fl=perna_perfil(ph+s,corre(r));m=max(m,14.6*cos(th)+13*cos(th-fl))
+    b=26.2-m;return round(min(b,3)) if not corre(r) else round(min(b,4)-4.6*sin(ph)**2)
+INC=9.  # inclinação do tronco na corrida, em graus
 def esqueleto(r,c,f=0.,fs=None):
     """devolve partes de trás pra frente. f = folga da roupa (px) por grupo"""
     fs=fs or {};g=lambda n:fs.get(n,0)
-    v='fcde'[r] if r<4 else 'fcde'[c];andar=r<4;sent=r==5
+    v=viste(r,c);andar=anda(r);cor_=corre(r);sent=r==5
     if v=='e': # espelho do perfil direito
-        ps=esqueleto(2 if andar else r,c if andar else 2,f,fs)
+        ps=esqueleto(*par(r,c),f,fs)
         for p in ps:
-            for k_ in('m','u','v','t','d'): setattr(p,k_,getattr(p,k_)[:,::-1])
+            for k_ in('m','u','v','t','d','nx','ny'): setattr(p,k_,getattr(p,k_)[:,::-1])
+            p.nx=-p.nx
             p.espelho=True
         return ps
     ph=passo(c) if andar else 0;b=0
-    if andar: b=1.0*cos(2*ph)          # sobe e desce 2x por ciclo
-    b=round(b)
+    b=bal(r,c)
     P=[]
     if v in 'fc':
         s0=1 if v=='f' else -1
@@ -58,6 +73,10 @@ def esqueleto(r,c,f=0.,fs=None):
             if sent:
                 kx,ky=CX+L*13.2,107;fx,fy=CX+L*14,136
                 pernas.append((1,L,[(hx_+L*2,hy),(kx,ky),(kx,119),(fx,fy-5)],[r0,8.6+g('perna'),6.8+g('perna'),5.8+g('canela')],(fx+L*.8,fy+2.5,8.2,5.5),0))
+            elif cor_:
+                sobe_=max(0,-e) if True else 0;lev=max(0,vel)
+                fy=138+e*2.6-lev*3.5-10.5*sobe_;kx=CX+L*6.2;ky=119+e*1.0-lev*2.4-1.5*sobe_;fx=CX+L*5.0;esc=.2*max(0,-e)
+                pernas.append((e,L,[(hx_,hy),(kx,ky),(fx,max(fy-6,ky+3))],[r0,7.1+.6*e+g('perna'),5.8+.3*e+g('canela')],(fx+L*.9,fy,8.1+.9*e,5.4+.8*e),esc))
             elif andar:
                 lev=max(0,vel)*5 if True else 0
                 fy=137.5+e*3.2-lev*.6-(4.5*max(0,-e));kx=CX+L*6.4;ky=120+e*1.3-lev*.8;fx=CX+L*6.0
@@ -68,6 +87,7 @@ def esqueleto(r,c,f=0.,fs=None):
             # braço oposto à perna do mesmo lado
             q=-a*s0;sx,sy=CX+L*(12.2),top+10.5
             if sent: el,ha=(CX+L*19,sy+12),(CX+L*13.5,98)
+            elif cor_: el=(CX+L*(18-.8*max(0,q)),sy+10.5-1.2*max(0,q));ha=(CX+L*(19-6*max(0,q)+1.5*max(0,-q)),sy+19-4.6*max(0,q)-1.2*max(0,-q))
             elif andar: el=(CX+L*(16.8-1.0*max(0,q)),sy+11-1.5*max(0,q));ha=(CX+L*(19-5.5*max(0,q)),sy+21-4*max(0,q)-1.2*max(0,-q))
             else: el,ha=(CX+L*16.8,sy+11),(CX+L*19.2,sy+21.5)
             bracos.append((q if andar else 0,L,[(sx,sy),el,ha],[5.8+g('braco'),5.3+g('braco'),4.9+g('pulso')],(ha[0],ha[1]+3.5,6.2+.4*q*andar,5.9+.3*q*andar),.1*max(0,-q)*andar))
@@ -76,26 +96,28 @@ def esqueleto(r,c,f=0.,fs=None):
             l='E' if L<0 else 'D';P.append(('pe',elipse(*pe[:2],pe[2]+g('pe'),pe[3]+g('pe'),'pe',l,es)));P.append(('perna',capsula(pt,rs,'perna',l,escuro=es)))
         P.append(('tronco',perfilado(tr,'tronco')))
         if 'saia' in fs:
-            h,w,bal=fs['saia'];y0=cin-4;y1=y0+h-(8 if sent else 0);d=sin(ph)*bal if andar else 0
-            P.append(('saia',perfilado([(y0,CX,12.8+g('tronco')),(y0+5,CX,15),(y0+(y1-y0)*.6,CX+d*.4,15+w*.55+(5 if sent else 0)),(y1,CX+d,15+w+(5 if sent else 0))],'saia')))
+            h,w,ba_=fs['saia'];y0=cin-4;y1=y0+h*(.72 if sent else 1);d=sin(ph)*ba_ if andar else 0
+            P.append(('saia',perfilado([(y0,CX,12.8+g('tronco')),(y0+5,CX,15),(y0+(y1-y0)*.6,CX+d*.4,15+w*.55+(1 if sent else 0)),(y1,CX+d,15+w+(1 if sent else 0))],'saia')))
         for z,L,pt,rs,ma,es in bracos:
             l='E' if L<0 else 'D';P.append(('mao',elipse(*ma[:2],ma[2]+g('mao'),ma[3]+g('mao'),'mao',l,es)));P.append(('braco',capsula(pt,rs,'braco',l,escuro=es)))
         if sent and v=='f': pass
     else:
-        cx=61 if not sent else 57;top=64+b-(2 if sent else 0);cin=101+b-(3 if sent else 0);qua=108+b-(3 if sent else 0)
+        cx=61 if not sent else 57;inc=radians(INC) if cor_ else 0;top=64+b-(2 if sent else 0);cin=101+b-(3 if sent else 0);qua=108+b-(3 if sent else 0)
         tr=[(top,cx+2,5.5),(top+4,cx+1.5,6.5),(top+8,cx+.8,9),(top+18,cx+.3,9),(cin-4,cx-.3,8.8),(cin+2,cx-.6,9.8),(qua,cx-.5,9.4),(qua+2,cx,6)]
-        tr=[(y,x,w+g('tronco')) for y,x,w in tr];P2=[]
+        tr=[(y,x+(qua-y)*sin(inc),w+g('tronco')) for y,x,w in tr];P2=[]
         for L in(-1,1):  # -1 = lado de trás (longe)
             a=passo(c)+(0 if L>0 else pi) if andar else 0;es=.17 if L<0 else 0;hx_,hy=cx-.5+L*.6,105+b-(3 if sent else 0);r0=7.8+g('perna')
             if sent:
                 kn=(hx_+15+L*-1.2,hy+.5);an=(kn[0]+1.5,129);pt=[(hx_-1,hy),kn,an];rs=[r0,7+g('perna'),5.7+g('canela')];fo=(an[0]+4,137.8,10,5.6)
             elif andar:
-                th=radians(27)*sin(a);fl=radians(8+46*max(0,cos(a))**1.5);l1,l2=14.6,13
+                th,fl=perna_perfil(a,cor_);l1,l2=14.6,13
                 kn=(hx_+l1*sin(th),hy+l1*cos(th));an=(kn[0]+l2*sin(th-fl),kn[1]+l2*cos(th-fl));pt=[(hx_,hy),kn,an];rs=[r0,6.7+g('perna'),5.6+g('canela')]
                 pit=th-fl*.9+radians(12)*max(0,sin(a));fo=(an[0]+4*cos(pit)+3*sin(pit),an[1]+5*cos(pit)-3.4*sin(pit),10,5.7,pit)
             else: kn=(hx_+.8+L,119);an=(hx_-.5+L*.5,131);pt=[(hx_,hy),kn,an];rs=[r0,6.7+g('perna'),5.6+g('canela')];fo=(an[0]+4,138,10,5.7)
-            q=-sin(a) if andar else 0;sx,sy=cx+.3+L*-.3,top+10.5
+            q=-sin(a) if andar else 0;sx,sy=cx+.3+L*-.3+(qua-top-10.5)*sin(inc),top+10.5
             if sent: el,ha=(sx+2.5,sy+12),(sx+12,sy+20)
+            elif cor_:
+                t1=radians(-2)+radians(44)*q;t2=t1+radians(60+6*q);el=(sx+10*sin(t1),sy+10*cos(t1));ha=(el[0]+9.5*sin(t2),el[1]+9.5*cos(t2))
             elif andar:
                 t1=radians(30)*q;t2=t1+radians(16+14*max(0,q));el=(sx+11*sin(t1),sy+11*cos(t1));ha=(el[0]+10.5*sin(t2),el[1]+10.5*cos(t2))
             else: el,ha=(sx-.3,sy+11),(sx+1,sy+21.5)
@@ -114,7 +136,7 @@ def esqueleto(r,c,f=0.,fs=None):
         per=[('pe',pe(fo,es,'P')),('perna',capsula(pt,rs,'perna','P',escuro=es))];tr_=[('tronco',perfilado(tr,'tronco'))]
         P+=tr_+per if sent else per+tr_
         if 'saia' in fs:
-            h,w,bal=fs['saia'];y0=cin-4;y1=y0+h-(8 if sent else 0);d=sin(2*ph)*bal*.5 if andar else 0;k=6 if sent else 0;ab=abs(sin(ph))*3 if andar else 0
+            h,w,ba_=fs['saia'];y0=cin-4;y1=y0+h-(8 if sent else 0);d=sin(2*ph)*ba_*.5 if andar else 0;k=6 if sent else 0;ab=abs(sin(ph))*3 if andar else 0
             P.append(('saia',perfilado([(y0,cx-.3,10.3+g('tronco')),(y0+5,cx-.4+k*.4,12.2+k*.5),(y0+(y1-y0)*.6,cx+k,12+w*.5+k+ab*.6),(y1,cx+d+k*1.2,12+w*.9+k+ab)],'saia')))
         P+=[('mao',elipse(*mo[:2],mo[2]+g('mao'),mo[3]+g('mao'),'mao','P',es)),('braco',capsula(bp,br,'braco','P',escuro=es))]
     for p in P: p[1].m&=yy<144
@@ -127,21 +149,20 @@ def esqueleto(r,c,f=0.,fs=None):
         for n,p in P:
             q=P2[0] if p.lado=='T' else P2[1]
             if n=='pe': p.pos=q[3][:2];p.ang=-q[3][4] if len(q[3])==5 else 0;p.esc=q[7]
-            if n=='tronco': p.eixo=((cx+1,top+5),(cx-.5,qua-2))
+            if n=='tronco': p.eixo=((cx+1+(qua-top-5)*sin(inc),top+5),(cx-.5,qua-2))
             p.esc=getattr(p,'esc',q[7] if p.lado else 0)
     # pé apoiado: nunca passa do chão
     return [p for _,p in P]
 def ancora(r,c):
-    v='fcde'[r] if r<4 else 'fcde'[c];b=round(cos(2*passo(c))) if r<4 else 0
-    if v=='f':q=[CX,67+b-(2 if r==5 else 0)]
-    elif v=='c':q=[CX,64+b-(2 if r==5 else 0)]
+    v=viste(r,c);b=bal(r,c)
+    if v=='f':q=[CX,68+b-(2 if r==5 else 0)]
+    elif v=='c':q=[CX,66+b-(2 if r==5 else 0)]
     else:
-        x=64 if r!=5 else 60;q=[x if v=='d' else W-1-x,66+b-(2 if r==5 else 0)]
+        x=(64 if r!=5 else 60)+(6 if corre(r) else 0);q=[x if v=='d' else W-1-x,68+b-(2 if r==5 else 0)]
     return q+[q[0],98+b]
 _r=np.random.RandomState(11).rand(H*2,W*2)
 FIOS=ndi.gaussian_filter(_r,(2.1,.55))[:H,:W];FIOS=(FIOS-FIOS.mean())/FIOS.std()
 DOBRA=ndi.gaussian_filter(np.random.RandomState(5).rand(H,W),(1.2,3.2));DOBRA=(DOBRA-DOBRA.mean())/DOBRA.std()
-def viste(r,c): return 'fcde'[r] if r<4 else 'fcde'[c]
 RAIZ=dict(braco=.16,perna=.28)
 def cena(r,c,fs,cor):
     """desenha a cena; cor(parte,vista,cela) -> lista de (máscara, rampa, tom) pintada nessa parte, ou None/[] = o corpo nu tapa ali"""
@@ -159,38 +180,20 @@ def cena(r,c,fs,cor):
         junta=(p.nome=='braco')&(p.u<.17)|(p.nome=='perna')&(p.u<.3)|(p.nome=='perna')&(p.u>.96)|(p.nome=='braco')&(p.u>.97)
         if p.nome=='tronco': junta=(p.u>.9) if nu else np.zeros((H,W),bool)
         img[e&~(junta&(img[...,3]>0))]=OUT+(255,)
-        for m,ra,dt in ms:
-            m=m&p.m;pal=np.array(R[ra]);n=len(pal);t=p.t+dt
-            i=np.clip(np.digitize(t,np.linspace(.38,.94,n-1)),0,n-1);img[m]=np.dstack([pal[i],np.full((H,W),255)])[m]
+        bo=np.exp(np.clip(p.d,-20,0)/2.0);luz=(p.t-.20)/.92+bo*(-p.nx*.5-p.ny*.55)*.16-bo*.05
+        for m,ra,dt in ms: pinta(img,m&p.m,ra,np.clip(luz+dt,0,.999),.09)
     return img
 TD=np.ones((H,W),bool)
-def _corpo(p,v,cel_,tipo='claro'):
-    pelo=np.clip(FIOS,-1.6,1.6)*.055
-    k={'tronco':41,'braco':29,'perna':34}.get(p.nome,12);y=p.u*k;wv={'tronco':14,'braco':6,'perna':7}.get(p.nome,6);x_=np.arcsin(np.clip(p.v,-1,1))/1.57*wv
-    if tipo=='tigre' and p.nome in('tronco','braco','perna'): return [(TD,'pelo',pelo),(((y+np.abs(x_)*.5+FIOS*.3)%7<2.1)&(np.abs(x_)>(4 if p.nome=='tronco' and v!='c' else -1)),'mancha',pelo+.1)]
-    if tipo=='pinta' and p.nome in('tronco','braco','perna'):
-        l=np.floor(y/7);a_=(x_+40+(l%2)*4)%8-4;b_=y%7-3.5;d_=np.hypot(a_,b_);return [(TD,'pelo',pelo),((d_<2.7)&(d_>1.2),'mancha',pelo+.1)]
-    pata='mancha' if tipo in('luvas','panda') else 'pelo' if tipo=='liso' else 'claro'
-    if tipo=='luvas' and p.nome in('braco','perna'): return [(TD,'pelo',pelo),(p.u>.55+FIOS*.03,'mancha',pelo+.08)]
-    if tipo=='panda' and (p.nome in('braco','perna') or p.nome=='tronco'): return [(TD,'pelo' if p.nome=='tronco' else 'mancha',pelo+.05*(p.nome!='tronco'))]+([(p.u<.3,'mancha',pelo)] if p.nome=='tronco' else [])
-    if p.nome=='tronco':
-        x=[(TD,'pelo',pelo)]
-        if tipo=='claro' and v=='f': x.append(((np.abs(p.v)<.52-.25*np.abs(p.u-.45)+FIOS*.05)&(p.u<.9),'claro',pelo+.05))
-        if tipo=='claro' and v in'de': x.append(((p.v>.62+FIOS*.05)&(p.u<.85),'claro',pelo+.18))
-        return x
-    if p.nome=='mao':
-        x=[(TD,pata,pelo*.5+.06)]
-        if v!='c': x.append(((p.v>.35)&((np.abs(p.u-.36)<.05)|(np.abs(p.u-.64)<.05)),pata,-.5))
-        return x
-    if p.nome=='pe':
-        x=[(TD,pata,pelo*.5+.06)]
-        if tipo=='claro' and v=='f': x.append(((p.v>.15)&((np.abs(p.u-.36)<.035)|(np.abs(p.u-.64)<.035)),pata,-.5))
-        if v in'de': x.append(((p.v>.0)&((np.abs(p.u-.80)<.03)|(np.abs(p.u-.68)<.03)),pata,-.5))
-        return x
-    return [(TD,'pelo',pelo)]
-CORPOS={'claro':'Peito claro','liso':'Liso','tigre':'Tigrado','pinta':'Pintado','luvas':'Patas escuras','panda':'Panda'}
-def faz_corpo(t):
-    f=lambda p,v,c:_corpo(p,v,c,t)
-    f.nu=True;return f
-corpo=faz_corpo('claro')
+MED=dict(tronco=(41,14),braco=(29,6),perna=(34,7),saia=(30,20),mao=(12,6),pe=(11,8))
+def xy(p):
+    "coordenada da própria parte, em px: ao longo e em volta (acompanha o movimento)"
+    k,w=MED.get(p.nome,(12,6));return p.u*k,np.arcsin(np.clip(p.v,-1,1))/1.57*w
+def serra(z): f=z%1;return 1-2*f
+def dobra(p):
+    "dobras do tecido: presas no corpo (ombro, cotovelo, cintura, joelho), com um lado claro e um escuro"
+    y,x=xy(p);ax=np.abs(x);g=lambda c,l:np.exp(-((p.u-c)/l)**2)
+    if p.nome=='tronco': return serra((y*.9+ax*.62)/10.5)*np.clip(np.abs(p.v)-.1,0,1)*.17*g(.55,.38)+serra((y-ax*.5)/7.5)*.10*g(.78,.12)
+    if p.nome=='braco': return serra((y+x*.75)/6.2)*.15*(g(.5,.2)+.35*g(.86,.14))
+    if p.nome=='perna': return serra((y-x*.7)/7)*.14*(g(.52,.16)+.6*g(.9,.12)+.6*g(.18,.14))
+    return np.zeros((H,W))
 CELS=list(cells())

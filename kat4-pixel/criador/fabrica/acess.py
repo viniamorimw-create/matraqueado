@@ -1,4 +1,19 @@
-from cabecas import *
+from roupas import *
+# ---------- utilidades de camadas ----------
+def el(x,y,rx,ry,ang=0.):
+    X=(xx-x)*cos(ang)+(yy-y)*sin(ang);Y=-(xx-x)*sin(ang)+(yy-y)*cos(ang);nx,ny=X/rx,Y/ry;return np.hypot(nx,ny),nx,ny
+def tom(nx,ny,esc=0.):
+    z=np.sqrt(np.clip(1-nx**2-ny**2,.02,1));n=np.dstack([nx,ny,z]);n/=np.linalg.norm(n,axis=-1,keepdims=True);return np.clip(n@LUZ,0,1)-esc
+def poli(pts):
+    from PIL import ImageDraw
+    K=4;im=Image.new('L',(W*K,H*K));ImageDraw.Draw(im).polygon([(x*K+K/2,y*K+K/2) for x,y in pts],fill=255);return np.array(im.resize((W,H),Image.BOX))>110
+def poe(img,m,ra,t,linha=True,dentro=False):
+    if linha: e=ndi.binary_dilation(m)&~m;img[e]=OUT+(255,)
+    pinta(img,m,ra,np.clip((np.broadcast_to(t,(H,W))-.26)/.80,0,.999),.09)
+fp=np.clip(FIOS,-1.6,1.6)*.06
+def pontas(nx,ny,n,amp,fase=0.,vies=1.): th=np.arctan2(ny,nx);s=((th*n/(2*pi)+fase)%1);return amp*(1-np.abs(2*s**vies-1))
+X0,Y0=CX,67
+
 # coordenadas relativas ao queixo (X0,Y0); cada função devolve a imagem de uma vista
 def nova(): return np.zeros((H,W,4),np.uint8)
 def tomE(x,y,rx,ry): d,nx,ny=el(X0+x,Y0+y,rx,ry);return d<1,tom(nx,ny)
@@ -50,17 +65,17 @@ def oculos(v,vid=None):
     g=nova()
     if v=='c': return g
     if v=='f':
-        for L in(-1,1): aro(g,L*10,-20,8.2,7.4,'metal',vid)
-        m=(np.abs(xx-X0)<2.6)&(np.abs(yy-Y0+21)<.8);poe(g,m,'metal',.5,False)
-        for L in(-1,1): m=((xx-X0)*L>17.5)&((xx-X0)*L<22)&(np.abs(yy-Y0+21)<.8);poe(g,m,'metal',.5,False)
+        for L in(-1,1): aro(g,L*8.2,-15.6,6.6,6.2,'metal',vid)
+        m=(np.abs(xx-X0)<2.2)&(np.abs(yy-Y0+16.6)<.8);poe(g,m,'metal',.5,False)
+        for L in(-1,1): m=((xx-X0)*L>14.5)&((xx-X0)*L<21)&(np.abs(yy-Y0+16.6)<.8);poe(g,m,'metal',.5,False)
     else:
-        m=(xx-X0>-4)&(xx-X0<8)&(np.abs(yy-Y0+20.6)<.8);poe(g,m,'metal',.5,False);aro(g,12,-20,6,7.2,'metal',vid)
+        m=(xx-X0>-3)&(xx-X0<9)&(np.abs(yy-Y0+16.6)<.8);poe(g,m,'metal',.5,False);aro(g,14.2,-15.6,5,6,'metal',vid)
     return g
 def escuros(v): return oculos(v,('mancha_',.5))
 def tapa(v):
     g=nova()
     if v=='f':
-        m=np.abs((yy-Y0+27)+(xx-X0)*.28)<1;m&=(np.abs(xx-X0)<21);poe(g,m,'couro',.5,False);m=poli([(X0-17,Y0-25),(X0-4,Y0-26),(X0-5,Y0-15),(X0-10,Y0-12),(X0-16,Y0-16)]);poe(g,m,'couro',.7-(yy-Y0+25)*.03)
+        m=np.abs((yy-Y0+22)+(xx-X0)*.28)<1;m&=(np.abs(xx-X0)<20);poe(g,m,'couro',.5,False);m=poli([(X0-14.5,Y0-20),(X0-3,Y0-21),(X0-3.6,Y0-13),(X0-8,Y0-9.5),(X0-13.5,Y0-12.5)]);poe(g,m,'couro',.8-(yy-Y0+20)*.03)
     else:
         m=np.abs((yy-Y0+25)-(xx-X0)*(.16 if v=='c' else .1))<1;m&=(np.abs(xx-X0)<(21 if v=='c' else 18));poe(g,m,'couro',.5,False)
     return g
@@ -99,13 +114,13 @@ PES={'lenco':('Lenço',lenco),'cachecol':('Cachecol',cachecol),'borboleta':('Gra
 # ---------- capa (costas) ----------
 def capa(r,c):
     v=viste(r,c)
-    if v=='e': return capa(2 if r<4 else r,c if r<4 else 2)[:,::-1]
-    g=nova();a=ancora(r,c);y=a[1];ph=passo(c) if r<4 else 0;s=r==5;f=y+(58 if not s else 42);o=2*sin(2*ph) if r<4 else 0
+    if v=='e': return capa(*par(r,c))[:,::-1]
+    g=nova();a=ancora(r,c);y=a[1];ph=passo(c) if anda(r) else 0;s=r==5;f=y+(58 if not s else 42);o=2*sin(2*ph) if anda(r) else 0
     on=np.sin((xx-CX)*.55)*.12
     if v=='c': m=poli([(a[0]-13,y),(a[0]+13,y),(a[0]+21+o,f),(a[0]-21+o,f)]);poe(g,m,'tecido',.72-(xx-a[0])*.01+on)
     elif v=='f': m=poli([(a[0]-16,y+4),(a[0]+16,y+4),(a[0]+27+o,f),(a[0]-27+o,f)]);poe(g,m,'tecido',.42+on)
     else:
-        k=6*abs(sin(ph)) if r<4 else 0;x=a[0]-5;m=poli([(x-3,y-1),(x+5,y-1),(x-2,y+22),(x-6-k*.4,f),(x-22-k,f-1),(x-13,y+18)]);poe(g,m,'tecido',.66-(xx-x)*.005+on)
+        k=6*abs(sin(ph)) if anda(r) else 0;x=a[0]-5;m=poli([(x-3,y-1),(x+5,y-1),(x-2,y+22),(x-6-k*.4,f),(x-22-k,f-1),(x-13,y+18)]);poe(g,m,'tecido',.66-(xx-x)*.005+on)
     return g
 def posta(img,r,c):
     """leva uma imagem feita na âncora padrão para o quadro (r,c)"""

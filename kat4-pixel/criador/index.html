@@ -153,7 +153,8 @@ dialog::backdrop{background:#0d090fcc}
 <dialog id="dMeus"><h2>Meus personagens</h2><div id="lista"></div><div class="lin"><button id="bBackup">Baixar cópia (.json)</button><button id="bRestaurar">Abrir cópia</button><button id="bFechar">Fechar</button></div><input type="file" id="fJson" accept=".json,application/json" hidden></dialog>
 <script>
 "use strict";
-const W=115,H=146,CW=W*8,CH=H*6,V='?v=5';
+const W=115,H=146,LIN=10,CW=W*8,CH=H*LIN,V='?v=6';   // linhas: 0-3 andar, 4 parado, 5 sentado, 6-9 correr
+const qn=r=>r===4||r===5?4:8;   // quadros da linha
 const $=s=>document.getElementById(s);
 const GRUPOS=[['Personagem',[['cabeca','Cabeça'],['olhos','Olhos'],['corpo','Corpo'],['cauda','Cauda']]],['Roupas',[['cima','Parte de cima'],['baixo','Parte de baixo'],['conjunto','Conjunto'],['pes','Calçado']]],['Acessórios',[['chapeu','Chapéu'],['rosto','Rosto'],['pescoco','Pescoço'],['costas','Costas']]]];
 const SLOTS=GRUPOS.flatMap(g=>g[1]),NOME=Object.fromEntries(SLOTS);
@@ -162,11 +163,11 @@ const NA_CABECA={olhos:1,rosto:1,chapeu:1};
 const PELAGEM=[['pelo','Pelo'],['claro','Claro'],['mancha','Manchas'],['rosa','Nariz, orelha'],['olho','Olhos']],EH_PELO=Object.fromEntries(PELAGEM);
 const TOM={tecido:'Tecido',tecido2:'Detalhe',couro:'Couro',metal:'Metal'};
 const DIRS=[['f','Frente'],['c','Costas'],['d','Direita'],['e','Esquerda']];
-const POSES=[['andar','Andar'],['parado','Parado'],['sentado','Sentado']];
+const POSES=[['andar','Andar'],['correr','Correr'],['parado','Parado'],['sentado','Sentado']],mexe=()=>pose==='andar'||pose==='correr';
 function ordem(v){const r=['corpo','pes','baixo','cima','conjunto'],e=P.pecas.pes;if(e&&LIB[e.id].sobre)r.splice(1,2,'baixo','pes');
   return v==='c'?[...r,'cauda','costas','pescoco','cabeca','olhos','rosto','chapeu']:['costas','cauda',...r,'pescoco','cabeca','olhos','rosto','chapeu']}
-const celula=(pose,v,q)=>{const i='fcde'.indexOf(v);return pose==='andar'?[i,q]:[pose==='parado'?4:5,i]};
-const vista=(r,c)=>r<4?'fcde'[r]:'fcde'[c];
+const celula=(pose,v,q)=>{const i='fcde'.indexOf(v);return pose==='andar'?[i,q]:pose==='correr'?[6+i,q]:[pose==='parado'?4:5,i]};
+const vista=(r,c)=>qn(r)===8?'fcde'[r%6]:'fcde'[c];
 function tela(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c}
 const ctx2=c=>c.getContext('2d',{willReadFrequently:true});
 
@@ -223,21 +224,24 @@ function desloc(s,r,c){ // tudo é feito sobre o mesmo boneco, então já nasce 
   const v=vista(r,c),o=(P.pecas[s].off||{})[v]||[0,0],h=NA_CABECA[s]?(P.pecas.cabeca.off||{})[v]||[0,0]:[0,0];return[o[0]+h[0],o[1]+h[1]]}
 function montar(x,r,c,ox=0,oy=0,so){
   x.save();x.beginPath();x.rect(ox,oy,W,H);x.clip();
-  for(const s of ordem(vista(r,c))){if(!P.pecas[s]||(so&&!so(s))||(s==='olhos'&&LIB[P.pecas.cabeca.id].comOlhos))continue;const f=folha(s);if(!f)continue;const[dx,dy]=desloc(s,r,c);x.drawImage(f,c*W,r*H,W,H,ox+dx,oy+dy,W,H)}
+  for(const s of ordem(vista(r,c))){if(!P.pecas[s]||(so&&!so(s))||(s==='olhos'&&LIB[P.pecas.cabeca.id].comOlhos))continue;const f=s==='olhos'&&piscar&&!/feliz|fechado/.test(P.pecas.olhos.id)&&FAB.olh_fechado?FAB.olh_fechado.img:folha(s);if(!f)continue;const[dx,dy]=desloc(s,r,c);x.drawImage(f,c*W,r*H,W,H,ox+dx,oy+dy,W,H)}
   x.restore()}
 
 /* ---------- tela ---------- */
 let tick=0;
-function nq(){return pose==='andar'?8:1}
+function nq(){return mexe()?8:1}
 function escala(){const b=$('palcoBox');return Math.max(2,Math.min(modo==='desenhar'?8:5,Math.floor(Math.min((b.clientWidth-16)/W,(b.clientHeight-16)/H))))}
 function pintaPalco(){const c=$('palco'),x=ctx2(c);x.clearRect(0,0,W,H);
-  const q=modo==='desenhar'?quadro:tick%nq(),[r,cc]=celula(pose,dir,pose==='andar'?q:0);
+  const q=modo==='desenhar'?quadro:tick%nq(),[r,cc]=celula(pose,dir,mexe()?q:0);
   if(modo==='desenhar'){if($('cGuia').checked){x.globalAlpha=.35;montar(x,r,cc,0,0,s=>s!==slot);x.globalAlpha=1}montar(x,r,cc,0,0,s=>s===slot)}
   else montar(x,r,cc);
   const e=escala();c.style.width=W*e+'px';c.style.height=H*e+'px'}
-function pintaDirs(){for(const b of $('dirs').children){const x=ctx2(b.firstChild);x.clearRect(0,0,W,H);const[r,c]=celula(pose,b.dataset.d,pose==='andar'?(modo==='desenhar'?quadro:tick%8):0);montar(x,r,c)}}
+function pintaDirs(){for(const b of $('dirs').children){const x=ctx2(b.firstChild);x.clearRect(0,0,W,H);const[r,c]=celula(pose,b.dataset.d,mexe()?(modo==='desenhar'?quadro:tick%8):0);montar(x,r,c)}}
 function pintar(){if(!P)return;pintaPalco();pintaDirs()}
-setInterval(()=>{if(modo==='montar'&&pose==='andar'&&P&&!document.hidden){tick++;pintar()}},110);
+let rel=0,piscar=false;
+setInterval(()=>{if(modo!=='montar'||!P||document.hidden)return;rel++;
+  if(mexe()){if(rel%(pose==='correr'?2:3)===0){tick++;pintar()}}            // correr: 74 ms por quadro; andar: 111 ms
+  else{const p=rel%95<4;if(p!==piscar){piscar=p;pintar();piscar=p}}},37);
 addEventListener('resize',pintar);
 function botoes(el,ops,atual,f){el.replaceChildren(...ops.map(([v,t])=>{const b=document.createElement('button');b.textContent=t;b.classList.toggle('on',v===atual());b.setAttribute('aria-pressed',v===atual());b.onclick=()=>{f(v);tudo()};return b}))}
 function mini(p){const e=P.pecas[p.slot]&&P.pecas[p.slot].id===p.id?P.pecas[p.slot]:null,m=mapaCores(p,e?e.cores:{},p.pelagem&&!P.fixa?p.pelagem:null),ch=p.rev+[...m].join('|');if(p.mini&&p.miniCh===ch)return p.mini;
@@ -272,6 +276,7 @@ function listaCores(){$('pelagem').replaceChildren(...PELAGEM.map(([k,n])=>linha
   $('cores').replaceChildren(...fs.map(f=>linhaCor(TOM[papel(f)]||'Cor '+(++av),f,alvo(p,e.cores,f),v=>e.cores[papel(f)]=v,()=>delete e.cores[papel(f)])))}
 function listaAbas(){$('abas').replaceChildren(...GRUPOS.map(([g,l])=>{const d=document.createElement('div');d.className='grupo';const t=document.createElement('b');t.textContent=g;d.append(t,...l.map(([s,n])=>{const b=document.createElement('button');b.textContent=n;b.classList.toggle('on',s===slot);b.classList.toggle('tem',!!P.pecas[s]&&!OBRIG[s]);const cj=P.pecas.conjunto&&ocupa(LIB[P.pecas.conjunto.id]).includes(s);b.classList.toggle('fora',!!cj&&s!==slot);if(cj)b.title='Ocupado pelo conjunto';b.onclick=()=>{slot=s;if(modo==='desenhar'&&!abreDesenho())modo='montar';tudo()};return b}));return d}))}
 function tudo(){
+  piscar=false;
   document.body.classList.toggle('desenhar',modo==='desenhar');$('mMontar').classList.toggle('on',modo==='montar');$('mDesenhar').classList.toggle('on',modo==='desenhar');
   if(document.activeElement!==$('nome'))$('nome').value=P.nome;
   solta_();listaAbas();if(P.pecas.cabeca)$('especie').value=LIB[P.pecas.cabeca.id].pelagem?P.pecas.cabeca.id:'';
@@ -282,7 +287,7 @@ function tudo(){
   $('linMover').hidden=ferr!=='mover';$('linMover').style.display=ferr==='mover'&&modo==='desenhar'?'flex':'none';
   const d0=$('destino').value;$('destino').replaceChildren(...SLOTS.filter(([s])=>s!==slot&&P.pecas[s]).map(([s,n])=>new Option(n,s)));if([...$('destino').options].some(o=>o.value===d0))$('destino').value=d0;
   const o=P.pecas[slot]&&(P.pecas[slot].off||{})[dir]||[0,0];$('tOff').textContent=o[0]+', '+o[1];
-  $('bCopiar').disabled=!P.pecas[slot];$('bEsp').disabled=dir!=='d'&&dir!=='e';$('bAnt').disabled=pose!=='andar'||quadro===0;
+  $('bCopiar').disabled=!P.pecas[slot];$('bEsp').disabled=dir!=='d'&&dir!=='e';$('bAnt').disabled=!mexe()||quadro===0;
   $('bDes').disabled=!hist.length;$('bRef').disabled=!refz.length;
   listaPecas();listaCores();painelArte();if(modo==='desenhar')listaPal();pintar()}
 let tAv;function avisa(t){const a=$('aviso');a.textContent=t;a.classList.add('v');clearTimeout(tAv);tAv=setTimeout(()=>a.classList.remove('v'),3800)}
@@ -365,9 +370,9 @@ const LETRA={A:'757557',B:0,C:'74447',D:'65556',E:'74647',F:'74644',G:'74557',H:
 function texto(x,t,X,Y){x.fillStyle=GUIA.linha;for(const ch of t){const l=LETRA[ch];if(l)for(let j=0;j<5;j++)for(let i=0;i<3;i++)if(+l[j]&(4>>i))x.fillRect(X+i,Y+j,1,1);X+=4}}
 function silhueta(x,src,r,c,X,Y,cheio,traco){const t=tela(W,H),z=ctx2(t);z.drawImage(src,-c*W,-r*H);const d=z.getImageData(0,0,W,H),p=d.data,a=new Uint8Array(W*H);for(let i=0;i<a.length;i++)a[i]=p[i*4+3]>0;
   const f=deHex(cheio),l=deHex(traco);for(let i=0;i<a.length;i++)if(a[i]){const u=i%W,b=!a[i-1]||!a[i+1]||!a[i-W]||!a[i+W]||u===0||u===W-1,k=b||lab(p[i*4],p[i*4+1],p[i*4+2])[0]<.2?l:f;p[i*4]=k[0];p[i*4+1]=k[1];p[i*4+2]=k[2]}z.putImageData(d,0,0);x.drawImage(t,X,Y)}
-function molde(p){const rig=RIGIDA[p.slot],n=rig?TRES.map(([r,c],i)=>[r,c,i*W,0]):[];if(!rig)for(let r=0;r<6;r++)for(let c=0;c<(r<4?8:4);c++)n.push([r,c,c*W,r*H]);
+function molde(p){const rig=RIGIDA[p.slot],n=rig?TRES.map(([r,c],i)=>[r,c,i*W,0]):[];if(!rig)for(let r=0;r<LIN;r++)for(let c=0;c<qn(r);c++)n.push([r,c,c*W,r*H]);
   const t=rig?tela(W*3,H):tela(CW,CH),x=ctx2(t),corpo=FAB.cor_liso.img,src=(FAB[p.id]||FAB[p.de]||{}).img||emPng(pix(p));
-  for(const[r,c,X,Y]of n){const v=vista(r,c),nv={f:'FRENTE',c:'COSTAS',d:'PERFIL',e:'ESPELHO'}[v];x.fillStyle=GUIA.linha;x.fillRect(X,Y,W,1);x.fillRect(X,Y,1,H);texto(x,nv,X+3,Y+3);if(r<4)texto(x,String(c+1),X+W-6,Y+3);if(r===5)texto(x,'SENTADO',X+3,Y+10);
+  for(const[r,c,X,Y]of n){const v=vista(r,c),nv={f:'FRENTE',c:'COSTAS',d:'PERFIL',e:'ESPELHO'}[v];x.fillStyle=GUIA.linha;x.fillRect(X,Y,W,1);x.fillRect(X,Y,1,H);texto(x,nv,X+3,Y+3);if(qn(r)===8)texto(x,String(c+1),X+W-6,Y+3);if(r===5)texto(x,'SENTADO',X+3,Y+10);if(r>5)texto(x,'CORRER',X+3,Y+10);
     if(v==='e')continue;
     if(p.slot!=='corpo'){if(p.slot==='cauda'&&v!=='c'){silhueta(x,src,r,c,X,Y,GUIA.peca,GUIA.pecaL);silhueta(x,corpo,r,c,X,Y,GUIA.corpo,GUIA.corpoL);continue}silhueta(x,corpo,r,c,X,Y,GUIA.corpo,GUIA.corpoL)}
     if((p.slot==='olhos'||p.slot==='rosto'||p.slot==='chapeu')){silhueta(x,FAB.cab_gato_liso.img,r,c,X,Y,GUIA.corpo,GUIA.corpoL)}
@@ -397,18 +402,19 @@ function tresSoltos(im,ref){im.fundo=tiraFundo(im.px,im.w,im.h,42);const{px,w,h}
   {const w3=W*3,v=new Uint8Array(w3*H);for(let s0=0;s0<v.length;s0++)if(o[s0*4+3]&&!v[s0]){const g=[s0];v[s0]=1;for(let q=0;q<g.length;q++)for(const d of[-1,1,-w3,w3,-w3-1,-w3+1,w3-1,w3+1]){const i=g[q]+d;if(i>=0&&i<v.length&&!v[i]&&o[i*4+3]){v[i]=1;g.push(i)}}if(g.length<5)g.forEach(i=>o[i*4+3]=0)}} // sujeirinhas soltas
   poucasCores(o,28);return o}
 function celVazia(px,r,c){return!caixa(px,CW,c*W,r*H,c*W+W,r*H+H)}
+function estende(px){if(px.length>=CW*CH*4)return px;const o=new Uint8ClampedArray(CW*CH*4);o.set(px.subarray(0,CW*H*6*4));o.set(px.subarray(0,CW*H*4*4),CW*H*6*4);return o}
 function copiaQ(de,lw,x0,y0,para,r,c,dx,dy,esp){for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=((y0+y)*lw+x0+(esp?W-1-x:x))*4;if(!de[i+3])continue;const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=W||Y>=H)continue;const j=((r*H+Y)*CW+c*W+X)*4;para[j]=de[i];para[j+1]=de[i+1];para[j+2]=de[i+2];para[j+3]=255}}
 // lê a imagem da pessoa e devolve a folha completa; quadro vazio continua com o desenho provisório
 function montaArte(im,slot,ref){const multiplo=(a,b)=>im.w%a===0&&im.w/a===im.h/b,rig=RIGIDA[slot];let tres=null,folha_=null;
   const pre=(w,h)=>{const o=reduz(im.px,im.w,im.h,im.w/w);tiraFundo(o,w,h,6);const g=new Set(Object.values(GUIA).map(c=>parseInt(c.slice(1),16)));for(let i=0;i<o.length;i+=4){const k=(o[i]<<16)|(o[i+1]<<8)|o[i+2];o[i+3]=o[i+3]>127&&!g.has(k)?255:0}return o};
-  if(rig&&multiplo(W*3,H))tres=pre(W*3,H);else if(multiplo(CW,CH))folha_=pre(CW,CH);else if(rig)tres=tresSoltos(im,ref);
-  else throw'A imagem tem '+im.w+'×'+im.h+'. Esta peça acompanha o movimento, então use o molde dela (920×876 ou ampliado).';
+  if(rig&&multiplo(W*3,H))tres=pre(W*3,H);else if(multiplo(CW,CH))folha_=pre(CW,CH);else if(multiplo(CW,H*6))folha_=estende(pre(CW,H*6));else if(rig)tres=tresSoltos(im,ref);
+  else throw'A imagem tem '+im.w+'×'+im.h+'. Esta peça acompanha o movimento, então use o molde dela (920×1460 ou ampliado).';
   const o=new Uint8ClampedArray(CW*CH*4),f=[];
-  if(tres){for(let r=0;r<6;r++)for(let c=0;c<(r<4?8:4);c++){const v=vista(r,c),i={f:0,c:1,d:2,e:2}[v],a=ANC[r+','+c],e=v==='e';copiaQ(tres,W*3,i*W,0,o,r,c,a[0]-(e?W-1-QX:QX),a[1]-QY,e)}}
+  if(tres){for(let r=0;r<LIN;r++)for(let c=0;c<qn(r);c++){const v=vista(r,c),i={f:0,c:1,d:2,e:2}[v],a=ANC[r+','+c],e=v==='e';copiaQ(tres,W*3,i*W,0,o,r,c,a[0]-(e?W-1-QX:QX),a[1]-QY,e)}}
   else{o.set(folha_);const vz=(r,c)=>celVazia(folha_,r,c);
     for(let r=0;r<2;r++)for(let c=4;c<8;c++)if(vz(r,c)&&!vz(r,c-4)&&slot!=='cauda')copiaQ(folha_,CW,(c-4)*W,r*H,o,r,c,0,0,true);
-    for(let c=0;c<8;c++)if(vz(3,c)&&!vz(2,c))copiaQ(folha_,CW,c*W,2*H,o,3,c,0,0,true);for(const r of[4,5])if(vz(r,3)&&!vz(r,2))copiaQ(folha_,CW,2*W,r*H,o,r,3,0,0,true)}
-  let tot=0,meus=0;for(let r=0;r<6;r++)for(let c=0;c<(r<4?8:4);c++){const ha=!celVazia(ref,r,c);if(ha)tot++;if(!celVazia(o,r,c)){if(ha)meus++;f.push(1)}else if(ha&&!tres)copiaQ(ref,CW,c*W,r*H,o,r,c,0,0,false)}
+    for(const g of[3,9])for(let c=0;c<8;c++)if(vz(g,c)&&!vz(g-1,c))copiaQ(folha_,CW,c*W,(g-1)*H,o,g,c,0,0,true);if([6,7,8,9].every(g=>[0,1,2,3,4,5,6,7].every(c=>vz(g,c)))){const a=o.slice();for(let g=0;g<4;g++)for(let c=0;c<8;c++)copiaQ(a,CW,c*W,g*H,o,6+g,c,0,0,false)}for(const r of[4,5])if(vz(r,3)&&!vz(r,2))copiaQ(folha_,CW,2*W,r*H,o,r,3,0,0,true)}
+  let tot=0,meus=0;for(let r=0;r<LIN;r++)for(let c=0;c<qn(r);c++){const ha=!celVazia(ref,r,c);if(ha)tot++;if(!celVazia(o,r,c)){if(ha)meus++;f.push(1)}else if(ha&&!tres)copiaQ(ref,CW,c*W,r*H,o,r,c,0,0,false)}
   if(!f.length)throw'Não achei nenhum desenho na imagem. Ela pode ter só as cores de guia do molde.';
   return{px:o,meus:tres?tot:meus,total:tot}}
 // palpite de qual cor é pelo, tecido etc.; a pessoa corrige no painel
@@ -427,7 +433,7 @@ $('bTrocar').onclick=()=>$('fArte').click();
 async function abreArquivo(f){const u=URL.createObjectURL(f);try{return await lerImg(u)}catch(x){throw'Não consegui abrir essa imagem.'}finally{URL.revokeObjectURL(u)}}
 $('fArte').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const id=P.pecas[slot].id,a=montaArte(await abreArquivo(f),slot,pix({...FAB[id],tmp:null,px:null})),q=poeArte(id,a);tudo();avisa(a.meus<a.total?'Sua arte entrou em '+a.meus+' de '+a.total+' quadros. Os outros continuam provisórios.':'"'+q.nome+'" agora é a sua arte.')}catch(x){if(typeof x!=='string')console.error(x);avisa(typeof x==='string'?x:'Não consegui usar essa imagem.')}};
 $('bProvisoria').onclick=async()=>{const p=LIB[P.pecas[slot].id];if(!confirm('Tirar a sua arte de "'+p.nome+'" e voltar à provisória? A arte sai deste navegador.'))return;LIB[p.id]=FAB[p.id];p.rev++;await bd('del','pecas',p.id);hist=[];refz=[];if(slot==='cabeca'&&!P.fixa)P.pelagem={...FAB[p.id].pelagem};modo='montar';tudo()};
-$('bFinal').onclick=()=>{const p=LIB[P.pecas[slot].id],o=FAB[p.de];if(LIB[p.de].troca&&!confirm('"'+o.nome+'" já tem uma arte sua. Substituir?'))return;const ref=pix({...o,tmp:null,px:null});let t=0,m=0;for(let r=0;r<6;r++)for(let c=0;c<(r<4?8:4);c++)if(!celVazia(ref,r,c)){t++;let d=false;for(let y=r*H;y<r*H+H&&!d;y++)for(let x=c*W;x<c*W+W;x++){const i=(y*CW+x)*4;if(ref[i+3]!==p.px[i+3]||(ref[i+3]&&(ref[i]!==p.px[i]||ref[i+1]!==p.px[i+1]||ref[i+2]!==p.px[i+2]))){d=true;break}}if(d)m++}
+$('bFinal').onclick=()=>{const p=LIB[P.pecas[slot].id],o=FAB[p.de];if(LIB[p.de].troca&&!confirm('"'+o.nome+'" já tem uma arte sua. Substituir?'))return;const ref=pix({...o,tmp:null,px:null});let t=0,m=0;for(let r=0;r<LIN;r++)for(let c=0;c<qn(r);c++)if(!celVazia(ref,r,c)){t++;let d=false;for(let y=r*H;y<r*H+H&&!d;y++)for(let x=c*W;x<c*W+W;x++){const i=(y*CW+x)*4;if(ref[i+3]!==p.px[i+3]||(ref[i+3]&&(ref[i]!==p.px[i]||ref[i+1]!==p.px[i+1]||ref[i+2]!==p.px[i+2]))){d=true;break}}if(d)m++}
   const q=poeArte(p.de,{px:new Uint8ClampedArray(p.px),meus:m,total:t},{papeis:p.papeis,comOlhos:p.comOlhos});P.pecas[slot].id=q.id;tudo();avisa('"'+q.nome+'" agora usa o seu desenho.')};
 $('cOlhos').onchange=e=>{const p=LIB[P.pecas[slot].id];p.comOlhos=e.target.checked;guardaPeca(p);tudo()};
 $('bArtes').onclick=()=>{const l=Object.keys(FAB).map(i=>LIB[i]).filter(p=>p.troca).map(p=>({...dados(p),png:emPng(p.px).toDataURL()}));baixar('artes_kat4.json',new Blob([JSON.stringify({formato:'kat4-artes',versao:1,pecas:l})],{type:'application/json'}));avisa(l.length+(l.length===1?' arte baixada.':' artes baixadas.'))};
@@ -438,9 +444,12 @@ $('fPng').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)r
   if(im.w===W&&im.h===H&&modo==='desenhar'){limpa(im.px);const p=LIB[P.pecas[slot].id],[r,c]=celula(pose,dir,quadro);lote=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=(y*W+x)*4;grava(p,c*W+x,r*H+y,im.px[i+3]?[im.px[i],im.px[i+1],im.px[i+2],255]:[0,0,0,0])}marca(p);solta();avisa('Quadro importado.');return}
   const ref=pix(Object.values(FAB).find(p=>p.slot===slot)),a=montaArte(im,slot,ref);const q=nova({id:'m'+Date.now().toString(36),slot,nome:f.name.replace(/\.[a-z]+$/i,'').slice(0,24),px:a.px,propria:true,rev:1});q.papeis=palpite(q);q.fam=null;natural(q);guardaPeca(q);usar(slot,q.id);hist=[];refz=[];tudo();avisa('"'+q.nome+'" entrou em '+NOME[slot]+'.')}catch(x){if(typeof x!=='string')console.error(x);avisa(typeof x==='string'?x:'Não consegui usar essa imagem.')}};
 $('bCopiar').onclick=()=>{copia(slot);hist=[];refz=[];tudo();avisa('Peça duplicada: '+LIB[P.pecas[slot].id].nome+'.')};
-function folhaFinal(){const c=tela(CW,CH),x=ctx2(c);for(let r=0;r<6;r++)for(let k=0;k<(r<4?8:4);k++)montar(x,r,k,k*W,r*H);return c}
+function folhaFinal(){const c=tela(CW,CH+H),x=ctx2(c);for(let r=0;r<LIN;r++)for(let k=0;k<qn(r);k++)montar(x,r,k,k*W,(r<6?r:r+1)*H);piscar=true;for(let k=0;k<4;k++)montar(x,4,k,k*W,6*H);piscar=false;return c}
 $('bExportar').onclick=()=>{const n=arq(P.nome);folhaFinal().toBlob(b=>{baixar(n+'_spritesheet.png',b);
-  const o=['frente','costas','direita','esquerda'],j={celula:[W,H],pe_y:144,linhas:[...['frente','costas','direita','esquerda'].map(d=>({nome:'andar_'+d,quadros:8,ordem:null})),{nome:'parado',quadros:4,ordem:o},{nome:'sentado',quadros:4,ordem:o}],nota:(P.nome||'Personagem')+', feito no Criador de Personagens. Mesmo formato das folhas do jogo. Pés no centro de baixo da célula.'};
+  // mesmo .json dos personagens do Salão (assets/npc): andar, parado e sentado; piscando e correr vêm a mais, embaixo
+  const o=['frente','costas','direita','esquerda'],cv=folhaFinal(),px=ctx2(cv).getImageData(0,0,CW,CH+H).data,sent={};
+  ['sentado_frente','sentado_costas','sentado_perfil_dir','sentado_perfil_esq'].forEach((k,i)=>{const b=caixa(px,CW,i*W,5*H,i*W+W,5*H+H),m=Math.ceil(Math.max(i*W+57.5-b[0],b[2]+1-i*W-57.5));sent[k]=[Math.round(i*W+57.5-m),b[1],m*2-(W%2?0:0),5*H+144-b[1]]});
+  const j={nome:P.nome||'Personagem',celula:[W,H],linhas:[...o.map(d=>'andar_'+d),'parado','sentado','piscando',...o.map(d=>'correr_'+d)],parado_ordem:o,sentado:sent,ritmo_ms:{andar:110,correr:74},pe_y:144,nota:'Feito no Criador de Personagens v6.'};
   setTimeout(()=>baixar(n+'_spritesheet.json',new Blob([JSON.stringify(j,null,1)],{type:'application/json'})),400);avisa('Spritesheet e .json baixados, no formato do jogo.')})};
 
 /* ---------- comandos ---------- */
@@ -451,7 +460,7 @@ $('bNatural').onclick=()=>{const p=LIB[P.pecas.cabeca.id];if(!p.pelagem){avisa('
 const ROUPAS=['#7b2530','#2f4a63','#3f5b3a','#2d2932','#b08a3a','#5a3d6b','#844b31','#d8cdb4','#c0603a','#4a7a78'];
 const um=a=>a[Math.floor(Math.random()*a.length)];
 $('bSortear').onclick=()=>{const de=s=>Object.values(LIB).filter(p=>p.slot===s),poe=(s,ch)=>{if(Math.random()<ch){const p=um(de(s));P.pecas[s]={id:p.id,cores:{},off:{}};if(p.cor&&p.cor.tecido&&Math.random()<.5)P.pecas[s].cores.tecido=um(ROUPAS)}};
-  P={nome:P.salvo&&P.salvo===P.nome?'Novo':P.nome,pecas:{},pelagem:{},guarda:{}};especie(um(de('cabeca').filter(p=>p.pelagem)).id);P.pecas.olhos.id=um(de('olhos')).id;
+  P={nome:P.salvo&&P.salvo===P.nome?'Novo':P.nome,pecas:{},pelagem:{},guarda:{}};especie(um(de('cabeca').filter(p=>p.pelagem)).id);P.pecas.olhos.id=um(de('olhos').filter(p=>p.id!=='olh_fechado')).id;
   if(Math.random()<.35)poe('conjunto',1);else{poe('cima',1);poe('baixo',1)}poe('pes',.85);poe('chapeu',.35);poe('rosto',.15);poe('pescoco',.3);poe('costas',.08);modo='montar';tudo()};
 document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{const e=P.pecas[slot];if(!e)return;const[x,y]=b.dataset.m.split(',').map(Number),o=(e.off=e.off||{})[dir]||[0,0];e.off[dir]=[o[0]+x,o[1]+y];tudo()});
 $('bCentro').onclick=()=>{const e=P.pecas[slot];if(e&&e.off)delete e.off[dir];tudo()};
@@ -460,7 +469,7 @@ DIRS.forEach(([d,n])=>{const b=document.createElement('button');b.dataset.d=d;b.
 (async()=>{try{
   const cat=await(await fetch('catalogo.json'+V)).json();criaRampas(cat.rampas,cat.extras);
   const im=await Promise.all(cat.pecas.map(p=>abreImg('pecas/'+p.id+'.png'+V)));cat.pecas.forEach((p,i)=>{FAB[p.id]=nova({...p,img:im[i]})});ANC=cat.ancoras;
-  try{banco=await abreBd();for(const p of await bd('all','pecas'))if(p.troca){if(FAB[p.id])nova({...FAB[p.id],...p,mini:null,fam:null,rev:1})}else if(NOME[p.slot])nova({...p,propria:true,rev:1})}catch(e){banco=null}
+  try{banco=await abreBd();for(const p of await bd('all','pecas')){if(p.px)p.px=estende(p.px);if(p.troca){if(FAB[p.id])nova({...FAB[p.id],...p,mini:null,fam:null,rev:1})}else if(NOME[p.slot])nova({...p,propria:true,rev:1})}}catch(e){banco=null}
   $('especie').append(new Option('Cabeça própria',''),...cat.pecas.filter(p=>p.pelagem).map(p=>new Option(p.nome,p.id)));
   P={nome:'Novo',pecas:{},pelagem:{},guarda:{}};especie('cab_gato_bicolor');for(const i of['rou_jaqueta_aviador','rou_calca_barra','rou_botas'])usar(LIB[i].slot,i);tudo()
 }catch(e){console.error(e);$('palcoBox').textContent='Não consegui carregar as peças. Verifique a internet e recarregue a página.'}})();

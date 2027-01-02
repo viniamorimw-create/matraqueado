@@ -2,6 +2,11 @@
 from rig import *
 from norm import recorta,reduz,poe as assenta,ordem,C
 import heapq
+COD=[False]   # corpo: a arte viaja codificada (região, luz), pra sombra não virar cor solta
+def escurece(o,e):
+    if COD[0]: o[...,1]=(o[...,1]*(1-e*1.5)).astype(np.uint8)
+    else: o[...,:3]=(o[...,:3]*(1-e*1.5)).astype(np.uint8)
+def folga(r,prof): return None if not prof or r==4 else 4 if r==5 or corre(r) else 6
 def lum(a): return a[...,0]*.3+a[...,1]*.59+a[...,2]*.11
 def separa(q,sem):
     """divide a figura em partes; sementes crescem até o traço escuro"""
@@ -49,7 +54,7 @@ def move(src,so,to,larg=1.,esc=0.,raiz=None):
     o[canto]=0
     if raiz is not None:o[fora]=0
     o=espinho(o)
-    if esc: o[...,:3]=(o[...,:3]*(1-esc*1.5)).astype(np.uint8)
+    if esc: escurece(o,esc)
     return o
 def espinho(o):
     'tira pontas soltas de 1 px que a rotação deixa'
@@ -61,7 +66,7 @@ def alisa(o):
 def gira(src,c,to,ang,esc=0.):
     """pé e calçado: peça rígida em volta do centro"""
     X,Y=xx-to[0],yy-to[1];ca,sa=cos(ang),sin(ang);ix=np.rint(c[0]+X*ca+Y*sa).astype(int);iy=np.rint(c[1]-X*sa+Y*ca).astype(int);ok=(ix>=0)&(ix<W)&(iy>=0)&(iy<H);o=np.zeros((H,W,4),np.uint8);o[ok]=src[iy[ok],ix[ok]]
-    if esc:o[...,:3]=(o[...,:3]*(1-esc*1.5)).astype(np.uint8)
+    if esc: escurece(o,esc)
     return o
 def sobre(b,t):
     o=b.copy();m=t[...,3]>0;o[m]=t[m];return o
@@ -79,9 +84,19 @@ def esp(o): # lado direito = espelho das medidas
     for a,b in(('mE','mD'),('fE','fD')):
         if a in o:e[b]=(114-o[a][0],o[a][1])
     return e
+def tapa_furo(o,n=7):
+    "fecha buraquinho que sobra entre duas peças que giram"
+    m=o[...,3]>0;l,k=ndi.label(~m)
+    if k<2: return o
+    t=ndi.sum(~m,l,range(1,k+1));f=np.isin(l,[i+1 for i in range(k) if t[i]<=n])
+    if f.any(): ix=ndi.distance_transform_edt(~m,return_distances=False,return_indices=True);o=o.copy();o[f]=o[ix[0],ix[1]][f]
+    return o
+def virilha(o):
+    "sentado de frente: fecha o vão entre a barriga e as coxas"
+    m=o[...,3]>0;f=ndi.binary_closing(np.pad(m,12),np.ones((9,15)))[12:-12,12:-12]&~m&(yy>98)&(yy<114)&(np.abs(xx-57)<13);ix=ndi.distance_transform_edt(~m,return_distances=False,return_indices=True);o=o.copy();o[f]=o[ix[0],ix[1]][f];return o
 def boneco(r,c,pecas,cam):
     """monta o quadro: pecas={'tronco':img,'bE':..} ; cam(nome) diz se a camada entra (None = o corpo tapa)"""
-    v=viste(r,c);o=np.zeros((H,W,4),np.uint8);sk=esqueleto(2 if (v=='e' and r<4) else r,c if r<4 else (2 if v=='e' else c));O=pecas['ossos'];prof=v in'de'
+    v=viste(r,c);o=np.zeros((H,W,4),np.uint8);sk=esqueleto(*(par(r,c) if v=='e' else (r,c)));O=pecas['ossos'];prof=v in'de'
     for p in sk:
         l=p.lado;im=None
         if p.nome=='tronco' and 'tr' in pecas: im=move(pecas['tr'],O['tr'],p.eixo,pecas.get('lt',1))
@@ -90,7 +105,7 @@ def boneco(r,c,pecas,cam):
             if k in pecas: im=move(pecas[k],O[k],p.pts if not pecas.get('ateh') else p.pts,1,p.esc if prof else p.esc*.6)
         elif p.nome=='perna':
             k='p' if prof else 'p'+l
-            if k in pecas: im=move(pecas[k],O[k],p.pts,pecas.get('lp',1),p.esc if prof else p.esc*.6,4 if prof and r==5 else None);im=alisa(im) if prof and r==5 else im
+            if k in pecas: im=move(pecas[k],O[k],p.pts,pecas.get('lp',1),p.esc if prof else p.esc*.6,folga(r,prof));im=alisa(im) if prof and r==5 else im
         elif p.nome=='pe':
             k='f' if prof else 'f'+l
             if k in pecas: im=gira(pecas[k],O[k],p.pos,p.ang,p.esc if prof else p.esc*.6)
@@ -98,4 +113,4 @@ def boneco(r,c,pecas,cam):
         elif cam: # parte do corpo que fica na frente desta roupa
             m=ndi.binary_dilation(p.m) if cam(p) else None
             if m is not None:o[m]=0
-    return o[:,::-1] if v=='e' else o
+    o=tapa_furo(virilha(o) if r==5 and not prof else o);return o[:,::-1] if v=='e' else o

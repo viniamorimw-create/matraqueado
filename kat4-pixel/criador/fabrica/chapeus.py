@@ -28,8 +28,8 @@ def caudas():
     lab,dk=separa(q,[(1,faixa([(55,72),(55,92)],5)|faixa([(50,108),(49,128)],2)|ret(57,134,66,140)),(8,ret(62,110,74,126)|ret(58,103,60,108))]);L=lab;c=pelagem(parte(q,lab,dk,8))[:,::-1];return P,c,(q,lab)
 def cauda_arte(r,c):
     v=viste(r,c)
-    if v=='e':return cauda_arte(2 if r<4 else r,c if r<4 else 2)[:,::-1]
-    d,k,_=caudas();b=round(cos(2*passo(c))) if r<4 else 0;ang=(.10*sin(passo(c)) if r<4 else 0);s=r==5
+    if v=='e':return cauda_arte(*par(r,c))[:,::-1]
+    d,k,_=caudas();b=bal(r,c);ang=(.10*sin(passo(c)) if anda(r) else 0);s=r==5
     if v=='c': ys,xs=np.where(k[...,3]>0);rz=(xs[ys<ys.min()+4].mean(),ys.min()+1);return gira(k,rz,(57,99+b-(2 if s else 0)),ang-(0 if not s else .35))
     ys,xs=np.where(d[...,3]>0);rz=(xs.max()-1,ys[xs>xs.max()-3].min()+2);to=((50,104+b) if v=='f' else (55,102+b)) if not s else ((48,102) if v=='f' else (50,99))
     return gira(d,rz,to,ang+(0 if not s else -.25))
